@@ -10,14 +10,18 @@ html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:syst
 #video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;background:#000}
 #video.mirror{transform:scaleX(-1)}
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
-#panel{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:56px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(18,13,7,.97) 60%,rgba(18,13,7,0));text-align:center}
-#panel h1{margin:0 0 6px;color:#f3c45a;font-size:24px;letter-spacing:.3em;text-shadow:0 0 12px rgba(243,196,90,.6)}
-#panel ol{list-style:none;margin:0 auto 12px;padding:0;max-width:420px;font-size:14px;line-height:1.6;text-align:left}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:56px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(18,13,7,.97) 60%,rgba(18,13,7,0));text-align:center}
+.sheet h1{margin:0 0 6px;color:#f3c45a;font-size:24px;letter-spacing:.3em;text-shadow:0 0 12px rgba(243,196,90,.6)}
+.sheet ol{list-style:none;margin:0 auto 12px;padding:0;max-width:420px;font-size:14px;line-height:1.6;text-align:left}
 .btns{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+.row button.nav{flex:0 0 52px;padding:0;font-size:22px}
 button{height:52px;border-radius:26px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid #f3c45a;background:rgba(243,196,90,.08);color:#f7ecd2;font-family:inherit}
 button.primary{border:none;background:linear-gradient(#ffe39a,#d99a2b);color:#2a1a06;box-shadow:0 0 18px rgba(243,196,90,.55)}
 button:disabled{opacity:.55}
 .hint{font-size:14px;opacity:.8;margin:6px 0 0}
+.swname{font-size:18px;font-weight:700;color:#f7ecd2;margin:2px 0 0}
 #msg{color:#ffb08a;font-size:14px;margin-top:8px}
 #phoneHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;background:rgba(30,18,6,.72);color:#f7e3b0;padding:8px 16px;border-radius:18px;font-size:15px;white-space:nowrap}
 #phoneCtl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:flex;gap:12px;justify-content:center}
@@ -28,7 +32,7 @@ button:disabled{opacity:.55}
 <body>
 <video id="video" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="panel">
+<div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
     <li>① 一隻手做出握劍的姿勢（四指包住、拇指扣在食指上）</li>
@@ -39,23 +43,40 @@ button:disabled{opacity:.55}
   <div class="btns">
     <button id="xrBtn" class="primary" disabled>檢查裝置中…</button>
     <button id="camBtn">手機鏡頭模式</button>
+    <button id="armBtn">萬劍閣</button>
   </div>
   <p class="hint" id="xrHint"></p>
   <p class="hint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
+</div>
+<div id="armory" class="sheet" hidden>
+  <h1>萬劍閣</h1>
+  <div class="swname" id="swName"></div>
+  <p class="hint" id="swDesc"></p>
+  <ol style="margin-top:10px">
+    <li>拔劍方式（每把劍都通用）</li>
+    <li>・劍指抹劍：握劍＋劍指從虎口往外滑；從小指那側滑出就是反手持劍</li>
+    <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
+    <li>・握拳召喚：手掌張開停一下，再快速握拳，劍自動成形</li>
+  </ol>
+  <div class="btns">
+    <div class="row"><button id="prevSw" class="nav">‹</button><button id="pickSw" class="primary">選用這把</button><button id="nextSw" class="nav">›</button></div>
+    <button id="backSw">返回</button>
+  </div>
 </div>
 <div id="phoneHud" hidden></div>
 <div id="phoneCtl" hidden><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
 
 <script type="module">
 import * as THREE from 'three';
+const V3 = THREE.Vector3;
 
 // ---------- 常數 ----------
-const BLADE_L = 0.8, BLADE_Y = 0.072, START_DIST = 0.15;
+const START_DIST = 0.15;
 const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
 const JOINTS = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
 for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip']) JOINTS.push(f + '-' + p);
-const UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
+const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
 
@@ -77,11 +98,13 @@ scene.add(new THREE.HemisphereLight(0xfff2d6, 0x2a1a08, 1.4));
 const dl = new THREE.DirectionalLight(0xffe2a0, 2.2); dl.position.set(1, 2, 1.5); scene.add(dl);
 const space = new THREE.Group(); scene.add(space);
 
-// ---------- 符文貼圖 ----------
+// ---------- 符文貼圖（每把劍不同種子） ----------
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function runeTexture() {
+const texCache = {};
+function runeTexture(seed) {
+  if (texCache[seed]) return texCache[seed];
   const c = document.createElement('canvas'); c.width = 128; c.height = 2048;
-  const x = c.getContext('2d'), R = mulberry32(1023);
+  const x = c.getContext('2d'), R = mulberry32(seed);
   x.strokeStyle = x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 10; x.lineCap = x.lineJoin = 'round';
   x.globalAlpha = 0.55; x.lineWidth = 3;
   for (const lx of [128 * 0.14, 128 * 0.86]) { x.beginPath(); x.moveTo(lx, 40); x.lineTo(lx, 2048 - 260); x.stroke(); }
@@ -105,112 +128,220 @@ function runeTexture() {
     }
     x.restore();
   }
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  return (texCache[seed] = tex);
 }
 
-// ---------- 劍 ----------
-const sword = new THREE.Group(); space.add(sword);
-const gold = new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 0.9, roughness: 0.28, emissive: 0x4a2f00, transparent: true });
-const dark = new THREE.MeshStandardMaterial({ color: 0x2b2420, metalness: 0.35, roughness: 0.6, transparent: true });
-function add(geo, mat, x = 0, y = 0, z = 0, rx = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; sword.add(m); return m; }
-// 劍柄各部件；長度會依拳頭寬度重新排列（layoutHilt）
-const hilt = {
-  grip: add(new THREE.CylinderGeometry(0.0135, 0.0155, 1, 18), dark),
-  rings: Array.from({ length: 6 }, () => add(new THREE.TorusGeometry(0.0152, 0.0022, 8, 24), gold, 0, 0, 0, Math.PI / 2)),
-  guard: add(new THREE.BoxGeometry(0.17, 0.016, 0.028), gold),
-  ends: [-0.085, 0.085].map(sx => add(new THREE.BoxGeometry(0.02, 0.026, 0.034), gold, sx)),
-  pommel: add(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 24), gold, 0, 0, 0, Math.PI / 2),
-  pring: add(new THREE.TorusGeometry(0.019, 0.003, 8, 24), gold, 0, 0, 0.008),
-};
-let bladeY = BLADE_Y, sc = 1;
-// 全長 = 劍柄長 + 護手到劍身(0.012) + 劍身 + 劍首(0.025 + 半徑 0.026)
-const HILT_EXTRA = 0.012 + BLADE_L + 0.025 + 0.026;
-function layoutHilt(half) {          // half = 劍柄半長（劍的本地單位）
-  hilt.grip.scale.y = half * 2;
-  hilt.rings.forEach((r, i) => { r.position.y = -half * 0.83 + i * half * 1.66 / 5; });
-  hilt.guard.position.y = half + 0.006; hilt.ends.forEach(e => { e.position.y = half + 0.006; });
-  hilt.pommel.position.y = hilt.pring.position.y = -half - 0.025;
-  bladeY = half + 0.012; bladeGroup.position.y = bladeY;
-}
-// 劍柄長度 = 拳頭寬度（公尺），全長 = 1 m × 手的大小倍率
-function fitSword(span, hs) {
-  const grip = clamp(span, 0.06 * hs, 0.13 * hs);
-  sc = (1.0 * hs - grip) / HILT_EXTRA;
-  layoutHilt(grip / 2 / sc); sword.scale.setScalar(sc);
-}
+// ---------- 萬劍閣：劍的清單（全部程序建模，原創造型） ----------
+// blade: len 劍身長、w 寬、shL/shR 左右肩位置、tipX 劍尖偏移（-1~1）、sori 彎度、taper 收窄
+// col: base 劍身底色、rune 符文、edge 截斷亮邊、glow 光暈；guard 護手造型；pommel 劍首造型
+const SWORDS = [
+  { id: 'rune', name: '符文金劍', desc: '金色仙俠長劍，劍身寫滿篆印符文，十字護手、圓形劍首。',
+    blade: { len: 0.8, w: 0.05, shL: 0.84, shR: 0.84, tipX: 0, taper: 0.12 }, seed: 1023,
+    col: { base: [1, 0.74, 0.28], rune: [1, 0.86, 0.5], edge: [1, 0.95, 0.8], glow: [1, 0.7, 0.22], spark: 0xffd27a },
+    metal: 0xe0b04a, emissive: 0x4a2f00, grip: 0x2b2420, wrap: null, guard: 'cross', pommel: 'disc' },
+  { id: 'ice', name: '冰魄劍', desc: '冰藍色細長直劍，新月形護手、寶珠劍首，寒光凜冽。',
+    blade: { len: 0.84, w: 0.04, shL: 0.86, shR: 0.86, tipX: 0, taper: 0.15 }, seed: 211,
+    col: { base: [0.35, 0.72, 1], rune: [0.75, 0.93, 1], edge: [0.92, 1, 1], glow: [0.3, 0.65, 1], spark: 0xbfe6ff },
+    metal: 0xc9dceb, emissive: 0x10283a, grip: 0x1d2a36, wrap: 0xc9dceb, guard: 'crescent', pommel: 'sphere' },
+  { id: 'katana', name: '緋月太刀', desc: '微彎單刃太刀，圓形刀鐔、白色柄卷，最適合居合拔刀。',
+    blade: { len: 0.78, w: 0.032, shL: 0.95, shR: 0.86, tipX: -0.55, taper: 0.18, sori: 0.032 }, seed: 77,
+    col: { base: [1, 0.36, 0.2], rune: [1, 0.72, 0.52], edge: [1, 0.92, 0.86], glow: [1, 0.3, 0.14], spark: 0xffa080 },
+    metal: 0x3a3330, emissive: 0x1a0a04, grip: 0x161210, wrap: 0xe9e1d2, guard: 'tsuba', pommel: 'cap', rings: 8 },
+  { id: 'jade', name: '青冥劍', desc: '翠玉色君子直劍，雲翼形護手，靈氣溫潤。',
+    blade: { len: 0.8, w: 0.046, shL: 0.85, shR: 0.85, tipX: 0, taper: 0.1 }, seed: 520,
+    col: { base: [0.3, 1, 0.68], rune: [0.75, 1, 0.86], edge: [0.92, 1, 0.95], glow: [0.2, 0.95, 0.6], spark: 0xb6ffd8 },
+    metal: 0x9fd8b8, emissive: 0x0b2a1a, grip: 0x1e2b24, wrap: null, guard: 'wing', pommel: 'disc' },
+  { id: 'rapier', name: '紫電細劍', desc: '極細長的刺劍，環形護手與護指弓，迅捷如電。',
+    blade: { len: 0.86, w: 0.022, shL: 0.9, shR: 0.9, tipX: 0, taper: 0.3 }, seed: 909,
+    col: { base: [0.75, 0.45, 1], rune: [0.9, 0.78, 1], edge: [0.97, 0.92, 1], glow: [0.65, 0.35, 1], spark: 0xdcc4ff },
+    metal: 0xc8c2d8, emissive: 0x1c1030, grip: 0x221a2e, wrap: 0xc8c2d8, guard: 'ring', pommel: 'sphere' },
+  { id: 'great', name: '墨影大劍', desc: '寬厚的闊劍，暗紫劍身浮著白色符文，厚重護手。',
+    blade: { len: 0.76, w: 0.085, shL: 0.88, shR: 0.88, tipX: 0, taper: 0.06 }, seed: 4242,
+    col: { base: [0.42, 0.25, 0.85], rune: [1, 1, 1], edge: [0.95, 0.9, 1], glow: [0.4, 0.2, 0.9], spark: 0xe6ddff },
+    metal: 0x6b6478, emissive: 0x150c22, grip: 0x141018, wrap: null, guard: 'big', pommel: 'disc' },
+];
 
-function bladeGeo(w) {
-  const s = new THREE.Shape();
-  s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0.9 * w / 2, 0.84 * BLADE_L); s.lineTo(0, BLADE_L); s.lineTo(-0.9 * w / 2, 0.84 * BLADE_L); s.closePath();
-  const g = new THREE.ShapeGeometry(s, 4), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, p.getY(i) / BLADE_L);
-  return g;
-}
-const U = { map: { value: runeTexture() }, reveal: { value: 0 }, opacity: { value: 1 }, time: { value: 0 } };
+// ---------- 劍的材質（各把劍共用，切換時換顏色） ----------
+const U = { map: { value: null }, reveal: { value: 0 }, opacity: { value: 1 }, time: { value: 0 },
+  baseCol: { value: new V3() }, runeCol: { value: new V3() }, edgeCol: { value: new V3() }, glowCol: { value: new V3() } };
 const blend = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
   blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
 const bladeMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, ...blend, fragmentShader: `
-  uniform sampler2D map; uniform float reveal, opacity, time; varying vec2 vUv;
+  uniform sampler2D map; uniform float reveal, opacity, time; uniform vec3 baseCol, runeCol, edgeCol; varying vec2 vUv;
   void main(){
     if (vUv.y > reveal) discard;
     float mid = pow(1.0 - abs(vUv.x - 0.5) * 2.0, 3.0);
     float rune = texture2D(map, vUv).a;
     float pulse = 0.75 + 0.25 * sin(time * 3.0 - vUv.y * 18.0);
     float edge = reveal < 1.0 ? exp(-pow((reveal - vUv.y) * 35.0, 2.0)) : 0.0;
-    vec3 c = vec3(1.0, 0.74, 0.28) * (0.20 + 0.30 * mid) + vec3(1.0, 0.86, 0.5) * rune * pulse * 1.5 + vec3(1.0, 0.95, 0.8) * edge * 1.6;
+    vec3 c = baseCol * (0.20 + 0.30 * mid) + runeCol * rune * pulse * 1.5 + edgeCol * edge * 1.6;
     c *= opacity;
     gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
   }` });
 const glowMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, ...blend, fragmentShader: `
-  uniform float reveal, opacity, time; varying vec2 vUv;
+  uniform float reveal, opacity, time; uniform vec3 glowCol; varying vec2 vUv;
   void main(){
     if (vUv.y > reveal) discard;
     float f = 1.0 - abs(vUv.x - 0.5) * 2.0;
     float flick = 0.85 + 0.15 * sin(time * 7.0 + vUv.y * 30.0);
-    vec3 c = vec3(1.0, 0.7, 0.22) * f * f * 0.28 * flick * opacity;
+    vec3 c = glowCol * f * f * 0.28 * flick * opacity;
     gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
   }` });
-const bladeGroup = new THREE.Group(); bladeGroup.position.y = BLADE_Y; sword.add(bladeGroup);
-const bg = bladeGeo(0.05);
-bladeGroup.add(new THREE.Mesh(bg, bladeMat));
-const cross = new THREE.Mesh(bg, bladeMat); cross.rotation.y = Math.PI / 2; cross.scale.x = 0.18; bladeGroup.add(cross);
-const glow = new THREE.Mesh(bladeGeo(0.16), glowMat); glow.position.z = -0.001; bladeGroup.add(glow);
-
-// 金色光絲
-const NP = 140, seeds = Array.from({ length: NP }, mulberry32(77));
-const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3));
 const pc = document.createElement('canvas'); pc.width = pc.height = 64;
 { const x = pc.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(0.35, 'rgba(255,190,80,.6)'); g.addColorStop(1, 'rgba(255,190,80,0)');
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
 const pMat = new THREE.PointsMaterial({ size: 0.012, map: new THREE.CanvasTexture(pc), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
-const points = new THREE.Points(pGeo, pMat); points.frustumCulled = false; bladeGroup.add(points);
 
+// 劍身外形：左右邊緣各取 24 點，太刀再加上彎度（sori）
+function bladeGeo(b, wScale = 1) {
+  const w = b.w * wScale, L = b.len, N = 24, sori = b.sori || 0, tipX = b.tipX * w / 2;
+  const edgeX = (v, side, sh) => {
+    const base = side * w / 2 * (1 - b.taper * Math.min(v, sh));
+    return v <= sh ? base : base + (tipX - base) * Math.pow((v - sh) / (1 - sh), side > 0 && sori ? 0.7 : 1);
+  };
+  const pts = [];
+  for (let i = 0; i <= N; i++) { const v = i / N; pts.push([edgeX(v, 1, b.shR), v]); }
+  for (let i = N - 1; i >= 1; i--) { const v = i / N; pts.push([edgeX(v, -1, b.shL), v]); }
+  const s = new THREE.Shape(pts.map(([x, v]) => new THREE.Vector2(x, v * L)));
+  const g = new THREE.ShapeGeometry(s), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), v = p.getY(i) / L;
+    uv.setXY(i, (x + w / 2) / w, v);
+    p.setX(i, x + sori * v * v);
+  }
+  p.needsUpdate = true;
+  return g;
+}
+
+// 劍柄、護手、劍首（劍柄長度由 layout 依拳頭寬度決定）
+function buildModel(def) {
+  const root = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: def.metal, metalness: 0.9, roughness: 0.28, emissive: def.emissive });
+  const gripM = new THREE.MeshStandardMaterial({ color: def.grip, metalness: 0.35, roughness: 0.6 });
+  const wrapM = def.wrap ? new THREE.MeshStandardMaterial({ color: def.wrap, metalness: 0.25, roughness: 0.55 }) : metal;
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 0.9, roughness: 0.28, emissive: 0x4a2f00 });
+  const M = { root, def, mats: [metal, gripM, wrapM, gold], gh: 0.016, pext: 0.051, bow: null };
+  const mesh = (parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); parent.add(m); return m; };
+  M.grip = mesh(root, new THREE.CylinderGeometry(0.0135, 0.0155, 1, 18), gripM);
+  M.rings = Array.from({ length: def.rings || 6 }, () => mesh(root, new THREE.TorusGeometry(0.0152, 0.0022, 8, 24), wrapM, 0, 0, 0, Math.PI / 2));
+  M.guard = new THREE.Group(); root.add(M.guard);
+  const G_ = M.guard;
+  switch (def.guard) {
+    case 'cross':
+      mesh(G_, new THREE.BoxGeometry(0.17, 0.016, 0.028), metal);
+      for (const sx of [-0.085, 0.085]) mesh(G_, new THREE.BoxGeometry(0.02, 0.026, 0.034), metal, sx);
+      M.gh = 0.016; break;
+    case 'crescent':
+      mesh(G_, new THREE.BoxGeometry(0.05, 0.016, 0.03), metal);
+      mesh(G_, new THREE.TorusGeometry(0.055, 0.0065, 8, 32, Math.PI), metal, 0, 0.055, 0, 0, Math.PI);
+      for (const sx of [-0.055, 0.055]) mesh(G_, new THREE.SphereGeometry(0.009, 12, 8), metal, sx, 0.055);
+      M.gh = 0.016; break;
+    case 'tsuba':
+      mesh(G_, new THREE.CylinderGeometry(0.037, 0.037, 0.007, 40), metal);
+      mesh(G_, new THREE.TorusGeometry(0.037, 0.0025, 8, 40), gold, 0, 0, 0, Math.PI / 2);
+      mesh(G_, new THREE.BoxGeometry(0.018, 0.016, 0.014), gold, 0, 0.011);   // 鎺（刀身根部的金屬套）
+      M.gh = 0.012; break;
+    case 'wing':
+      mesh(G_, new THREE.BoxGeometry(0.045, 0.02, 0.03), metal);
+      mesh(G_, new THREE.BoxGeometry(0.08, 0.012, 0.022), metal, -0.055, 0.012, 0, 0, 0.35);
+      mesh(G_, new THREE.BoxGeometry(0.08, 0.012, 0.022), metal, 0.055, 0.012, 0, 0, -0.35);
+      for (const sx of [-0.095, 0.095]) mesh(G_, new THREE.SphereGeometry(0.008, 12, 8), gold, sx, 0.026);
+      M.gh = 0.02; break;
+    case 'ring':
+      mesh(G_, new THREE.BoxGeometry(0.12, 0.012, 0.02), metal);
+      for (const sx of [-0.035, 0.035]) mesh(G_, new THREE.TorusGeometry(0.017, 0.0032, 8, 24), metal, sx, 0.016);
+      M.gh = 0.012; M.bow = true; break;
+    case 'big':
+      mesh(G_, new THREE.BoxGeometry(0.24, 0.03, 0.045), metal);
+      for (const sx of [-0.12, 0.12]) mesh(G_, new THREE.BoxGeometry(0.03, 0.05, 0.05), metal, sx);
+      mesh(G_, new THREE.SphereGeometry(0.016, 16, 12), gold, 0, 0, 0.022);
+      M.gh = 0.03; break;
+  }
+  M.pommel = new THREE.Group(); root.add(M.pommel);
+  switch (def.pommel) {
+    case 'disc':
+      mesh(M.pommel, new THREE.CylinderGeometry(0.026, 0.026, 0.014, 24), metal, 0, -0.025, 0, Math.PI / 2);
+      mesh(M.pommel, new THREE.TorusGeometry(0.019, 0.003, 8, 24), gold, 0, -0.025, 0.008);
+      M.pext = 0.051; break;
+    case 'sphere':
+      mesh(M.pommel, new THREE.CylinderGeometry(0.012, 0.016, 0.01, 18), metal, 0, -0.005);
+      mesh(M.pommel, new THREE.SphereGeometry(0.019, 18, 14), metal, 0, -0.026);
+      M.pext = 0.045; break;
+    case 'cap':
+      mesh(M.pommel, new THREE.CylinderGeometry(0.0165, 0.015, 0.018, 18), metal, 0, -0.009);
+      M.pext = 0.018; break;
+  }
+  M.blade = new THREE.Group(); root.add(M.blade);
+  const bg = bladeGeo(def.blade);
+  mesh(M.blade, bg, bladeMat);
+  if (!def.blade.sori) { const c = mesh(M.blade, bg, bladeMat); c.rotation.y = Math.PI / 2; c.scale.x = 0.18; }
+  mesh(M.blade, bladeGeo(def.blade, 3.2), glowMat, 0, 0, -0.001);
+  M.pGeo = new THREE.BufferGeometry(); M.pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3));
+  const pts = new THREE.Points(M.pGeo, pMat); pts.frustumCulled = false; M.blade.add(pts);
+  return M;
+}
+const NP = 140, seeds = Array.from({ length: NP }, mulberry32(77));
+const sword = new THREE.Group(); space.add(sword);
+let model = null, swordIdx = 0, bladeL = 0.8, bladeY = 0.072, sc = 1, half = 0.06;
+const models = {};
+function selectSword(i) {
+  swordIdx = (i + SWORDS.length) % SWORDS.length;
+  const def = SWORDS[swordIdx];
+  if (model) sword.remove(model.root);
+  model = models[def.id] || (models[def.id] = buildModel(def));
+  sword.add(model.root);
+  bladeL = def.blade.len;
+  U.map.value = runeTexture(def.seed);
+  U.baseCol.value.fromArray(def.col.base); U.runeCol.value.fromArray(def.col.rune);
+  U.edgeCol.value.fromArray(def.col.edge); U.glowCol.value.fromArray(def.col.glow);
+  pMat.color.set(def.col.spark);
+  layoutHilt(half);
+}
+// 劍柄長度改變時重新排列各部件（half = 劍柄半長，劍的本地單位）
+function layoutHilt(h) {
+  half = h;
+  const M = model;
+  M.grip.scale.y = h * 2;
+  M.rings.forEach((r, i) => { r.position.y = -h * 0.83 + i * h * 1.66 / (M.rings.length - 1); });
+  M.guard.position.y = h + M.gh / 2;
+  M.pommel.position.y = -h;
+  bladeY = h + M.gh; M.blade.position.y = bladeY;
+  if (M.bow) {   // 細劍的護指弓：從護手繞過指節到劍首
+    if (M.bowMesh) { M.root.remove(M.bowMesh); M.bowMesh.geometry.dispose(); }
+    const curve = new THREE.CubicBezierCurve3(new V3(0.05, h + 0.004, 0), new V3(0.075, h * 0.5, 0), new V3(0.075, -h * 0.6, 0), new V3(0.012, -h - 0.006, 0));
+    M.bowMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0035, 8), M.mats[0]); M.root.add(M.bowMesh);
+  }
+}
+// 劍柄長度 = 拳頭寬度（公尺），全長 = 1 m × 手的大小倍率
+function fitSword(span, hs) {
+  const grip = clamp(span, 0.06 * hs, 0.13 * hs);
+  sc = (1.0 * hs - grip) / (model.gh + bladeL + model.pext);
+  sword.scale.setScalar(sc);
+  layoutHilt(grip / 2 / sc);
+}
 let reveal = 0, opacity = 1;
 function updateSwordVisual(t) {
   U.reveal.value = reveal; U.opacity.value = opacity; U.time.value = t;
-  gold.opacity = dark.opacity = pMat.opacity = opacity;
-  gold.transparent = dark.transparent = opacity < 1;   // 平常是實心金屬，只有消散時才半透明（避免排序造成破洞）
-  const a = pGeo.attributes.position.array, len = reveal * BLADE_L;
+  pMat.opacity = opacity;
+  for (const m of model.mats) { m.opacity = opacity; m.transparent = opacity < 1; }   // 平常是實心，只有消散時半透明
+  const a = model.pGeo.attributes.position.array, len = reveal * bladeL;
   for (let i = 0; i < NP; i++) {
     const s = seeds[i], y = ((s * 7.3 + t * (0.05 + s * 0.08)) % 1) * len;
     const r = 0.012 + 0.04 * ((s * 13.7) % 1) + 0.015 * Math.sin(2 * t + 40 * s), an = t * (0.8 + s) + 50 * s + 9 * y;
-    a[i * 3] = Math.cos(an) * r; a[i * 3 + 1] = y; a[i * 3 + 2] = Math.sin(an) * r * 0.6;
+    a[i * 3] = Math.cos(an) * r + (SWORDS[swordIdx].blade.sori || 0) * (y / bladeL) ** 2; a[i * 3 + 1] = y; a[i * 3 + 2] = Math.sin(an) * r * 0.6;
   }
-  pGeo.attributes.position.needsUpdate = true;
+  model.pGeo.attributes.position.needsUpdate = true;
 }
 
 // ---------- 手部骨架顯示（關節點＋骨頭連線＋虎口方向） ----------
-const V3 = THREE.Vector3;
 const dotGeo = new THREE.SphereGeometry(0.0055, 8, 6), M4 = new THREE.Matrix4(), ZERO = new V3(0, 0, 0), ONE = new V3(1, 1, 1), QI = new THREE.Quaternion();
-// 骨頭：手腕→各指根→第二節→第三節→指尖，拇指一條，掌心橫向連指根
 const BONES = [['wrist', 'thumb-metacarpal'], ['thumb-metacarpal', 'thumb-phalanx-proximal'], ['thumb-phalanx-proximal', 'thumb-phalanx-distal'], ['thumb-phalanx-distal', 'thumb-tip']];
-for (const f of FINGERS) {
-  BONES.push(['wrist', f + '-phalanx-proximal'], [f + '-phalanx-proximal', f + '-phalanx-intermediate'], [f + '-phalanx-intermediate', f + '-phalanx-distal'], [f + '-phalanx-distal', f + '-tip']);
-}
+for (const f of FINGERS) BONES.push(['wrist', f + '-phalanx-proximal'], [f + '-phalanx-proximal', f + '-phalanx-intermediate'], [f + '-phalanx-intermediate', f + '-phalanx-distal'], [f + '-phalanx-distal', f + '-tip']);
 BONES.push(['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal'], ['middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal'], ['ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal']);
-const NSEG = BONES.length + 1;   // 最後一段是虎口方向
+const NSEG = BONES.length + 1;
 const dots = [], skel = [];
 for (let i = 0; i < 2; i++) {
   const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }), 25);
@@ -227,16 +358,16 @@ function updateDots(hands) {
     m.instanceMatrix.needsUpdate = true;
     const a = skel[i].geometry.attributes.position.array; a.fill(0);
     if (vis(h)) {
-      BONES.forEach(([x, y], k) => { const p = h.get(x), q = h.get(y); if (p && q) { a.set([p.x, p.y, p.z, q.x, q.y, q.z], k * 6); } });
-      const gp = g.pose;   // 握劍姿勢成立時畫出虎口方向（劍會從這裡伸出）
+      BONES.forEach(([x, y], k) => { const p = h.get(x), q = h.get(y); if (p && q) a.set([p.x, p.y, p.z, q.x, q.y, q.z], k * 6); });
+      const gp = g.pose;
       if (g.fist && gp) { const e = gp.center.clone().addScaledVector(gp.axis, 0.07 * (g.scale || 1)); a.set([gp.center.x, gp.center.y, gp.center.z, e.x, e.y, e.z], BONES.length * 6); }
     }
     skel[i].geometry.attributes.position.needsUpdate = true;
   }
 }
+function showHands(on) { dots.forEach(d => (d.visible = on)); skel.forEach(l => (l.visible = on)); }
 
 // ---------- 骨架式手勢判定 ----------
-// 每根手指 = 掌骨→指根→第二節→第三節→指尖 四段骨頭，算三個關節的彎曲角度（0° = 伸直）
 const DEG = 180 / Math.PI, HAND_REF = 0.09;
 const ang = (a, b) => Math.acos(clamp(a.dot(b), -1, 1)) * DEG;
 function fingerInfo(cg, f) {
@@ -244,11 +375,9 @@ function fingerInfo(cg, f) {
   if (!meta || !M || !P || !D || !T) return null;
   const a = new V3().subVectors(M, meta).normalize(), b = new V3().subVectors(P, M).normalize(), c = new V3().subVectors(D, P).normalize(), d = new V3().subVectors(T, D).normalize();
   const mcp = ang(a, b), pip = ang(b, c), dip = ang(c, d);
-  // 彎曲轉軸：手指繞著它捲起來；握住劍柄時四根手指的轉軸會一致，就是劍柄（虎口）的方向
   const curl = new V3().crossVectors(a, b).add(new V3().crossVectors(b, c)).add(new V3().crossVectors(c, d));
   return { mcp, pip, dip, sum: mcp + pip + dip, curl, M, P, D, T, dir: new V3().subVectors(T, M).normalize() };
 }
-// 分析整隻手：手的大小、四指彎曲轉軸（虎口方向）與一致度、拳心、拇指位置
 function analyze(cg) {
   const fi = FINGERS.map(f => fingerInfo(cg, f));
   if (fi.some(x => !x)) return null;
@@ -258,26 +387,23 @@ function analyze(cg) {
   const axis = new V3(); let mag = 0;
   for (const x of fi) { axis.add(x.curl); mag += x.curl.length(); }
   const R = mag > 1e-6 ? axis.length() / mag : 0;
-  const lat = new V3().subVectors(fi[0].M, fi[3].M);           // 小指根 → 食指根
+  const lat = new V3().subVectors(fi[0].M, fi[3].M);
   if (axis.lengthSq() < 1e-12) axis.copy(lat);
   if (axis.dot(lat) < 0) axis.negate();
   axis.normalize();
-  const center = new V3();                                        // 四指 16 個點的中心 = 手指圍成那圈的中心
+  const center = new V3();
   for (const x of fi) center.add(x.M).add(x.P).add(x.D).add(x.T);
   center.multiplyScalar(1 / 16);
   const tt = cg('thumb-tip');
-  let thumbD = Infinity;                                          // 拇指尖到食指／中指第二、三節的距離（拇指有沒有扣住）
+  let thumbD = Infinity;
   if (tt) for (const p of [fi[0].P, fi[0].D, fi[1].P, fi[1].D]) thumbD = Math.min(thumbD, tt.distanceTo(p) / hs);
-  const thumbSide = tt ? new V3().subVectors(tt, center).dot(axis) / hs : -9;   // 拇指在虎口那一側為正
-  return { fi, hs, R, axis, center, thumbD, thumbSide };
+  const thumbSide = tt ? new V3().subVectors(tt, center).dot(axis) / hs : -9;
+  return { fi, hs, R, axis, center, thumbD, thumbSide, w };
 }
-// 門檻：前面是「進入」用的嚴格值，後面是「已成立後維持」用的寬鬆值（遲滯，減少抖動）
 const TH = {
-  curlSum: [150, 110], curlPip: [60, 45],      // 彎曲：三關節總和、第二節
-  extSum: [50, 80], extPip: [30, 45],          // 伸直
-  gripR: [0.75, 0.6],                          // 四指轉軸一致度
-  thumbD: [0.6, 0.75], thumbSide: [-0.3, -0.45],
-  swordPar: [25, 35], swordGap: [0.3, 0.42],   // 劍指：食中指夾角（度）、指尖距離（手長倍數）
+  curlSum: [150, 110], curlPip: [60, 45], extSum: [50, 80], extPip: [30, 45],
+  gripR: [0.75, 0.6], thumbD: [0.6, 0.75], thumbSide: [-0.3, -0.45],
+  swordPar: [25, 35], swordGap: [0.3, 0.42],
 };
 const th = (k, keep) => TH[k][keep ? 1 : 0];
 function classify(h, prev = {}) {
@@ -290,10 +416,12 @@ function classify(h, prev = {}) {
   const fist = fi.every(x => curled(x, kf)) && a.R > th('gripR', kf) && a.thumbD < th('thumbD', kf) && a.thumbSide > th('thumbSide', kf);
   const par = ang(fi[0].dir, fi[1].dir), gap = fi[0].T.distanceTo(fi[1].T) / a.hs;
   const sword = ext(fi[0], ks) && ext(fi[1], ks) && curled(fi[2], ks) && curled(fi[3], ks) && par < th('swordPar', ks) && gap < th('swordGap', ks);
-  return { fist, sword, m: { sums: fi.map(x => Math.round(x.sum)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  const open = fi.every(x => x.sum < 70) && a.thumbD > 0.7;   // 張開手掌（握拳召喚用）
+  return { fist, sword, open, m: { sums: fi.map(x => Math.round(x.sum)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
-// 握劍位置：劍柄放在手指圍成那圈的中心、沿虎口方向；劍柄長度 = 食指外緣到小指外緣（拳頭寬度）
+// 握劍位置：劍柄在手指圍成那圈的中心、沿虎口方向；長度 = 食指外緣到小指外緣
 const MB = new THREE.Matrix4();
+function basisQ(x, y) { const z = new V3().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(x, y, z)); }
 function gripPose(h) {
   const a = analyze(n => h.get(n));
   if (!a) return null;
@@ -302,65 +430,82 @@ function gripPose(h) {
   for (const p of [a.fi[0].M, a.fi[0].P, a.fi[0].D]) hi = Math.max(hi, tv.subVectors(p, c).dot(ax));
   for (const p of [a.fi[3].M, a.fi[3].P, a.fi[3].D]) lo = Math.min(lo, tv.subVectors(p, c).dot(ax));
   hi += r; lo -= r;
-  const x = new V3().subVectors(a.fi[1].M, h.get('wrist'));   // 刃朝前臂延伸方向（手腕 → 中指根），劍面朝左右
+  const x = new V3().subVectors(a.fi[1].M, a.w);   // 刃朝前臂延伸方向
   x.addScaledVector(ax, -x.dot(ax));
   if (x.lengthSq() < 1e-12) x.set(1, 0, 0).addScaledVector(ax, -ax.x);
   x.normalize();
-  const z = new V3().crossVectors(x, ax);
-  return { pos: c.clone().addScaledVector(ax, (hi + lo) / 2), q: new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(x, ax, z)), span: hi - lo, center: c, axis: ax };
+  return { pos: c.clone().addScaledVector(ax, (hi + lo) / 2), q: basisQ(x, ax), qFlip: basisQ(x, ax.clone().negate()), x, span: hi - lo, center: c, axis: ax };
 }
 function handScale(h) {
   const cg = n => (h.cget ? h.cget(n) : h.get(n));
   const w = cg('wrist'), m = cg('middle-finger-phalanx-proximal');
   return w && m ? clamp(w.distanceTo(m) / HAND_REF, 0.75, 1.3) : null;
 }
-const newG = () => ({ fistN: 0, swordN: 0, fist: false, sword: false, raw: null, lostN: 0, notFistN: 0, scale: 0, pose: null });
-function updG(g, h) {
-  if (!h || !h.visible) { g.raw = null; g.lostN++; return; }
+const newG = () => ({ fistN: 0, swordN: 0, fist: false, sword: false, raw: null, lostN: 0, notFistN: 0, scale: 0, pose: null, openT: 0, lastOpen: 0, sinceOpen: 9, fistRise: false });
+function updG(g, h, dt) {
+  g.fistRise = false;
+  if (!h || !h.visible) {
+    g.raw = null; g.lostN++; g.sinceOpen += dt;
+    if (g.lostN > 20) { g.fistN = g.swordN = 0; g.fist = g.sword = false; g.pose = null; }   // 手消失太久：清掉舊的手勢
+    return;
+  }
   g.lostN = 0;
-  const c = classify(h, g) || { fist: false, sword: false };
+  const c = classify(h, g) || { fist: false, sword: false, open: false };
   g.raw = c;
+  const wasFist = g.fist;
   g.fistN = clamp(g.fistN + (c.fist ? 1 : -1), 0, 6);
   g.swordN = clamp(g.swordN + (c.sword ? 1 : -1), 0, 6);
   if (g.fistN >= 3) g.fist = true; else if (g.fistN === 0) g.fist = false;
   if (g.swordN >= 3) g.sword = true; else if (g.swordN === 0) g.sword = false;
+  g.fistRise = g.fist && !wasFist;
   g.notFistN = c.fist ? 0 : g.notFistN + 1;
+  if (c.open) { g.openT += dt; g.sinceOpen = 0; } else { if (g.openT > 0) g.lastOpen = g.openT; g.openT = 0; g.sinceOpen += dt; }
   const s = handScale(h); if (s) g.scale = g.scale ? g.scale * 0.9 + s * 0.1 : s;
   g.pose = gripPose(h);
 }
 
-// 關節平滑：小幅抖動大量平滑，大動作直接跟上
-const SMOOTH_D = 0.02, filt = [new Map(), new Map()];
-function smoothHands(hands) {
+// 關節平滑（One Euro 濾波）：手不動時濾掉抖動，移動時幾乎不延遲，劍才不會落後飄在手外
+const OE_MIN = 1.5, OE_BETA = 40, OE_D = 1.0, filt = [new Map(), new Map()];
+const oeAlpha = (dt, fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
+function smoothHands(hands, dt) {
+  dt = Math.max(dt, 1 / 120);
   return hands.map((h, i) => {
     const Fm = filt[i];
     if (!h || !h.visible) { Fm.clear(); return h; }
     const P = {};
     for (const n of JOINTS) {
       const r = h.get(n); if (!r) { Fm.delete(n); continue; }
-      let s = Fm.get(n);
-      if (!s) { s = r.clone(); Fm.set(n, s); } else s.lerp(r, clamp(s.distanceTo(r) / SMOOTH_D, 0.3, 1));
-      P[n] = s;
+      let f = Fm.get(n);
+      if (!f) { f = { x: r.clone(), dx: new V3() }; Fm.set(n, f); }
+      else {
+        const v = r.clone().sub(f.x).divideScalar(dt);
+        f.dx.lerp(v, oeAlpha(dt, OE_D));
+        f.x.lerp(r, oeAlpha(dt, OE_MIN + OE_BETA * f.dx.length()));
+      }
+      P[n] = f.x;
     }
     return { ...h, get: n => P[n] || null };
   });
 }
 
 // ---------- 拔劍狀態機 ----------
-let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false;
+// 拔劍方式 kind：slide 劍指抹劍、iai 居合拔刀、summon 握拳召喚；flip = 反手持劍（劍從小指那側伸出）
+let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false, kind = '', flip = false, flipLocked = true, iaiN = 0;
 const tv = new V3(), axis = new V3(), base = new V3();
 const vis = h => !!(h && h.visible);
-function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 0; opacity = 0; sword.visible = false; occ.count = 0; }
+const IAI_START = 0.13, IAI_ALIGN = 0.3, SUMMON_OPEN = 0.35, SUMMON_GAP = 0.7, SUMMON_T = 0.7;
+function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 0; opacity = 0; sword.visible = false; occ.count = 0; iaiN = 0; }
 function toDissolve() { st = 'dissolving'; sfx('fade'); }
 function checkDone() { if (reveal >= 1 && !doneFired) { doneFired = true; sfx('done'); } }
-// 劍跟著拳頭：小於容許範圍的變動不理會（減少抖動），大動作快速跟上
-const POS_DEAD = 0.002, ROT_DEAD = 0.03;
+function heldPose() { const p = G[F].pose; return p && { pos: p.pos, q: flip ? p.qFlip : p.q }; }
+// 劍的位置直接貼在拳心（不做延遲），只有角度做少量平滑；小於容許範圍的變動不理會
+const POS_DEAD = 0.0015, ROT_DEAD = 0.025;
 function followPose(p, snap) {
-  if (snap) { sword.position.copy(p.pos); sword.quaternion.copy(p.q); return; }
-  const d = sword.position.distanceTo(p.pos);
-  if (d > POS_DEAD * sc) sword.position.lerp(p.pos, clamp(d / (0.03 * sc), 0.3, 0.85));
+  if (!p) return;
+  if (snap || sword.position.distanceTo(p.pos) > POS_DEAD * sc) sword.position.copy(p.pos);
+  if (snap) { sword.quaternion.copy(p.q); return; }
   const a = sword.quaternion.angleTo(p.q);
-  if (a > ROT_DEAD) sword.quaternion.slerp(p.q, clamp(a / 0.35, 0.25, 0.85));
+  if (a > ROT_DEAD) sword.quaternion.slerp(p.q, clamp(a / 0.3, 0.4, 0.9));
 }
 function measure(tip) {
   axis.copy(UP).applyQuaternion(sword.quaternion);
@@ -368,42 +513,88 @@ function measure(tip) {
   tv.subVectors(tip, base); const proj = tv.dot(axis);
   return { proj, perp: tv.addScaledVector(axis, -proj).length() };
 }
+function startSword(f, k, flipped) {
+  F = f; S = 1 - f; kind = k; flip = flipped; flipLocked = k !== 'slide';
+  st = 'drawing'; reveal = 0; opacity = 1; drawT = 0; doneFired = false;
+  fitSword(G[f].pose.span, G[f].scale || 1);
+  followPose(k === 'iai' ? iaiPose() : heldPose(), true);
+  sword.visible = true; sfx(k === 'iai' ? 'iai' : 'start');
+}
+// 居合：劍從握柄的手指向刀鞘那隻手，劍身露出的長度 = 兩手之間的距離
+function iaiPose() {
+  const pF = G[F].pose, pS = G[S].pose;
+  if (!pF || !pS) return heldPose();
+  const dir = new V3().subVectors(pS.center, pF.pos); if (dir.lengthSq() < 1e-10) return heldPose();
+  dir.normalize();
+  const x = pF.x.clone().addScaledVector(dir, -pF.x.dot(dir)); if (x.lengthSq() < 1e-10) return heldPose();
+  return { pos: pF.pos, q: basisQ(x.normalize(), dir) };
+}
 function tickState(dt, hands) {
-  for (let i = 0; i < 2; i++) updG(G[i], hands[i]);
-  const hF = F >= 0 ? hands[F] : null, hS = S >= 0 ? hands[S] : null;
-  const rawSword = () => !!(G[S].raw && G[S].raw.sword);
+  for (let i = 0; i < 2; i++) updG(G[i], hands[i], dt);
+  const hS = S >= 0 ? hands[S] : null;
+  const raw = (i, k) => !!(G[i].raw && G[i].raw[k]);   // 這一幀當下的判定（不含去抖動的殘留）
+  const rawSword = () => raw(S, 'sword');
   if (st === 'idle') {
-    for (let f = 0; f < 2; f++) {
+    // ① 劍指抹劍：一手握劍、另一手劍指靠近拳心
+    for (let f = 0; f < 2 && st === 'idle'; f++) {
       const s = 1 - f;
-      if (!(G[f].fist && G[s].sword && vis(hands[f]) && vis(hands[s]))) continue;
-      const p = G[f].pose, tip = hands[s].get('index-finger-tip'), hs = G[f].scale || 1;
-      if (!p || !tip || p.center.distanceTo(tip) >= START_DIST * hs) continue;
-      F = f; S = s; st = 'drawing'; reveal = 0; opacity = 1; drawT = 0; doneFired = false;
-      fitSword(p.span, hs);   // 拔劍那一刻：劍柄長度貼合拳頭寬度、全長依手的大小約 1 m
-      followPose(p, true); sword.visible = true; sfx('start'); break;
+      if (!(G[f].fist && G[s].sword && raw(f, 'fist') && raw(s, 'sword') && vis(hands[f]) && vis(hands[s]) && G[f].pose)) continue;
+      const tip = hands[s].get('index-finger-tip'), hs = G[f].scale || 1;
+      if (tip && G[f].pose.center.distanceTo(tip) < START_DIST * hs) startSword(f, 'slide', false);
+    }
+    // ② 居合拔刀：兩手都握拳、上下併攏，握柄那隻手的虎口朝向另一隻手
+    if (st === 'idle') {
+      const p0 = G[0].pose, p1 = G[1].pose;
+      if (G[0].fist && G[1].fist && raw(0, 'fist') && raw(1, 'fist') && p0 && p1 && p0.center.distanceTo(p1.center) < IAI_START * (G[0].scale || 1)) iaiN++; else iaiN = 0;
+      if (iaiN >= 4) {
+        const d01 = new V3().subVectors(p1.center, p0.center).normalize();
+        const s0 = p0.axis.dot(d01), s1 = -p1.axis.dot(d01);
+        const f = s0 >= s1 ? 0 : 1;
+        if (Math.max(s0, s1) > IAI_ALIGN) { startSword(f, 'iai', false); iaiN = 0; }
+      }
+    }
+    // ③ 握拳召喚：手掌張開停一下，再快速握拳
+    for (let f = 0; f < 2 && st === 'idle'; f++) {
+      const g = G[f];
+      if (g.fistRise && raw(f, 'fist') && g.pose && g.lastOpen >= SUMMON_OPEN && g.sinceOpen < SUMMON_GAP) { g.lastOpen = 0; startSword(f, 'summon', false); }
     }
   } else if (st === 'drawing') {
     drawT += dt;
     if (!G[F].fist || G[F].lostN > 20) return toDissolve();
-    if (vis(hF) && G[F].pose) followPose(G[F].pose);
-    const tip = vis(hS) && hS.get('index-finger-tip');
-    if (tip && rawSword()) {
-      const m = measure(tip);
-      if (m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (BLADE_L * sc), 0, 1));
-    }
-    checkDone();
-    if (!G[S].sword && drawT > 0.1) {
-      if (reveal >= 0.04) { st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause'); } else toDissolve();
+    if (kind === 'slide') {
+      const tip = vis(hS) && hS.get('index-finger-tip'), p = G[F].pose;
+      if (!flipLocked && tip && p) {   // 先看劍指往哪一側滑：食指那側 = 正手，小指那側 = 反手
+        const s = tv.subVectors(tip, p.pos).dot(p.axis);
+        if (Math.abs(s) > 0.07 * sc) { flip = s < 0; flipLocked = true; }
+      }
+      followPose(heldPose(), !flipLocked);
+      if (flipLocked && tip && rawSword()) {
+        const m = measure(tip);
+        if (m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (bladeL * sc), 0, 1));
+      }
+      checkDone();
+      if (!G[S].sword && drawT > 0.1) { if (reveal >= 0.04) { st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause'); } else toDissolve(); }
+    } else if (kind === 'iai') {
+      const pS = G[S].pose;
+      const sOk = pS && raw(S, 'fist');
+      followPose(sOk ? iaiPose() : heldPose());
+      if (sOk) reveal = Math.max(reveal, clamp((pS.center.distanceTo(sword.position) - bladeY * sc) / (bladeL * sc), 0, 1));
+      if (reveal >= 1) { st = 'held'; sfx('done'); }
+      else if (!G[S].fist || G[S].lostN > 10) { if (reveal >= 0.04) { st = 'held'; sfx('pause'); } else toDissolve(); }
+    } else if (kind === 'summon') {
+      followPose(heldPose());
+      reveal = Math.max(reveal, 1 - Math.pow(1 - clamp(drawT / SUMMON_T, 0, 1), 2));
+      if (reveal >= 1) { st = 'held'; sfx('done'); }
     }
   } else if (st === 'held' || st === 'extending') {
     if (G[F].notFistN > 6 || G[F].lostN > 40) return toDissolve();
-    if (vis(hF) && G[F].pose) followPose(G[F].pose);
+    if (vis(hands[F])) followPose(heldPose());
     const tip = vis(hS) && hS.get('index-finger-tip');
     const m = tip ? measure(tip) : { proj: 0, perp: Infinity };
     if (st === 'held') {
-      if (G[S].sword && rawSword() && m.perp < 0.07 * sc && m.proj > -0.05 * sc && m.proj < (reveal * BLADE_L + 0.08) * sc) { st = 'extending'; sfx('start'); }
+      if (G[S].sword && rawSword() && m.perp < 0.07 * sc && m.proj > -0.05 * sc && m.proj < (reveal * bladeL + 0.08) * sc) { st = 'extending'; sfx('start'); }
     } else {
-      if (rawSword() && m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (BLADE_L * sc), 0, 1));
+      if (rawSword() && m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (bladeL * sc), 0, 1));
       checkDone();
       if (!G[S].sword) { st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause'); }
     }
@@ -414,7 +605,6 @@ function tickState(dt, hands) {
 }
 
 // ---------- 手指遮擋（讓劍柄真的在手裡） ----------
-// 只寫深度、不畫顏色的球沿著握拳手的骨頭排列：劍柄被手指包住的地方不畫，透出真實的手
 const OCC_SEG = [['thumb-metacarpal', 'thumb-phalanx-proximal', 0.012], ['thumb-phalanx-proximal', 'thumb-phalanx-distal', 0.011], ['thumb-phalanx-distal', 'thumb-tip', 0.01]];
 for (const f of FINGERS) {
   const j = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map(p => f + '-' + p);
@@ -422,19 +612,23 @@ for (const f of FINGERS) {
 }
 OCC_SEG.push(['wrist', 'index-finger-phalanx-proximal', 0.016], ['wrist', 'pinky-finger-phalanx-proximal', 0.016]);
 const OCC_STEPS = 5;
-const occ = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false }), OCC_SEG.length * OCC_STEPS);
+const occ = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false }), OCC_SEG.length * OCC_STEPS * 2);
 occ.renderOrder = -1; occ.frustumCulled = false; occ.count = 0; space.add(occ);
 let occOn = false;
 const ov = new V3(), os = new V3();
 function updateOcc(hands) {
   let n = 0;
-  const h = F >= 0 ? hands[F] : null;
-  if (occOn && vis(h) && sword.visible) {
-    const hs = G[F].scale || 1;
-    for (const [a, b, r] of OCC_SEG) {
-      const pa = h.get(a), pb = h.get(b); if (!pa || !pb || pa === pb) continue;
-      os.setScalar(r * hs);
-      for (let t = 0; t < OCC_STEPS; t++) { ov.lerpVectors(pa, pb, t / (OCC_STEPS - 1)); M4.compose(ov, QI, os); occ.setMatrixAt(n++, M4); }
+  if (occOn && sword.visible && F >= 0) {
+    // 握劍的手一定遮；居合時刀鞘那隻手也遮（劍身穿過它）
+    const list = [F]; if (kind === 'iai' && st === 'drawing') list.push(S);
+    for (const i of list) {
+      const h = hands[i]; if (!vis(h)) continue;
+      const hs = G[i].scale || 1;
+      for (const [a, b, r] of OCC_SEG) {
+        const pa = h.get(a), pb = h.get(b); if (!pa || !pb || pa === pb) continue;
+        os.setScalar(r * hs);
+        for (let t = 0; t < OCC_STEPS; t++) { ov.lerpVectors(pa, pb, t / (OCC_STEPS - 1)); M4.compose(ov, QI, os); occ.setMatrixAt(n++, M4); }
+      }
     }
   }
   occ.count = n; occ.instanceMatrix.needsUpdate = true;
@@ -457,9 +651,17 @@ function tone(freq, vol, dur, delay = 0) {
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
 }
+function sheathNoise() {   // 刀出鞘的金屬摩擦聲
+  const len = 0.45, t0 = actx.currentTime, buf = actx.createBuffer(1, Math.floor(actx.sampleRate * len), actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 5; bp.frequency.setValueAtTime(1800, t0); bp.frequency.exponentialRampToValueAtTime(7000, t0 + len);
+  g.gain.value = 0.22; src.connect(bp).connect(g).connect(actx.destination); src.start();
+}
 function sfx(name) {
   if (!actx) return;
   if (name === 'start') [520, 780].forEach(f => tone(f, 0.06, 0.35));
+  else if (name === 'iai') { sheathNoise(); tone(2400, 0.03, 0.25); }
   else if (name === 'done') [880, 1320, 1760, 2640].forEach((f, i) => tone(f, 0.12 / (i + 1), 1.6));
   else if (name === 'pause') tone(660, 0.06, 0.3);
   else if (name === 'fade') [600, 400, 260].forEach((f, i) => tone(f, 0.05, 0.25, i * 0.06));
@@ -472,10 +674,11 @@ function updateHum() {
 }
 
 // ---------- HUD ----------
-const STW = { drawing: '拔劍中', extending: '延伸中', held: '持劍', dissolving: '消散' };
+const KIND_W = { slide: '拔劍中', iai: '居合中', summon: '召喚中' };
 function hudText(hands) {
   const w = i => !vis(hands[i]) ? '未偵測' : G[i].fist ? '握劍 ✓' : G[i].sword ? '劍指 ✓' : '—';
-  return `左手：${w(0)}　右手：${w(1)}` + (STW[st] ? ' · ' + STW[st] : '');
+  const sw = st === 'drawing' ? KIND_W[kind] : { extending: '延伸中', held: flip ? '反手持劍' : '持劍', dissolving: '消散' }[st];
+  return `左手：${w(0)}　右手：${w(1)}` + (sw ? ' · ' + sw : '');
 }
 const hudCanvas = document.createElement('canvas'); hudCanvas.width = 1024; hudCanvas.height = 128;
 const hudTex = new THREE.CanvasTexture(hudCanvas);
@@ -496,7 +699,7 @@ const xrHands = [0, 1].map(i => { const h = renderer.xr.getHand(i); h.addEventLi
 function xrIface(hand) {
   const J = hand.joints, w = J && J['wrist'];
   if (!w || !w.visible) return { visible: false };
-  return { visible: true, handedness: hand.userData.handedness, wristQ: w.quaternion, get: n => { const j = J[n]; return j && j.visible ? j.position : null; } };
+  return { visible: true, handedness: hand.userData.handedness, get: n => { const j = J[n]; return j && j.visible ? j.position : null; } };
 }
 function slotHands(list) {
   const out = [null, null];
@@ -569,7 +772,6 @@ function fitOrtho() {
   ortho.left = -W / vhPx / 2; ortho.right = W / vhPx / 2; ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2;
   ortho.updateProjectionMatrix();
 }
-let phoneLast = [null, null];
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 function detectPhone() {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return null;
@@ -577,11 +779,11 @@ function detectPhone() {
   const r = landmarker.detectForVideo(video, performance.now());
   const asp = video.videoWidth / video.videoHeight, front = facing === 'user';
   const raw = (r.landmarks || []).map((lm, i) => ({
-    pts: lm.map(p => new THREE.Vector3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
-    wl: ((r.worldLandmarks || [])[i] || []).map(p => new THREE.Vector3(front ? -p.x : p.x, -p.y, -p.z)),
+    pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
+    wl: ((r.worldLandmarks || [])[i] || []).map(p => new V3(front ? -p.x : p.x, -p.y, -p.z)),
     label: (((r.handedness || r.handednesses || [])[i] || [])[0] || {}).categoryName,
   })).filter(h => h.wl.length === 21);
-  // 畫面單位 → 公尺：用 3D 骨架的骨頭實長 ÷ 畫面長度；取最不受透視縮短影響的 5 根骨頭
+  // 畫面單位 → 公尺：3D 骨頭實長 ÷ 畫面長度，取最不受透視縮短影響的 5 根骨頭
   if (raw.length) {
     let sum = 0;
     for (const h of raw) {
@@ -592,8 +794,8 @@ function detectPhone() {
   }
   const kk = k || 1;
   const list = raw.map(h => {
-    // 位置：畫面 xy（換成公尺）＋ 3D 骨架的深度，手指才能正確擋在劍柄前後
-    const P = h.pts.map((p, j) => new THREE.Vector3(p.x * kk, p.y * kk, h.wl[j].z));
+    // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
+    const P = h.pts.map((p, j) => new V3(p.x * kk, p.y * kk, h.wl[j].z));
     return {
       visible: true, handedness: h.label === 'Left' ? 'right' : 'left',
       get: n => (n in JMAP ? P[JMAP[n]] : null),
@@ -610,7 +812,7 @@ camBtn.onclick = async () => {
   camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
   try {
     await ensureLandmarker(); await startCam();
-    mode = 'phone'; resetState(); k = 0; occOn = true; phoneLast = [null, null]; lastDet = performance.now() / 1000;
+    mode = 'phone'; resetState(); k = 0; occOn = true; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false;
     showHands(true); sword.rotation.set(0, 0, 0);
@@ -622,19 +824,48 @@ camBtn.onclick = async () => {
 $('flipBtn').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); } };
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 
+// ---------- 萬劍閣 ----------
+let chosen = 0;
+try { const saved = SWORDS.findIndex(s => s.id === localStorage.getItem('runeSword')); if (saved >= 0) chosen = saved; } catch (e) {}
+const armBtn = $('armBtn');
+function armLabel() { armBtn.textContent = `萬劍閣 · 目前：${SWORDS[chosen].name}`; }
+function showArmory(i) {
+  selectSword(i);
+  $('swName').textContent = `${SWORDS[swordIdx].name}（${swordIdx + 1}／${SWORDS.length}）`;
+  $('swDesc').textContent = SWORDS[swordIdx].desc;
+  $('pickSw').textContent = swordIdx === chosen ? '使用中' : '選用這把';
+}
+armBtn.onclick = () => { mode = 'armory'; $('panel').hidden = true; $('armory').hidden = false; showArmory(chosen); };
+$('prevSw').onclick = () => showArmory(swordIdx - 1);
+$('nextSw').onclick = () => showArmory(swordIdx + 1);
+$('pickSw').onclick = () => {
+  chosen = swordIdx; try { localStorage.setItem('runeSword', SWORDS[chosen].id); } catch (e) {}
+  armLabel(); toPreview();
+};
+$('backSw').onclick = () => toPreview();
+{ // 左右滑動換劍
+  let sx = null;
+  addEventListener('touchstart', e => { if (mode === 'armory') sx = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (mode !== 'armory' || sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 50 && e.changedTouches[0].clientY < innerHeight * 0.55) showArmory(swordIdx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+}
+
 // ---------- 預覽 ----------
-function showHands(on) { dots.forEach(d => (d.visible = on)); skel.forEach(l => (l.visible = on)); }
 function toPreview() {
   mode = 'preview'; resetState(); sword.visible = true; opacity = 1;
   scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
-  fitSword(0.12, 1); occOn = false; occ.count = 0;
-  $('panel').hidden = false; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
-  hud.visible = false; showHands(false);
+  selectSword(chosen); fitSword(0.12, 1); occOn = false; occ.count = 0;
+  $('panel').hidden = false; $('armory').hidden = true; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
+  hud.visible = false; showHands(false); armLabel();
 }
-function preview(t) {
+function preview(t, full) {
   sword.position.set(0, 0.33, 0);
   sword.rotation.order = 'YXZ';
   sword.rotation.set(0, Math.sin(0.6 * t) * 0.55, -0.35 + Math.sin(0.4 * t) * 0.05);
+  if (full) { reveal = 1; opacity = 1; return; }
   const c = t % 5;
   reveal = Math.min(1, c / 2.2);
   opacity = c > 4.4 ? 1 - (c - 4.4) / 0.6 : 1;
@@ -645,22 +876,22 @@ let last = 0;
 renderer.setAnimationLoop(ms => {
   const t = ms / 1000, dt = Math.min(0.05, Math.max(0, t - last)); last = t;
   if (mode === 'xr') {
-    const hands = smoothHands(slotHands(xrHands.map(xrIface)));
+    const hands = smoothHands(slotHands(xrHands.map(xrIface)), dt);
     tickState(dt, hands); updateDots(hands); updateOcc(hands); drawHud(hudText(hands)); updateHum();
     updateSwordVisual(t); renderer.render(scene, camera);
   } else if (mode === 'phone') {
     const det = detectPhone();
     if (det) {
-      const hands = smoothHands(det);
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
-      phoneLast = hands; tickState(ddt, hands); updateDots(hands); updateOcc(hands);
+      const hands = smoothHands(det, ddt);
+      tickState(ddt, hands); updateDots(hands); updateOcc(hands);
       const tx = hudText(hands); if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
     updateHum(); updateSwordVisual(t); renderer.render(scene, ortho);
   } else if (mode === 'sim') {
     renderer.render(scene, camera);
   } else {
-    preview(t); updateSwordVisual(t); renderer.render(scene, camera);
+    preview(t, mode === 'armory'); updateSwordVisual(t); renderer.render(scene, camera);
   }
 });
 addEventListener('resize', () => {
@@ -671,19 +902,29 @@ addEventListener('resize', () => {
 
 // ---------- 測試模式（網址加 ?sim） ----------
 if (new URLSearchParams(location.search).has('sim')) {
-  let simHands = [null, null], simT = 0;
+  let simHands = [null, null], simT = 0, simSmooth = false;
   const toIface = d => {
     if (!d) return null;
-    const J = {}; for (const n in d.joints) J[n] = new THREE.Vector3(...d.joints[n]);
+    const J = {}; for (const n in d.joints) J[n] = new V3(...d.joints[n]);
     return { visible: d.visible !== false, handedness: d.handedness, get: n => J[n] || null };
   };
   window.__sim = {
     set(hands) { simHands = [0, 1].map(i => toIface(hands[i])); },
-    step(dt = 1 / 60) { if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); } simT += dt; tickState(dt, simHands); updateDots(simHands); updateOcc(simHands); updateSwordVisual(simT); },
-    state: () => ({ state: st, reveal, opacity, F, S, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, bladeY, total: sc * (bladeY + BLADE_L + (bladeY - 0.012) + 0.051), grip: hilt.grip.scale.y * sc, occ: occ.count, pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray() }),
+    step(dt = 1 / 60) {
+      if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
+      simT += dt; const hs = simSmooth ? smoothHands(simHands, dt) : simHands;
+      tickState(dt, hs); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
+    },
+    smooth(on) { simSmooth = !!on; },
+    state: () => ({ state: st, kind, flip, reveal, opacity, F, S, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, bladeY,
+      total: sc * (bladeY + bladeL + half + model.pext), grip: half * 2 * sc, occ: occ.count, sw: SWORDS[swordIdx].id,
+      pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray() }),
     classify: () => simHands.map(h => (h && h.visible ? classify(h) : null)),
-    pose: i => { const p = G[i].pose; return p && { center: p.center.toArray(), axis: p.axis.toArray(), span: p.span }; },
+    pose: i => { const p = G[i].pose; return p && { center: p.center.toArray(), axis: p.axis.toArray(), span: p.span, pos: p.pos.toArray() }; },
     occlude(on) { occOn = !!on; },
+    select(i) { chosen = i; selectSword(i); },
+    swords: () => SWORDS.map(s => s.id),
+    showHands,
   };
 }
 
