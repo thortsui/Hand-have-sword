@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>符文劍</title>
+<style>
+html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+#video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;background:#000}
+#video.mirror{transform:scaleX(-1)}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:56px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(18,13,7,.97) 60%,rgba(18,13,7,0));text-align:center}
+#panel h1{margin:0 0 6px;color:#f3c45a;font-size:24px;letter-spacing:.3em;text-shadow:0 0 12px rgba(243,196,90,.6)}
+#panel ol{list-style:none;margin:0 auto 12px;padding:0;max-width:420px;font-size:14px;line-height:1.6;text-align:left}
+.btns{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto}
+button{height:52px;border-radius:26px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid #f3c45a;background:rgba(243,196,90,.08);color:#f7ecd2;font-family:inherit}
+button.primary{border:none;background:linear-gradient(#ffe39a,#d99a2b);color:#2a1a06;box-shadow:0 0 18px rgba(243,196,90,.55)}
+button:disabled{opacity:.55}
+.hint{font-size:14px;opacity:.8;margin:6px 0 0}
+#msg{color:#ffb08a;font-size:14px;margin-top:8px}
+#phoneHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;background:rgba(30,18,6,.72);color:#f7e3b0;padding:8px 16px;border-radius:18px;font-size:15px;white-space:nowrap}
+#phoneCtl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:flex;gap:12px;justify-content:center}
+#phoneCtl button{padding:0 24px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<video id="video" playsinline muted hidden></video>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1>符文劍</h1>
+  <ol>
+    <li>① 一隻手握拳（像握著劍柄）</li>
+    <li>② 另一隻手比劍指（食指、中指併攏伸直）</li>
+    <li>③ 劍指從拳頭往前滑，滑到哪、劍就長到哪（可再貼著劍身延長）</li>
+    <li>④ 張開握拳的手，劍就消散</li>
+  </ol>
+  <div class="btns">
+    <button id="xrBtn" class="primary" disabled>檢查裝置中…</button>
+    <button id="camBtn">手機鏡頭模式</button>
+  </div>
+  <p class="hint" id="xrHint"></p>
+  <p class="hint">把手機立好、兩手都入鏡再開始。</p>
+  <div id="msg"></div>
+</div>
+<div id="phoneHud" hidden></div>
+<div id="phoneCtl" hidden><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- 常數 ----------
+const BLADE_L = 0.8, BLADE_Y = 0.072, START_DIST = 0.15;
+const CURLED = 0.3, EXTENDED = 0.6, SWORD_CURL = CURLED + 0.15, TIP_GAP = 0.045;
+const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
+const JOINTS = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
+for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip']) JOINTS.push(f + '-' + p);
+const UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const $ = id => document.getElementById(id);
+
+// ---------- 場景 ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+const scene = new THREE.Scene();
+const BG = new THREE.Color(0x120d07);
+scene.background = BG;
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 50);
+camera.position.set(0, 0.35, 1.9);
+camera.lookAt(0, 0.35, 0);
+scene.add(camera);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+scene.add(new THREE.HemisphereLight(0xfff2d6, 0x2a1a08, 1.4));
+const dl = new THREE.DirectionalLight(0xffe2a0, 2.2); dl.position.set(1, 2, 1.5); scene.add(dl);
+const space = new THREE.Group(); scene.add(space);
+
+// ---------- 符文貼圖 ----------
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function runeTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 2048;
+  const x = c.getContext('2d'), R = mulberry32(1023);
+  x.strokeStyle = x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 10; x.lineCap = x.lineJoin = 'round';
+  x.globalAlpha = 0.55; x.lineWidth = 3;
+  for (const lx of [128 * 0.14, 128 * 0.86]) { x.beginPath(); x.moveTo(lx, 40); x.lineTo(lx, 2048 - 260); x.stroke(); }
+  x.globalAlpha = 1; x.lineWidth = 6;
+  const h = 78 / 2, j = () => (R() * 2 - 1) * h * 0.6;
+  for (let y = 150; y <= 2048 - 230; y += 98) {
+    x.save(); x.translate(64, y);
+    const fr = R(); x.beginPath();
+    if (fr < 0.45) x.arc(0, 0, h * 0.9, 0, Math.PI * 2);
+    else if (fr < 0.65) x.rect(-h * 0.8, -h * 0.8, h * 1.6, h * 1.6);
+    else if (fr < 0.8) { x.moveTo(0, -h); x.lineTo(h, 0); x.lineTo(0, h); x.lineTo(-h, 0); x.closePath(); }
+    if (fr < 0.8) x.stroke();
+    const n = 2 + Math.floor(R() * 3);
+    for (let k = 0; k < n; k++) {
+      const t = R(); x.beginPath();
+      if (t < 0.28) { const yy = j(); x.moveTo(-h * 0.6, yy); x.lineTo(h * 0.6, yy); x.stroke(); }
+      else if (t < 0.5) { const xx = j(); x.moveTo(xx, -h * 0.6); x.lineTo(xx, h * 0.6); x.stroke(); }
+      else if (t < 0.68) { x.moveTo(j(), j()); x.lineTo(j(), j()); x.stroke(); }
+      else if (t < 0.88) { const r = h * (0.25 + R() * 0.35), s0 = R() * Math.PI * 2; x.arc(j() * 0.5, j() * 0.5, r, s0, s0 + Math.PI * (0.6 + R() * 0.8)); x.stroke(); }
+      else { x.arc(j(), j(), 4.5, 0, Math.PI * 2); x.fill(); }
+    }
+    x.restore();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+}
+
+// ---------- 劍 ----------
+const sword = new THREE.Group(); space.add(sword);
+const gold = new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 0.9, roughness: 0.28, emissive: 0x4a2f00, transparent: true });
+const dark = new THREE.MeshStandardMaterial({ color: 0x2b2420, metalness: 0.35, roughness: 0.6, transparent: true });
+function add(geo, mat, x = 0, y = 0, z = 0, rx = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; sword.add(m); return m; }
+add(new THREE.CylinderGeometry(0.0135, 0.0155, 0.12, 18), dark);
+for (let i = 0; i < 6; i++) add(new THREE.TorusGeometry(0.0152, 0.0022, 8, 24), gold, 0, -0.05 + i * 0.02, 0, Math.PI / 2);
+add(new THREE.BoxGeometry(0.17, 0.016, 0.028), gold, 0, 0.066);
+for (const sx of [-0.085, 0.085]) add(new THREE.BoxGeometry(0.02, 0.026, 0.034), gold, sx, 0.066);
+add(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 24), gold, 0, -0.085, 0, Math.PI / 2);
+add(new THREE.TorusGeometry(0.019, 0.003, 8, 24), gold, 0, -0.085, 0.008);
+
+function bladeGeo(w) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0.9 * w / 2, 0.84 * BLADE_L); s.lineTo(0, BLADE_L); s.lineTo(-0.9 * w / 2, 0.84 * BLADE_L); s.closePath();
+  const g = new THREE.ShapeGeometry(s, 4), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, p.getY(i) / BLADE_L);
+  return g;
+}
+const U = { map: { value: runeTexture() }, reveal: { value: 0 }, opacity: { value: 1 }, time: { value: 0 } };
+const blend = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
+const bladeMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, ...blend, fragmentShader: `
+  uniform sampler2D map; uniform float reveal, opacity, time; varying vec2 vUv;
+  void main(){
+    if (vUv.y > reveal) discard;
+    float mid = pow(1.0 - abs(vUv.x - 0.5) * 2.0, 3.0);
+    float rune = texture2D(map, vUv).a;
+    float pulse = 0.75 + 0.25 * sin(time * 3.0 - vUv.y * 18.0);
+    float edge = reveal < 1.0 ? exp(-pow((reveal - vUv.y) * 35.0, 2.0)) : 0.0;
+    vec3 c = vec3(1.0, 0.74, 0.28) * (0.10 + 0.22 * mid) + vec3(1.0, 0.86, 0.5) * rune * pulse * 1.5 + vec3(1.0, 0.95, 0.8) * edge * 1.6;
+    c *= opacity;
+    gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
+  }` });
+const glowMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, ...blend, fragmentShader: `
+  uniform float reveal, opacity, time; varying vec2 vUv;
+  void main(){
+    if (vUv.y > reveal) discard;
+    float f = 1.0 - abs(vUv.x - 0.5) * 2.0;
+    float flick = 0.85 + 0.15 * sin(time * 7.0 + vUv.y * 30.0);
+    vec3 c = vec3(1.0, 0.7, 0.22) * f * f * 0.28 * flick * opacity;
+    gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
+  }` });
+const bladeGroup = new THREE.Group(); bladeGroup.position.y = BLADE_Y; sword.add(bladeGroup);
+const bg = bladeGeo(0.05);
+bladeGroup.add(new THREE.Mesh(bg, bladeMat));
+const cross = new THREE.Mesh(bg, bladeMat); cross.rotation.y = Math.PI / 2; cross.scale.x = 0.18; bladeGroup.add(cross);
+const glow = new THREE.Mesh(bladeGeo(0.16), glowMat); glow.position.z = -0.001; bladeGroup.add(glow);
+
+// 金色光絲
+const NP = 140, seeds = Array.from({ length: NP }, mulberry32(77));
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3));
+const pc = document.createElement('canvas'); pc.width = pc.height = 64;
+{ const x = pc.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(0.35, 'rgba(255,190,80,.6)'); g.addColorStop(1, 'rgba(255,190,80,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+const pMat = new THREE.PointsMaterial({ size: 0.012, map: new THREE.CanvasTexture(pc), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+const points = new THREE.Points(pGeo, pMat); points.frustumCulled = false; bladeGroup.add(points);
+
+let reveal = 0, opacity = 1;
+function updateSwordVisual(t) {
+  U.reveal.value = reveal; U.opacity.value = opacity; U.time.value = t;
+  gold.opacity = dark.opacity = pMat.opacity = opacity;
+  const a = pGeo.attributes.position.array, len = reveal * BLADE_L;
+  for (let i = 0; i < NP; i++) {
+    const s = seeds[i], y = ((s * 7.3 + t * (0.05 + s * 0.08)) % 1) * len;
+    const r = 0.012 + 0.04 * ((s * 13.7) % 1) + 0.015 * Math.sin(2 * t + 40 * s), an = t * (0.8 + s) + 50 * s + 9 * y;
+    a[i * 3] = Math.cos(an) * r; a[i * 3 + 1] = y; a[i * 3 + 2] = Math.sin(an) * r * 0.6;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- 手上的光點 ----------
+const dotGeo = new THREE.SphereGeometry(0.0055, 8, 6), dots = [], M4 = new THREE.Matrix4(), ZERO = new THREE.Vector3(0, 0, 0), ONE = new THREE.Vector3(1, 1, 1), QI = new THREE.Quaternion();
+for (let i = 0; i < 2; i++) {
+  const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.55, depthWrite: false }), 25);
+  m.frustumCulled = false; m.visible = false; space.add(m); dots.push(m);
+}
+function updateDots(hands) {
+  for (let i = 0; i < 2; i++) {
+    const m = dots[i], h = hands[i], g = G[i];
+    m.material.color.set(g.fist ? 0xffa531 : g.sword ? 0xfff1c4 : 0xffd27a);
+    JOINTS.forEach((n, k) => { const p = h && h.visible && h.get(n); M4.compose(p || ZERO, QI, p ? ONE : ZERO); m.setMatrixAt(k, M4); });
+    m.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// ---------- 手勢 ----------
+const va = new THREE.Vector3(), vb = new THREE.Vector3();
+function straightness(h, f) {
+  const cg = n => (h.cget ? h.cget(n) : h.get(n));
+  const m = cg(f + '-metacarpal'), p = cg(f + '-phalanx-proximal'), t = cg(f + '-tip');
+  if (!m || !p || !t) return null;
+  va.subVectors(p, m).normalize(); vb.subVectors(t, p).normalize();
+  return va.dot(vb);
+}
+function classify(h) {
+  const s = FINGERS.map(f => straightness(h, f));
+  if (s.some(v => v === null)) return null;
+  const cg = n => (h.cget ? h.cget(n) : h.get(n));
+  const it = cg('index-finger-tip'), mt = cg('middle-finger-tip');
+  if (!it || !mt) return null;
+  return {
+    fist: s.every(v => v < CURLED),
+    sword: s[0] > EXTENDED && s[1] > EXTENDED && s[2] < SWORD_CURL && s[3] < SWORD_CURL && it.distanceTo(mt) < TIP_GAP,
+  };
+}
+const FC = ['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'ring-finger-phalanx-intermediate'];
+function fistCenter(h) {
+  const c = new THREE.Vector3();
+  for (const n of FC) { const p = h.get(n); if (!p) return null; c.add(p); }
+  return c.multiplyScalar(1 / FC.length);
+}
+const newG = () => ({ fistN: 0, swordN: 0, fist: false, sword: false, raw: null, lostN: 0, notFistN: 0 });
+function updG(g, h) {
+  if (!h || !h.visible) { g.raw = null; g.lostN++; return; }
+  g.lostN = 0;
+  const c = classify(h) || { fist: false, sword: false };
+  g.raw = c;
+  g.fistN = clamp(g.fistN + (c.fist ? 1 : -1), 0, 6);
+  g.swordN = clamp(g.swordN + (c.sword ? 1 : -1), 0, 6);
+  if (g.fistN >= 3) g.fist = true; else if (g.fistN === 0) g.fist = false;
+  if (g.swordN >= 3) g.sword = true; else if (g.swordN === 0) g.sword = false;
+  g.notFistN = c.fist ? 0 : g.notFistN + 1;
+}
+
+// ---------- 拔劍狀態機 ----------
+let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false;
+const localQ = new THREE.Quaternion(), lastWristQ = [new THREE.Quaternion(), new THREE.Quaternion()];
+const tq = new THREE.Quaternion(), tv = new THREE.Vector3(), axis = new THREE.Vector3(), base = new THREE.Vector3();
+const vis = h => !!(h && h.visible);
+function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 0; opacity = 0; sword.visible = false; }
+function toDissolve() { st = 'dissolving'; sfx('fade'); }
+function checkDone() { if (reveal >= 1 && !doneFired) { doneFired = true; sfx('done'); } }
+function toHeld() {
+  localQ.copy(lastWristQ[F]).invert().multiply(sword.quaternion);
+  st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause');
+}
+function tickState(dt, hands) {
+  for (let i = 0; i < 2; i++) { updG(G[i], hands[i]); if (vis(hands[i]) && hands[i].wristQ) lastWristQ[i].copy(hands[i].wristQ); }
+  const hF = F >= 0 ? hands[F] : null, hS = S >= 0 ? hands[S] : null;
+  if (st === 'idle') {
+    for (let f = 0; f < 2; f++) {
+      const s = 1 - f;
+      if (!(G[f].fist && G[s].sword && vis(hands[f]) && vis(hands[s]))) continue;
+      const c = fistCenter(hands[f]), tip = hands[s].get('index-finger-tip');
+      if (!c || !tip || c.distanceTo(tip) >= START_DIST) continue;
+      F = f; S = s; st = 'drawing'; reveal = 0; opacity = 1; drawT = 0; doneFired = false;
+      sword.position.copy(c);
+      tv.subVectors(tip, c); if (tv.length() > 0.04) sword.quaternion.setFromUnitVectors(UP, tv.normalize());
+      sword.visible = true; sfx('start'); break;
+    }
+  } else if (st === 'drawing') {
+    drawT += dt;
+    if (!G[F].fist || G[F].lostN > 20) return toDissolve();
+    const c = vis(hF) && fistCenter(hF);
+    if (c) {
+      sword.position.copy(c);
+      const tip = vis(hS) && hS.get('index-finger-tip');
+      // 方向與長度都只在本幀原始判定仍是劍指時更新（放開後去抖動那幾幀不跟著遠處的手轉）
+      if (tip && G[S].raw && G[S].raw.sword) {
+        tv.subVectors(tip, c); const d = tv.length();
+        if (d > 0.04) { tq.setFromUnitVectors(UP, tv.normalize()); sword.quaternion.slerp(tq, 0.5); }
+        reveal = Math.max(reveal, clamp((d - BLADE_Y) / BLADE_L, 0, 1));
+      }
+    }
+    checkDone();
+    if (!G[S].sword && drawT > 0.1) { if (reveal >= 0.04) toHeld(); else toDissolve(); }
+  } else if (st === 'held' || st === 'extending') {
+    if (G[F].notFistN > 6 || G[F].lostN > 40) return toDissolve();
+    if (vis(hF)) {
+      const c = fistCenter(hF); if (c) sword.position.lerp(c, 0.6);
+      tq.copy(lastWristQ[F]).multiply(localQ); sword.quaternion.slerp(tq, 0.6);
+    }
+    const tip = vis(hS) && hS.get('index-finger-tip');
+    let proj = 0, perp = Infinity;
+    if (tip) {
+      axis.copy(UP).applyQuaternion(sword.quaternion);
+      base.copy(sword.position).addScaledVector(axis, BLADE_Y);
+      tv.subVectors(tip, base); proj = tv.dot(axis); perp = tv.addScaledVector(axis, -proj).length();
+    }
+    const rawSword = !!(G[S].raw && G[S].raw.sword);
+    if (st === 'held') {
+      if (G[S].sword && rawSword && perp < 0.07 && proj > -0.05 && proj < reveal * BLADE_L + 0.08) { st = 'extending'; sfx('start'); }
+    } else {
+      if (rawSword && perp < 0.15) reveal = Math.max(reveal, clamp(proj / BLADE_L, 0, 1));
+      checkDone();
+      if (!G[S].sword) { st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause'); }
+    }
+  } else if (st === 'dissolving') {
+    opacity -= 2.2 * dt;
+    if (opacity <= 0) { opacity = 0; st = 'idle'; F = S = -1; sword.visible = false; }
+  }
+}
+
+// ---------- 音效 ----------
+let actx = null, hum = null;
+function initAudio() {
+  if (actx) { actx.resume(); return; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+    o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0;
+    o.connect(f).connect(g).connect(actx.destination); o.start(); hum = { o, g };
+  } catch (e) { actx = null; }
+}
+function tone(freq, vol, dur, delay = 0) {
+  const t0 = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sfx(name) {
+  if (!actx) return;
+  if (name === 'start') [520, 780].forEach(f => tone(f, 0.06, 0.35));
+  else if (name === 'done') [880, 1320, 1760, 2640].forEach((f, i) => tone(f, 0.12 / (i + 1), 1.6));
+  else if (name === 'pause') tone(660, 0.06, 0.3);
+  else if (name === 'fade') [600, 400, 260].forEach((f, i) => tone(f, 0.05, 0.25, i * 0.06));
+}
+function updateHum() {
+  if (!hum) return;
+  const on = st === 'drawing' || st === 'extending', t = actx.currentTime;
+  hum.g.gain.setTargetAtTime(on ? 0.035 : 0, t, 0.05);
+  hum.o.frequency.setTargetAtTime(160 + reveal * 360, t, 0.05);
+}
+
+// ---------- HUD ----------
+const STW = { drawing: '拔劍中', extending: '延伸中', held: '持劍', dissolving: '消散' };
+function hudText(hands) {
+  const w = i => !vis(hands[i]) ? '未偵測' : G[i].fist ? '握拳 ✓' : G[i].sword ? '劍指 ✓' : '—';
+  return `左手：${w(0)}　右手：${w(1)}` + (STW[st] ? ' · ' + STW[st] : '');
+}
+const hudCanvas = document.createElement('canvas'); hudCanvas.width = 1024; hudCanvas.height = 128;
+const hudTex = new THREE.CanvasTexture(hudCanvas);
+const hud = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.0625), new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false, depthWrite: false }));
+hud.position.set(0, -0.22, -0.7); hud.renderOrder = 999; hud.visible = false; camera.add(hud);
+let hudLast = '';
+function drawHud(text) {
+  if (text === hudLast) return; hudLast = text;
+  const x = hudCanvas.getContext('2d'); x.clearRect(0, 0, 1024, 128);
+  x.fillStyle = 'rgba(30,18,6,.65)'; x.beginPath(); x.roundRect(8, 8, 1008, 112, 40); x.fill();
+  x.fillStyle = '#f7e3b0'; x.font = '46px system-ui,"PingFang TC","Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 512, 66); hudTex.needsUpdate = true;
+}
+
+// ---------- MR 模式 ----------
+let mode = 'preview', xrMode = null;
+const xrHands = [0, 1].map(i => { const h = renderer.xr.getHand(i); h.addEventListener('connected', e => { h.userData.handedness = e.data.handedness; }); scene.add(h); return h; });
+function xrIface(hand) {
+  const J = hand.joints, w = J && J['wrist'];
+  if (!w || !w.visible) return { visible: false };
+  return { visible: true, handedness: hand.userData.handedness, wristQ: w.quaternion, get: n => { const j = J[n]; return j && j.visible ? j.position : null; } };
+}
+function slotHands(list) {
+  const out = [null, null];
+  for (const h of list) {
+    if (!h.visible) continue;
+    let s = h.handedness === 'right' ? 1 : 0;
+    if (out[s]) s = 1 - s;
+    if (!out[s]) out[s] = h;
+  }
+  return out;
+}
+const xrBtn = $('xrBtn'), camBtn = $('camBtn'), msg = t => { $('msg').textContent = t; };
+async function checkXR() {
+  try {
+    if (navigator.xr) {
+      if (await navigator.xr.isSessionSupported('immersive-ar')) xrMode = 'immersive-ar';
+      else if (await navigator.xr.isSessionSupported('immersive-vr')) xrMode = 'immersive-vr';
+    }
+  } catch (e) { xrMode = null; }
+  if (!xrMode) { xrBtn.hidden = true; camBtn.classList.add('primary'); return; }
+  xrBtn.disabled = false;
+  xrBtn.textContent = xrMode === 'immersive-ar' ? '進入 MR' : '進入 VR';
+  $('xrHint').textContent = xrMode === 'immersive-ar' ? '會開啟透視，劍出現在你的房間裡。請放下手把。' : '此裝置不支援透視，將以 VR 模式進行。';
+}
+xrBtn.onclick = async () => {
+  initAudio(); msg('');
+  try {
+    const session = await navigator.xr.requestSession(xrMode, { requiredFeatures: ['hand-tracking'] });
+    renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(session);
+    mode = 'xr'; resetState();
+    if (xrMode === 'immersive-ar') { scene.background = null; renderer.setClearColor(0x000000, 0); } else scene.background = new THREE.Color(0x0d0904);
+    $('panel').hidden = true; hud.visible = true; dots.forEach(d => (d.visible = true)); hudLast = '';
+    sword.rotation.set(0, 0, 0);
+    session.addEventListener('end', toPreview);
+  } catch (e) { msg('無法啟動：' + (e.message || e) + '。請確認眼鏡已開啟手部追蹤。'); }
+};
+
+// ---------- 手機鏡頭模式 ----------
+const video = $('video');
+let landmarker = null, facing = 'user', stream = null, lastVT = -1, k = 0, vhPx = innerHeight, lastDet = 0;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const JMAP = { wrist: 0, 'thumb-metacarpal': 1, 'thumb-phalanx-proximal': 2, 'thumb-phalanx-distal': 3, 'thumb-tip': 4 };
+[['index-finger', 5], ['middle-finger', 9], ['ring-finger', 13], ['pinky-finger', 17]].forEach(([f, b]) => {
+  JMAP[f + '-metacarpal'] = 0; JMAP[f + '-phalanx-proximal'] = b; JMAP[f + '-phalanx-intermediate'] = b + 1; JMAP[f + '-phalanx-distal'] = b + 2; JMAP[f + '-tip'] = b + 3;
+});
+async function ensureLandmarker() {
+  if (landmarker) return;
+  const { FilesetResolver, HandLandmarker } = await import(MP);
+  const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2 });
+  try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch (e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+}
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+async function startCam() {
+  stopCam();
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 } } });
+  video.srcObject = stream; video.hidden = false;
+  video.classList.toggle('mirror', facing === 'user');
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+  fitOrtho(); lastVT = -1;
+}
+function fitOrtho() {
+  const W = innerWidth, H = innerHeight, asp = (video.videoWidth / video.videoHeight) || 4 / 3;
+  vhPx = Math.min(H, W / asp);
+  ortho.left = -W / vhPx / 2; ortho.right = W / vhPx / 2; ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2;
+  ortho.updateProjectionMatrix();
+}
+let phoneLast = [null, null];
+function detectPhone() {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return null;
+  lastVT = video.currentTime;
+  const r = landmarker.detectForVideo(video, performance.now());
+  const asp = video.videoWidth / video.videoHeight, front = facing === 'user';
+  const raw = (r.landmarks || []).map((lm, i) => ({
+    pts: lm.map(p => new THREE.Vector3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
+    wl: ((r.worldLandmarks || [])[i] || []).map(p => new THREE.Vector3(p.x, -p.y, -p.z)),
+    label: (((r.handedness || r.handednesses || [])[i] || [])[0] || {}).categoryName,
+  }));
+  if (raw.length) {
+    const d = raw.reduce((a, h) => a + h.pts[0].distanceTo(h.pts[9]), 0) / raw.length;
+    if (d > 1e-4) { const kn = 0.09 / d; k = k ? 0.85 * k + 0.15 * kn : kn; }
+  }
+  const kk = k || 1;
+  const list = raw.map(h => {
+    const P = h.pts.map(p => p.clone().multiplyScalar(kk));
+    const ang = Math.atan2(h.pts[9].y - h.pts[0].y, h.pts[9].x - h.pts[0].x) - Math.PI / 2;
+    return {
+      visible: true, handedness: h.label === 'Left' ? 'right' : 'left',
+      wristQ: new THREE.Quaternion().setFromAxisAngle(ZAX, ang),
+      get: n => (n in JMAP ? P[JMAP[n]] : null),
+      cget: n => (n in JMAP && h.wl.length ? h.wl[JMAP[n]] : null),
+    };
+  });
+  space.scale.setScalar(1 / kk);
+  pMat.size = 0.012 / kk * vhPx;
+  return slotHands(list);
+}
+camBtn.onclick = async () => {
+  initAudio(); msg('');
+  if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
+  camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
+  try {
+    await ensureLandmarker(); await startCam();
+    mode = 'phone'; resetState(); k = 0; phoneLast = [null, null]; lastDet = performance.now() / 1000;
+    scene.background = null; renderer.setClearColor(0x000000, 0);
+    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false;
+    dots.forEach(d => (d.visible = true)); sword.rotation.set(0, 0, 0);
+  } catch (e) {
+    stopCam(); video.hidden = true;
+    msg(e && e.name === 'NotAllowedError' ? '鏡頭權限被拒絕，請到設定允許這個網站使用相機。' : '無法啟動：' + (e.message || e));
+  } finally { camBtn.disabled = false; camBtn.textContent = label; }
+};
+$('flipBtn').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); } };
+$('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
+
+// ---------- 預覽 ----------
+function toPreview() {
+  mode = 'preview'; resetState(); sword.visible = true; opacity = 1;
+  scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
+  $('panel').hidden = false; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
+  hud.visible = false; dots.forEach(d => (d.visible = false));
+}
+function preview(t) {
+  sword.position.set(0, 0.33, 0);
+  sword.rotation.order = 'YXZ';
+  sword.rotation.set(0, Math.sin(0.6 * t) * 0.55, -0.35 + Math.sin(0.4 * t) * 0.05);
+  const c = t % 5;
+  reveal = Math.min(1, c / 2.2);
+  opacity = c > 4.4 ? 1 - (c - 4.4) / 0.6 : 1;
+}
+
+// ---------- 主迴圈 ----------
+let last = 0;
+renderer.setAnimationLoop(ms => {
+  const t = ms / 1000, dt = Math.min(0.05, Math.max(0, t - last)); last = t;
+  if (mode === 'xr') {
+    const hands = slotHands(xrHands.map(xrIface));
+    tickState(dt, hands); updateDots(hands); drawHud(hudText(hands)); updateHum();
+    updateSwordVisual(t); renderer.render(scene, camera);
+  } else if (mode === 'phone') {
+    const hands = detectPhone();
+    if (hands) {
+      const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
+      phoneLast = hands; tickState(ddt, hands); updateDots(hands);
+      const tx = hudText(hands); if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
+    }
+    updateHum(); updateSwordVisual(t); renderer.render(scene, ortho);
+  } else if (mode === 'sim') {
+    renderer.render(scene, camera);
+  } else {
+    preview(t); updateSwordVisual(t); renderer.render(scene, camera);
+  }
+});
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (mode === 'phone') fitOrtho();
+});
+
+// ---------- 測試模式（網址加 ?sim） ----------
+if (new URLSearchParams(location.search).has('sim')) {
+  let simHands = [null, null], simT = 0;
+  const toIface = d => {
+    if (!d) return null;
+    const J = {}; for (const n in d.joints) J[n] = new THREE.Vector3(...d.joints[n]);
+    return { visible: d.visible !== false, handedness: d.handedness, wristQ: new THREE.Quaternion(...(d.wristQ || [0, 0, 0, 1])), get: n => J[n] || null };
+  };
+  window.__sim = {
+    set(hands) { simHands = [0, 1].map(i => toIface(hands[i])); },
+    step(dt = 1 / 60) { if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); } simT += dt; tickState(dt, simHands); updateDots(simHands); updateSwordVisual(simT); },
+    state: () => ({ state: st, reveal, opacity, F, S, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray() }),
+    classify: () => simHands.map(h => (h && h.visible ? classify(h) : null)),
+  };
+}
+
+toPreview();
+checkXR();
+</script>
+</body>
+</html>
