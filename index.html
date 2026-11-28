@@ -52,6 +52,8 @@ import * as THREE from 'three';
 
 // ---------- 常數 ----------
 const BLADE_L = 0.8, BLADE_Y = 0.072, START_DIST = 0.15;
+// 模型原始全長 0.962 m（劍首底 −0.09 到劍尖 +0.872），放大成一般手的大小時全長 1 m
+const SWORD_FIT = 1.0 / 0.962;
 const CURLED = 0.3, EXTENDED = 0.6, SWORD_CURL = CURLED + 0.15, TIP_GAP = 0.045;
 const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
 const JOINTS = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
@@ -140,7 +142,7 @@ const bladeMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, ...bl
     float rune = texture2D(map, vUv).a;
     float pulse = 0.75 + 0.25 * sin(time * 3.0 - vUv.y * 18.0);
     float edge = reveal < 1.0 ? exp(-pow((reveal - vUv.y) * 35.0, 2.0)) : 0.0;
-    vec3 c = vec3(1.0, 0.74, 0.28) * (0.10 + 0.22 * mid) + vec3(1.0, 0.86, 0.5) * rune * pulse * 1.5 + vec3(1.0, 0.95, 0.8) * edge * 1.6;
+    vec3 c = vec3(1.0, 0.74, 0.28) * (0.20 + 0.30 * mid) + vec3(1.0, 0.86, 0.5) * rune * pulse * 1.5 + vec3(1.0, 0.95, 0.8) * edge * 1.6;
     c *= opacity;
     gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
   }` });
@@ -173,6 +175,7 @@ let reveal = 0, opacity = 1;
 function updateSwordVisual(t) {
   U.reveal.value = reveal; U.opacity.value = opacity; U.time.value = t;
   gold.opacity = dark.opacity = pMat.opacity = opacity;
+  gold.transparent = dark.transparent = opacity < 1;   // 平常是實心金屬，只有消散時才半透明（避免排序造成破洞）
   const a = pGeo.attributes.position.array, len = reveal * BLADE_L;
   for (let i = 0; i < NP; i++) {
     const s = seeds[i], y = ((s * 7.3 + t * (0.05 + s * 0.08)) % 1) * len;
@@ -198,6 +201,8 @@ function updateDots(hands) {
 }
 
 // ---------- 手勢 ----------
+// 容許範圍（遲滯）：進入手勢用嚴格門檻，已成立後用寬鬆門檻維持，避免抖動時一直斷掉
+const FIST_KEEP = 0.55, SWORD_KEEP_EXT = 0.45, SWORD_KEEP_CURL = 0.6, TIP_GAP_KEEP = 0.065;
 const va = new THREE.Vector3(), vb = new THREE.Vector3();
 function straightness(h, f) {
   const cg = n => (h.cget ? h.cget(n) : h.get(n));
@@ -206,96 +211,134 @@ function straightness(h, f) {
   va.subVectors(p, m).normalize(); vb.subVectors(t, p).normalize();
   return va.dot(vb);
 }
-function classify(h) {
+function classify(h, prev = {}) {
   const s = FINGERS.map(f => straightness(h, f));
   if (s.some(v => v === null)) return null;
   const cg = n => (h.cget ? h.cget(n) : h.get(n));
   const it = cg('index-finger-tip'), mt = cg('middle-finger-tip');
   if (!it || !mt) return null;
+  const fT = prev.fist ? FIST_KEEP : CURLED, sw = prev.sword;
+  const ext = sw ? SWORD_KEEP_EXT : EXTENDED, curl = sw ? SWORD_KEEP_CURL : SWORD_CURL, gap = sw ? TIP_GAP_KEEP : TIP_GAP;
   return {
-    fist: s.every(v => v < CURLED),
-    sword: s[0] > EXTENDED && s[1] > EXTENDED && s[2] < SWORD_CURL && s[3] < SWORD_CURL && it.distanceTo(mt) < TIP_GAP,
+    fist: s.every(v => v < fT),
+    sword: s[0] > ext && s[1] > ext && s[2] < curl && s[3] < curl && it.distanceTo(mt) < gap,
   };
 }
 const FC = ['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'ring-finger-phalanx-intermediate'];
-function fistCenter(h) {
+function avgJ(h, names) {
   const c = new THREE.Vector3();
-  for (const n of FC) { const p = h.get(n); if (!p) return null; c.add(p); }
-  return c.multiplyScalar(1 / FC.length);
+  for (const n of names) { const p = h.get(n); if (!p) return null; c.add(p); }
+  return c.multiplyScalar(1 / names.length);
 }
-const newG = () => ({ fistN: 0, swordN: 0, fist: false, sword: false, raw: null, lostN: 0, notFistN: 0 });
+const fistCenter = h => avgJ(h, FC);
+// 握劍姿勢：劍柄穿過拳頭，劍軸 = 小指那側 → 食指那側（手指圍成的管子），刃朝指節方向
+const MB = new THREE.Matrix4();
+function fistPose(h) {
+  const c = fistCenter(h);
+  const top = avgJ(h, ['index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate']);
+  const bot = avgJ(h, ['pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate']);
+  const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal');
+  if (!c || !top || !bot || !w || !m) return null;
+  const y = top.sub(bot); if (y.lengthSq() < 1e-10) return null; y.normalize();
+  const x = m.clone().sub(w); x.addScaledVector(y, -x.dot(y)); if (x.lengthSq() < 1e-10) return null; x.normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  return { pos: c, q: new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(x, y, z)) };
+}
+// 手的大小：手腕 → 中指根，一般成人約 0.09 m；劍依此比例縮放
+const HAND_REF = 0.09;
+function handScale(h) {
+  const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal');
+  return w && m ? clamp(w.distanceTo(m) / HAND_REF, 0.75, 1.3) : null;
+}
+const newG = () => ({ fistN: 0, swordN: 0, fist: false, sword: false, raw: null, lostN: 0, notFistN: 0, scale: 0 });
 function updG(g, h) {
   if (!h || !h.visible) { g.raw = null; g.lostN++; return; }
   g.lostN = 0;
-  const c = classify(h) || { fist: false, sword: false };
+  const c = classify(h, g) || { fist: false, sword: false };
   g.raw = c;
   g.fistN = clamp(g.fistN + (c.fist ? 1 : -1), 0, 6);
   g.swordN = clamp(g.swordN + (c.sword ? 1 : -1), 0, 6);
   if (g.fistN >= 3) g.fist = true; else if (g.fistN === 0) g.fist = false;
   if (g.swordN >= 3) g.sword = true; else if (g.swordN === 0) g.sword = false;
   g.notFistN = c.fist ? 0 : g.notFistN + 1;
+  const s = handScale(h); if (s) g.scale = g.scale ? g.scale * 0.9 + s * 0.1 : s;
+}
+
+// 關節平滑：小幅抖動大量平滑，大動作直接跟上
+const SMOOTH_D = 0.02, filt = [new Map(), new Map()];
+function smoothHands(hands) {
+  return hands.map((h, i) => {
+    const Fm = filt[i];
+    if (!h || !h.visible) { Fm.clear(); return h; }
+    const P = {};
+    for (const n of JOINTS) {
+      const r = h.get(n); if (!r) { Fm.delete(n); continue; }
+      let s = Fm.get(n);
+      if (!s) { s = r.clone(); Fm.set(n, s); } else s.lerp(r, clamp(s.distanceTo(r) / SMOOTH_D, 0.3, 1));
+      P[n] = s;
+    }
+    return { ...h, get: n => P[n] || null };
+  });
 }
 
 // ---------- 拔劍狀態機 ----------
-let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false;
-const localQ = new THREE.Quaternion(), lastWristQ = [new THREE.Quaternion(), new THREE.Quaternion()];
-const tq = new THREE.Quaternion(), tv = new THREE.Vector3(), axis = new THREE.Vector3(), base = new THREE.Vector3();
+let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false, sc = SWORD_FIT;
+const tv = new THREE.Vector3(), axis = new THREE.Vector3(), base = new THREE.Vector3();
 const vis = h => !!(h && h.visible);
-function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 0; opacity = 0; sword.visible = false; }
+function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 0; opacity = 0; sword.visible = false; occ.count = 0; }
 function toDissolve() { st = 'dissolving'; sfx('fade'); }
 function checkDone() { if (reveal >= 1 && !doneFired) { doneFired = true; sfx('done'); } }
-function toHeld() {
-  localQ.copy(lastWristQ[F]).invert().multiply(sword.quaternion);
-  st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause');
+// 劍跟著拳頭：小於容許範圍的變動不理會（減少抖動），大動作快速跟上
+const POS_DEAD = 0.002, ROT_DEAD = 0.03;
+function followPose(p, snap) {
+  if (snap) { sword.position.copy(p.pos); sword.quaternion.copy(p.q); return; }
+  const d = sword.position.distanceTo(p.pos);
+  if (d > POS_DEAD * sc) sword.position.lerp(p.pos, clamp(d / (0.03 * sc), 0.3, 0.85));
+  const a = sword.quaternion.angleTo(p.q);
+  if (a > ROT_DEAD) sword.quaternion.slerp(p.q, clamp(a / 0.35, 0.25, 0.85));
+}
+function measure(tip) {
+  axis.copy(UP).applyQuaternion(sword.quaternion);
+  base.copy(sword.position).addScaledVector(axis, BLADE_Y * sc);
+  tv.subVectors(tip, base); const proj = tv.dot(axis);
+  return { proj, perp: tv.addScaledVector(axis, -proj).length() };
 }
 function tickState(dt, hands) {
-  for (let i = 0; i < 2; i++) { updG(G[i], hands[i]); if (vis(hands[i]) && hands[i].wristQ) lastWristQ[i].copy(hands[i].wristQ); }
+  for (let i = 0; i < 2; i++) updG(G[i], hands[i]);
   const hF = F >= 0 ? hands[F] : null, hS = S >= 0 ? hands[S] : null;
+  const rawSword = () => !!(G[S].raw && G[S].raw.sword);
   if (st === 'idle') {
     for (let f = 0; f < 2; f++) {
       const s = 1 - f;
       if (!(G[f].fist && G[s].sword && vis(hands[f]) && vis(hands[s]))) continue;
-      const c = fistCenter(hands[f]), tip = hands[s].get('index-finger-tip');
-      if (!c || !tip || c.distanceTo(tip) >= START_DIST) continue;
+      const p = fistPose(hands[f]), tip = hands[s].get('index-finger-tip'), hs = G[f].scale || 1;
+      if (!p || !tip || p.pos.distanceTo(tip) >= START_DIST * hs) continue;
       F = f; S = s; st = 'drawing'; reveal = 0; opacity = 1; drawT = 0; doneFired = false;
-      sword.position.copy(c);
-      tv.subVectors(tip, c); if (tv.length() > 0.04) sword.quaternion.setFromUnitVectors(UP, tv.normalize());
-      sword.visible = true; sfx('start'); break;
+      sc = SWORD_FIT * hs; sword.scale.setScalar(sc);   // 拔劍那一刻依手的大小鎖定劍長
+      followPose(p, true); sword.visible = true; sfx('start'); break;
     }
   } else if (st === 'drawing') {
     drawT += dt;
     if (!G[F].fist || G[F].lostN > 20) return toDissolve();
-    const c = vis(hF) && fistCenter(hF);
-    if (c) {
-      sword.position.copy(c);
-      const tip = vis(hS) && hS.get('index-finger-tip');
-      // 方向與長度都只在本幀原始判定仍是劍指時更新（放開後去抖動那幾幀不跟著遠處的手轉）
-      if (tip && G[S].raw && G[S].raw.sword) {
-        tv.subVectors(tip, c); const d = tv.length();
-        if (d > 0.04) { tq.setFromUnitVectors(UP, tv.normalize()); sword.quaternion.slerp(tq, 0.5); }
-        reveal = Math.max(reveal, clamp((d - BLADE_Y) / BLADE_L, 0, 1));
-      }
+    const p = vis(hF) && fistPose(hF); if (p) followPose(p);
+    const tip = vis(hS) && hS.get('index-finger-tip');
+    if (tip && rawSword()) {
+      const m = measure(tip);
+      if (m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (BLADE_L * sc), 0, 1));
     }
     checkDone();
-    if (!G[S].sword && drawT > 0.1) { if (reveal >= 0.04) toHeld(); else toDissolve(); }
+    if (!G[S].sword && drawT > 0.1) {
+      if (reveal >= 0.04) { st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause'); } else toDissolve();
+    }
   } else if (st === 'held' || st === 'extending') {
     if (G[F].notFistN > 6 || G[F].lostN > 40) return toDissolve();
-    if (vis(hF)) {
-      const c = fistCenter(hF); if (c) sword.position.lerp(c, 0.6);
-      tq.copy(lastWristQ[F]).multiply(localQ); sword.quaternion.slerp(tq, 0.6);
-    }
+    const p = vis(hF) && fistPose(hF); if (p) followPose(p);
     const tip = vis(hS) && hS.get('index-finger-tip');
-    let proj = 0, perp = Infinity;
-    if (tip) {
-      axis.copy(UP).applyQuaternion(sword.quaternion);
-      base.copy(sword.position).addScaledVector(axis, BLADE_Y);
-      tv.subVectors(tip, base); proj = tv.dot(axis); perp = tv.addScaledVector(axis, -proj).length();
-    }
-    const rawSword = !!(G[S].raw && G[S].raw.sword);
+    const m = tip ? measure(tip) : { proj: 0, perp: Infinity };
     if (st === 'held') {
-      if (G[S].sword && rawSword && perp < 0.07 && proj > -0.05 && proj < reveal * BLADE_L + 0.08) { st = 'extending'; sfx('start'); }
+      if (G[S].sword && rawSword() && m.perp < 0.07 * sc && m.proj > -0.05 * sc && m.proj < (reveal * BLADE_L + 0.08) * sc) { st = 'extending'; sfx('start'); }
     } else {
-      if (rawSword && perp < 0.15) reveal = Math.max(reveal, clamp(proj / BLADE_L, 0, 1));
+      if (rawSword() && m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (BLADE_L * sc), 0, 1));
       checkDone();
       if (!G[S].sword) { st = 'held'; sfx(reveal >= 1 ? 'done' : 'pause'); }
     }
@@ -303,6 +346,34 @@ function tickState(dt, hands) {
     opacity -= 2.2 * dt;
     if (opacity <= 0) { opacity = 0; st = 'idle'; F = S = -1; sword.visible = false; }
   }
+}
+
+// ---------- 手指遮擋（讓劍柄看起來被握在手裡） ----------
+// 只寫深度、不畫顏色的球沿著握拳手的指節排列：劍柄被手指擋住的地方不畫，透出真實的手
+const OCC_SEG = [['thumb-metacarpal', 'thumb-phalanx-proximal'], ['thumb-phalanx-proximal', 'thumb-phalanx-distal'], ['thumb-phalanx-distal', 'thumb-tip']];
+for (const f of FINGERS) {
+  const j = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map(p => f + '-' + p);
+  for (let i = 0; i < 4; i++) OCC_SEG.push([j[i], j[i + 1], i === 0]);
+}
+const occ = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false }), OCC_SEG.length * 4);
+occ.renderOrder = -1; occ.frustumCulled = false; occ.count = 0; space.add(occ);
+let occOn = false, occZ = 0;
+const ov = new THREE.Vector3(), os = new THREE.Vector3();
+function updateOcc(hands) {
+  let n = 0;
+  const h = F >= 0 ? hands[F] : null;
+  if (occOn && vis(h) && sword.visible) {
+    const hs = G[F].scale || 1;
+    for (const [a, b, palm] of OCC_SEG) {
+      const pa = h.get(a), pb = h.get(b); if (!pa || !pb) continue;
+      os.setScalar((palm ? 0.014 : 0.0105) * hs);
+      for (let t = 0; t < 4; t++) {
+        ov.lerpVectors(pa, pb, t / 3); ov.z += occZ;
+        M4.compose(ov, QI, os); occ.setMatrixAt(n++, M4);
+      }
+    }
+  }
+  occ.count = n; occ.instanceMatrix.needsUpdate = true;
 }
 
 // ---------- 音效 ----------
@@ -393,6 +464,7 @@ xrBtn.onclick = async () => {
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
     mode = 'xr'; resetState();
+    occOn = xrMode === 'immersive-ar'; occZ = 0;
     if (xrMode === 'immersive-ar') { scene.background = null; renderer.setClearColor(0x000000, 0); } else scene.background = new THREE.Color(0x0d0904);
     $('panel').hidden = true; hud.visible = true; dots.forEach(d => (d.visible = true)); hudLast = '';
     sword.rotation.set(0, 0, 0);
@@ -469,7 +541,7 @@ camBtn.onclick = async () => {
   camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
   try {
     await ensureLandmarker(); await startCam();
-    mode = 'phone'; resetState(); k = 0; phoneLast = [null, null]; lastDet = performance.now() / 1000;
+    mode = 'phone'; resetState(); k = 0; occOn = true; occZ = 0.04; phoneLast = [null, null]; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false;
     dots.forEach(d => (d.visible = true)); sword.rotation.set(0, 0, 0);
@@ -485,6 +557,7 @@ $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 function toPreview() {
   mode = 'preview'; resetState(); sword.visible = true; opacity = 1;
   scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
+  sword.scale.setScalar(SWORD_FIT); occOn = false; occ.count = 0;
   $('panel').hidden = false; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
   hud.visible = false; dots.forEach(d => (d.visible = false));
 }
@@ -502,14 +575,15 @@ let last = 0;
 renderer.setAnimationLoop(ms => {
   const t = ms / 1000, dt = Math.min(0.05, Math.max(0, t - last)); last = t;
   if (mode === 'xr') {
-    const hands = slotHands(xrHands.map(xrIface));
-    tickState(dt, hands); updateDots(hands); drawHud(hudText(hands)); updateHum();
+    const hands = smoothHands(slotHands(xrHands.map(xrIface)));
+    tickState(dt, hands); updateDots(hands); updateOcc(hands); drawHud(hudText(hands)); updateHum();
     updateSwordVisual(t); renderer.render(scene, camera);
   } else if (mode === 'phone') {
-    const hands = detectPhone();
-    if (hands) {
+    const det = detectPhone();
+    if (det) {
+      const hands = smoothHands(det);
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
-      phoneLast = hands; tickState(ddt, hands); updateDots(hands);
+      phoneLast = hands; tickState(ddt, hands); updateDots(hands); updateOcc(hands);
       const tx = hudText(hands); if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
     updateHum(); updateSwordVisual(t); renderer.render(scene, ortho);
@@ -535,9 +609,10 @@ if (new URLSearchParams(location.search).has('sim')) {
   };
   window.__sim = {
     set(hands) { simHands = [0, 1].map(i => toIface(hands[i])); },
-    step(dt = 1 / 60) { if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); } simT += dt; tickState(dt, simHands); updateDots(simHands); updateSwordVisual(simT); },
-    state: () => ({ state: st, reveal, opacity, F, S, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray() }),
+    step(dt = 1 / 60) { if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); } simT += dt; tickState(dt, simHands); updateDots(simHands); updateOcc(simHands); updateSwordVisual(simT); },
+    state: () => ({ state: st, reveal, opacity, F, S, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, occ: occ.count, pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray() }),
     classify: () => simHands.map(h => (h && h.visible ? classify(h) : null)),
+    occlude(on) { occOn = !!on; },
   };
 }
 
