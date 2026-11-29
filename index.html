@@ -1103,7 +1103,7 @@ const rockGeo = (() => { const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.
   for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); const h = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5; v.multiplyScalar(0.85 + 0.3 * (h - Math.floor(h))); p.setXYZ(j, v.x, v.y, v.z); }
   g.computeVertexNormals(); return g; })();
 const rockEdges = new THREE.EdgesGeometry(rockGeo, 20), pebbleGeo = new THREE.DodecahedronGeometry(0.5, 0);
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x2a1204 });
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x2a1204, transparent: true });   // 放進透明那一輪 → 排在清深度之後，不會被手遮住
 const crackMat = new THREE.LineBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
 const crystalGeo = new THREE.IcosahedronGeometry(0.5, 0), shardGeo = new THREE.OctahedronGeometry(0.5, 0), crystalEdges = new THREE.EdgesGeometry(crystalGeo);
 const windRingGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, (_, j) => { const a = j / 39 * Math.PI * 1.6, r = 0.75 + 0.3 * j / 39; return new V3(Math.cos(a) * r, (j / 39 - 0.5) * 0.25, Math.sin(a) * r); }));
@@ -2234,6 +2234,13 @@ OCC_SEG.push(['wrist', 'index-finger-phalanx-proximal', 0.016], ['wrist', 'pinky
 const OCC_STEPS = 5;
 const occ = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false }), OCC_SEG.length * OCC_STEPS * 2);
 occ.renderOrder = -1; occ.frustumCulled = false; occ.count = 0; space.add(occ);
+// 手的遮擋只給「劍」用（劍柄藏在手指後面）；畫完劍就把深度清掉，之後的所有特效一律畫在玩家畫面（手）的上面，不會被手吃掉
+// 順序：不透明（遮擋 -1 → 劍柄 0）→ 透明（劍身 0 → 這裡 10 清深度 → 特效 19 以上）
+const depthCut = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)),
+  new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false, depthTest: false }));
+depthCut.renderOrder = 10; depthCut.frustumCulled = false;
+depthCut.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
+space.add(depthCut);
 let occOn = false;
 const ov = new V3(), os = new V3();
 function updateOcc(hands) {
