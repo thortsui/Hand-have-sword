@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<iframe id="game" src="../index.html?sim" width="320" height="240" style="position:absolute;left:640px;top:0"></iframe>
+<script type="module">
+// 3D 手部模型（WebXR generic-hand，有皮膚的網格）：用正向運動學一節一節彎手指，畫成影像後丟給 MediaPipe
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const W = 640, H = 480;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.setPixelRatio(1); document.body.appendChild(R.domElement);
+R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x7d8590);
+const cam = new THREE.PerspectiveCamera(55, W / H, 0.01, 10); cam.position.set(0, 0, 0.45);
+scene.add(new THREE.HemisphereLight(0xfff4ea, 0x3a3028, 1.5)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(0.4, 0.6, 1); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffe0c8, 0.6); dl2.position.set(-0.6, -0.2, 0.4); scene.add(dl2);
+const g = await new GLTFLoader().loadAsync('https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/right.glb');
+const arm = g.scene; const pivot = new THREE.Group(), holder = new THREE.Group(); holder.add(arm); pivot.add(holder); scene.add(pivot);
+// 把手轉成：手指朝上、掌心朝鏡頭，手掌中心在原點
+holder.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)));
+const bones = {}; arm.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh || o.isSkinnedMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xd9a07a, roughness: 0.55 }); o.frustumCulled = false; } });
+holder.updateMatrixWorld(true);
+{ const c = new THREE.Vector3(); for (const n of ['wrist', 'middle-finger-phalanx-proximal']) c.add(bones[n].getWorldPosition(new THREE.Vector3()).multiplyScalar(0.5)); holder.position.sub(c); }
+const REST = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, { p: b.position.clone(), q: b.quaternion.clone() }]));
+const FN = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'], SEG = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
+const TS = ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
+const D2R = Math.PI / 180, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+// 繞 joints[k] 的局部軸旋轉 k 之後整條鏈（位置）與 k 之後的方向
+function bendChain(names, k, axisLocal, ang) {
+  if (!ang) return;
+  const P = bones[names[k]].position.clone(), ax = axisLocal.clone().applyQuaternion(bones[names[k]].quaternion).normalize();
+  const q = new THREE.Quaternion().setFromAxisAngle(ax, ang);
+  for (let j = k; j < names.length; j++) { const b = bones[names[j]]; if (j > k) b.position.sub(P).applyQuaternion(q).add(P); b.quaternion.premultiply(q); }
+}
+// f[i] = [MCP, PIP, DIP, 張開角]（度，正＝往掌心彎）；t = { cmc, abd, mcp, ip, twist }
+function setPose(f, t) {
+  for (const [n, r] of Object.entries(REST)) { bones[n].position.copy(r.p); bones[n].quaternion.copy(r.q); }
+  FN.forEach((fn, i) => { const names = SEG.map(s => fn + '-' + s), a = f[i];
+    bendChain(names, 1, Y, (a[3] || 0) * D2R);
+    for (let k = 1; k <= 3; k++) bendChain(names, k, X, -a[k - 1] * D2R); });
+  bendChain(TS, 0, Y, (t.abd || 0) * D2R); bendChain(TS, 0, X, -(t.cmc || 0) * D2R); bendChain(TS, 0, Z, (t.twist || 0) * D2R);
+  bendChain(TS, 1, X, -(t.mcp || 0) * D2R); bendChain(TS, 2, X, -(t.ip || 0) * D2R);
+}
+window.rig = { THREE, R, scene, cam, pivot, bones, setPose, render: () => R.render(scene, cam), canvas: R.domElement };
+setPose([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], {}); rig.render();
+// 手勢庫（度）：E 伸直、C 握緊；拇指：side 往外張、tuck 扣在掌心／壓住手指、up 比讚、wrap 包住握拳
+const E = [0, 0, 0, 0], C = [85, 100, 55, 0], HALF = [45, 50, 25, 0];
+const TH = { side: { abd: -35, cmc: -5, mcp: 0, ip: 0 }, tuck: { abd: 10, cmc: 45, mcp: 35, ip: 30 }, wrap: { abd: 15, cmc: 40, mcp: 30, ip: 25 }, up: { abd: -10, cmc: -10, twist: 0, mcp: 0, ip: 0 }, rest: { abd: -15, cmc: 10, mcp: 10, ip: 10 } };
+window.POSES = {
+  open: { f: [[0, 0, 0, -10], [0, 0, 0, -3], [0, 0, 0, 3], [0, 0, 0, 10]], t: TH.side },
+  fist: { f: [C, C, C, C], t: TH.wrap },
+  sword: { f: [[0, 0, 0, 2], [0, 0, 0, -2], C, C], t: TH.tuck },
+  point: { f: [E, C, C, C], t: TH.tuck },
+  v: { f: [[0, 0, 0, -18], [0, 0, 0, 16], C, C], t: TH.tuck },
+  thumb: { f: [C, C, C, C], t: TH.up, rzo: 48 },
+  rock: { f: [[0, 0, 0, -8], C, C, [0, 0, 0, 10]], t: TH.tuck },
+  thumbdown: { f: [C, C, C, C], t: TH.up, flip: true, rzo: 55 },
+  gun: { f: [E, C, C, C], t: TH.side },
+  three: { f: [[0, 0, 0, -6], E, [0, 0, 0, 6], C], t: TH.tuck },
+  four: { f: [[0, 0, 0, -6], [0, 0, 0, -2], [0, 0, 0, 2], [0, 0, 0, 6]], t: { abd: 20, cmc: 55, mcp: 40, ip: 30 } },
+  call: { f: [C, C, C, [0, 0, 0, 12]], t: TH.side },
+  ok: { f: [[40, 70, 30, 0], [0, 0, 0, -2], [0, 0, 0, 4], [0, 0, 0, 10]], t: { abd: 10, cmc: 30, mcp: 15, ip: 15 } },
+  ring: { f: [C, C, [0, 0, 0, -2], [0, 0, 0, 6]], t: TH.tuck },
+  pinky: { f: [C, C, C, [0, 0, 0, 8]], t: TH.tuck },
+  mr: { f: [C, [0, 0, 0, -2], [0, 0, 0, 2], [40, 45, 25, 6]], t: TH.tuck },
+};
+// 手的整體姿態：rx 前後倒、ry 左右轉、rz 平面旋轉（度），x/y 位置（公尺）、距離 z
+window.place = (o = {}) => { const { rx = 0, ry = 0, rz = 0, x = 0, y = 0, z = 0 } = o; rig.pivot.rotation.set(rx * D2R, ry * D2R, rz * D2R, 'YXZ'); rig.pivot.position.set(x, y, z); };
+window.applyPose = (pp, o) => { setPose(pp.f, pp.t); place(o); if (pp.flip) rig.pivot.rotation.z += Math.PI; rig.pivot.rotation.z += (pp.rzo || 0) * D2R; rig.render(); };
+const lerpA = (a, b, u) => a.map((v, i) => Array.isArray(v) ? lerpA(v, b[i], u) : v + (b[i] - v) * u);
+const lerpT = (a, b, u) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * u; return o; };
+window.mixPose = (a, b, u, fu) => ({ f: a.f.map((x, i) => lerpA(x, b.f[i], fu ? fu[i] : u)), t: lerpT(a.t, b.t, fu ? fu[4] : u) });
+// MediaPipe（跟遊戲同一版、同一個手勢模型）
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const vision = await import(MP); const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
+const GMODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+let rec = null; for (const d of ['GPU', 'CPU']) { try { rec = await vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }); window.delegate = d; break; } catch (e) { window.mpErr = String(e); } }
+let ts = 0; window.detect = () => { ts += 33; return rec.recognizeForVideo(rig.canvas, ts); };
+
+// ---------- 測試：隨機轉手＋不標準的銜接 ----------
+let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, U = a => (rnd() * 2 - 1) * a;
+window.setSeed = v => { seed = v; };
+const RELAX = { f: [[20, 25, 10, -4], [22, 28, 12, 0], [25, 30, 12, 3], [28, 32, 14, 7]], t: TH.rest };
+const jitPose = (pp, a) => ({ f: pp.f.map(x => x.map((v, k) => k < 3 ? Math.max(-5, v + U(a)) : v + U(a * 0.4))), t: Object.fromEntries(Object.entries(pp.t).map(([k, v]) => [k, v + U(a)])), flip: pp.flip, rzo: pp.rzo || 0 });
+// 一段連續動作：poses = 手勢名稱陣列。每個手勢停 hold 秒；換手勢時每根手指各自隨機延遲、整隻手一直亂轉
+window.runSeq = (names, o = {}) => {
+  const S = document.getElementById('game').contentWindow.__sim; const dt = 1 / 30;
+  const rot = o.rot ?? 1, base = { rx: U(25 * rot), ry: U(35 * rot), rz: U(25 * rot) };
+  const wob = [0, 1, 2].map(() => ({ a: U(12 * rot), w: 0.6 + rnd() * 1.6, ph: rnd() * 6 }));
+  let t = 0, cur = jitPose(RELAX, 5), flipCur = 0; const labels = [];
+  const frame = (pp, flipU, extra, rzo = pp.rzo || 0) => {
+    t += dt; const w = wob.map(q => q.a * Math.sin(q.w * t * 6.28 + q.ph));
+    setPose(pp.f, pp.t); place({ rx: base.rx + w[0] + (extra || 0), ry: base.ry + w[1] + (extra || 0) * 1.5, rz: base.rz + w[2] + 180 * flipU + rzo, x: 0.02 * Math.sin(t * 1.3), y: 0.015 * Math.sin(t * 0.9) }); rig.render();
+    const r = detect(); const st = S.mpFrame(r, 640 / 480, dt, true); labels.push(st.ps.filter(x => x !== 'none').join('/') || '-'); return st;
+  };
+  for (let i = 0; i < 8; i++) frame(cur, 0);
+  for (const n of names) {
+    const tgt = jitPose(POSES[n], o.sloppy ?? 8), flipT = POSES[n].flip ? 1 : 0;
+    const Tt = 0.25 + rnd() * 0.25, nT = Math.round(Tt / dt);
+    const off = [0, 1, 2, 3, 4].map(() => rnd() * 0.45), sp = [0, 1, 2, 3, 4].map(() => 0.5 + rnd() * 0.5);
+    for (let i = 1; i <= nT; i++) { const u = i / nT, fu = off.map((d0, k) => Math.min(1, Math.max(0, (u - d0) / sp[k]))); const e = Math.sin(u * Math.PI) * U(18 * rot);
+      frame(mixPose(cur, tgt, u, fu.map(v => v * v * (3 - 2 * v))), flipCur + (flipT - flipCur) * u, e, (cur.rzo || 0) + ((tgt.rzo || 0) - (cur.rzo || 0)) * u); }
+    const hold = (n === 'fist' ? 0.7 : 0.45) + rnd() * 0.25;
+    for (let i = 0; i < Math.round(hold / dt); i++) frame(tgt, flipT);
+    cur = tgt; flipCur = flipT;
+  }
+  for (let i = 0; i < 10; i++) frame(cur, flipCur);
+  return labels;
+};
+window.resetGame = () => { const S = document.getElementById('game').contentWindow.__sim; S.fireLogClear(); S.slotReset(); for (let i = 0; i < 20; i++) S.mpFrame({ landmarks: [], worldLandmarks: [], gestures: [] }, 640 / 480, 1 / 30, true); S.fireLogClear(); };
+window.casts = () => document.getElementById('game').contentWindow.__sim.fire().log.filter(x => x.startsWith('cast:')).map(x => x.slice(5));
+window.ready = true;
+</script>

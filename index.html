@@ -544,7 +544,10 @@ function classify(h, prev = {}) {
   const thumbExt = !!(tt && im && latT < 0.1 && tt.distanceTo(im) / hsz > 0.45);
   const thumbTuck = !!(tt && im && latT > 0.25);
   const tg = h.get('thumb-tip'), tpg = h.get('thumb-phalanx-proximal');   // 上下用畫面／世界的方向（y 朝上）
-  const thumbDown = !!(tg && tpg && (tg.y - tpg.y) < -0.5 * tg.distanceTo(tpg));
+  // 倒讚：拇指往下指；手倒過來時 MediaPipe 拇指的方向常抓不準 → 另外看「拇指尖明顯低於四個指根、而且比手腕還低」
+  const mcpY = FINGERS.map(f => h.get(f + '-phalanx-proximal')).filter(Boolean).reduce((t, p, _, a) => t + p.y / a.length, 0);
+  const tdLow = !!(tg && (tg.y - mcpY) < -0.35 * hsz && h.get('wrist') && tg.y < h.get('wrist').y);   // 指尖低於指根、也低於手腕（手是倒過來的）
+  const thumbDown = !!(tg && tpg && ((tg.y - tpg.y) < -0.5 * tg.distanceTo(tpg) || tdLow));   // 指尖低於指根、也低於手腕（手是倒過來的）
   const okG = !!(tt && fi[0].T && tt.distanceTo(fi[0].T) / hsz < 0.3) && isOut(1) && isOut(2) && isOut(3);
   const pointG = isOut(0) && isIn(1) && isIn(2) && isIn(3);
   const threeG = isOut(0) && isOut(1) && isOut(2) && isIn(3);
@@ -552,31 +555,36 @@ function classify(h, prev = {}) {
   const callG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && thumbExt;
   const fistLike = fistE > 0.5 && thumbOut;
   const ringG = isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
-  const pinkyG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && !thumbExt;
+  // MediaPipe 對單獨伸出的小指常估得偏彎（實測 0.62~0.7）→ 其他三指都明顯握住時，小指 > 0.62 就算
+  const pinkyG = !thumbExt && ((isIn(0) && isIn(1) && isIn(2) && isOut(3)) || (trO[3] > 0.62 && trO[0] < 0.5 && trO[1] < 0.5 && trO[2] < 0.5 && trO[3] > Math.max(trO[0], trO[1], trO[2]) + 0.2));
   // 冰：中指＋無名指一起伸出、食指收起。小指不管 —— 無名指伸直時小指被肌腱連著，真人幾乎收不回去（實測彎 50° 指尖仍在 0.9 倍手長）
   // 食指只要明顯比中指短（< 0.85，跟「三」的伸出門檻互斥）；已經是冰的手勢時門檻放寬一點，比較不會一閃一閃
   const mrK = prev.ps === 'mr';
   const mrG = trO[1] > (mrK ? 0.72 : 0.8) && trO[2] > (mrK ? 0.72 : 0.8) && trO[0] < (mrK ? 0.92 : 0.85) && trO[0] < Math.min(trO[1], trO[2]) - 0.25
-    && !(okG && trO[0] > 0.55);   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
+    && !(okG && trO[0] > 0.55);
+  // MediaPipe 的盲點（3D 手部模型實測）：食指收起、中指＋無名指伸出時，模型常把「中指」當成食指、「無名指」當成中指，
+  // 骨架看起來像劍指，但無名指、小指是「半彎」（0.5~0.85）—— 真的劍指無名指、小指都握緊（< 0.47）
+  const mrAlt = !mrG && !thumbExt && !openL && trO[0] > 0.85 && trO[1] > 0.95 && trO[2] >= 0.5 && trO[2] <= 0.8 && trO[3] >= 0.55 && trO[3] <= 0.85 && trO[2] + trO[3] < 1.55;   // 張開、放鬆的手（拇指在外面）不算
+  const mrE = mrG ? 0.92 : mrAlt ? 0.9 : 0;   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
   const pe = {
-    open: openE * (okG || threeG || fourG || mrG ? 0.45 : 1),
-    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG || mrG ? 0.3 : 1),
+    open: openE * (okG || threeG || fourG || mrE ? 0.45 : 1),
+    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG || mrE ? 0.3 : 1),
     thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0),
-    thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0),
-    sword: swordE * (spread ? 0.4 : 1) * (mrG ? 0.4 : 1),
+    thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0, fistE > 0.5 && tdLow ? 0.85 : 0),
+    sword: swordE * (spread ? 0.4 : 1) * (mrE ? 0.4 : 1),
     point: pointG && !thumbExt ? 0.85 : (!midOut2 && !thumbExt ? gm2('Pointing_Up') : 0),
     gun: pointG && thumbExt ? 0.88 : 0,
     v: Math.max(isOut(0) && isOut(1) && isIn(2) && isIn(3) && spread ? 0.85 : 0, spread ? gm2('Victory') : 0),
-    three: threeG ? 0.88 : 0,
+    three: threeG && !mrAlt ? 0.88 : 0,
     four: fourG ? 0.9 : 0,
     rock: Math.max(isOut(0) && isIn(1) && isIn(2) && isOut(3) ? 0.85 : 0, gm2('ILoveYou')),
     call: callG ? 0.9 : 0,
     ok: okG ? 0.9 : 0,
     ring: ringG ? 0.92 : 0,
     pinky: pinkyG ? 0.92 : 0,
-    mr: mrG ? 0.92 : 0,
+    mr: mrE,
   };
-  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
@@ -957,7 +965,7 @@ const EL = [
   { name: '風', sh: [[0.05, 0.2, 0.2], [0.35, 0.75, 0.7], [0.75, 0.97, 0.92], [0.97, 1, 1]], pt: [[0.95, 1, 1], [0.7, 0.95, 0.9], [0.45, 0.75, 0.7], [0.15, 0.3, 0.28]], em: [0.85, 1, 0.95], glow: 0x6fffe0, smoke: null },
   { name: '土', sh: [[0.15, 0.08, 0.03], [0.5, 0.3, 0.12], [0.8, 0.55, 0.25], [1, 0.85, 0.55]], pt: [[0.95, 0.8, 0.55], [0.7, 0.5, 0.28], [0.45, 0.3, 0.15], [0.15, 0.1, 0.05]], em: [1, 0.7, 0.35], glow: 0xc8823a, smoke: [0.36, 0.28, 0.19], sA: 0.32, sO: 0.7 }
 ];
-const STEP_MIN = 0.15, COMBO_GAP = 1.5, OPEN_HOLD = 0.15;   // 張開手掌要停 0.15 秒才算收尾（換手勢途中一閃而過的張開不算）
+const STEP_MIN = 0.25, STEP_STRONG = 0.4, COMBO_GAP = 1.5, OPEN_HOLD = 0.15;   // 張開手掌要停 0.15 秒才算收尾（換手勢途中一閃而過的張開不算）
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
 const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 秒才算（引爆、連招裡的握拳都一樣）；引爆另外要、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
 const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
@@ -1318,9 +1326,13 @@ function pushVec(c, hs, kk = 1) {
   return { dir: now.p.clone().sub(h[bj].p).divideScalar(best), dist: best, vNow, dur: now.t - h[bj].t };
 }
 // ---- 連招比對 ----
-function matchSkill(seq) {
-  for (const sk of SKILLS) { const n = sk.seq.length; if (seq.length >= n && sk.seq.every((p, k) => seq[seq.length - n + k].p === p)) return sk; }
-  return null;
+function matchSkill(seq, now) {
+  const m = q => { for (const sk of SKILLS) { const n = sk.seq.length; if (q.length >= n && sk.seq.every((p, k) => q[q.length - n + k].p === p)) return sk; } return null; };
+  // 先照實際順序比；對不上時，把停不到 0.4 秒的手勢（換手勢途中閃過、或比著比著被誤判一下）拿掉再比一次
+  let sk = m(seq); if (sk || now === undefined) return sk;
+  const strong = [];
+  for (let i = 0; i < seq.length; i++) { const x = seq[i]; if (i === seq.length - 1 || (x.t1 ?? now) - x.t0 >= STEP_STRONG) { if (strong.length && strong[strong.length - 1].p === x.p) continue; strong.push(x); } }
+  return strong.length < seq.length ? m(strong) : null;
 }
 // 目前做到一半的連招：下一步可以做什麼（給畫面上的提示）
 function comboHint(seq) {
@@ -1339,10 +1351,12 @@ function comboStep(c, ps) {
     if (ps !== 'none') {
       if (last && last.t1 - last.t0 < STEP_MIN) c.seq.pop();                 // 一閃而過的過渡手勢不算（不再因為停太久而重來）
       const prev = c.seq[c.seq.length - 1];
-      if (prev && prev.p === ps) prev.t1 = null; else c.seq.push({ p: ps, t0: now, t1: null });
+      // 握拳／張開要等滿才算：這一步的開始時間要往回算到真正開始比的時候（不然停的時間會被少算、被當成過渡手勢丟掉）
+      const t0 = now - (ps === 'fist' ? c.fistLab || 0 : ps === 'open' ? c.openLab || 0 : 0);
+      if (prev && prev.p === ps) prev.t1 = null; else c.seq.push({ p: ps, t0, t1: null });
       if (c.seq.length > 10) c.seq.shift();
       // 張開手掌＝收尾：有對上的招式就發動；不管有沒有對上，這段紀錄都清掉、重新開始
-      if (ps === 'open') { const sk = matchSkill(c.seq); c.seq.length = 0; c.hint = []; if (sk) return sk; }
+      if (ps === 'open') { const sk = matchSkill(c.seq, now); c.seq.length = 0; c.hint = []; if (sk) return sk; }
     }
   }
   const last = c.seq[c.seq.length - 1];
@@ -1405,9 +1419,10 @@ function tickFire(dt, hands) {
     if (hp && c.st === 'ball') { c.hist.push({ t: c.time, p: hp }); while (c.hist.length && c.time - c.hist[0].t > PUSH_WIN) c.hist.shift(); } else if (c.st !== 'ball') c.hist.length = 0;
     if (c.st === 'none') {
       if (!canCast(i, hands)) { c.seq.length = 0; c.hint = []; c.lastPs = 'none'; continue; }
-      // 連招裡的握拳也要維持 0.5 秒才算：還沒滿之前當作仍停在上一個手勢（不會因此中斷連招）
+      // 連招裡的握拳也要維持 0.5 秒才算：還沒滿之前當作「沒有手勢」（不會中斷連招）
       // 張開也要停 0.15 秒才算收尾（換手勢途中閃過的張開不會把紀錄清掉）
-      const eps = !on ? 'none' : (g.ps === 'fist' && c.fistLab < FIST_HOLD) || (g.ps === 'open' && c.openLab < OPEN_HOLD) ? c.lastPs : g.ps;
+      // 等待期間算「沒有手勢」（不能算進上一個手勢，否則一閃而過的過渡手勢會被拉長成正式的一步）
+      const eps = !on ? 'none' : (g.ps === 'fist' && c.fistLab < FIST_HOLD) || (g.ps === 'open' && c.openLab < OPEN_HOLD) ? 'none' : g.ps;
       const sk = comboStep(c, eps);
       if (sk) castSkill(i, c, sk, hands);
     } else if (c.st === 'ball') {
@@ -2484,6 +2499,9 @@ function handsFromResult(r, asp, front) {
   })).filter(h => h.wl.length === 21);
   // 同一隻手被偵測兩次（兩個手腕幾乎重疊）時只留一個：一個人只有一隻左手、一隻右手
   for (let i = raw.length - 1; i > 0; i--) if (raw[i].pts[0].distanceTo(raw[0].pts[0]) < 0.04 && raw[i].pts[9].distanceTo(raw[0].pts[9]) < 0.04) raw.splice(i, 1);
+  // 手倒過來時 MediaPipe 偶爾把同一隻手抓成兩隻（手腕位置不同）→ 兩隻手的手掌中心很近（< 0.6 個手長）就只留一隻
+  const palmC = h => [0, 5, 9, 13, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.2);
+  if (raw.length === 2) { const L = Math.max(raw[0].pts[0].distanceTo(raw[0].pts[9]), raw[1].pts[0].distanceTo(raw[1].pts[9])); if (palmC(raw[0]).distanceTo(palmC(raw[1])) < 0.6 * L) raw.splice(1, 1); }
   // 畫面單位 → 公尺：3D 骨頭實長 ÷ 畫面長度，取最不受透視縮短影響的 5 根骨頭
   if (raw.length) {
     let sum = 0;
@@ -2672,7 +2690,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
     },
     smooth(on) { simSmooth = !!on; },
-    fire: () => ({ fh: C.map(c => +(c.fistHold || 0).toFixed(2) + "@" + (c.spd || 0).toFixed(2)), st: C.map(c => c.st), el: C.map(c => c.el), ps: G.map(g => g.ps), seq: C.map(c => c.seq.map(x => x.p)), hint: C.map(c => c.hint.map(h => h.next + '=' + h.sk.name)), Z: C.map(c => c.Z), shots: shots.map(f => ({ pos: f.pos.toArray(), dir: f.dir.toArray(), cp: f.cp ? f.cp.toArray() : null })), booms: booms.length, ball: C.map(c => c.st === 'ball' ? c.pos.toArray() : null), log: fireLog.slice(), parts: parts.length }),
+    fire: () => ({ seqT: C.map(c => c.seq.map(x => x.p + '@' + x.t0.toFixed(2) + '-' + (x.t1 == null ? '' : x.t1.toFixed(2)))), time: C.map(c => +c.time.toFixed(2)), fh: C.map(c => +(c.fistHold || 0).toFixed(2) + "@" + (c.spd || 0).toFixed(2)), st: C.map(c => c.st), el: C.map(c => c.el), ps: G.map(g => g.ps), seq: C.map(c => c.seq.map(x => x.p)), hint: C.map(c => c.hint.map(h => h.next + '=' + h.sk.name)), Z: C.map(c => c.Z), shots: shots.map(f => ({ pos: f.pos.toArray(), dir: f.dir.toArray(), cp: f.cp ? f.cp.toArray() : null })), booms: booms.length, ball: C.map(c => c.st === 'ball' ? c.pos.toArray() : null), log: fireLog.slice(), parts: parts.length }),
     fireReset() { fireLog.length = 0; lastThrow = null; },
     ents: () => ents.map(e => ({ kind: e.kind, name: e.name, follow: e.follow, pos: e.pos.toArray().map(v => +v.toFixed(2)), fade: +e.fade.toFixed(2) })), blizT: () => blizT,
     fx: () => ({ parts: parts.length, kinds: [...new Set(parts.map(q => q.kind))], bolts: boltFx.length, rings: rings.length, booms: booms.length, flashes: flashes.length }),
@@ -2696,6 +2714,15 @@ if (new URLSearchParams(location.search).has('sim')) {
     showHands,
     assign: (pts, now) => assignSlots(pts.map((p, i) => ({ sx: p[0], sy: p[1], id: i })), now).map(h => (h ? h.id : null)),
     resetSlots() { slotMem[0] = slotMem[1] = null; },
+    // 測試：把 MediaPipe 的偵測結果當成手機鏡頭的一幀（跟手機模式同一條路：關節→分左右手→平滑→手勢→連招）
+    mpFrame(r, asp, dt = 1 / 30, front = true) {
+      if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
+      simPhone = true; simT += dt;
+      const det = assignSlots(handsFromResult(r, asp, front), simT), hs = smoothHands(det, dt);
+      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT);
+      return { ps: G.map(g => g.ps), log: fireLog.slice(), seq: C.map(c => c.seq.map(x => x.p)), st: C.map(c => c.st) };
+    },
+    fireLogClear() { fireLog.length = 0; C.forEach(c => { c.seq.length = 0; c.st = 'none'; c.lastPs = 'none'; }); clearLfx && clearLfx(); },
     fromResult(r, asp) { k = 0; return handsFromResult(r, asp, false).map(h => classify(h)); },
     createDetector,
   };
