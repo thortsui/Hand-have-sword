@@ -432,9 +432,10 @@ function classify(h, prev = {}) {
   const open = (fi.every(x => x.sum < 70) || fi.every(x => x.reach > 0.88)) && a.thumbD > 0.6;
   // 側面、正對鏡頭、手朝著鏡頭時手指會互相重疊，角度判定容易失手 → 另外用「指尖離手掌多遠」判斷（和手的方向無關）
   const tr = a.tipR, near = (v, lim) => v < lim, far = (v, lim) => v > lim;
-  const fistC = tr.every(v => near(v, kf ? 1.0 : 0.85));
-  const swordC = far(tr[0], ks ? 1.05 : 1.15) && far(tr[1], ks ? 1.05 : 1.15) && near(tr[2], ks ? 1.0 : 0.9) && near(tr[3], ks ? 1.0 : 0.9) && gap < th('swordGap', ks) + 0.1;
-  const openC = tr.every(v => far(v, 1.15));
+  // 門檻依 MediaPipe 真實照片：捲起的手指 0.15~0.42、伸直的手指 0.92~1.42 → 分界取中間
+  const fistC = tr.every(v => near(v, kf ? 0.75 : 0.65));
+  const swordC = far(tr[0], ks ? 0.75 : 0.85) && far(tr[1], ks ? 0.75 : 0.85) && near(tr[2], ks ? 0.7 : 0.6) && near(tr[3], ks ? 0.7 : 0.6) && gap < th('swordGap', ks) + 0.1;
+  const openC = tr.every(v => far(v, 0.8));
   // 每種手勢的「信心值」0~1。手機模式有 MediaPipe 手勢模型的結果（h.ml）時以模型為主，骨架判定當備援
   const fistG = fist || fistC, swordG = sword || swordC, openG = open || openC;
   let fistE = fistG ? 1 : 0, swordE = swordG ? 1 : 0, openE = openG ? 1 : 0, top = '';
