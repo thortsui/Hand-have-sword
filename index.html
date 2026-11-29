@@ -418,7 +418,7 @@ function classify(h, prev = {}) {
   const fi = a.fi, kf = !!prev.fist, ks = !!prev.sword;
   const curled = (x, k) => x.sum > th('curlSum', k) && x.pip > th('curlPip', k);
   const ext = (x, k) => x.sum < th('extSum', k) && x.pip < th('extPip', k);
-  const fist = fi.every(x => curled(x, kf)) && a.R > th('gripR', kf) && a.thumbD < th('thumbD', kf) && a.thumbSide > th('thumbSide', kf);
+  const fist = fi.every(x => curled(x, kf)) && a.R > th('gripR', kf) && (a.thumbD < th('thumbD', kf) || a.thumbSide > 0.25) && a.thumbSide > th('thumbSide', kf);   // 拇指扣住或沿著劍伸出都算
   const par = ang(fi[0].dir, fi[1].dir), gap = fi[0].T.distanceTo(fi[1].T) / a.hs;
   // 劍指不看「手腕→指根」那一段（手機的 MediaPipe 沒有掌骨點，食指本來就會偏 15~25°），只看手指本身伸得多直
   const straight = x => x.reach > th('swordReach', ks) && x.pip < th('swordPip', ks);
@@ -433,7 +433,7 @@ function classify(h, prev = {}) {
     const gm = n => h.ml[n] || 0;
     // 劍指 = 模型的「比 YA」或「伸食指」，但中指也要伸出來、無名指小指要收起（排除只伸食指的「比一」）
     const midOut = fi[1].reach > 0.72 && fi[1].reach > Math.max(fi[2].reach, fi[3].reach) + 0.05;
-    fistE = Math.max(gm('Closed_Fist'), fist ? 0.7 : 0);
+    fistE = Math.max(gm('Closed_Fist'), gm('Thumb_Up'), fist ? 0.7 : 0);   // 拇指沿劍伸出的握法，模型會認成「比讚」
     swordE = Math.max(midOut ? Math.max(gm('Victory'), gm('Pointing_Up')) : 0, sword ? 0.8 : 0);
     openE = Math.max(gm('Open_Palm'), open ? 0.7 : 0);
     const best = Object.entries(h.ml).sort((x, y) => y[1] - x[1])[0];
@@ -441,22 +441,59 @@ function classify(h, prev = {}) {
   }
   return { fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), swordE: +swordE.toFixed(2), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
-// 握劍位置：劍柄在手指圍成那圈的中心、沿虎口方向；長度 = 食指外緣到小指外緣
+// 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
 function basisQ(x, y) { const z = new V3().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(x, y, z)); }
+// 手機的深度是單一鏡頭推測的、雜訊大：算「方向」時深度只用 1/4 權重（以畫面上看得到的方向為主），位置不受影響
+const phoneLike = () => mode === 'phone' || simPhone;
+const dirV = (a, b) => { const v = new V3().subVectors(a, b); if (phoneLike()) v.z *= 0.25; return v; };
+function palmFrame(h) {
+  const w = h.get('wrist'), i = h.get('index-finger-phalanx-proximal'), m = h.get('middle-finger-phalanx-proximal'), p = h.get('pinky-finger-phalanx-proximal');
+  if (!w || !i || !m || !p) return null;
+  const lat = dirV(i, p); if (lat.lengthSq() < 1e-10) return null; lat.normalize();   // 小指根 → 食指根
+  const fwd = dirV(m, w); fwd.addScaledVector(lat, -fwd.dot(lat)); if (fwd.lengthSq() < 1e-10) return null; fwd.normalize();   // 手腕 → 指根
+  const nrm = new V3().crossVectors(lat, fwd);
+  return { o: new V3().add(w).add(i).add(m).add(p).multiplyScalar(0.25), lat, fwd, nrm, hs: w.distanceTo(m) };
+}
+const toLocal = (pf, v) => { const d = new V3().subVectors(v, pf.o); return new V3(d.dot(pf.lat), d.dot(pf.fwd), d.dot(pf.nrm)); };
+const toWorld = (pf, l) => pf.o.clone().addScaledVector(pf.lat, l.x).addScaledVector(pf.fwd, l.y).addScaledVector(pf.nrm, l.z);
+// 劍的方向：拇指伸直時 = 拇指指的方向（拇指在拳頭外面，鏡頭看得最清楚）；拇指扣起來時 = 指根連線（小指根 → 食指根）；中間平滑過渡
+const DEPTH_TILT = 35 * Math.PI / 180;
+function bladeAxis(h, pf) {
+  const tm = h.get('thumb-phalanx-proximal'), ti = h.get('thumb-phalanx-distal'), tt = h.get('thumb-tip');
+  let w = 0, td = null;
+  if (tm && ti && tt) {
+    const len = tm.distanceTo(ti) + ti.distanceTo(tt);
+    td = dirV(tt, tm);
+    const straight = len > 1e-6 ? td.length() / len : 0;
+    td.normalize();
+    // 拇指要夠直、真的伸出來（夠長），而且大致朝虎口那一側，才採用拇指方向
+    w = clamp((straight - 0.8) / 0.12, 0, 1) * clamp((len / pf.hs - 0.3) / 0.15, 0, 1) * clamp((td.dot(pf.lat) + 0.2) / 0.4, 0, 1);
+  }
+  const ax = pf.lat.clone();
+  if (w > 0) ax.multiplyScalar(1 - w).addScaledVector(td, w);
+  ax.normalize();
+  if (phoneLike() && Math.abs(ax.z) > Math.sin(DEPTH_TILT)) {   // 手機的深度不準：劍軸往鏡頭方向最多傾 35°
+    const xy = Math.hypot(ax.x, ax.y) || 1e-6, k2 = Math.cos(DEPTH_TILT) / xy;
+    ax.set(ax.x * k2, ax.y * k2, Math.sign(ax.z) * Math.sin(DEPTH_TILT));
+  }
+  return { ax, thumbW: w };
+}
+// 握劍姿勢：方向來自拇指／指根連線；劍柄位置以手掌座標記錄（拔劍時鎖定），捲起來的手指不再影響劍
 function gripPose(h) {
-  const a = analyze(n => h.get(n));
-  if (!a) return null;
-  const ax = a.axis, c = a.center, r = 0.011 * a.hs / HAND_REF;
-  let hi = -Infinity, lo = Infinity;
-  for (const p of [a.fi[0].M, a.fi[0].P, a.fi[0].D]) hi = Math.max(hi, tv.subVectors(p, c).dot(ax));
-  for (const p of [a.fi[3].M, a.fi[3].P, a.fi[3].D]) lo = Math.min(lo, tv.subVectors(p, c).dot(ax));
+  const a = analyze(n => h.get(n)), pf = palmFrame(h);
+  if (!a || !pf) return null;
+  const { ax, thumbW } = bladeAxis(h, pf);
+  const c = a.center, r = 0.011 * a.hs / HAND_REF;
+  let hi = -Infinity, lo = Infinity;   // 拳頭寬度：沿指根連線，食指外緣到小指外緣
+  for (const p of [a.fi[0].M, a.fi[0].P]) hi = Math.max(hi, tv.subVectors(p, c).dot(pf.lat));
+  for (const p of [a.fi[3].M, a.fi[3].P]) lo = Math.min(lo, tv.subVectors(p, c).dot(pf.lat));
   hi += r; lo -= r;
-  const x = new V3().subVectors(a.fi[1].M, a.w);   // 刃朝前臂延伸方向
-  x.addScaledVector(ax, -x.dot(ax));
-  if (x.lengthSq() < 1e-12) x.set(1, 0, 0).addScaledVector(ax, -ax.x);
+  const gripC = c.clone().addScaledVector(pf.lat, (hi + lo) / 2);
+  const x = pf.fwd.clone().addScaledVector(ax, -pf.fwd.dot(ax));   // 刃朝前臂延伸方向
+  if (x.lengthSq() < 1e-12) x.copy(pf.nrm);
   x.normalize();
-  return { pos: c.clone().addScaledVector(ax, (hi + lo) / 2), q: basisQ(x, ax), qFlip: basisQ(x, ax.clone().negate()), x, span: hi - lo, center: c, axis: ax };
+  return { pf, pos: gripC, gripLocal: toLocal(pf, gripC), q: basisQ(x, ax), qFlip: basisQ(x, ax.clone().negate()), x, span: hi - lo, center: c, axis: ax, thumbW };
 }
 function handScale(h) {
   const cg = n => (h.cget ? h.cget(n) : h.get(n));
@@ -488,13 +525,47 @@ function updG(g, h, dt) {
 }
 
 // 關節平滑（One Euro 濾波）：手不動時濾掉抖動，移動時幾乎不延遲，劍才不會落後飄在手外
-const OE_MIN = 1.5, OE_BETA = 40, OE_D = 1.0, filt = [new Map(), new Map()];
+const OE_MIN = 1.2, OE_BETA = 12, OE_D = 1.0, filt = [new Map(), new Map()];
 const oeAlpha = (dt, fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
+// 整幀偵測錯誤檢查：手掌四個穩定點（手腕、食指根、中指根、小指根）一幀內跳超過 0.6 個手長、或指根連線轉超過 40°
+// → 真人做不到，這一幀整隻手不採用（沿用上一幀），最多 3 幀；持續出現才當作真的移動
+const PALM_PTS = ['wrist', 'index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal'];
+const gateN = [0, 0], lastRaw = [null, null];
+const latOf = pts => dirV(pts[1], pts[3]).normalize();
+function badFrame(h, Fm, dt) {
+  const f = PALM_PTS.map(n => Fm.get(n)), r = PALM_PTS.map(n => h.get(n));
+  if (f.some(x => !x) || r.some(x => !x)) return false;
+  const hs = f[0].x.distanceTo(f[2].x) || HAND_REF;
+  // 跟「依目前速度預測的位置」比，而不是跟上一幀比：用力揮劍時手本來就移動很快，符合預測就不算錯誤
+  // 手機的深度雜訊大：比較時深度只算 1/4（跟方向計算一致），避免一般的雜訊幀被誤判成錯誤
+  let move = 0; for (let j = 0; j < 4; j++) move += dirV(tv.copy(f[j].x).addScaledVector(f[j].dx, dt), r[j]).length() / 4;
+  const l0 = dirV(f[1].x, f[3].x).normalize(), l1 = dirV(r[1], r[3]).normalize();
+  return move > 0.6 * hs || l0.dot(l1) < Math.cos(40 * Math.PI / 180);
+}
 function smoothHands(hands, dt) {
   dt = Math.max(dt, 1 / 120);
   return hands.map((h, i) => {
     const Fm = filt[i];
-    if (!h || !h.visible) { Fm.clear(); return h; }
+    if (!h || !h.visible) { Fm.clear(); gateN[i] = 0; lastRaw[i] = null; return h; }
+    const rawPalm = PALM_PTS.map(n => h.get(n));
+    if (Fm.size && rawPalm.every(Boolean) && badFrame(h, Fm, dt)) {
+      // 偵測錯誤通常只有單獨一幀；真的快速揮動會連續好幾幀偏離、而且彼此一致（手掌朝向差不到 25°、沒有瞬移）
+      const lr = lastRaw[i], hs = rawPalm[0].distanceTo(rawPalm[2]) || HAND_REF;
+      const consistent = lr && lr.bad && latOf(rawPalm).dot(latOf(lr.pts)) > Math.cos(25 * Math.PI / 180)
+        && rawPalm.reduce((t, p, j) => t + dirV(p, lr.pts[j]).length() / 4, 0) < 2 * hs;
+      if (!consistent && gateN[i] < 3) {   // 先沿用上一幀的平滑結果
+        gateN[i]++; lastRaw[i] = { pts: rawPalm.map(p => p.clone()), bad: true };
+        const P0 = {}; for (const [n, f] of Fm) P0[n] = f.x;
+        return { ...h, get: n => P0[n] || null, gated: true };
+      }
+      // 確定是真的在動：濾波直接重設到新位置，並帶入實際速度，之後的預測才跟得上
+      const span = dt * (gateN[i] + 1);
+      for (const n of JOINTS) { const r = h.get(n), f = Fm.get(n); if (r && f) { f.dx.subVectors(r, f.x).divideScalar(span); f.x.copy(r); } }
+      gateN[i] = 0; lastRaw[i] = { pts: rawPalm.map(p => p.clone()), bad: false };
+      const P1 = {}; for (const [n, f] of Fm) P1[n] = f.x;
+      return { ...h, get: n => P1[n] || null };
+    }
+    gateN[i] = 0; lastRaw[i] = rawPalm.every(Boolean) ? { pts: rawPalm.map(p => p.clone()), bad: false } : null;
     const P = {};
     for (const n of JOINTS) {
       const r = h.get(n); if (!r) { Fm.delete(n); continue; }
@@ -514,21 +585,41 @@ function smoothHands(hands, dt) {
 // ---------- 拔劍狀態機 ----------
 // 拔劍方式 kind：slide 劍指抹劍、iai 居合拔刀、summon 握拳召喚；flip = 反手持劍（劍從小指那側伸出）
 let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false, kind = '', flip = false, flipLocked = true, iaiN = 0;
+let lockLocal = new V3(), lockN = 0, outN = 0, curDt = 1 / 30, flipCand = 0;
 const tv = new V3(), axis = new V3(), base = new V3();
 const vis = h => !!(h && h.visible);
-const IAI_START = 0.13, IAI_ALIGN = 0.3, SUMMON_OPEN = 0.35, SUMMON_GAP = 0.7, SUMMON_T = 0.7;
+const IAI_START = 0.13, IAI_ALIGN = 0.3, SUMMON_OPEN = 0.5, SUMMON_GAP = 0.7, SUMMON_T = 0.7;
 function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 0; opacity = 0; sword.visible = false; occ.count = 0; iaiN = 0; }
 function toDissolve() { st = 'dissolving'; sfx('fade'); }
 function checkDone() { if (reveal >= 1 && !doneFired) { doneFired = true; sfx('done'); } }
-function heldPose() { const p = G[F].pose; return p && { pos: p.pos, q: flip ? p.qFlip : p.q }; }
-// 劍的位置直接貼在拳心（不做延遲），只有角度做少量平滑；小於容許範圍的變動不理會
-const POS_DEAD = 0.0015, ROT_DEAD = 0.025;
+// 握住後：劍柄位置 = 手掌座標中鎖定的那一點（拔劍頭 0.2 秒取平均），方向 = 拇指／指根連線
+function heldPose() { const p = G[F].pose; return p && { pos: lockN ? toWorld(p.pf, lockLocal) : p.pos, q: flip ? p.qFlip : p.q }; }
+// 劍跟著手（整把劍的姿勢做 One Euro 濾波）：
+// ・用「轉動／移動速度的向量」決定要跟多快：雜訊是亂方向的，平均後互相抵消 → 強力濾掉；真的揮劍是同方向持續轉 → 立刻跟上
+// ・一幀內轉超過 45° 或跳超過 1.5 個手長 → 真人的手做不到，先當偵測錯誤（最多忍 3 幀，持續才接受）
+// ・轉速上限每秒 12 弧度（約 690°），劍尖不會瞬間甩出去
+const OUT_ANG = 0.8, MAX_W = 12;
+const PO_ROT = { min: 0.6, beta: 1.8 }, PO_POS = { min: 3, beta: 40 }, PO_D = 1.2;
+const poseF = { rv: new V3(), v: new V3() }, dq = new THREE.Quaternion(), rv = new V3();
+const oeA = (dt, fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
 function followPose(p, snap) {
   if (!p) return;
-  if (snap || sword.position.distanceTo(p.pos) > POS_DEAD * sc) sword.position.copy(p.pos);
-  if (snap) { sword.quaternion.copy(p.q); return; }
-  const a = sword.quaternion.angleTo(p.q);
-  if (a > ROT_DEAD) sword.quaternion.slerp(p.q, clamp(a / 0.3, 0.4, 0.9));
+  if (snap) { sword.position.copy(p.pos); sword.quaternion.copy(p.q); poseF.rv.set(0, 0, 0); poseF.v.set(0, 0, 0); outN = 0; return; }
+  const dt = curDt, a = sword.quaternion.angleTo(p.q);
+  if (a > OUT_ANG && outN < 2) { outN++; return; }   // 位置的檢查在關節那一層已經做過
+  outN = 0;
+  // 角度：目前 → 目標 的轉動向量（軸 × 角度 ÷ 時間），先低通再取大小當速度
+  dq.copy(sword.quaternion).invert().multiply(p.q);
+  if (dq.w < 0) { dq.x = -dq.x; dq.y = -dq.y; dq.z = -dq.z; dq.w = -dq.w; }
+  const sinH = Math.hypot(dq.x, dq.y, dq.z);
+  if (sinH > 1e-9) rv.set(dq.x, dq.y, dq.z).multiplyScalar(2 * Math.atan2(sinH, dq.w) / sinH / dt); else rv.set(0, 0, 0);
+  poseF.rv.lerp(rv, oeA(dt, PO_D));
+  const fr = Math.min(oeA(dt, PO_ROT.min + PO_ROT.beta * poseF.rv.length()), a > 1e-6 ? MAX_W * dt / a : 1);
+  sword.quaternion.slerp(p.q, fr);
+  // 位置：同樣做法
+  rv.subVectors(p.pos, sword.position).divideScalar(dt);
+  poseF.v.lerp(rv, oeA(dt, PO_D));
+  sword.position.lerp(p.pos, oeA(dt, PO_POS.min + PO_POS.beta * poseF.v.length()));
 }
 function measure(tip) {
   axis.copy(UP).applyQuaternion(sword.quaternion);
@@ -540,6 +631,7 @@ function startSword(f, k, flipped) {
   F = f; S = 1 - f; kind = k; flip = flipped; flipLocked = k !== 'slide';
   st = 'drawing'; reveal = 0; opacity = 1; drawT = 0; doneFired = false;
   fitSword(G[f].pose.span, G[f].scale || 1);
+  lockLocal.copy(G[f].pose.gripLocal); lockN = 1; flipCand = 0;
   followPose(k === 'iai' ? iaiPose() : heldPose(), true);
   sword.visible = true; sfx(k === 'iai' ? 'iai' : 'start');
 }
@@ -553,7 +645,10 @@ function iaiPose() {
   return { pos: pF.pos, q: basisQ(x.normalize(), dir) };
 }
 function tickState(dt, hands) {
+  curDt = Math.max(dt, 1 / 120);
   for (let i = 0; i < 2; i++) updG(G[i], hands[i], dt);
+  // 拔劍頭 0.2 秒：把劍柄在手掌上的位置取平均後鎖定
+  if (st === 'drawing' && drawT < 0.2 && F >= 0 && G[F].pose && G[F].raw && G[F].raw.fist) { lockN++; lockLocal.lerp(G[F].pose.gripLocal, 1 / lockN); }
   const hS = S >= 0 ? hands[S] : null;
   const raw = (i, k) => !!(G[i].raw && G[i].raw[k]);   // 這一幀當下的判定（不含去抖動的殘留）
   const rawSword = () => raw(S, 'sword');
@@ -586,11 +681,13 @@ function tickState(dt, hands) {
     if (G[F].notFistT > 0.3 || G[F].lostT > 0.5) return toDissolve();
     if (kind === 'slide') {
       const tip = vis(hS) && hS.get('index-finger-tip'), p = G[F].pose;
-      if (!flipLocked && tip && p) {   // 先看劍指往哪一側滑：食指那側 = 正手，小指那側 = 反手
-        const s = tv.subVectors(tip, p.pos).dot(p.axis);
-        if (Math.abs(s) > 0.07 * sc) { flip = s < 0; flipLocked = true; }
+      if (!flipLocked && tip && p && rawSword()) {   // 先看劍指往哪一側滑：食指那側 = 正手，小指那側 = 反手（要連續 4 幀同一側、超過 10 公分才算，避免雜訊選錯）
+        const s = tv.subVectors(tip, heldPose().pos).dot(p.axis);
+        if (Math.abs(s) > 0.1 * sc) { const c = s < 0 ? -1 : 1; flipCand = Math.sign(flipCand) === c ? flipCand + c : c; }
+        else flipCand = 0;
+        if (Math.abs(flipCand) >= 4) { flip = flipCand < 0; flipLocked = true; if (flip) followPose(heldPose(), true); }   // 反手：劍身還沒出現，直接翻轉到位
       }
-      followPose(heldPose(), !flipLocked);
+      followPose(heldPose());
       if (flipLocked && tip && rawSword()) {
         const m = measure(tip);
         if (m.perp < 0.15 * sc) reveal = Math.max(reveal, clamp(m.proj / (bladeL * sc), 0, 1));
@@ -717,7 +814,7 @@ function drawHud(text) {
 }
 
 // ---------- MR 模式 ----------
-let mode = 'preview', xrMode = null;
+let mode = 'preview', xrMode = null, simPhone = false;
 const xrHands = [0, 1].map(i => { const h = renderer.xr.getHand(i); h.addEventListener('connected', e => { h.userData.handedness = e.data.handedness; }); scene.add(h); return h; });
 function xrIface(hand) {
   const J = hand.joints, w = J && J['wrist'];
@@ -792,7 +889,7 @@ async function ensureLandmarker() {
 function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
 async function startCam() {
   stopCam();
-  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 } } });
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } });
   video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
   await video.play();
@@ -832,7 +929,8 @@ function handsFromResult(r, asp, front) {
       const ratios = MP_BONES.map(([a, b]) => h.wl[a].distanceTo(h.wl[b]) / Math.max(1e-6, h.pts[a].distanceTo(h.pts[b]))).sort((x, y) => x - y);
       sum += ratios.slice(0, 5).reduce((x, y) => x + y, 0) / 5;
     }
-    const kn = sum / raw.length; k = k ? 0.85 * k + 0.15 * kn : kn;
+    const kn = sum / raw.length;
+    if (!k || st === 'idle') k = k ? 0.85 * k + 0.15 * kn : kn;   // 握劍期間凍結換算比例，劍在畫面上不會忽大忽小
   }
   const kk = k || 1;
   const list = raw.slice(0, 2).map(h => {
@@ -981,9 +1079,11 @@ if (new URLSearchParams(location.search).has('sim')) {
       tickState(dt, hs); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
     },
     smooth(on) { simSmooth = !!on; },
+    phoneLike(on) { simPhone = !!on; },
     state: () => ({ state: st, kind, flip, reveal, opacity, F, S, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, bladeY,
       total: sc * (bladeY + bladeL + half + model.pext), grip: half * 2 * sc, occ: occ.count, sw: SWORDS[swordIdx].id,
-      pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray() }),
+      pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray(),
+      tip: sword.position.clone().addScaledVector(UP.clone().applyQuaternion(sword.quaternion), (bladeY + bladeL) * sc).toArray(), thumbW: G[0].pose ? +G[0].pose.thumbW.toFixed(2) : null }),
     classify: () => simHands.map(h => (h && h.visible ? classify(h) : null)),
     pose: i => { const p = G[i].pose; return p && { center: p.center.toArray(), axis: p.axis.toArray(), span: p.span, pos: p.pos.toArray() }; },
     occlude(on) { occOn = !!on; },
