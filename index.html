@@ -434,22 +434,31 @@ function classify(h, prev = {}) {
   const tr = a.tipR, near = (v, lim) => v < lim, far = (v, lim) => v > lim;
   // 門檻依 MediaPipe 真實照片：捲起的手指 0.15~0.42、伸直的手指 0.92~1.42 → 分界取中間
   const fistC = tr.every(v => near(v, kf ? 0.75 : 0.65));
+  // 寬鬆的握拳：只要「像」握拳就算 —— 四個指尖平均離手掌越近分數越高（平均 0.55 以下 = 滿分），一兩根沒握緊也沒關係；
+  // 唯一排除：有手指明顯伸直（指尖離手掌超過 0.95 倍手長），這樣劍指、比一、張開手不會被當成握拳
+  const meanR = (tr[0] + tr[1] + tr[2] + tr[3]) / 4, maxR = Math.max(...tr);
+  let fistScore = maxR < (kf ? 1.05 : 0.95) ? clamp((0.95 - meanR) / 0.4, 0, 1) : 0;
+  // 允許一根手指沒握緊：其他三根有握住（平均 < 0.7），那一根最多鬆到 1.15（比一的食指約 1.2 以上，仍然排除）
+  const srt = [...tr].sort((x, y) => x - y), rest3 = (srt[0] + srt[1] + srt[2]) / 3;
+  if (srt[3] < (kf ? 1.22 : 1.15) && srt[2] < 0.8 && rest3 < 0.7) fistScore = Math.max(fistScore, 0.9 * clamp((0.95 - rest3) / 0.4, 0, 1));
+  // 角度判定也放寬：每根手指三關節加起來彎超過 90° 就算（虛握也算；自然放鬆約 55°、張開約 0°），不再要求拇指位置
+  const fistLoose = fi.every(x => x.sum > (kf ? 75 : 90) && x.pip > (kf ? 25 : 35)) && maxR < (kf ? 1.12 : 1.08);
   const swordC = far(tr[0], ks ? 0.75 : 0.85) && far(tr[1], ks ? 0.75 : 0.85) && near(tr[2], ks ? 0.7 : 0.6) && near(tr[3], ks ? 0.7 : 0.6) && gap < th('swordGap', ks) + 0.1;
   const openC = tr.every(v => far(v, 0.8));
   // 每種手勢的「信心值」0~1。手機模式有 MediaPipe 手勢模型的結果（h.ml）時以模型為主，骨架判定當備援
-  const fistG = fist || fistC, swordG = sword || swordC, openG = open || openC;
-  let fistE = fistG ? 1 : 0, swordE = swordG ? 1 : 0, openE = openG ? 1 : 0, top = '';
+  const fistG = fist || fistC || fistLoose, swordG = sword || swordC, openG = open || openC;
+  let fistE = Math.max(fistG ? 1 : 0, fistScore), swordE = swordG ? 1 : 0, openE = openG ? 1 : 0, top = '';
   if (h.ml) {
     const gm = n => h.ml[n] || 0;
     // 劍指 = 模型的「比 YA」或「伸食指」，但中指也要伸出來、無名指小指要收起（排除只伸食指的「比一」）
     const midOut = fi[1].reach > 0.72 && fi[1].reach > Math.max(fi[2].reach, fi[3].reach) + 0.05;
-    fistE = Math.max(gm('Closed_Fist'), gm('Thumb_Up'), fistG ? 0.7 : 0);   // 拇指沿劍伸出的握法，模型會認成「比讚」
+    fistE = Math.max(gm('Closed_Fist'), gm('Thumb_Up'), fistG ? 0.8 : 0, fistScore);   // 拇指沿劍伸出的握法，模型會認成「比讚」
     swordE = Math.max(midOut ? Math.max(gm('Victory'), gm('Pointing_Up')) : 0, swordG ? 0.8 : 0);
     openE = Math.max(gm('Open_Palm'), openG ? 0.7 : 0);
     const best = Object.entries(h.ml).sort((x, y) => y[1] - x[1])[0];
     top = best ? best[0] + ' ' + best[1].toFixed(2) : '';
   }
-  return { fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
@@ -514,7 +523,7 @@ function handScale(h) {
 }
 const newG = () => ({ fE: 0, sE: 0, fist: false, sword: false, raw: null, lostT: 0, notFistT: 0, scale: 0, pose: null, openT: 0, lastOpen: 0, sinceOpen: 9, fistRise: false });
 // 手勢穩定化：每幀的信心值做時間平滑（約 0.1 秒），超過 0.6 才成立、低於 0.3 才解除；偶爾一兩幀判錯不會影響
-const EV_TAU = 0.1, EV_ON = 0.6, EV_OFF = 0.3;
+const EV_TAU = 0.1, EV_ON = 0.6, EV_OFF = 0.3, FIST_ON = 0.5, FIST_OFF = 0.25;   // 握拳門檻比較低（寬鬆）
 function updG(g, h, dt) {
   g.fistRise = false;
   if (!h || !h.visible) {
@@ -527,7 +536,7 @@ function updG(g, h, dt) {
   g.raw = c;
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
   g.fE += (c.fistE - g.fE) * a; g.sE += (c.swordE - g.sE) * a;
-  if (g.fE > EV_ON) g.fist = true; else if (g.fE < EV_OFF) g.fist = false;
+  if (g.fE > FIST_ON) g.fist = true; else if (g.fE < FIST_OFF) g.fist = false;
   if (g.sE > EV_ON) g.sword = true; else if (g.sE < EV_OFF) g.sword = false;
   g.fistRise = g.fist && !wasFist;
   g.notFistT = c.fist ? 0 : g.notFistT + dt;
