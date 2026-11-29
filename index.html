@@ -79,9 +79,9 @@ button:disabled{opacity:.55}
     <li>・劍指抹劍：握劍＋劍指從拳頭往外滑，劍尖跟著手指走；從小指那側滑出就是反手持劍</li>
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
-    <li>施法連招（每個手勢停一下再換下一個；拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
+    <li>施法連招（每個手勢停一下再換下一個；<b>每一招都用「張開手掌」收尾</b>：張開才發動、也才清掉這次的紀錄，沒張開之前比的全部算同一段連續動作。拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
     <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝無名指＋小指　土＝只比小指</li>
-    <li>・起手式之後（每系 11 招）：張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝天降　三→張開＝三連球　三→握拳＝流星雨　四→張開＝結界　四→握拳＝元素柱　六→張開＝環繞球　六→握拳＝漩渦　手槍→張開＝散射</li>
+    <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍→比一→張開＝射擊　倒讚→張開＝天降　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱　六→張開＝環繞球　六→握拳→張開＝漩渦　手槍→張開＝散射</li>
     <li>・混合：OK→三→張開＝元素三連</li>
     <li>・終極大招：劍指→中指＋無名指→搖滾→無名指＋小指→小指→讚→張開＝元素崩壞・終焉</li>
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
@@ -911,14 +911,14 @@ function tickState(dt, hands) {
 }
 
 // ---------- 施法：連招技能（魂系風格的元素球） ----------
-// 做法像無雙的連招：一連串預設手勢，照順序比出來才發動。每個手勢至少停 0.15 秒（一閃而過的過渡手勢不算），
-// 兩個手勢中間最多空 1.5 秒。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
+// 做法像無雙的連招：一連串預設手勢，照順序比出來，最後「張開手掌」才發動。每個手勢至少停 0.15 秒（一閃而過的過渡手勢不算）；
+// 張開手掌＝收尾：比對這段紀錄、然後清空；沒張開之前（不管停多久、手有沒有暫時離開畫面）都算同一段連續動作。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
 const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky', 'mr'];
 const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', mr: '中指＋無名指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 // 同一系的魔法都用同一個起手式：火＝劍指、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝無名指＋小指、土＝只比小指
-// 起手式之後接的動作每一系都一樣：張開＝球、握拳＝原地爆、手槍→比一＝射擊、倒讚＝從天上砸下、三→張開＝三連球
+// 起手式之後接的動作每一系都一樣（每一招最後都是張開）：張開＝球、握拳→張開＝原地爆、手槍→比一→張開＝射擊、倒讚→張開＝從天上砸下、三→張開＝三連球
 const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'ring', 4: 'pinky' };
 // 起手式之後的 11 種接法（每一系都一樣）：
 // 張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝天降　三→張開＝三連球　三→握拳＝流星雨
@@ -935,15 +935,15 @@ const ULT_SEQ = ['sword', 'mr', 'rock', 'ring', 'pinky', 'thumb', 'open'], ULT_N
 const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
-    { name: nm[1], seq: [S0, 'fist'], kind: 'nova', el },
-    { name: nm[2], seq: [S0, 'gun', 'point'], kind: 'bolt', el },   // 比手槍，拇指扣下＝開槍
-    { name: nm[3], seq: [S0, 'thumbdown'], kind: 'meteor', el },
+    { name: nm[1], seq: [S0, 'fist', 'open'], kind: 'nova', el },
+    { name: nm[2], seq: [S0, 'gun', 'point', 'open'], kind: 'bolt', el },   // 比手槍，拇指扣下＝開槍
+    { name: nm[3], seq: [S0, 'thumbdown', 'open'], kind: 'meteor', el },
     { name: nm[4], seq: [S0, 'three', 'open'], kind: 'orb', el, multi: 3 },
-    { name: nm[5], seq: [S0, 'three', 'fist'], kind: 'rain', el },
+    { name: nm[5], seq: [S0, 'three', 'fist', 'open'], kind: 'rain', el },
     { name: nm[6], seq: [S0, 'four', 'open'], kind: 'ward', el },
-    { name: nm[7], seq: [S0, 'four', 'fist'], kind: 'pillar', el },
+    { name: nm[7], seq: [S0, 'four', 'fist', 'open'], kind: 'pillar', el },
     { name: nm[8], seq: [S0, 'call', 'open'], kind: 'orbit', el },     // 六（拇指＋小指）：劍指和 YA 太像，不用 YA
-    { name: nm[9], seq: [S0, 'call', 'fist'], kind: 'vortex', el },
+    { name: nm[9], seq: [S0, 'call', 'fist', 'open'], kind: 'vortex', el },
     { name: nm[10], seq: [S0, 'gun', 'open'], kind: 'spread', el },
   ]; }),
   { name: ULT_NAME, seq: ULT_SEQ, kind: 'ult', el: 0 },
@@ -957,7 +957,7 @@ const EL = [
   { name: '風', sh: [[0.05, 0.2, 0.2], [0.35, 0.75, 0.7], [0.75, 0.97, 0.92], [0.97, 1, 1]], pt: [[0.95, 1, 1], [0.7, 0.95, 0.9], [0.45, 0.75, 0.7], [0.15, 0.3, 0.28]], em: [0.85, 1, 0.95], glow: 0x6fffe0, smoke: null },
   { name: '土', sh: [[0.15, 0.08, 0.03], [0.5, 0.3, 0.12], [0.8, 0.55, 0.25], [1, 0.85, 0.55]], pt: [[0.95, 0.8, 0.55], [0.7, 0.5, 0.28], [0.45, 0.3, 0.15], [0.15, 0.1, 0.05]], em: [1, 0.7, 0.35], glow: 0xc8823a, smoke: [0.36, 0.28, 0.19], sA: 0.32, sO: 0.7 }
 ];
-const STEP_MIN = 0.15, COMBO_GAP = 1.5;
+const STEP_MIN = 0.15, COMBO_GAP = 1.5, OPEN_HOLD = 0.15;   // 張開手掌要停 0.15 秒才算收尾（換手勢途中一閃而過的張開不算）
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
 const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 秒才算（引爆、連招裡的握拳都一樣）；引爆另外要、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
 const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
@@ -1337,16 +1337,15 @@ function comboStep(c, ps) {
     if (last && last.t1 === null) last.t1 = now;
     c.lastPs = ps;
     if (ps !== 'none') {
-      if (last && now - last.t1 > COMBO_GAP) c.seq.length = 0;               // 中間空太久：重新開始
-      else if (last && last.t1 - last.t0 < STEP_MIN) c.seq.pop();            // 一閃而過的過渡手勢不算
+      if (last && last.t1 - last.t0 < STEP_MIN) c.seq.pop();                 // 一閃而過的過渡手勢不算（不再因為停太久而重來）
       const prev = c.seq[c.seq.length - 1];
       if (prev && prev.p === ps) prev.t1 = null; else c.seq.push({ p: ps, t0: now, t1: null });
       if (c.seq.length > 10) c.seq.shift();
-      const sk = matchSkill(c.seq); if (sk) { c.seq.length = 0; c.hint = []; return sk; }
+      // 張開手掌＝收尾：有對上的招式就發動；不管有沒有對上，這段紀錄都清掉、重新開始
+      if (ps === 'open') { const sk = matchSkill(c.seq); c.seq.length = 0; c.hint = []; if (sk) return sk; }
     }
   }
   const last = c.seq[c.seq.length - 1];
-  if (ps === 'none' && last && last.t1 !== null && now - last.t1 > COMBO_GAP) c.seq.length = 0;
   c.hint = c.seq.length ? comboHint(c.seq) : [];
   return null;
 }
@@ -1395,18 +1394,20 @@ function tickFire(dt, hands) {
   for (let i = 0; i < 2; i++) {
     const c = C[i], g = G[i], h = hands[i], r = g.raw, on = vis(h) && r;
     c.time += dt;
-    if (on) c.lostT = 0; else { c.lostT += dt; if (c.lostT > 0.4) c.Z = 0; if (c.lostT > 0.5 && c.seq.length) { c.seq.length = 0; c.hint = []; c.lastPs = 'none'; } }   // 手離開畫面 0.5 秒：做到一半的連招作廢
+    if (on) c.lostT = 0; else { c.lostT += dt; if (c.lostT > 0.4) c.Z = 0; if (c.lostT > 0.5) c.lastPs = 'none'; }   // 手暫時離開畫面：連招紀錄保留（只有張開手掌才清掉）
     c.tip = on ? h.get('index-finger-tip') : null;
     const hp = on ? handPt(i, h) : null; c.hp = hp;
     if (hp && c.hpPrev) c.spd = (c.spd || 0) * 0.6 + hp.distanceTo(c.hpPrev) / dt * 0.4; else if (!hp) c.spd = 0;
     c.hpPrev = hp ? hp.clone() : null;
-    c.fistLab = on && g.ps === 'fist' ? (c.fistLab || 0) + dt : 0;   // 連招用：握拳標籤連續維持多久
+    c.fistLab = on && g.ps === 'fist' ? (c.fistLab || 0) + dt : 0;
+    c.openLab = on && g.ps === 'open' ? (c.openLab || 0) + dt : 0;   // 連招用：握拳標籤連續維持多久
     c.fistHold = on && g.ps === 'fist' && r.fistE >= FIST_E && (c.spd || 0) < FIST_VMAX * (g.scale || 1) ? (c.fistHold || 0) + dt : 0;
     if (hp && c.st === 'ball') { c.hist.push({ t: c.time, p: hp }); while (c.hist.length && c.time - c.hist[0].t > PUSH_WIN) c.hist.shift(); } else if (c.st !== 'ball') c.hist.length = 0;
     if (c.st === 'none') {
       if (!canCast(i, hands)) { c.seq.length = 0; c.hint = []; c.lastPs = 'none'; continue; }
       // 連招裡的握拳也要維持 0.5 秒才算：還沒滿之前當作仍停在上一個手勢（不會因此中斷連招）
-      const eps = !on ? 'none' : g.ps === 'fist' && c.fistLab < FIST_HOLD ? c.lastPs : g.ps;
+      // 張開也要停 0.15 秒才算收尾（換手勢途中閃過的張開不會把紀錄清掉）
+      const eps = !on ? 'none' : (g.ps === 'fist' && c.fistLab < FIST_HOLD) || (g.ps === 'open' && c.openLab < OPEN_HOLD) ? c.lastPs : g.ps;
       const sk = comboStep(c, eps);
       if (sk) castSkill(i, c, sk, hands);
     } else if (c.st === 'ball') {
