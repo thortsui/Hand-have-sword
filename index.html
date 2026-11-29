@@ -425,7 +425,8 @@ function classify(h, prev = {}) {
   const lowReach = Math.min(fi[0].reach, fi[1].reach);
   const tucked = x => x.reach < lowReach - th('swordBend', ks) || x.pip > 70;
   const sword = straight(fi[0]) && straight(fi[1]) && tucked(fi[2]) && tucked(fi[3]) && par < th('swordPar', ks) && gap < th('swordGap', ks);
-  const open = fi.every(x => x.sum < 70) && a.thumbD > 0.7;   // 張開手掌（握拳召喚用）
+  // 張開手掌（握拳召喚用）：四指都伸直（看伸直度，手背朝鏡頭也認得出來），拇指沒扣在手指上
+  const open = (fi.every(x => x.sum < 70) || fi.every(x => x.reach > 0.88)) && a.thumbD > 0.6;
   // 每種手勢的「信心值」0~1。手機模式有 MediaPipe 手勢模型的結果（h.ml）時以模型為主，骨架判定當備援
   let fistE = fist ? 1 : 0, swordE = sword ? 1 : 0, openE = open ? 1 : 0, top = '';
   if (h.ml) {
