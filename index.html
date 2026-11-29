@@ -60,12 +60,10 @@ button:disabled{opacity:.55}
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
-    <li>・火球：劍指→張開　冰球：比一→張開　雷球：搖滾（食指＋小指）→張開</li>
-    <li>・三連火球：比一→劍指→張開　爆炎：劍指→握拳→張開　天火隕石：劍指→握拳→劍指→張開</li>
-    <li>・火焰彈：手槍→比一（拇指扣下）　冰錐：四→手槍→比一　雷射：六→手槍→比一</li>
-    <li>・冰霜爆發：三→張開　雷霆爆：四→握拳　天雷：六→握拳　冰隕石：倒讚→張開　元素三連：OK→三→張開</li>
-    <li>・風球：比無名指＋小指（食指、中指收起）　風刃：YA→比一　颶風爆：YA→握拳</li>
-    <li>・土球：只比小指　岩彈：OK→手槍→比一　地裂爆：三→握拳　落石：倒讚→握拳</li>
+    <li>・起手式（決定元素）：火＝劍指　冰＝比一　雷＝搖滾（食指＋小指）　風＝無名指＋小指　土＝只比小指</li>
+    <li>・起手式之後：張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝從天上砸下　三→張開＝三連球</li>
+    <li>・例：劍指→張開＝火球　劍指→握拳＝爆炎　比一→手槍→比一＝冰錐　搖滾→倒讚＝天雷　小指→三→張開＝三連土球</li>
+    <li>・混合：OK→三→張開＝元素三連（火、冰、雷各一顆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・同元素：雷＝比三角形再拉開→電弧　火＝比三角形一起舉高→超大火球　冰＝比三角形停一下→下雪　風＝龍捲風　土＝大地震</li>
     <li>・融合：風＋火＝火龍捲　冰＋火＝蒸氣爆炸　雷＋風＝雷雲　冰＋風＝暴風雪　火＋雷＝電漿爆　冰＋雷＝冰晶雷暴　火＋土＝熔岩爆　冰＋土＝冰岩崩　雷＋土＝磁暴岩　風＋土＝沙塵暴</li>
@@ -883,28 +881,25 @@ function tickState(dt, hands) {
 const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky'];
 const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
+// 同一系的魔法都用同一個起手式：火＝劍指、冰＝比一、雷＝搖滾（食指＋小指）、風＝無名指＋小指、土＝只比小指
+// 起手式之後接的動作每一系都一樣：張開＝球、握拳＝原地爆、手槍→比一＝射擊、倒讚＝從天上砸下、三→張開＝三連球
+const START = { 0: 'sword', 1: 'point', 2: 'rock', 3: 'ring', 4: 'pinky' };
+const SK_NAMES = [
+  ['火球', '爆炎', '火焰彈', '天火隕石', '三連火球'],
+  ['冰球', '冰霜爆發', '冰錐', '冰隕石', '三連冰球'],
+  ['雷球', '雷霆爆', '雷射', '天雷', '三連雷球'],
+  ['風球', '颶風爆', '風刃', '下擊暴流', '三連風球'],
+  ['土球', '地裂爆', '岩彈', '落石', '三連土球'],
+];
 const SKILLS = [
-  { name: '火球', seq: ['sword', 'open'], kind: 'orb', el: 0 },
-  { name: '冰球', seq: ['point', 'open'], kind: 'orb', el: 1 },
-  { name: '雷球', seq: ['rock', 'open'], kind: 'orb', el: 2 },
-  { name: '三連火球', seq: ['point', 'sword', 'open'], kind: 'orb', el: 0, multi: 3 },
-  { name: '爆炎', seq: ['sword', 'fist', 'open'], kind: 'nova', el: 0 },
-  { name: '天火隕石', seq: ['sword', 'fist', 'sword', 'open'], kind: 'meteor', el: 0 },
-  { name: '火焰彈', seq: ['gun', 'point'], kind: 'bolt', el: 0 },          // 比手槍，拇指扣下＝開槍
-  { name: '冰錐', seq: ['four', 'gun', 'point'], kind: 'bolt', el: 1 },
-  { name: '雷射', seq: ['call', 'gun', 'point'], kind: 'bolt', el: 2 },
-  { name: '冰霜爆發', seq: ['three', 'open'], kind: 'nova', el: 1 },
-  { name: '雷霆爆', seq: ['four', 'fist'], kind: 'nova', el: 2 },
-  { name: '天雷', seq: ['call', 'fist'], kind: 'meteor', el: 2 },
-  { name: '冰隕石', seq: ['thumbdown', 'open'], kind: 'meteor', el: 1 },
-  { name: '元素三連', seq: ['ok', 'three', 'open'], kind: 'orb', el: 0, multi: 3, mix: true },   // 三顆不同元素
-  { name: '風球', seq: ['ring'], kind: 'orb', el: 3 },                  // 比無名指＋小指就出現
-  { name: '風刃', seq: ['v', 'point'], kind: 'bolt', el: 3 },
-  { name: '颶風爆', seq: ['v', 'fist'], kind: 'nova', el: 3 },
-  { name: '土球', seq: ['pinky'], kind: 'orb', el: 4 },                 // 只比小指就出現
-  { name: '岩彈', seq: ['ok', 'gun', 'point'], kind: 'bolt', el: 4 },
-  { name: '地裂爆', seq: ['three', 'fist'], kind: 'nova', el: 4 },
-  { name: '落石', seq: ['thumbdown', 'fist'], kind: 'meteor', el: 4 },
+  ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
+    { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
+    { name: nm[1], seq: [S0, 'fist'], kind: 'nova', el },
+    { name: nm[2], seq: [S0, 'gun', 'point'], kind: 'bolt', el },   // 比手槍，拇指扣下＝開槍
+    { name: nm[3], seq: [S0, 'thumbdown'], kind: 'meteor', el },
+    { name: nm[4], seq: [S0, 'three', 'open'], kind: 'orb', el, multi: 3 },
+  ]; }),
+  { name: '元素三連', seq: ['ok', 'three', 'open'], kind: 'orb', el: 0, multi: 3, mix: true },   // 混合：三顆不同元素
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
 const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
 const EL = [
@@ -2021,7 +2016,7 @@ function hudText(hands) {
     if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
     if (!c.hint.length) return '';
     const k = c.hint[0].k, done = c.seq.slice(-k).map(x => POSE_NAME[x.p]).join('→');
-    const nx = c.hint.slice(0, 3).map(hn => POSE_NAME[hn.next] + (hn.k + 1 === hn.sk.seq.length ? '＝' : '…') + hn.sk.name).join('／');
+    const nx = c.hint.slice(0, 5).map(hn => POSE_NAME[hn.next] + (hn.k + 1 === hn.sk.seq.length ? '＝' : '…') + hn.sk.name).join('／');
     return `${side}：${done}→？ ${nx}`;
   }).filter(Boolean).join('　');
   const EN = ['火球', '冰球', '雷球', '風球', '土球'];
