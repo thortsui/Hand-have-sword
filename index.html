@@ -402,7 +402,10 @@ function analyze(cg) {
   let thumbD = Infinity;
   if (tt) for (const p of [fi[0].P, fi[0].D, fi[1].P, fi[1].D]) thumbD = Math.min(thumbD, tt.distanceTo(p) / hs);
   const thumbSide = tt ? new V3().subVectors(tt, center).dot(axis) / hs : -9;
-  return { fi, hs, R, axis, center, thumbD, thumbSide, w };
+  // 手掌中心 = 手腕＋四個指根的平均；每根手指「指尖離手掌中心多遠」÷ 手長（捲起約 0.3~0.8，伸直約 1.2~1.6）
+  const pc = new V3().add(w); for (const x of fi) pc.add(x.M); pc.multiplyScalar(1 / 5);
+  const tipR = fi.map(x => x.T.distanceTo(pc) / hs);
+  return { fi, hs, R, axis, center, thumbD, thumbSide, w, tipR };
 }
 const TH = {
   curlSum: [150, 110], curlPip: [60, 45], extSum: [50, 80], extPip: [30, 45],
@@ -427,26 +430,32 @@ function classify(h, prev = {}) {
   const sword = straight(fi[0]) && straight(fi[1]) && tucked(fi[2]) && tucked(fi[3]) && par < th('swordPar', ks) && gap < th('swordGap', ks);
   // 張開手掌（握拳召喚用）：四指都伸直（看伸直度，手背朝鏡頭也認得出來），拇指沒扣在手指上
   const open = (fi.every(x => x.sum < 70) || fi.every(x => x.reach > 0.88)) && a.thumbD > 0.6;
+  // 側面、正對鏡頭、手朝著鏡頭時手指會互相重疊，角度判定容易失手 → 另外用「指尖離手掌多遠」判斷（和手的方向無關）
+  const tr = a.tipR, near = (v, lim) => v < lim, far = (v, lim) => v > lim;
+  const fistC = tr.every(v => near(v, kf ? 1.0 : 0.85));
+  const swordC = far(tr[0], ks ? 1.05 : 1.15) && far(tr[1], ks ? 1.05 : 1.15) && near(tr[2], ks ? 1.0 : 0.9) && near(tr[3], ks ? 1.0 : 0.9) && gap < th('swordGap', ks) + 0.1;
+  const openC = tr.every(v => far(v, 1.15));
   // 每種手勢的「信心值」0~1。手機模式有 MediaPipe 手勢模型的結果（h.ml）時以模型為主，骨架判定當備援
-  let fistE = fist ? 1 : 0, swordE = sword ? 1 : 0, openE = open ? 1 : 0, top = '';
+  const fistG = fist || fistC, swordG = sword || swordC, openG = open || openC;
+  let fistE = fistG ? 1 : 0, swordE = swordG ? 1 : 0, openE = openG ? 1 : 0, top = '';
   if (h.ml) {
     const gm = n => h.ml[n] || 0;
     // 劍指 = 模型的「比 YA」或「伸食指」，但中指也要伸出來、無名指小指要收起（排除只伸食指的「比一」）
     const midOut = fi[1].reach > 0.72 && fi[1].reach > Math.max(fi[2].reach, fi[3].reach) + 0.05;
-    fistE = Math.max(gm('Closed_Fist'), gm('Thumb_Up'), fist ? 0.7 : 0);   // 拇指沿劍伸出的握法，模型會認成「比讚」
-    swordE = Math.max(midOut ? Math.max(gm('Victory'), gm('Pointing_Up')) : 0, sword ? 0.8 : 0);
-    openE = Math.max(gm('Open_Palm'), open ? 0.7 : 0);
+    fistE = Math.max(gm('Closed_Fist'), gm('Thumb_Up'), fistG ? 0.7 : 0);   // 拇指沿劍伸出的握法，模型會認成「比讚」
+    swordE = Math.max(midOut ? Math.max(gm('Victory'), gm('Pointing_Up')) : 0, swordG ? 0.8 : 0);
+    openE = Math.max(gm('Open_Palm'), openG ? 0.7 : 0);
     const best = Object.entries(h.ml).sort((x, y) => y[1] - x[1])[0];
     top = best ? best[0] + ' ' + best[1].toFixed(2) : '';
   }
-  return { fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), swordE: +swordE.toFixed(2), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
 function basisQ(x, y) { const z = new V3().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(x, y, z)); }
-// 手機的深度是單一鏡頭推測的、雜訊大：算「方向」時深度只用 1/4 權重（以畫面上看得到的方向為主），位置不受影響
+// 手機的深度是單一鏡頭推測的、每幀亂跳：不打折（手朝著鏡頭時方向全在深度裡），而是在關節平滑那一層對深度另外做強力平滑
 const phoneLike = () => mode === 'phone' || simPhone;
-const dirV = (a, b) => { const v = new V3().subVectors(a, b); if (phoneLike()) v.z *= 0.25; return v; };
+const dirV = (a, b) => new V3().subVectors(a, b);
 function palmFrame(h) {
   const w = h.get('wrist'), i = h.get('index-finger-phalanx-proximal'), m = h.get('middle-finger-phalanx-proximal'), p = h.get('pinky-finger-phalanx-proximal');
   if (!w || !i || !m || !p) return null;
@@ -457,8 +466,10 @@ function palmFrame(h) {
 }
 const toLocal = (pf, v) => { const d = new V3().subVectors(v, pf.o); return new V3(d.dot(pf.lat), d.dot(pf.fwd), d.dot(pf.nrm)); };
 const toWorld = (pf, l) => pf.o.clone().addScaledVector(pf.lat, l.x).addScaledVector(pf.fwd, l.y).addScaledVector(pf.nrm, l.z);
+const dirLocal = (pf, v) => new V3(v.dot(pf.lat), v.dot(pf.fwd), v.dot(pf.nrm));
+const dirWorld = (pf, l) => new V3().addScaledVector(pf.lat, l.x).addScaledVector(pf.fwd, l.y).addScaledVector(pf.nrm, l.z).normalize();
 // 劍的方向：拇指伸直時 = 拇指指的方向（拇指在拳頭外面，鏡頭看得最清楚）；拇指扣起來時 = 指根連線（小指根 → 食指根）；中間平滑過渡
-const DEPTH_TILT = 35 * Math.PI / 180;
+const DEPTH_TILT = 75 * Math.PI / 180;   // 劍往鏡頭方向最多傾 75°（手朝著鏡頭時也能表現）
 function bladeAxis(h, pf) {
   const tm = h.get('thumb-phalanx-proximal'), ti = h.get('thumb-phalanx-distal'), tt = h.get('thumb-tip');
   let w = 0, td = null;
@@ -473,7 +484,7 @@ function bladeAxis(h, pf) {
   const ax = pf.lat.clone();
   if (w > 0) ax.multiplyScalar(1 - w).addScaledVector(td, w);
   ax.normalize();
-  if (phoneLike() && Math.abs(ax.z) > Math.sin(DEPTH_TILT)) {   // 手機的深度不準：劍軸往鏡頭方向最多傾 35°
+  if (phoneLike() && Math.abs(ax.z) > Math.sin(DEPTH_TILT)) {   // 手機：劍軸往鏡頭方向最多傾 75°
     const xy = Math.hypot(ax.x, ax.y) || 1e-6, k2 = Math.cos(DEPTH_TILT) / xy;
     ax.set(ax.x * k2, ax.y * k2, Math.sign(ax.z) * Math.sin(DEPTH_TILT));
   }
@@ -525,7 +536,7 @@ function updG(g, h, dt) {
 }
 
 // 關節平滑（One Euro 濾波）：手不動時濾掉抖動，移動時幾乎不延遲，劍才不會落後飄在手外
-const OE_MIN = 1.2, OE_BETA = 12, OE_D = 1.0, filt = [new Map(), new Map()];
+const OE_MIN = 1.2, OE_BETA = 12, OE_D = 1.0, OE_ZMIN = 0.5, OE_ZBETA = 4, filt = [new Map(), new Map()];
 const oeAlpha = (dt, fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
 // 整幀偵測錯誤檢查：手掌四個穩定點（手腕、食指根、中指根、小指根）一幀內跳超過 0.6 個手長、或指根連線轉超過 40°
 // → 真人做不到，這一幀整隻手不採用（沿用上一幀），最多 3 幀；持續出現才當作真的移動
@@ -538,9 +549,10 @@ function badFrame(h, Fm, dt) {
   const hs = f[0].x.distanceTo(f[2].x) || HAND_REF;
   // 跟「依目前速度預測的位置」比，而不是跟上一幀比：用力揮劍時手本來就移動很快，符合預測就不算錯誤
   // 手機的深度雜訊大：比較時深度只算 1/4（跟方向計算一致），避免一般的雜訊幀被誤判成錯誤
-  let move = 0; for (let j = 0; j < 4; j++) move += dirV(tv.copy(f[j].x).addScaledVector(f[j].dx, dt), r[j]).length() / 4;
+  let move = 0; for (let j = 0; j < 4; j++) { tv.copy(f[j].x).addScaledVector(f[j].dx, dt); if (phoneLike()) tv.z = f[j].x.z; move += dirV(tv, r[j]).length() / 4; }
   const l0 = dirV(f[1].x, f[3].x).normalize(), l1 = dirV(r[1], r[3]).normalize();
-  return move > 0.6 * hs || l0.dot(l1) < Math.cos(40 * Math.PI / 180);
+  const ang = Math.acos(clamp(l0.dot(l1), -1, 1));
+  return (move > 0.6 * hs || ang > 40 * Math.PI / 180) ? { ang } : null;
 }
 function smoothHands(hands, dt) {
   dt = Math.max(dt, 1 / 120);
@@ -548,12 +560,15 @@ function smoothHands(hands, dt) {
     const Fm = filt[i];
     if (!h || !h.visible) { Fm.clear(); gateN[i] = 0; lastRaw[i] = null; return h; }
     const rawPalm = PALM_PTS.map(n => h.get(n));
-    if (Fm.size && rawPalm.every(Boolean) && badFrame(h, Fm, dt)) {
+    const bad = Fm.size && rawPalm.every(Boolean) ? badFrame(h, Fm, dt) : null;
+    if (bad) {
       // 偵測錯誤通常只有單獨一幀；真的快速揮動會連續好幾幀偏離、而且彼此一致（手掌朝向差不到 25°、沒有瞬移）
       const lr = lastRaw[i], hs = rawPalm[0].distanceTo(rawPalm[2]) || HAND_REF;
       const consistent = lr && lr.bad && latOf(rawPalm).dot(latOf(lr.pts)) > Math.cos(25 * Math.PI / 180)
         && rawPalm.reduce((t, p, j) => t + dirV(p, lr.pts[j]).length() / 4, 0) < 2 * hs;
-      if (!consistent && gateN[i] < 3) {   // 先沿用上一幀的平滑結果
+      // 轉動速度要是人做得到的（每秒 20 弧度 ≈ 1150° 以內）；做不到的就算連續出現也當偵測錯誤，最多擋 8 幀（約 0.27 秒）
+      const plausible = bad.ang / (dt * (gateN[i] + 1)) < 20;
+      if ((!consistent || !plausible) && gateN[i] < (plausible ? 3 : 8)) {   // 先沿用上一幀的平滑結果
         gateN[i]++; lastRaw[i] = { pts: rawPalm.map(p => p.clone()), bad: true };
         const P0 = {}; for (const [n, f] of Fm) P0[n] = f.x;
         return { ...h, get: n => P0[n] || null, gated: true };
@@ -574,7 +589,12 @@ function smoothHands(hands, dt) {
       else {
         const v = r.clone().sub(f.x).divideScalar(dt);
         f.dx.lerp(v, oeAlpha(dt, OE_D));
-        f.x.lerp(r, oeAlpha(dt, OE_MIN + OE_BETA * f.dx.length()));
+        const z0 = f.x.z;
+        // 手機：深度的雜訊不能算進「移動速度」，否則深度一跳，上下左右的平滑也被打開
+        const spd = phoneLike() ? Math.hypot(f.dx.x, f.dx.y) : f.dx.length();
+        f.x.lerp(r, oeAlpha(dt, OE_MIN + OE_BETA * spd));
+        // 手機的深度是單一鏡頭推測的，每幀亂跳；真正的前後移動比較慢 → 深度另外用更強的平滑
+        if (phoneLike()) f.x.z = z0 + (r.z - z0) * oeAlpha(dt, OE_ZMIN + OE_ZBETA * Math.abs(f.dx.z));
       }
       P[n] = f.x;
     }
@@ -585,7 +605,7 @@ function smoothHands(hands, dt) {
 // ---------- 拔劍狀態機 ----------
 // 拔劍方式 kind：slide 劍指抹劍、iai 居合拔刀、summon 握拳召喚；flip = 反手持劍（劍從小指那側伸出）
 let st = 'idle', F = -1, S = -1, G = [newG(), newG()], drawT = 0, doneFired = false, kind = '', flip = false, flipLocked = true, iaiN = 0;
-let lockLocal = new V3(), lockN = 0, outN = 0, curDt = 1 / 30, flipCand = 0;
+let lockLocal = new V3(), lockAxis = new V3(), lockN = 0, outN = 0, curDt = 1 / 30, flipCand = 0;
 const tv = new V3(), axis = new V3(), base = new V3();
 const vis = h => !!(h && h.visible);
 const IAI_START = 0.13, IAI_ALIGN = 0.3, SUMMON_OPEN = 0.5, SUMMON_GAP = 0.7, SUMMON_T = 0.7;
@@ -593,7 +613,16 @@ function resetState() { st = 'idle'; F = S = -1; G = [newG(), newG()]; reveal = 
 function toDissolve() { st = 'dissolving'; sfx('fade'); }
 function checkDone() { if (reveal >= 1 && !doneFired) { doneFired = true; sfx('done'); } }
 // 握住後：劍柄位置 = 手掌座標中鎖定的那一點（拔劍頭 0.2 秒取平均），方向 = 拇指／指根連線
-function heldPose() { const p = G[F].pose; return p && { pos: lockN ? toWorld(p.pf, lockLocal) : p.pos, q: flip ? p.qFlip : p.q }; }
+// 握住後，劍的方向也鎖在手掌上：拔劍那一刻看拇指方向決定（取 0.2 秒平均），記成「相對手掌的方向」；
+// 之後劍只跟著手掌（四個最穩的點）轉，拇指每幀的雜訊不再影響劍；拇指真的換位置時，1~2 秒內慢慢跟過去
+function heldPose() {
+  const p = G[F].pose; if (!p) return null;
+  if (!lockN) return { pos: p.pos, q: flip ? p.qFlip : p.q };
+  const ax = dirWorld(p.pf, lockAxis);
+  if (phoneLike() && Math.abs(ax.z) > Math.sin(DEPTH_TILT)) { const xy = Math.hypot(ax.x, ax.y) || 1e-6, k2 = Math.cos(DEPTH_TILT) / xy; ax.set(ax.x * k2, ax.y * k2, Math.sign(ax.z) * Math.sin(DEPTH_TILT)); }
+  const x = p.pf.fwd.clone().addScaledVector(ax, -p.pf.fwd.dot(ax)); if (x.lengthSq() < 1e-12) x.copy(p.pf.nrm); x.normalize();
+  return { pos: toWorld(p.pf, lockLocal), q: flip ? basisQ(x, ax.clone().negate()) : basisQ(x, ax) };
+}
 // 劍跟著手（整把劍的姿勢做 One Euro 濾波）：
 // ・用「轉動／移動速度的向量」決定要跟多快：雜訊是亂方向的，平均後互相抵消 → 強力濾掉；真的揮劍是同方向持續轉 → 立刻跟上
 // ・一幀內轉超過 45° 或跳超過 1.5 個手長 → 真人的手做不到，先當偵測錯誤（最多忍 3 幀，持續才接受）
@@ -631,7 +660,7 @@ function startSword(f, k, flipped) {
   F = f; S = 1 - f; kind = k; flip = flipped; flipLocked = k !== 'slide';
   st = 'drawing'; reveal = 0; opacity = 1; drawT = 0; doneFired = false;
   fitSword(G[f].pose.span, G[f].scale || 1);
-  lockLocal.copy(G[f].pose.gripLocal); lockN = 1; flipCand = 0;
+  lockLocal.copy(G[f].pose.gripLocal); lockAxis.copy(dirLocal(G[f].pose.pf, G[f].pose.axis)); lockN = 1; flipCand = 0;
   followPose(k === 'iai' ? iaiPose() : heldPose(), true);
   sword.visible = true; sfx(k === 'iai' ? 'iai' : 'start');
 }
@@ -648,7 +677,11 @@ function tickState(dt, hands) {
   curDt = Math.max(dt, 1 / 120);
   for (let i = 0; i < 2; i++) updG(G[i], hands[i], dt);
   // 拔劍頭 0.2 秒：把劍柄在手掌上的位置取平均後鎖定
-  if (st === 'drawing' && drawT < 0.2 && F >= 0 && G[F].pose && G[F].raw && G[F].raw.fist) { lockN++; lockLocal.lerp(G[F].pose.gripLocal, 1 / lockN); }
+  if (F >= 0 && G[F].pose && G[F].raw && G[F].raw.fist && st !== 'idle' && st !== 'dissolving') {
+    const live = dirLocal(G[F].pose.pf, G[F].pose.axis).normalize();
+    if (st === 'drawing' && drawT < 0.2) { lockN++; lockLocal.lerp(G[F].pose.gripLocal, 1 / lockN); lockAxis.lerp(live, 1 / lockN).normalize(); }
+    else if (live.dot(lockAxis) > 0.5) lockAxis.lerp(live, 1 - Math.exp(-dt / 1.5)).normalize();   // 慢慢跟上拇指的真正改變；差超過 60° 當雜訊
+  }
   const hS = S >= 0 ? hands[S] : null;
   const raw = (i, k) => !!(G[i].raw && G[i].raw[k]);   // 這一幀當下的判定（不含去抖動的殘留）
   const rawSword = () => raw(S, 'sword');
@@ -1085,7 +1118,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       pos: sword.position.toArray(), axis: UP.clone().applyQuaternion(sword.quaternion).toArray(),
       tip: sword.position.clone().addScaledVector(UP.clone().applyQuaternion(sword.quaternion), (bladeY + bladeL) * sc).toArray(), thumbW: G[0].pose ? +G[0].pose.thumbW.toFixed(2) : null }),
     classify: () => simHands.map(h => (h && h.visible ? classify(h) : null)),
-    pose: i => { const p = G[i].pose; return p && { center: p.center.toArray(), axis: p.axis.toArray(), span: p.span, pos: p.pos.toArray() }; },
+    pose: i => { const p = G[i].pose; return p && { center: p.center.toArray(), axis: p.axis.toArray(), span: p.span, pos: p.pos.toArray(), lat: p.pf.lat.toArray(), fwd: p.pf.fwd.toArray(), thumbW: p.thumbW, gated: !!(G[i].raw && G[i].raw.gated) }; },
     occlude(on) { occOn = !!on; },
     select(i) { chosen = i; selectSword(i); },
     swords: () => SWORDS.map(s => s.id),
