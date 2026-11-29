@@ -553,13 +553,17 @@ function classify(h, prev = {}) {
   const fistLike = fistE > 0.5 && thumbOut;
   const ringG = isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
   const pinkyG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && !thumbExt;
-  const mrG = isIn(0) && isIn(3) && trO[1] > 0.72 && trO[2] > 0.72;        // 冰：中指＋無名指一起伸出（食指、小指收起）      // 只伸小指（拇指也伸出去就是「六」）
+  // 冰：中指＋無名指一起伸出、食指收起。小指不管 —— 無名指伸直時小指被肌腱連著，真人幾乎收不回去（實測彎 50° 指尖仍在 0.9 倍手長）
+  // 食指只要明顯比中指短（< 0.85，跟「三」的伸出門檻互斥）；已經是冰的手勢時門檻放寬一點，比較不會一閃一閃
+  const mrK = prev.ps === 'mr';
+  const mrG = trO[1] > (mrK ? 0.72 : 0.8) && trO[2] > (mrK ? 0.72 : 0.8) && trO[0] < (mrK ? 0.92 : 0.85) && trO[0] < Math.min(trO[1], trO[2]) - 0.25
+    && !(okG && trO[0] > 0.55);   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
   const pe = {
-    open: openE * (okG || threeG || fourG ? 0.45 : 1),
+    open: openE * (okG || threeG || fourG || mrG ? 0.45 : 1),
     fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG || mrG ? 0.3 : 1),
     thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0),
     thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0),
-    sword: swordE * (spread ? 0.4 : 1),
+    sword: swordE * (spread ? 0.4 : 1) * (mrG ? 0.4 : 1),
     point: pointG && !thumbExt ? 0.85 : (!midOut2 && !thumbExt ? gm2('Pointing_Up') : 0),
     gun: pointG && thumbExt ? 0.88 : 0,
     v: Math.max(isOut(0) && isOut(1) && isIn(2) && isIn(3) && spread ? 0.85 : 0, spread ? gm2('Victory') : 0),
