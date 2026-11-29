@@ -80,10 +80,10 @@ button:disabled{opacity:.55}
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
-    <li>・起手式（決定元素）：火＝劍指　冰＝比一　雷＝搖滾（食指＋小指）　風＝無名指＋小指　土＝只比小指</li>
+    <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝無名指＋小指　土＝只比小指</li>
     <li>・起手式之後（每系 11 招）：張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝天降　三→張開＝三連球　三→握拳＝流星雨　四→張開＝結界　四→握拳＝元素柱　六→張開＝環繞球　六→握拳＝漩渦　手槍→張開＝散射</li>
     <li>・混合：OK→三→張開＝元素三連</li>
-    <li>・終極大招：劍指→比一→搖滾→無名指＋小指→小指→讚→張開＝元素崩壞・終焉</li>
+    <li>・終極大招：劍指→中指＋無名指→搖滾→無名指＋小指→小指→讚→張開＝元素崩壞・終焉</li>
     <li>・握拳引爆要穩穩握住約 0.3 秒（揮動中的手不算）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・放開＝融合（同元素：超大火球、下雪、電弧、龍捲風、大地震；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
@@ -552,10 +552,11 @@ function classify(h, prev = {}) {
   const callG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && thumbExt;
   const fistLike = fistE > 0.5 && thumbOut;
   const ringG = isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
-  const pinkyG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && !thumbExt;      // 只伸小指（拇指也伸出去就是「六」）
+  const pinkyG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && !thumbExt;
+  const mrG = isIn(0) && isIn(3) && trO[1] > 0.72 && trO[2] > 0.72;        // 冰：中指＋無名指一起伸出（食指、小指收起）      // 只伸小指（拇指也伸出去就是「六」）
   const pe = {
     open: openE * (okG || threeG || fourG ? 0.45 : 1),
-    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG ? 0.3 : 1),
+    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG || mrG ? 0.3 : 1),
     thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0),
     thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0),
     sword: swordE * (spread ? 0.4 : 1),
@@ -569,6 +570,7 @@ function classify(h, prev = {}) {
     ok: okG ? 0.9 : 0,
     ring: ringG ? 0.92 : 0,
     pinky: pinkyG ? 0.92 : 0,
+    mr: mrG ? 0.92 : 0,
   };
   return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
@@ -908,12 +910,12 @@ function tickState(dt, hands) {
 // 做法像無雙的連招：一連串預設手勢，照順序比出來才發動。每個手勢至少停 0.15 秒（一閃而過的過渡手勢不算），
 // 兩個手勢中間最多空 1.5 秒。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
-const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky'];
-const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', none: '—' };
+const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky', 'mr'];
+const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', mr: '中指＋無名指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
-// 同一系的魔法都用同一個起手式：火＝劍指、冰＝比一、雷＝搖滾（食指＋小指）、風＝無名指＋小指、土＝只比小指
+// 同一系的魔法都用同一個起手式：火＝劍指、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝無名指＋小指、土＝只比小指
 // 起手式之後接的動作每一系都一樣：張開＝球、握拳＝原地爆、手槍→比一＝射擊、倒讚＝從天上砸下、三→張開＝三連球
-const START = { 0: 'sword', 1: 'point', 2: 'rock', 3: 'ring', 4: 'pinky' };
+const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'ring', 4: 'pinky' };
 // 起手式之後的 11 種接法（每一系都一樣）：
 // 張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝天降　三→張開＝三連球　三→握拳＝流星雨
 // 四→張開＝結界　四→握拳＝元素柱　六→張開＝環繞球　六→握拳＝漩渦　手槍→張開＝散射
@@ -925,7 +927,7 @@ const SK_NAMES = [
   ['土球', '地裂爆', '岩彈', '落石', '三連土球', '隕石雨', '岩石護盾', '石柱', '環繞岩石', '重力漩渦', '碎石散射'],
 ];
 // 終極大招：依序比出五系的起手式，再比讚、張開（共 7 個手勢）
-const ULT_SEQ = ['sword', 'point', 'rock', 'ring', 'pinky', 'thumb', 'open'], ULT_NAME = '元素崩壞・終焉';
+const ULT_SEQ = ['sword', 'mr', 'rock', 'ring', 'pinky', 'thumb', 'open'], ULT_NAME = '元素崩壞・終焉';
 const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
@@ -2697,7 +2699,7 @@ const HP = {   // f：食、中、無名、小指的伸直度；sp：張開程�
   open: { f: [1, 1, 1, 1], sp: 1, ta: -1.0, te: 1, rot: 0 }, fist: { f: [0, 0, 0, 0], sp: 0, ta: 1.3, te: 0.6, rot: 0 },
   sword: { f: [1, 1, 0, 0], sp: 0, ta: 1.2, te: 0.55, rot: 0 }, point: { f: [1, 0, 0, 0], sp: 0, ta: 1.2, te: 0.55, rot: 0 },
   rock: { f: [1, 0, 0, 1], sp: 0.7, ta: 1.2, te: 0.55, rot: 0 }, ring: { f: [0, 0, 1, 1], sp: 0.5, ta: 1.2, te: 0.55, rot: 0 },
-  pinky: { f: [0, 0, 0, 1], sp: 0.4, ta: 1.2, te: 0.55, rot: 0 }, gun: { f: [1, 0, 0, 0], sp: 0, ta: -0.15, te: 1, rot: 0 },
+  pinky: { f: [0, 0, 0, 1], sp: 0.4, ta: 1.2, te: 0.55, rot: 0 }, mr: { f: [0, 1, 1, 0], sp: 0, ta: 1.2, te: 0.55, rot: 0 }, gun: { f: [1, 0, 0, 0], sp: 0, ta: -0.15, te: 1, rot: 0 },
   three: { f: [1, 1, 1, 0], sp: 0.6, ta: 1.2, te: 0.55, rot: 0 }, thumbdown: { f: [0, 0, 0, 0], sp: 0, ta: -0.1, te: 1, rot: Math.PI },
   ok: { f: [0.35, 1, 1, 1], sp: 0.7, ta: -0.25, te: 0.8, rot: 0 }, tri: { f: [1, 0.55, 0.5, 0.45], sp: 0, ta: -1.5, te: 1, rot: -0.55 },
   grip: { f: [0, 0, 0, 0], sp: 0, ta: 1.3, te: 0.6, rot: 0 },
@@ -2823,7 +2825,7 @@ function ultItem() {
       const g = x2.createLinearGradient(cx - 26 * S, 0, cx + 26 * S, 0); g.addColorStop(0, 'rgba(255,170,60,0)'); g.addColorStop(0.5, `rgba(255,255,240,${1 - v})`); g.addColorStop(1, 'rgba(255,170,60,0)'); x2.fillStyle = g; x2.fillRect(cx - 26 * S, 0, 52 * S, Hc);
       for (let j = 0; j < 8; j++) { const ph = (v * 3 + j * 0.37) % 1, x = (j * 53 % 100) / 100 * Wc; glowBall(x2, x - 50 * S + ph * 50 * S, ph * Hc, 9 * S, C5[j % 5]); } }
   };
-  return { name: ULT_NAME, steps, fx, fxT: 5, fxLabel: '發動！', desc: '依序比出五系的起手式（劍指、比一、搖滾、無名指＋小指、小指），再比讚、張開。五元素繞成一圈 → 收縮成黑洞 → 塌縮、全畫面白光 → 五元素大爆炸＋衝天光柱 → 天上落下各元素的隕石，約 9 秒' };
+  return { name: ULT_NAME, steps, fx, fxT: 5, fxLabel: '發動！', desc: '依序比出五系的起手式（劍指、中指＋無名指、搖滾、無名指＋小指、小指），再比讚、張開。五元素繞成一圈 → 收縮成黑洞 → 塌縮、全畫面白光 → 五元素大爆炸＋衝天光柱 → 天上落下各元素的隕石，約 9 秒' };
 }
 function duoItem(a, b, cannon = false) {
   const same = a === b, key = [a, b].sort().join(','), F = FUSE[key];
