@@ -84,7 +84,7 @@ button:disabled{opacity:.55}
     <li>・起手式之後（每系 11 招）：張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝天降　三→張開＝三連球　三→握拳＝流星雨　四→張開＝結界　四→握拳＝元素柱　六→張開＝環繞球　六→握拳＝漩渦　手槍→張開＝散射</li>
     <li>・混合：OK→三→張開＝元素三連</li>
     <li>・終極大招：劍指→中指＋無名指→搖滾→無名指＋小指→小指→讚→張開＝元素崩壞・終焉</li>
-    <li>・握拳引爆要穩穩握住約 0.3 秒（揮動中的手不算）</li>
+    <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・放開＝融合（同元素：超大火球、下雪、電弧、龍捲風、大地震；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
     <li>・比著不放、集氣 1.5 秒＝融合砲（15 種組合各有一種）</li>
@@ -959,7 +959,7 @@ const EL = [
 ];
 const STEP_MIN = 0.15, COMBO_GAP = 1.5;
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
-const FIST_HOLD = 0.3, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳引爆：穩定握拳 0.3 秒、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
+const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 秒才算（引爆、連招裡的握拳都一樣）；引爆另外要、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
 const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
 const newC = () => ({ hp: null, st: 'none', el: 0, multi: 1, seq: [], lastPs: 'none', hint: [], age: 0, time: 0, pos: new V3(), tgt: new V3(), hist: [], fistT: 0, em: {}, tip: null, lostT: 0, Z: 0, cpS: null });
 let C = [newC(), newC()];
@@ -1400,18 +1400,21 @@ function tickFire(dt, hands) {
     const hp = on ? handPt(i, h) : null; c.hp = hp;
     if (hp && c.hpPrev) c.spd = (c.spd || 0) * 0.6 + hp.distanceTo(c.hpPrev) / dt * 0.4; else if (!hp) c.spd = 0;
     c.hpPrev = hp ? hp.clone() : null;
+    c.fistLab = on && g.ps === 'fist' ? (c.fistLab || 0) + dt : 0;   // 連招用：握拳標籤連續維持多久
     c.fistHold = on && g.ps === 'fist' && r.fistE >= FIST_E && (c.spd || 0) < FIST_VMAX * (g.scale || 1) ? (c.fistHold || 0) + dt : 0;
     if (hp && c.st === 'ball') { c.hist.push({ t: c.time, p: hp }); while (c.hist.length && c.time - c.hist[0].t > PUSH_WIN) c.hist.shift(); } else if (c.st !== 'ball') c.hist.length = 0;
     if (c.st === 'none') {
       if (!canCast(i, hands)) { c.seq.length = 0; c.hint = []; c.lastPs = 'none'; continue; }
-      const sk = comboStep(c, on ? g.ps : 'none');
+      // 連招裡的握拳也要維持 0.5 秒才算：還沒滿之前當作仍停在上一個手勢（不會因此中斷連招）
+      const eps = !on ? 'none' : g.ps === 'fist' && c.fistLab < FIST_HOLD ? c.lastPs : g.ps;
+      const sk = comboStep(c, eps);
       if (sk) castSkill(i, c, sk, hands);
     } else if (c.st === 'ball') {
       c.age += dt;
       const spot = palmSpot(i); if (spot && on) c.tgt.copy(spot);
       if (c.lostT > 0.6) { fizzle(c.pos, c.el); c.st = 'none'; continue; }
       if (!on) continue;
-      // 握拳：原地引爆（要穩定握拳 0.3 秒，避免揮動、換手勢時誤觸）
+      // 握拳：原地引爆（要穩定握拳 0.5 秒，避免揮動、換手勢時誤觸）
       if (c.fistHold >= FIST_HOLD) { boom(c.pos, 1, c.el); c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
       if (c.age < FIRE_HOLD_MIN) continue;   // 剛出現時手還在張開的動作中，先不判斷推
       const hs = g.scale || 1;
@@ -2793,7 +2796,7 @@ function drawDemo(now) {
 }
 // ---- 每一招的示範 ----
 const PN = p => POSE_NAME[p] === '無名指＋小指' ? '無名指＋小指' : POSE_NAME[p];
-const KIND_DESC = { orb: '手上出現元素球：往一個方向大力揮出去就丟出，握拳（穩穩握住約 0.3 秒）原地引爆', nova: '手掌原地爆開，一圈往外擴散', bolt: '沿著食指的方向射出一發', meteor: '從天上斜斜砸下來',
+const KIND_DESC = { orb: '手上出現元素球：往一個方向大力揮出去就丟出，握拳（穩穩握住 0.5 秒）原地引爆', nova: '手掌原地爆開，一圈往外擴散', bolt: '沿著食指的方向射出一發', meteor: '從天上斜斜砸下來',
   rain: '3 秒內從天上一顆接一顆落下（流星雨）', ward: '手的周圍出現一圈元素結界，粒子繞著轉，持續 6 秒、跟著手走', pillar: '前方地面噴出一根直衝上天的元素柱，持續 2.6 秒',
   orbit: '三顆小球繞著手轉 6 秒，時間到就往外飛出去', vortex: '前方的元素一圈圈往中心捲、越來越亮，2.8 秒後塌縮爆開', spread: '從食指扇形一次射出 5 發' };
 function oneItem(sk) {
