@@ -27,6 +27,7 @@ button:disabled{opacity:.55}
 #phoneHud.debug{white-space:pre;text-align:left;font-size:12px}
 #phoneCtl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:flex;gap:12px;justify-content:center}
 #phoneCtl button{padding:0 24px}
+#ver{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:7;font-size:12px;color:#f3c45a;opacity:.75;pointer-events:none;letter-spacing:.05em}
 #skills{position:fixed;inset:0;z-index:6;background:#120d07;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}
 #skills h1{margin:4px 0 8px;color:#f3c45a;font-size:22px;letter-spacing:.3em;text-shadow:0 0 12px rgba(243,196,90,.6)}
 #skDemo{width:min(92vw,420px);height:min(56vw,250px);border:1px solid rgba(243,196,90,.45);border-radius:14px;background:radial-gradient(#2a1c0c,#140d06)}
@@ -48,6 +49,7 @@ button:disabled{opacity:.55}
 <body>
 <video id="video" playsinline muted hidden></video>
 <canvas id="c"></canvas>
+<div id="ver">V0.0.1</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
