@@ -1108,7 +1108,7 @@ function tickFire(dt, hands) {
   for (let i = 0; i < 2; i++) {
     const c = C[i], g = G[i], h = hands[i], r = g.raw, on = vis(h) && r;
     c.time += dt;
-    if (on) c.lostT = 0; else { c.lostT += dt; if (c.lostT > 0.4) c.Z = 0; }
+    if (on) c.lostT = 0; else { c.lostT += dt; if (c.lostT > 0.4) c.Z = 0; if (c.lostT > 0.5 && c.seq.length) { c.seq.length = 0; c.hint = []; c.lastPs = 'none'; } }   // 手離開畫面 0.5 秒：做到一半的連招作廢
     c.tip = on ? h.get('index-finger-tip') : null;
     const hp = on ? handPt(i, h) : null; c.hp = hp;
     if (hp && c.st === 'ball') { c.hist.push({ t: c.time, p: hp }); while (c.hist.length && c.time - c.hist[0].t > PUSH_WIN) c.hist.shift(); } else if (c.st !== 'ball') c.hist.length = 0;
