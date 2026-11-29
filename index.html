@@ -58,7 +58,7 @@ button:disabled{opacity:.55}
     <li>拔劍方式（每把劍都通用）</li>
     <li>・劍指抹劍：握劍＋劍指從拳頭往外滑，劍尖跟著手指走；從小指那側滑出就是反手持劍</li>
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
-    <li>施法連招（每個手勢停一下再換下一個；拿到球後往哪推就往哪飛、握拳引爆）</li>
+    <li>施法連招（每個手勢停一下再換下一個；拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
     <li>・火球：劍指→張開　冰球：比一→張開　雷球：搖滾（食指＋小指）→張開</li>
     <li>・三連火球：比一→劍指→張開　爆炎：劍指→握拳→張開　天火隕石：劍指→握拳→劍指→張開</li>
     <li>・火焰彈：手槍→比一（拇指扣下）　冰錐：四→手槍→比一　雷射：六→手槍→比一</li>
@@ -892,11 +892,22 @@ const EL = [
   { name: '風', sh: [[0.05, 0.2, 0.2], [0.35, 0.75, 0.7], [0.75, 0.97, 0.92], [0.97, 1, 1]], pt: [[0.95, 1, 1], [0.7, 0.95, 0.9], [0.45, 0.75, 0.7], [0.15, 0.3, 0.28]], em: [0.85, 1, 0.95], glow: 0x6fffe0, smoke: null },
 ];
 const STEP_MIN = 0.15, COMBO_GAP = 1.5;
-const FIRE_HOLD_MIN = 0.3, PUSH_WIN = 1.0, PUSH_D = 0.2, PUSH_VMIN = 0.45, FB_D = 0.085, FY = 1.1;
+// 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
+const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
 const newC = () => ({ hp: null, st: 'none', el: 0, multi: 1, seq: [], lastPs: 'none', hint: [], age: 0, time: 0, pos: new V3(), tgt: new V3(), hist: [], fistT: 0, em: {}, tip: null, lostT: 0, Z: 0, cpS: null });
 let C = [newC(), newC()];
 const shots = [], booms = [], fireLog = []; let lastThrow = null;
-const fxS = () => (phoneLike() ? 0.55 : 1);   // 手機畫面比較小，特效縮小
+const fxS = () => (phoneLike() ? 0.6 : 1);   // 手機畫面比較小，特效縮小
+const FX_K = 1.5;   // 爆炸整體放大（更浮誇）
+// 手機：特效的中心拉回畫面內（離邊緣至少 m），爆炸、龍捲、雷雲才不會跑到畫面外看不到
+function keepIn(p, m = 0) {
+  if (!phoneLike()) return p;
+  const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd, mx = Math.min(m, hw * 0.55), my = Math.min(m, hh * 0.55);
+  p.x = clamp(p.x, -hw + mx, hw - mx); p.y = clamp(p.y, -hh + my, hh - my); return p;
+}
+// 畫面震動（手機）
+let shakeA = 0;
+function shake(a) { shakeA = Math.max(shakeA, a); }
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 const rv3 = (a) => { const v = new V3(rnd(), rnd(), rnd()); while (v.lengthSq() > 1 || v.lengthSq() < 1e-4) v.set(rnd(), rnd(), rnd()); return v.multiplyScalar(a); };
 const WUP = new V3(0, 1, 0);
@@ -975,7 +986,7 @@ const atlasC = document.createElement('canvas'); atlasC.width = atlasC.height = 
   for (let k = 0; k < 6; k++) { x.rotate(Math.PI / 3); x.lineWidth = 3; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -24); x.stroke(); x.lineWidth = 2; x.beginPath(); x.moveTo(0, -14); x.lineTo(6, -20); x.moveTo(0, -14); x.lineTo(-6, -20); x.stroke(); }
   const gc = x.createRadialGradient(0, 0, 0, 0, 0, 12); gc.addColorStop(0, 'rgba(255,255,255,1)'); gc.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gc; x.fillRect(-12, -12, 24, 24); x.restore(); }
 const puffTex = new THREE.CanvasTexture(atlasC); puffTex.generateMipmaps = false; puffTex.minFilter = THREE.LinearFilter;
-const FP_N = 2200, fpPos = new Float32Array(FP_N * 3), fpCol = new Float32Array(FP_N * 3), fpSz = new Float32Array(FP_N), fpAl = new Float32Array(FP_N), fpOc = new Float32Array(FP_N), fpRt = new Float32Array(FP_N), fpTx = new Float32Array(FP_N);
+const FP_N = 4200, fpPos = new Float32Array(FP_N * 3), fpCol = new Float32Array(FP_N * 3), fpSz = new Float32Array(FP_N), fpAl = new Float32Array(FP_N), fpOc = new Float32Array(FP_N), fpRt = new Float32Array(FP_N), fpTx = new Float32Array(FP_N);
 const fpGeo = new THREE.BufferGeometry();
 for (const [n, arr, w] of [['position', fpPos, 3], ['pcol', fpCol, 3], ['psz', fpSz, 1], ['pal', fpAl, 1], ['pocc', fpOc, 1], ['prot', fpRt, 1], ['ptex', fpTx, 1]]) fpGeo.setAttribute(n, new THREE.BufferAttribute(arr, w).setUsage(THREE.DynamicDrawUsage));
 const fpMat = new THREE.ShaderMaterial({
@@ -1041,7 +1052,12 @@ function setBolts(l, pairs, amp = 0.12) {
   }
   l.geometry.setDrawRange(0, used * nSeg * 2); l.geometry.attributes.position.needsUpdate = true;
 }
-function boltBurst(fn, dur, color, nB = 8, nSeg = 7, amp = 0.15) { const l = makeBolts(nB, nSeg, color); setBolts(l, fn(), amp); boltFx.push({ l, fn, dur, age: 0, rg: 0.05, amp }); return l; }
+// 線只有 1 像素寬：沿著閃電撒一排會發光的點，看起來才夠粗、夠亮
+function boltGlow(l, fade = 1) {
+  const a = l.geometry.attributes.position.array, n = l.geometry.drawRange.count, S = fxS();
+  for (let j = 0; j < n; j += 2) { const o = j * 3; emit(new V3(a[o + 3], a[o + 4], a[o + 5]), new V3(), 0.08, (0.07 + rf() * 0.05) * S * fade, 'spark', 0, 2, { col: [0.85, 0.82, 1] }); }
+}
+function boltBurst(fn, dur, color, nB = 8, nSeg = 7, amp = 0.15) { const l = makeBolts(nB, nSeg, color); setBolts(l, fn(), amp); boltGlow(l); boltFx.push({ l, fn, dur, age: 0, rg: 0.05, amp }); return l; }
 function setPal(m, pal, glow) { const u = m.material.uniforms; ['c0', 'c1', 'c2', 'c3'].forEach((n, j) => u[n].value.setRGB(...pal[j])); if (glow) m.userData.glow.material.color.setHex(glow); }
 const PLASMA = [[0.2, 0, 0.3], [0.8, 0.25, 0.9], [1, 0.55, 0.3], [1, 0.95, 0.9]];
 // 元素球（手上的球、飛出去的球共用）：回傳的物件有 upd(位置, 直徑, 時間, 火舌方向, dt, 亮度) 與 kill()
@@ -1084,26 +1100,33 @@ const balls = [null, null];
 function ballOrb(i, el) { let b = balls[i]; if (!b || b.userData.el !== el) { if (b) b.userData.kill(); b = balls[i] = makeOrb(el); } return b; }
 const rf = () => Math.random();
 function boom(pos, big = 1, el = 0) {
-  const S = fxS() * big;
+  const S = fxS() * big * FX_K; pos = keepIn(pos.clone(), 0.7 * S);
+  shake(Math.min(1, 0.35 * big)); flash(pos, 1.1 * S, 0.12, 0xffffff);   // 先一道白光
+  ring(pos, 0.75 * S, 0.5, EL[el].glow, 0.05);   // 每種元素都有一圈自己顏色的衝擊波
   if (el === 0) {   // 火：火球膨脹、火團、餘燼、黑煙
     const m = makeFire(34, el);
     m.position.copy(pos); booms.push({ m, age: 0, dur: 0.6, S, pos: pos.clone() });
     flash(pos, 0.55 * S, 0.2, EL[el].glow);
-    for (let i = 0; i < 70; i++) emit(pos, rv3(1.6 * S), 0.35 + rf() * 0.35, (0.07 + rf() * 0.05) * S, 'fire', 4, el);
-    for (let i = 0; i < 55; i++) emit(pos, rv3(4 * S), 0.3 + rf() * 0.6, 0.012 * S, 'ember', 2.2, el);
+    for (let i = 0; i < 110; i++) emit(pos, rv3(1.8 * S), 0.4 + rf() * 0.4, (0.07 + rf() * 0.06) * S, 'fire', 4, el);
+    for (let i = 0; i < 40; i++) { const d = rv3(1).normalize(); emit(pos.clone(), d.multiplyScalar((2.5 + rf() * 2) * S), 0.3 + rf() * 0.2, (0.05 + rf() * 0.03) * S, 'fire', 2.5, el); }   // 往外噴的火舌
+    for (let i = 0; i < 90; i++) emit(pos, rv3(4 * S), 0.3 + rf() * 0.6, 0.012 * S, 'ember', 2.2, el);
     for (let i = 0; i < 24; i++) emit(pos.clone().add(rv3(0.08 * S)), rv3(0.45 * S).addScaledVector(WUP, 0.2 * S), 1.2 + rf() * 0.9, (0.09 + rf() * 0.05) * S, 'smoke', 1.5, el);
   } else if (el === 1) {   // 冰：冰晶碎片四散、霜環、冰霧
     flash(pos, 0.45 * S, 0.18, 0x9fd8ff); ring(pos, 0.5 * S, 0.45, 0xbfe6ff, 0.06);
-    for (let i = 0; i < 70; i++) emit(pos, rv3(2.2 * S), 0.6 + rf() * 0.5, (0.035 + rf() * 0.03) * S, 'shard', 1.8, 1, { rs: rnd(12) });
+    for (let i = 0; i < 110; i++) emit(pos, rv3(2.6 * S), 0.6 + rf() * 0.6, (0.035 + rf() * 0.04) * S, 'shard', 1.8, 1, { rs: rnd(12) });
+    for (let i = 0; i < 25; i++) emit(pos, rv3(1.5 * S), 0.8 + rf() * 0.6, (0.03 + rf() * 0.02) * S, 'snow', 1.5, 1);
+    ring(pos, 0.35 * S, 0.7, 0xffffff, 0.1);
     for (let i = 0; i < 30; i++) emit(pos, rv3(1.2 * S), 0.5 + rf() * 0.4, 0.022 * S, 'spark', 2, 1, { col: [0.85, 0.95, 1] });
     for (let i = 0; i < 18; i++) emit(pos.clone().add(rv3(0.06 * S)), rv3(0.35 * S), 1.2 + rf() * 0.8, 0.1 * S, 'smoke', 1.2, 1);
   } else if (el === 2) {   // 雷：放射狀閃電、強光、電火花
     flash(pos, 0.6 * S, 0.15, 0xe0d4ff); flash(pos, 0.25 * S, 0.1, 0xffffff); ring(pos, 0.45 * S, 0.3, 0xb89cff, 0.05);
-    const P = pos.clone(); boltBurst(() => Array.from({ length: 9 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.25 + rf() * 0.3) * S))]), 0.35, 0xe8dcff, 9, 7, 0.2);
-    for (let i = 0; i < 120; i++) emit(pos, rv3(5 * S), 0.15 + rf() * 0.35, 0.016 * S, 'spark', 2.5, 2);
+    const P = pos.clone(); boltBurst(() => Array.from({ length: 14 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.3 + rf() * 0.45) * S))]), 0.5, 0xe8dcff, 14, 8, 0.22);
+    boltBurst(() => Array.from({ length: 6 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.15 + rf() * 0.2) * S))]), 0.5, 0xffffff, 6, 5, 0.25);
+    for (let i = 0; i < 180; i++) emit(pos, rv3(5 * S), 0.15 + rf() * 0.35, 0.016 * S, 'spark', 2.5, 2);
   } else {   // 風：兩圈衝擊波、放射狀風痕、揚塵
     ring(pos, 0.6 * S, 0.4, 0xe8fff8, 0.05); ring(pos, 0.38 * S, 0.3, 0xffffff, 0.09);
-    for (let i = 0; i < 70; i++) { const d = rv3(1).normalize(); emit(pos.clone().addScaledVector(d, 0.04 * S), d.multiplyScalar((2 + rf() * 1.5) * S), 0.35 + rf() * 0.25, (0.05 + rf() * 0.04) * S, 'streak', 2.5, 3); }
+    ring(pos, 0.95 * S, 0.6, 0xc8fff0, 0.04);
+    for (let i = 0; i < 110; i++) { const d = rv3(1).normalize(); emit(pos.clone().addScaledVector(d, 0.04 * S), d.multiplyScalar((2.2 + rf() * 2) * S), 0.35 + rf() * 0.3, (0.05 + rf() * 0.05) * S, 'streak', 2.5, 3); }
     for (let i = 0; i < 20; i++) emit(pos, rv3(0.8 * S), 0.8 + rf() * 0.5, 0.08 * S, 'dust', 1.5, 3);
   }
   sfx(el === 1 ? 'shatter' : el === 2 ? 'zap' : el === 3 ? 'whoosh' : 'boom'); fireLog.push('boom');
@@ -1153,15 +1176,16 @@ function handPt(i, h) {
   const p = G[i].pose.pf.o.clone(); if (phoneLike()) p.z = 0; return p;
 }
 // 1 秒內的移動：找出離現在最遠的那一點（= 這一推的起點），距離夠遠、而且手現在還在動，就是「推」；方向 = 起點 → 現在
-function pushVec(c, hs) {
+// kk：門檻加倍數（雙手融合時更難誤丟）
+function pushVec(c, hs, kk = 1) {
   const h = c.hist, n = h.length; if (n < 3) return null;
   const now = h[n - 1]; let k0 = n - 1;
   while (k0 > 0 && now.t - h[k0].t < 0.1) k0--;
   const vNow = now.p.distanceTo(h[k0].p) / Math.max(1e-3, now.t - h[k0].t);
-  if (vNow < PUSH_VMIN * hs) return null;
-  let best = 0, bj = -1;
-  for (let j = 0; j < n - 1; j++) { const d = now.p.distanceTo(h[j].p); if (d > best) { best = d; bj = j; } }
-  if (best < PUSH_D * hs) return null;
+  if (vNow < PUSH_VMIN * hs * kk) return null;
+  let best = 0, bj = -1;   // 起點：夠遠、而且從那裡到現在的平均速度夠快（慢慢飄移不算）
+  for (let j = 0; j < n - 1; j++) { const d = now.p.distanceTo(h[j].p), du = now.t - h[j].t; if (d > best && d / Math.max(1e-3, du) >= PUSH_AVG * hs * kk) { best = d; bj = j; } }
+  if (bj < 0 || best < PUSH_D * hs * kk) return null;
   return { dir: now.p.clone().sub(h[bj].p).divideScalar(best), dist: best, vNow, dur: now.t - h[bj].t };
 }
 // ---- 連招比對 ----
@@ -1251,7 +1275,9 @@ function tickFire(dt, hands) {
       if (c.age < FIRE_HOLD_MIN) continue;   // 剛出現時手還在張開的動作中，先不判斷推
       const hs = g.scale || 1;
       if (duo.st === 'merged') continue;
-      let pv = pushVec(c, hs); if (pv && duoAxisBlock(i, pv.dir)) pv = null;
+      // 另一隻手也拿著球、或兩手靠得很近（正在準備融合）：門檻再提高
+      const near = C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs);
+      let pv = pushVec(c, hs, near ? DUO_PUSH_K : 1); if (pv && duoAxisBlock(i, pv.dir)) pv = null;
       if (pv) {
         const D = FB_D * hs;
         // 三連火球：主方向左右各偏 12°
@@ -1291,6 +1317,8 @@ function trail(o, pos, D, el, dt, S, mv, fast) {
   }
 }
 function animFire(dt, t) {
+  if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px)`; shakeA *= Math.exp(-dt / 0.12); }
+  else if (shakeA > 0) { shakeA = 0; canvas.style.transform = ''; }
   const S = fxS();
   for (let i = 0; i < 2; i++) {
     const c = C[i];
@@ -1318,15 +1346,14 @@ function animFire(dt, t) {
       if (Z < 0.12) { end = true; hitCam = true; }
       const pr = FY * kd / Math.max(Z, 0.12);
       f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); D = f.D * pr / f.p0;
-      if (Z > 6) end = true;
-      // 撞到附近的景物（牆、桌子、身體）：球的距離超過那一點景物的距離就在那裡爆開（剛丟出去的 0.12 秒不算，避免撞到自己的手）
-      if (!end && f.age > 0.12) { const zs = sceneZAt(FY * f.cp.x / Math.max(Z, 0.12), FY * f.cp.y / Math.max(Z, 0.12)); if (Z >= zs - 0.03) { end = true; f.hitScene = true; fireLog.push('hit-scene'); } }
+      if (Z > 6 || pr / f.p0 < 0.4) end = true;   // 飛遠變太小之前就爆，爆炸才看得到
       const hw = ortho.right * kd, hh = ortho.top * kd;
-      if (Math.abs(f.pos.x) > hw * 0.97 || Math.abs(f.pos.y) > hh * 0.97) { f.pos.x = clamp(f.pos.x, -hw * 0.97, hw * 0.97); f.pos.y = clamp(f.pos.y, -hh * 0.97, hh * 0.97); end = true; }
+      if (Math.abs(f.pos.x) > hw * 0.9 || Math.abs(f.pos.y) > hh * 0.9) { f.pos.x = clamp(f.pos.x, -hw * 0.9, hw * 0.9); f.pos.y = clamp(f.pos.y, -hh * 0.9, hh * 0.9); end = true; }
       fd.set(f.dir.x, f.dir.y, 0);
     } else {
       f.pos.addScaledVector(f.dir, f.speed * dt); fd.copy(f.dir);
-      if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; if (Math.abs(f.pos.x) > hw * 0.97 || Math.abs(f.pos.y) > hh * 0.97) end = true; }
+      if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; if (Math.abs(f.pos.x) > hw * 0.9 || Math.abs(f.pos.y) > hh * 0.9) end = true; }
+      if (!phoneLike() && !f.meteor && f.age * f.speed > 6) end = true;   // MR：飛 6 公尺就爆，太遠就看不到了
     }
     f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : WUP, dt, 1.1);
     trail(f.em, f.pos, D, f.el, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);
@@ -1334,7 +1361,7 @@ function animFire(dt, t) {
       f.m.userData.kill(); shots.splice(n, 1);
       if (hitCam) { boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
       else if (f.meteor) { boom(f.pos, 2.6, f.el); flash(f.pos, 1.5 * S, 0.4, EL[f.el].glow); }
-      else { boom(f.pos, Math.max(0.35, D / f.D) * (f.big || 1), f.el); if (f.hitScene || f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
+      else { boom(f.pos, Math.max(0.7, D / f.D) * (f.big || 1), f.el); if (f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
     }
   }
   // 火焰爆炸：快速膨脹、由內往外燒完
@@ -1346,7 +1373,7 @@ function animFire(dt, t) {
   for (let n = flashes.length - 1; n >= 0; n--) {
     const f = flashes[n]; f.age += dt; const u = f.age / f.dur;
     if (u >= 1) { space.remove(f.sp); f.sp.material.dispose(); flashes.splice(n, 1); continue; }
-    f.sp.scale.setScalar(f.size * (0.3 + 0.7 * Math.sqrt(u))); f.sp.material.opacity = Math.pow(1 - u, 1.5);
+    f.sp.scale.setScalar(f.size * 1.3 * (0.3 + 0.7 * Math.sqrt(u))); f.sp.material.opacity = Math.pow(1 - u, 1.2);
   }
   for (let n = rings.length - 1; n >= 0; n--) {   // 衝擊波圈：往外擴散、變淡
     const r2 = rings[n]; r2.age += dt; const u = r2.age / r2.dur;
@@ -1356,7 +1383,7 @@ function animFire(dt, t) {
   for (let n = boltFx.length - 1; n >= 0; n--) {   // 閃電：一閃一閃、每 0.05 秒重新長
     const b = boltFx[n]; b.age += dt; const u = b.age / b.dur;
     if (u >= 1) { space.remove(b.l); b.l.geometry.dispose(); b.l.material.dispose(); boltFx.splice(n, 1); continue; }
-    if ((b.rg -= dt) <= 0) { b.rg = 0.05; setBolts(b.l, b.fn(), b.amp); }
+    if ((b.rg -= dt) <= 0) { b.rg = 0.05; setBolts(b.l, b.fn(), b.amp); boltGlow(b.l, 1 - u); }
     b.l.material.opacity = (1 - u) * (0.6 + 0.4 * rf()); b.l.visible = rf() < 0.9;
   }
   // 粒子
@@ -1418,7 +1445,7 @@ const FUSE = {
 const duo = { st: 'none', el: -1, key: '', same: false, mT: 0, mergeY: 0, rub: 0, lastRel: null, hist: [], time: 0, age: 0, pos: new V3(), D: 0, m: null, arcT: 0, zapT: 0, lostT: 0, ent: null, t0: 0 };
 let snowT = 0, blizT = 0;
 const ents = [];
-const entScale = () => (phoneLike() ? 0.45 : 1);   // 手機畫面小：龍捲、雷雲縮小
+const entScale = () => (phoneLike() ? 0.7 : 1.2);   // 手機畫面小：龍捲、雷雲縮小
 const ARC_N = 5, ARC_P = 24;
 const arcs = Array.from({ length: ARC_N }, () => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC_P * 3), 3));
@@ -1438,12 +1465,13 @@ function duoAxisBlock(i, dir) {
   if (duo.st === 'merged') return true;
   if (!bothHeld() || !C[0].hp || !C[1].hp) return false;
   const ax = C[1 - i].hp.clone().sub(C[i].hp); if (ax.lengthSq() < 1e-8) return true;
-  return Math.abs(dir.dot(ax.normalize())) > 0.6;
+  return Math.abs(dir.dot(ax.normalize())) > 0.5;
 }
 // ---- 融合魔法（瞬間的） ----
 function steamBurst(p, S) {   // 冰＋火：大量白色蒸氣往外噴、嘶嘶聲，夾雜水滴和火星
   flash(p, 0.7 * S, 0.3, 0xffffff); ring(p, 0.8 * S, 0.5, 0xffffff, 0.1);
-  for (let i = 0; i < 80; i++) emit(p.clone().add(rv3(0.05 * S)), rv3(1.4 * S), 1.2 + rf() * 1.2, (0.08 + rf() * 0.08) * S, 'steam', 1.8, 1);
+  ring(p, 1.2 * S, 0.7, 0xdff4ff, 0.06);
+  for (let i = 0; i < 160; i++) emit(p.clone().add(rv3(0.05 * S)), rv3(1.6 * S), 1.2 + rf() * 1.4, (0.08 + rf() * 0.1) * S, 'steam', 1.8, 1);
   for (let i = 0; i < 25; i++) emit(p, rv3(2 * S), 0.4 + rf() * 0.3, 0.012 * S, 'ember', 2, 0);
   for (let i = 0; i < 30; i++) emit(p, rv3(1.8 * S), 0.5 + rf() * 0.4, 0.02 * S, 'shard', 1.5, 1, { rs: rnd(8) });
   sfx('hiss'); sfx('boom');
@@ -1486,7 +1514,7 @@ function doFusion(mid, hs) {
   const F = FUSE[duo.key]; if (!F) { duoReset(); return; }
   fireLog.push('fuse:' + F.name);
   for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
-  const S = fxS();
+  const S = fxS() * 1.6; mid = keepIn(mid.clone(), 0.35 * S); shake(1);
   if (F.kind === 'instant') { ({ '蒸氣爆炸': steamBurst, '電漿爆': plasmaBurst, '冰晶雷暴': icestormBurst, '暴風雪': blizzardStart })[F.name](mid, S); duoReset(); }
   else { duoReset(); spawnEnt(F, mid, hs); }
 }
@@ -1563,8 +1591,8 @@ function tickDuo(dt, hands) {
     const pts = [p0, p1].filter(Boolean); if (!pts.length) return;
     const mp = pts.reduce((a, b) => a.clone().add(b)).multiplyScalar(1 / pts.length);
     duo.hist.push({ t: duo.time, p: mp }); while (duo.hist.length && duo.time - duo.hist[0].t > PUSH_WIN) duo.hist.shift();
-    if ((e ? duo.time - duo.t0 : duo.age) < 0.8) return;
-    const pv = pushVec(duo, hs);
+    if ((e ? duo.time - duo.t0 : duo.age) < 1.0) return;
+    const pv = pushVec(duo, hs, DUO_PUSH_K);
     if (!pv || pv.dir.y >= 0.8) return;
     if (e) { releaseEnt(e, pv); return; }
     const m = duo.m; duo.m = null;
@@ -1642,6 +1670,9 @@ function animEnts(dt, t) {
   for (let n = ents.length - 1; n >= 0; n--) {
     const e = ents[n]; e.age += dt;
     if (e.follow) e.pos.lerp(e.tgt, 1 - Math.exp(-dt / 0.1)); else e.pos.addScaledVector(e.vel, dt);
+    if (phoneLike()) { const kd = k || 1, hh = ortho.top * kd, hw = ortho.right * kd;   // 雲要整團看得到；龍捲是從底部往上長
+      if (e.kind === 'cloud') { e.pos.x = clamp(e.pos.x, -hw + 0.4 * es, hw - 0.4 * es); e.pos.y = clamp(e.pos.y, -hh * 0.2, hh - 0.15 * es); }
+      else { e.pos.x = clamp(e.pos.x, -hw + 0.5 * es, hw - 0.5 * es); e.pos.y = clamp(e.pos.y, -hh + 0.05, hh - 1.15 * es); } }
     const ending = !e.follow && e.age > e.life;
     e.fade = ending ? Math.max(0, e.fade - dt / 0.8) : Math.min(1, e.fade + dt / 0.5);
     if (e.dead || (ending && e.fade <= 0)) { killEnt(e); ents.splice(n, 1); continue; }
@@ -1661,124 +1692,13 @@ function animEnts(dt, t) {
         e.strikeT = 0.35 + rf() * 0.6;
         const top = e.pos.clone().add(new V3(rnd(0.25 * es), -0.05 * es, rnd(0.18 * es)));
         const bot = top.clone().add(new V3(rnd(0.15 * es), -(phoneLike() ? ortho.top * (k || 1) * 0.9 : 1.3), rnd(0.15 * es)));
-        boltBurst(() => [[top, bot], [top, bot.clone().add(rv3(0.08 * es))]], 0.16, 0xf0e8ff, 2, 12, 0.08);
-        flash(bot, 0.25 * S, 0.15, 0xd0c8ff); e.glow.material.opacity = 0.8;
+        boltBurst(() => [[top, bot], [top, bot.clone().add(rv3(0.08 * es))], [top, bot.clone().add(rv3(0.12 * es))], [top.clone().add(rv3(0.05 * es)), bot]], 0.2, 0xf0e8ff, 4, 12, 0.08);
+        flash(bot, 0.6 * S, 0.2, 0xd0c8ff); flash(top, 0.5 * S, 0.12, 0xffffff); ring(bot, 0.35 * S, 0.35, 0xb89cff, 0.06); shake(0.3); e.glow.material.opacity = 0.8;
         for (let i = 0; i < 25; i++) emit(bot, rv3(1.5 * S), 0.2 + rf() * 0.2, 0.014 * S, 'spark', 2, 2);
         sfx('zap'); fireLog.push('strike');
       }
     }
   }
-}
-
-// ---------- 場景深度（手機鏡頭模式：附近的景物大概多遠） ----------
-// 單眼深度模型 Depth Anything V2（小模型，在背景的 Worker 裡跑，不卡遊戲）估出整個畫面的「相對遠近」（越近數值越大），
-// 再「用手當尺」：手的真實距離已知（已知大小推距離），手所在位置的數值 × 手的距離 = 換算比例，整張圖就變成大概的公尺數。
-// 不求精準：每 0.5 秒左右更新一次，夠讓火球撞到牆、桌子、身體時在那裡爆開就好
-const SCENE_MODEL = 'onnx-community/depth-anything-v2-small', TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-const SCENE_W = 224, SCENE_DT = 0.5;
-const sceneD = { worker: null, status: 'off', dev: '', busy: false, map: null, w: 0, h: 0, a: 0, asp: 4 / 3, front: true, masks: [], lastT: 0, ms: 0, n: 0, pending: null, err: '' };
-let lastHands = [null, null];
-const SCENE_WORKER = `
-let T = null, pipe = null, dev = '', opts = null;
-async function load(list) {
-  let err;
-  for (const o of list) { try { pipe = await T.pipeline('depth-estimation', opts.model, o); dev = o.device + '/' + o.dtype; return true; } catch (x) { err = x; } }
-  throw err;
-}
-self.onmessage = async e => {
-  const m = e.data;
-  if (m.type === 'init') {
-    try {
-      opts = m; T = await import(m.url); T.env.allowLocalModels = false;
-      await load([...(m.webgpu ? [{ device: 'webgpu', dtype: 'fp16' }, { device: 'webgpu', dtype: 'fp32' }] : []), { device: 'wasm', dtype: 'q8' }]);
-      self.postMessage({ type: 'ready', dev });
-    } catch (x) { self.postMessage({ type: 'fail', msg: String((x && x.message) || x) }); }
-  } else if (m.type === 'run') {
-    const t0 = performance.now();
-    const go = async () => {
-      const out = await pipe(new T.RawImage(new Uint8ClampedArray(m.buf), m.w, m.h, 3));
-      const d = out.predicted_depth, dims = d.dims, data = Float32Array.from(d.data);
-      self.postMessage({ type: 'depth', data, w: dims[dims.length - 1], h: dims[dims.length - 2], ms: performance.now() - t0, dev }, [data.buffer]);
-    };
-    try { await go(); }
-    catch (x) {
-      // 手機的 WebGPU 偶爾建得起來但跑不動：退回 CPU 版再試一次
-      if (dev.startsWith('webgpu')) { try { await load([{ device: 'wasm', dtype: 'q8' }]); await go(); return; } catch (y) {} }
-      self.postMessage({ type: 'error', msg: String((x && x.message) || x) });
-    }
-  }
-};`;
-function startScene() {
-  if (sceneD.worker || !window.Worker) return;
-  try {
-    const w = new Worker(URL.createObjectURL(new Blob([SCENE_WORKER], { type: 'text/javascript' })), { type: 'module' });
-    sceneD.worker = w; sceneD.status = 'loading';
-    w.onmessage = e => {
-      const m = e.data;
-      if (m.type === 'ready') { sceneD.status = 'on'; sceneD.dev = m.dev; }
-      else if (m.type === 'fail') { sceneD.status = 'fail'; sceneD.err = m.msg; }
-      else if (m.type === 'error') { sceneD.busy = false; sceneD.err = m.msg; }
-      else if (m.type === 'depth') onSceneDepth(m);
-    };
-    w.onerror = e => { sceneD.status = 'fail'; sceneD.err = String(e.message || e); };
-    w.postMessage({ type: 'init', url: TJS, model: SCENE_MODEL, webgpu: !!navigator.gpu });
-  } catch (e) { sceneD.status = 'fail'; sceneD.err = String(e.message || e); }
-}
-const handR = h => (h && h.kz ? 0.12 / h.kz : 0.2);   // 手在畫面上大約多大（半徑，畫面單位）
-const sceneCv = document.createElement('canvas');
-function requestScene(now) {
-  if (sceneD.status !== 'on' || sceneD.busy || now - sceneD.lastT < SCENE_DT || video.readyState < 2 || !video.videoWidth) return;
-  const asp = video.videoWidth / video.videoHeight, w = SCENE_W, h = Math.max(14, Math.round(w / asp / 14) * 14);
-  sceneCv.width = w; sceneCv.height = h;
-  const x = sceneCv.getContext('2d', { willReadFrequently: true }); x.drawImage(video, 0, 0, w, h);
-  const src = x.getImageData(0, 0, w, h).data, buf = new Uint8ClampedArray(w * h * 3);
-  for (let i = 0, j = 0; i < src.length; i += 4, j += 3) { buf[j] = src[i]; buf[j + 1] = src[i + 1]; buf[j + 2] = src[i + 2]; }
-  // 拍下這張的當下，兩隻手在哪、多遠：拿來當尺，也要把手的位置排除（手不是牆）
-  sceneD.pending = { asp, front: facing === 'user', hands: [0, 1].map(i => (C[i].Z && lastHands[i] && lastHands[i].pc ? { pc: lastHands[i].pc.slice(), Z: C[i].Z, r: handR(lastHands[i]) } : null)).filter(Boolean) };
-  sceneD.busy = true; sceneD.lastT = now;
-  sceneD.worker.postMessage({ type: 'run', buf: buf.buffer, w, h }, [buf.buffer]);
-}
-function setSceneMap(data, w, h, P) {
-  sceneD.map = data; sceneD.w = w; sceneD.h = h; sceneD.asp = P.asp; sceneD.front = P.front; sceneD.masks = P.hands || []; sceneD.n++;
-  // 換算比例 a：距離 ≈ a ÷ 數值。有手就用手當尺（取手掌附近最大的數值 = 手本身），沒有手就假設畫面中間值約 1.5 公尺
-  let aa = 0, n = 0;
-  for (const hh of sceneD.masks) { const d = sampleD(hh.pc[0], hh.pc[1], 2, true); if (d > 0) { aa += d * hh.Z; n++; } }
-  if (n) sceneD.a = sceneD.a ? sceneD.a * 0.6 + (aa / n) * 0.4 : aa / n;
-  else if (!sceneD.a) { const st2 = Array.from(data).sort((p, q) => p - q); sceneD.a = st2[st2.length >> 1] * 1.5; }
-  if (DEBUG) drawDepthDbg();
-}
-function onSceneDepth(m) { sceneD.busy = false; sceneD.ms = m.ms; if (m.dev) sceneD.dev = m.dev; if (sceneD.pending) setSceneMap(m.data, m.w, m.h, sceneD.pending); }
-// 畫面座標（和顯示一樣，前鏡頭已鏡像）→ 深度圖上的位置
-function mapUV(sx, sy) { return [sceneD.front ? 0.5 - sx / sceneD.asp : 0.5 + sx / sceneD.asp, 0.5 - sy]; }
-function sampleD(sx, sy, rad = 0, useMax = false) {
-  if (!sceneD.map) return 0;
-  const [u, v] = mapUV(sx, sy); if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
-  const cx = Math.round(u * (sceneD.w - 1)), cy = Math.round(v * (sceneD.h - 1));
-  let best = 0, sum = 0, cnt = 0;
-  for (let y = Math.max(0, cy - rad); y <= Math.min(sceneD.h - 1, cy + rad); y++) for (let x = Math.max(0, cx - rad); x <= Math.min(sceneD.w - 1, cx + rad); x++) { const d = sceneD.map[y * sceneD.w + x]; best = Math.max(best, d); sum += d; cnt++; }
-  return useMax ? best : sum / Math.max(1, cnt);
-}
-// 畫面上這一點，真實景物大概離鏡頭多遠（公尺）；手（拍照當下的、現在的）所在的位置不算
-function sceneZAt(sx, sy) {
-  if (!sceneD.map || !sceneD.a) return Infinity;
-  // 被手擋住的地方看不到後面的景物 → 改看手旁邊一點點的背景（手後面的牆，通常跟旁邊的牆差不多遠）
-  const ms = [...sceneD.masks, ...lastHands.filter(h => h && h.pc).map(h => ({ pc: h.pc, r: handR(h) }))];
-  for (let it = 0; it < 2; it++) {
-    let moved = false;
-    for (const m of ms) { const dx = sx - m.pc[0], dy = sy - m.pc[1], L = Math.hypot(dx, dy); if (L < m.r) { const ux = L > 1e-6 ? dx / L : 1, uy = L > 1e-6 ? dy / L : 0; sx = m.pc[0] + ux * m.r * 1.15; sy = m.pc[1] + uy * m.r * 1.15; moved = true; } }
-    if (!moved) break;
-  }
-  for (const m of ms) if (Math.hypot(sx - m.pc[0], sy - m.pc[1]) < m.r) return Infinity;
-  const d = sampleD(sx, sy, 1); return d > 1e-6 ? clamp(sceneD.a / d, 0.15, 20) : Infinity;
-}
-let depthDbg = null;
-function drawDepthDbg() {   // ?debug：左下角顯示深度圖（越亮越近），確認模型看到什麼
-  if (!depthDbg) { depthDbg = document.createElement('canvas'); depthDbg.style.cssText = 'position:fixed;left:8px;bottom:70px;width:140px;z-index:4;border:1px solid #f3c45a;opacity:.85'; document.body.appendChild(depthDbg); }
-  const { w, h, map } = sceneD; depthDbg.width = w; depthDbg.height = h;
-  let mn = Infinity, mx = -Infinity; for (const d of map) { if (d < mn) mn = d; if (d > mx) mx = d; }
-  const x = depthDbg.getContext('2d'), im = x.createImageData(w, h);
-  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const sx2 = sceneD.front ? w - 1 - xx : xx, g = 255 * (map[yy * w + sx2] - mn) / (mx - mn || 1), o = (yy * w + xx) * 4; im.data[o] = g; im.data[o + 1] = g * 0.8; im.data[o + 2] = g * 0.5; im.data[o + 3] = 255; }
-  x.putImageData(im, 0, 0);
 }
 
 // ---------- 手指遮擋（讓劍柄真的在手裡） ----------
@@ -1876,7 +1796,7 @@ function hudText(hands) {
   const sw = st === 'drawing' ? KIND_W[kind] : { extending: '延伸中', held: flip ? '反手持劍' : '持劍', dissolving: '消散' }[st];
   const l2 = [0, 1].map(i => {
     const c = C[i], side = i ? '右' : '左';
-    if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix) || { name: '元素球' }).name}（推＝丟出、握拳＝引爆）`;
+    if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
     if (!c.hint.length) return '';
     const k = c.hint[0].k, done = c.seq.slice(-k).map(x => POSE_NAME[x.p]).join('→');
     const nx = c.hint.slice(0, 3).map(hn => POSE_NAME[hn.next] + (hn.k + 1 === hn.sk.seq.length ? '＝' : '…') + hn.sk.name).join('／');
@@ -1885,7 +1805,7 @@ function hudText(hands) {
   const EN = ['火球', '冰球', '雷球', '風球'];
   const e = duo.ent;
   const dl = duo.st === 'merged' ? (duo.same && duo.el !== 3 ? `雙手：${EN[duo.el]}合體 → ${['一起舉高＝超大火球', '搓一搓＝下雪', '拉開＝電弧'][duo.el]}` : `雙手：融合中…（${(FUSE[duo.key] || { name: '?' }).name}）`)
-    : duo.st === 'arcs' ? '雙手：電弧（握拳＝放電）' : duo.st === 'mega' ? '超大火球（推＝丟出、握拳＝引爆）'
+    : duo.st === 'arcs' ? '雙手：電弧（握拳＝放電）' : duo.st === 'mega' ? '超大火球（大揮＝丟出、握拳＝引爆）'
     : duo.st === 'ent' && e ? `${e.name}（推＝送出去、握拳＝${e.kind === 'cloud' ? '落雷' : '炸開'}）`
     : bothHeld() ? (C[0].el === C[1].el && C[0].el !== 3 ? `雙手都有${EN[C[0].el]}：兩手合在一起` : `雙手：${EN[C[0].el]}＋${EN[C[1].el]} → 合在一起＝${(FUSE[[C[0].el, C[1].el].sort().join(',')] || { name: '?' }).name}`) : '';
   const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '');
@@ -2066,7 +1986,7 @@ camBtn.onclick = async () => {
   camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
   try {
     await ensureLandmarker(); await startCam();
-    mode = 'phone'; resetState(); k = 0; startScene(); occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
+    mode = 'phone'; resetState(); k = 0; occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
     showHands(true); sword.rotation.set(0, 0, 0);
@@ -2138,11 +2058,8 @@ renderer.setAnimationLoop(ms => {
     if (det) {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
       const hands = smoothHands(det, ddt);
-      lastHands = det; requestScene(now);
       tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands);
       let tx = hudText(hands);
-      const sst = { loading: '場景深度載入中…', fail: '場景深度無法使用' }[sceneD.status]; if (sst) { const L = tx.split('\n'); L[0] += ' · ' + sst; tx = L.join('\n'); }
-      if (DEBUG && sceneD.status !== 'off') tx += `\n場景深度：${sceneD.status} ${sceneD.dev} ${Math.round(sceneD.ms)}ms 第${sceneD.n}張 比例${sceneD.a.toFixed(2)}${sceneD.err ? ' 錯誤:' + sceneD.err.slice(0, 40) : ''}`;
       if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
 ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : ''}握 ${r.m.fistE} 劍 ${r.m.swordE} 伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—') + (C[i].Z ? ` 距離 ${Math.round(C[i].Z * 100)}cm` : ''); }).join('');
       if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
@@ -2184,8 +2101,6 @@ if (new URLSearchParams(location.search).has('sim')) {
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
     space: () => space,
-    setScene(data, w, h, P) { setSceneMap(Float32Array.from(data), w, h, P); },
-    sceneZ: (x, y) => sceneZAt(x, y), sceneInfo: () => ({ status: sceneD.status, dev: sceneD.dev, a: sceneD.a, n: sceneD.n, ms: sceneD.ms, err: sceneD.err }), startScene, runSceneOn(img) { return new Promise(r => { const P = { asp: img.width / img.height, front: false, hands: [] }; sceneD.pending = P; const c2 = document.createElement('canvas'); const w = SCENE_W, h = Math.round(w / P.asp / 14) * 14; c2.width = w; c2.height = h; const x = c2.getContext('2d'); x.drawImage(img, 0, 0, w, h); const src = x.getImageData(0, 0, w, h).data, buf = new Uint8ClampedArray(w * h * 3); for (let i = 0, j = 0; i < src.length; i += 4, j += 3) { buf[j] = src[i]; buf[j + 1] = src[i + 1]; buf[j + 2] = src[i + 2]; } sceneD.busy = true; const t = setInterval(() => { if (!sceneD.busy) { clearInterval(t); r({ ...sceneD, map: null, sample: [sampleD(0, 0), sampleD(-0.5, 0.4), sampleD(0.5, -0.4)] }); } }, 50); sceneD.worker.postMessage({ type: 'run', buf: buf.buffer, w, h }, [buf.buffer]); }); },
     summonOn(on) { SUMMON_ON = !!on; },
     phoneLike(on) { simPhone = !!on; },
     state: () => ({ state: st, kind, flip, reveal, opacity, F, S, visible: sword.visible, bladeL, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, bladeY,
