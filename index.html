@@ -27,6 +27,21 @@ button:disabled{opacity:.55}
 #phoneHud.debug{white-space:pre;text-align:left;font-size:12px}
 #phoneCtl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:flex;gap:12px;justify-content:center}
 #phoneCtl button{padding:0 24px}
+#skills{position:fixed;inset:0;z-index:6;background:#120d07;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}
+#skills h1{margin:4px 0 8px;color:#f3c45a;font-size:22px;letter-spacing:.3em;text-shadow:0 0 12px rgba(243,196,90,.6)}
+#skDemo{width:min(92vw,420px);height:min(56vw,250px);border:1px solid rgba(243,196,90,.45);border-radius:14px;background:radial-gradient(#2a1c0c,#140d06)}
+#skCap{min-height:3.2em;max-width:420px;font-size:14px;line-height:1.6;margin:6px 0;text-align:center}
+#skCap .chip{display:inline-block;padding:1px 9px;margin:1px 2px;border-radius:10px;border:1px solid rgba(243,196,90,.5);opacity:.55}
+#skCap .chip.on{opacity:1;background:#f3c45a;color:#2a1a06;font-weight:700}
+#skCap b{color:#f3c45a}
+#skTabs{display:flex;gap:8px;margin:4px 0 8px}
+#skTabs button{height:38px;padding:0 14px;font-size:14px}
+#skTabs button.on{background:#f3c45a;color:#2a1a06}
+#skList{flex:1;overflow-y:auto;width:100%;max-width:440px;text-align:left}
+#skList h3{margin:10px 0 4px;font-size:14px;color:#f3c45a;font-weight:600}
+#skList button{height:34px;padding:0 12px;margin:3px 3px 3px 0;font-size:14px;border-radius:17px}
+#skList button.on{background:rgba(243,196,90,.35)}
+#skClose{margin-top:8px;width:min(80vw,300px);flex:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -45,6 +60,7 @@ button:disabled{opacity:.55}
     <button id="xrBtn" class="primary" disabled>檢查裝置中…</button>
     <button id="camBtn">手機鏡頭模式</button>
     <button id="armBtn">萬劍閣</button>
+    <button id="skBtn">技能表</button>
   </div>
   <p class="hint" id="xrHint"></p>
   <p class="hint">把手機立好、兩手都入鏡再開始。</p>
@@ -74,7 +90,15 @@ button:disabled{opacity:.55}
   </div>
 </div>
 <div id="phoneHud" hidden></div>
-<div id="phoneCtl" hidden><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
+<div id="skills" hidden>
+  <h1>技能表</h1>
+  <canvas id="skDemo"></canvas>
+  <div id="skCap"></div>
+  <div id="skTabs"><button data-t="one" class="on">單手技</button><button data-t="duo">雙手技</button><button data-t="sword">劍＋魔法</button></div>
+  <div id="skList"></div>
+  <button id="skClose">關閉</button>
+</div>
+<div id="phoneCtl" hidden><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -2344,6 +2368,190 @@ if (new URLSearchParams(location.search).has('sim')) {
     createDetector,
   };
 }
+
+// ---------- 技能表：點一招就播放手勢示範動畫 ----------
+// 畫一隻簡化的手（手心朝畫面、手指朝上）：每根手指的伸直度 0～1、拇指方向與長度、整隻手的旋轉，姿勢之間平滑過渡
+const HP = {   // f：食、中、無名、小指的伸直度；sp：張開程度；ta：拇指方向（0＝朝上，負＝往外側）；te：拇指伸出長度；rot：整隻手旋轉
+  open: { f: [1, 1, 1, 1], sp: 1, ta: -1.0, te: 1, rot: 0 }, fist: { f: [0, 0, 0, 0], sp: 0, ta: 1.3, te: 0.6, rot: 0 },
+  sword: { f: [1, 1, 0, 0], sp: 0, ta: 1.2, te: 0.55, rot: 0 }, point: { f: [1, 0, 0, 0], sp: 0, ta: 1.2, te: 0.55, rot: 0 },
+  rock: { f: [1, 0, 0, 1], sp: 0.7, ta: 1.2, te: 0.55, rot: 0 }, ring: { f: [0, 0, 1, 1], sp: 0.5, ta: 1.2, te: 0.55, rot: 0 },
+  pinky: { f: [0, 0, 0, 1], sp: 0.4, ta: 1.2, te: 0.55, rot: 0 }, gun: { f: [1, 0, 0, 0], sp: 0, ta: -0.15, te: 1, rot: 0 },
+  three: { f: [1, 1, 1, 0], sp: 0.6, ta: 1.2, te: 0.55, rot: 0 }, thumbdown: { f: [0, 0, 0, 0], sp: 0, ta: -0.1, te: 1, rot: Math.PI },
+  ok: { f: [0.35, 1, 1, 1], sp: 0.7, ta: -0.25, te: 0.8, rot: 0 }, tri: { f: [1, 0.55, 0.5, 0.45], sp: 0, ta: -1.5, te: 1, rot: -0.55 },
+  grip: { f: [0, 0, 0, 0], sp: 0, ta: 1.3, te: 0.6, rot: 0 },
+};
+const lerpP = (a, b, u) => ({ f: a.f.map((v, i) => v + (b.f[i] - v) * u), sp: a.sp + (b.sp - a.sp) * u, ta: a.ta + (b.ta - a.ta) * u, te: a.te + (b.te - a.te) * u, rot: a.rot + (b.rot - a.rot) * u });
+const FB = [-24, -8, 8, 24], FL = [58, 64, 58, 46], SEGR = [0.45, 0.3, 0.25], CURL = [1.5, 1.7, 1.2], FSP = [-0.13, -0.04, 0.05, 0.14];
+// 手的各點（手的座標：手心中心 0,0，y 朝下）
+function handGeo(P) {
+  const fingers = P.f.map((e, i) => { const pts = [[FB[i], -30]], phi = P.sp * FSP[i]; let th = 0, x = FB[i], y = -30;
+    for (let k = 0; k < 3; k++) { th += (1 - e) * CURL[k]; const L = FL[i] * SEGR[k] * Math.cos(th); x += Math.sin(phi) * L; y -= Math.cos(phi) * L; pts.push([x, y]); }
+    return { pts, e }; });
+  const tb = [-32, 16], tl = 46 * P.te, d = [Math.sin(P.ta), -Math.cos(P.ta)];
+  return { fingers, thumb: [tb, [tb[0] + d[0] * tl * 0.55, tb[1] + d[1] * tl * 0.55], [tb[0] + d[0] * tl, tb[1] + d[1] * tl]] };
+}
+function hToW(p, H) { const c = Math.cos(H.rot + H.P.rot), s2 = Math.sin(H.rot + H.P.rot), x = p[0] * H.mx; return [H.x + (x * c - p[1] * s2) * H.s, H.y + (x * s2 + p[1] * c) * H.s]; }
+function drawHand(x2, H) {
+  const g = handGeo(H.P), W = p => hToW(p, H), line = (pts, w) => { x2.beginPath(); pts.forEach((p, i) => { const q = W(p); i ? x2.lineTo(q[0], q[1]) : x2.moveTo(q[0], q[1]); }); x2.lineWidth = w * H.s; x2.stroke(); };
+  x2.lineCap = x2.lineJoin = 'round';
+  // 手掌
+  const c0 = W([0, 2]); x2.save(); x2.translate(c0[0], c0[1]); x2.rotate((H.rot + H.P.rot)); x2.scale(H.mx * H.s, H.s);
+  x2.beginPath(); x2.roundRect(-36, -34, 72, 70, 16); x2.fillStyle = '#3a2810'; x2.fill(); x2.lineWidth = 2.5 / H.s; x2.strokeStyle = '#f3c45a'; x2.stroke(); x2.restore();
+  const parts = [...g.fingers.map(f => ({ pts: f.pts, w: 14, curled: f.e < 0.5 })), { pts: g.thumb, w: 15, curled: false }];
+  for (const pt of parts) { x2.strokeStyle = '#f3c45a'; line(pt.pts, pt.w + 4); x2.strokeStyle = pt.curled ? '#4a3414' : '#2e2010'; line(pt.pts, pt.w); }
+  return { tip: W(g.fingers[0].pts[3]), thumbTip: W(g.thumb[2]), palm: W([0, -4]), web: W([-30, -8]) };
+}
+const hexCss = (h, a = 1) => `rgba(${(h >> 16) & 255},${(h >> 8) & 255},${h & 255},${a})`;
+function glowBall(x2, x, y, r, hex, a = 1) {
+  const g = x2.createRadialGradient(x, y, 0, x, y, r * 2.2); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, hexCss(hex, a)); g.addColorStop(1, hexCss(hex, 0));
+  x2.fillStyle = g; x2.beginPath(); x2.arc(x, y, r * 2.2, 0, 7); x2.fill();
+}
+function ringFx(x2, x, y, r, hex, a) { x2.strokeStyle = hexCss(hex, a); x2.lineWidth = 4; x2.beginPath(); x2.arc(x, y, r, 0, 7); x2.stroke(); }
+function boltFx2(x2, ax, ay, bx, by, hex) {
+  x2.strokeStyle = hexCss(hex, 0.9); x2.lineWidth = 5; x2.shadowColor = hexCss(hex, 1); x2.shadowBlur = 12; x2.beginPath(); x2.moveTo(ax, ay);
+  for (let i = 1; i < 7; i++) { const u = i / 7; x2.lineTo(ax + (bx - ax) * u + (Math.random() - 0.5) * 18, ay + (by - ay) * u + (Math.random() - 0.5) * 18); }
+  x2.lineTo(bx, by); x2.stroke(); x2.strokeStyle = '#fff'; x2.lineWidth = 2; x2.stroke(); x2.shadowBlur = 0;
+}
+const ELC = () => EL.map(e => e.glow);
+const STEP_T = 1.0, TR_T = 0.3;   // 每個手勢停 1 秒，前 0.3 秒是換手勢的過渡
+// 示範內容：steps＝[{ label, L, R }]（L/R＝左右手的姿勢名與位置），fx＝最後的效果
+const demo = { item: null, t: 0, last: 0, raf: 0 };
+function poseAt(steps, side, t) {
+  const n = Math.min(steps.length - 1, Math.floor(t / STEP_T)), u = Math.min(1, (t - n * STEP_T) / TR_T), e = u * u * (3 - 2 * u);
+  const cur = steps[n][side], prev = steps[Math.max(0, n - 1)][side];
+  if (!cur) return null;
+  const a = prev || cur, P = lerpP(HP[a.p], HP[cur.p], n === 0 ? 1 : e);
+  return { P, x: a.x + (cur.x - a.x) * (n === 0 ? 1 : e), y: a.y + (cur.y - a.y) * (n === 0 ? 1 : e), n, ball: cur.ball };
+}
+function drawDemo(now) {
+  const cv = $('skDemo'), x2 = cv.getContext('2d'), it = demo.item;
+  const dpr = Math.min(2, devicePixelRatio || 1), Wc = cv.clientWidth, Hc = cv.clientHeight;
+  if (cv.width !== Math.round(Wc * dpr)) { cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr); }
+  x2.setTransform(dpr, 0, 0, dpr, 0, 0); x2.clearRect(0, 0, Wc, Hc);
+  if (!it) return;
+  const dt = clamp((now - demo.last) / 1000 || 0, 0, 0.05); demo.last = now; demo.t = Math.max(0, demo.t + dt);   // 瀏覽器給的時間戳可能比 now 早一點，不能讓時間倒退
+  const nS = it.steps.length, fxT = it.fxT || 1.8, total = nS * STEP_T + fxT + 0.5;
+  if (demo.t > total) demo.t = 0;
+  const t = demo.t, S = Math.min(Wc / 420, Hc / 250) * 1.05, cx = Wc / 2, cy = Hc * 0.6;
+  const n = Math.min(nS - 1, Math.floor(t / STEP_T)), fxU = (t - nS * STEP_T) / fxT;   // fxU：效果的進度（0～1，之前是負的）
+  const st = { x2, S, cx, cy, t, fxU, it, Wc, Hc, hands: {} };
+  for (const side of ['R', 'L']) {
+    const p = poseAt(it.steps, side, Math.min(t, nS * STEP_T - 0.001)); if (!p) continue;
+    const off = it.move ? it.move(side, fxU) : [0, 0];
+    const H = { P: p.P, x: cx + (p.x + off[0]) * S, y: cy + (p.y + off[1]) * S, s: S * 1.1, mx: side === 'L' ? -1 : 1, rot: side === 'L' ? -p.P.rot * 2 : 0 };
+    if (side === 'L' && it.sword) { const sw = it.swing ? it.swing(fxU) : 0; H.rot = sw; }
+    if (it.sword && side === 'L') { // 握著的劍
+      const c0 = hToW([0, -10], H), a = H.rot, L = 150 * S;
+      x2.strokeStyle = '#d8d0c0'; x2.lineWidth = 7 * S; x2.lineCap = 'butt'; x2.beginPath(); x2.moveTo(c0[0], c0[1]); x2.lineTo(c0[0] + Math.sin(a) * L, c0[1] - Math.cos(a) * L); x2.stroke();
+      if (it.enchanted && it.enchanted(t, fxU)) { x2.strokeStyle = hexCss(it.col, 0.55); x2.lineWidth = 16 * S; x2.lineCap = 'round'; x2.stroke(); x2.strokeStyle = 'rgba(255,255,255,.9)'; x2.lineWidth = 3 * S; x2.stroke(); }
+      x2.strokeStyle = '#a07830'; x2.lineWidth = 6 * S; x2.beginPath(); const gx = Math.cos(a) * 26 * S, gy = Math.sin(a) * 26 * S; x2.moveTo(c0[0] - gx, c0[1] - gy); x2.lineTo(c0[0] + gx, c0[1] + gy); x2.stroke();
+      st.blade = [c0, [c0[0] + Math.sin(a) * L, c0[1] - Math.cos(a) * L], a];
+    }
+    st.hands[side] = drawHand(x2, H);
+    if (p.ball !== undefined && !(it.hideBall && it.hideBall(side, t, fxU))) { const pm = st.hands[side].palm, r = 14 * S * (1 + 0.08 * Math.sin(t * 8)); glowBall(x2, pm[0], pm[1] + 4 * S, r, ELC()[p.ball]); }
+  }
+  if (it.tri && n >= it.tri && fxU < 0 && st.hands.L && st.hands.R) {   // 三角形：標出拇指、食指圍出來的形狀
+    const a = st.hands.L, b = st.hands.R; x2.strokeStyle = 'rgba(255,240,180,.85)'; x2.setLineDash([6, 5]); x2.lineWidth = 2;
+    x2.beginPath(); x2.moveTo((a.tip[0] + b.tip[0]) / 2, (a.tip[1] + b.tip[1]) / 2); x2.lineTo(a.web[0], a.web[1]); x2.lineTo(b.web[0], b.web[1]); x2.closePath(); x2.stroke(); x2.setLineDash([]);
+  }
+  if (it.during) it.during(st);
+  if (fxU >= 0 && fxU <= 1 && it.fx) it.fx(st);
+  // 說明列：目前做到哪一步
+  const chips = it.steps.map((s2, i) => `<span class="chip${i === n && fxU < 0 ? ' on' : ''}">${s2.label}</span>`).join('→');
+  const html = `<b>${it.name}</b>　${chips}${fxU >= 0 ? `　<span class="chip on">${it.fxLabel || '發動！'}</span>` : ''}<br>${it.desc}`;
+  if ($('skCap').innerHTML !== html) $('skCap').innerHTML = html;
+}
+// ---- 每一招的示範 ----
+const PN = p => POSE_NAME[p] === '無名指＋小指' ? '無名指＋小指' : POSE_NAME[p];
+const KIND_DESC = { orb: '手上出現元素球：往一個方向大力揮出去就丟出，握拳原地引爆', nova: '手掌原地爆開，一圈往外擴散', bolt: '沿著食指的方向射出一發', meteor: '從天上斜斜砸下來' };
+function oneItem(sk) {
+  const col = EL[sk.el].glow, mix = sk.mix;
+  const steps = sk.seq.map(p => ({ label: PN(p), R: { p, x: 40, y: 20 } }));
+  const fx = st => {
+    const { x2, S, fxU } = st, h = st.hands.R; if (!h) return; const pm = h.palm, a = Math.min(1, fxU * 3);
+    if (sk.kind === 'orb') { const k2 = sk.multi || 1; for (let j = 0; j < k2; j++) glowBall(x2, pm[0] + (j - (k2 - 1) / 2) * 30 * S, pm[1] + 4 * S, 15 * S * a, mix ? ELC()[j] : col); }
+    else if (sk.kind === 'nova') { glowBall(x2, pm[0], pm[1] - 30 * S, 30 * S * (1 - fxU), col, 1 - fxU); ringFx(x2, pm[0], pm[1] - 30 * S, 160 * S * fxU, col, 1 - fxU); }
+    else if (sk.kind === 'bolt') { const tp = h.tip, y = tp[1] - fxU * 260 * S; glowBall(x2, tp[0], y, 9 * S, col); for (let j = 1; j < 6; j++) glowBall(x2, tp[0], y + j * 14 * S, 6 * S * (1 - j / 6), col, 0.6); }
+    else { const u = Math.min(1, fxU * 1.6), x0 = st.cx - 150 * S, y0 = -20, x1 = st.cx - 40 * S, y1 = st.cy - 40 * S, bx = x0 + (x1 - x0) * u, by = y0 + (y1 - y0) * u;
+      if (u < 1) { glowBall(x2, bx, by, 22 * S, col); } else { const v = (fxU * 1.6 - 1) / 0.6; glowBall(x2, x1, y1, 40 * S * (1 - v * 0.5), col, 1 - v); ringFx(x2, x1, y1, 120 * S * v, col, 1 - v); } }
+  };
+  return { name: sk.name, steps, fx, desc: (mix ? '火、冰、雷三顆球一起出現（丟出去時三顆一起飛）' : sk.multi ? '三顆球一起出現，丟出去時一次三顆' : KIND_DESC[sk.kind]), fxLabel: sk.kind === 'orb' ? '出現！' : '發動！' };
+}
+const EL_NAME = ['火', '冰', '雷', '風', '土'], EL_BALL = ['火球', '冰球', '雷球', '風球', '土球'];
+function duoItem(a, b) {
+  const same = a === b, key = [a, b].sort().join(','), F = FUSE[key];
+  const name = same ? ({ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || F.name) : F.name;
+  const steps = [
+    { label: `左手${EL_BALL[a]}`, L: { p: 'open', x: -140, y: 5, ball: a }, R: { p: 'open', x: 140, y: 5, ball: b } },
+    { label: '比三角形', L: { p: 'tri', x: -73, y: 5, ball: a }, R: { p: 'tri', x: 73, y: 5, ball: b } },   // 這個位置食指指尖剛好碰在一起
+  ];
+  steps[0].label = `${EL_BALL[a]}＋${EL_BALL[b]}`;
+  let move = null, extra = '停一下';
+  if (same && a === 0) { extra = '一起舉高'; move = (side, u) => [0, u >= 0 ? -60 * Math.min(1, u * 2) : 0]; }
+  if (same && a === 2) { extra = '兩手拉開'; move = (side, u) => [u >= 0 ? (side === 'L' ? -1 : 1) * 70 * Math.min(1, u * 2) : 0, 0]; }
+  if (same && a === 1) extra = '停一下（或拍手搓一搓）';
+  const cA = EL[a].glow, cB = EL[b].glow;
+  const fx = st => {
+    const { x2, S, fxU, cx, cy } = st, L = st.hands.L, R = st.hands.R; if (!L || !R) return;
+    const mx = (L.tip[0] + R.tip[0]) / 2, my = (L.tip[1] + R.thumbTip[1]) / 2;
+    if (same && a === 2) { for (let j = 0; j < 3; j++) boltFx2(x2, L.palm[0], L.palm[1], R.palm[0], R.palm[1], cA); return; }
+    if (same && a === 0) { glowBall(x2, mx, my - 70 * S, 26 * S + 30 * S * Math.min(1, fxU * 2), cA); return; }
+    if (same && a === 1) { for (let j = 0; j < 40; j++) { const sx = ((j * 73) % 100) / 100 * st.Wc, sy = ((fxU * 140 + j * 37) % 260) * S; x2.fillStyle = 'rgba(235,245,255,.9)'; x2.beginPath(); x2.arc(sx, sy, 2.5, 0, 7); x2.fill(); } return; }
+    const k2 = F.kind;
+    if (k2 === 'tornado') {   // 龍捲：往上變寬的漏斗
+      for (let j = 0; j < 26; j++) { const h = j / 26, r = (8 + h * 60) * S, an = fxU * 18 + j * 1.3; const px = mx + Math.cos(an) * r, py = my - h * 170 * S;
+        x2.fillStyle = hexCss(F.el === 0 ? 0xff7a20 : F.el === 4 ? 0xb08050 : 0xd8fff6, 0.8 * (1 - h * 0.5)); x2.beginPath(); x2.arc(px, py, (4 + h * 6) * S, 0, 7); x2.fill(); }
+    } else if (k2 === 'cloud') {   // 雷雲：烏雲＋落雷
+      x2.fillStyle = 'rgba(70,64,90,.9)'; for (let j = 0; j < 5; j++) { x2.beginPath(); x2.ellipse(mx + (j - 2) * 26 * S, my - 140 * S + (j % 2) * 8 * S, 34 * S, 20 * S, 0, 0, 7); x2.fill(); }
+      if ((fxU * 6) % 1 < 0.4) boltFx2(x2, mx + (Math.random() - 0.5) * 60 * S, my - 125 * S, mx + (Math.random() - 0.5) * 60 * S, cy + 80 * S, cA);
+    } else {   // 瞬間爆發：兩種顏色混在一起炸開
+      const u = fxU; glowBall(x2, mx, my, 50 * S * (1 - u * 0.5), cA, 1 - u); glowBall(x2, mx, my, 34 * S * (1 - u * 0.4), cB, 1 - u);
+      ringFx(x2, mx, my, 200 * S * u, cA, 1 - u); ringFx(x2, mx, my, 150 * S * u, cB, 1 - u);
+    }
+  };
+  steps.push({ label: extra, L: { ...steps[1].L }, R: { ...steps[1].R } });
+  const FDESC = { '火龍捲': '旋轉往上的火焰漏斗，跟著手；推出去會移動、握拳當場炸開', '龍捲風': '白色旋風漏斗，跟著手；推出去會移動、握拳炸開', '沙塵暴': '沙塵龍捲，跟著手；推出去會移動、握拳炸開', '雷雲': '手上方一團烏雲，不斷往下劈雷；推出去會移動、握拳劈下大雷',
+    '蒸氣爆炸': '大量白色蒸氣往外噴', '電漿爆': '紫橘色電漿火球爆開，加放射閃電', '冰晶雷暴': '冰晶四散，碎片間互相放電', '暴風雪': '7 秒的斜吹暴風雪', '熔岩爆': '熔岩噴發，發紅的岩漿塊噴起落下', '冰岩崩': '冰塊和岩塊崩落，地面一圈冰霜', '磁暴岩': '岩塊浮在空中，石頭之間互相放電', '大地震': '畫面大震動、地面衝擊波、岩塊往上噴',
+    '超大火球': '頭上聚成超大火球；大揮丟出、握拳引爆', '下雪': '開始下雪 8 秒', '電弧': '兩手之間好幾道電弧；握拳放電' };
+  return { name, steps, fx, move, tri: 1, fxT: 2, desc: `兩手都拿著球，兩隻拇指指尖相碰、兩隻食指指尖相碰（比三角形）。${FDESC[name] || ''}` };
+}
+function swordItem(el) {
+  const col = EL[el].glow, S0 = START[el];
+  const steps = [
+    { label: '一手握劍', L: { p: 'grip', x: -90, y: 40 }, R: { p: 'open', x: 110, y: 30 } },
+    { label: PN(S0), L: { p: 'grip', x: -90, y: 40 }, R: { p: S0, x: 110, y: 30 } },
+    { label: '張開', L: { p: 'grip', x: -90, y: 40 }, R: { p: 'open', x: 110, y: 30, ball: el } },
+    { label: '球飛進劍身', L: { p: 'grip', x: -90, y: 40 }, R: { p: 'open', x: 110, y: 30 } },
+  ];
+  return { name: `${EL_NAME[el]}之劍（附魔＋劍氣）`, steps, sword: true, col, fxT: 1.6, fxLabel: '用力揮劍＝劍氣',
+    enchanted: (t, u) => t > 3.4,
+    swing: u => (u < 0 ? 0 : u < 0.3 ? -1.1 * (u / 0.3) : -1.1),
+    during: st => { if (st.t > 3 && st.t < 3.4 && st.blade && st.hands.R) { const u = (st.t - 3) / 0.4, pm = st.hands.R.palm, bm = [(st.blade[0][0] + st.blade[1][0]) / 2, (st.blade[0][1] + st.blade[1][1]) / 2], tx = pm[0] + (bm[0] - pm[0]) * u, ty = pm[1] + (bm[1] - pm[1]) * u; glowBall(st.x2, tx, ty, 14 * st.S * (1 - u * 0.6), col); } },
+    fx: st => { const { x2, S, fxU } = st; if (fxU < 0.25 || !st.blade) return; const u = (fxU - 0.25) / 0.75, b = st.blade, mx = (b[0][0] + b[1][0]) / 2 - u * 260 * S, my = (b[0][1] + b[1][1]) / 2;
+      x2.strokeStyle = hexCss(col, 1 - u); x2.lineWidth = 12 * S; x2.lineCap = 'round'; x2.beginPath(); x2.arc(mx + 40 * S, my, 80 * S, Math.PI * 0.65, Math.PI * 1.35); x2.stroke(); x2.strokeStyle = `rgba(255,255,255,${1 - u})`; x2.lineWidth = 4 * S; x2.stroke(); },
+    desc: `一手握劍，另一手做出${EL_BALL[el]}（${PN(S0)}→張開），球會飛進劍身，劍帶著${EL_NAME[el]}元素 20 秒；用力揮劍就砍出劍氣` };
+}
+// ---- 清單 ----
+let skTab = 'one';
+function skRender() {
+  const box = $('skList'); box.innerHTML = '';
+  const add = (title, items) => { const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
+    for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
+  if (skTab === 'one') {
+    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.mix).sort((x, y) => SK_NAMES[el].indexOf(x.name) - SK_NAMES[el].indexOf(y.name)).map(sk => [sk.name, () => oneItem(sk)]));
+    add('混合（起手：OK）', SKILLS.filter(sk => sk.mix).map(sk => [sk.name, () => oneItem(sk)]));
+  } else if (skTab === 'duo') {
+    add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
+    const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
+    add('融合（不同元素）', pairs.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
+  } else add('劍＋魔法（一手握劍、另一手做出元素球）', [0, 1, 2, 3, 4].map(el => [`${EL_NAME[el]}之劍`, () => swordItem(el)]));
+  const first = box.querySelector('button'); if (first) first.click();
+}
+function skLoop(now) { if ($('skills').hidden) return; drawDemo(now); demo.raf = requestAnimationFrame(skLoop); }
+function openSkills() { $('skills').hidden = false; skRender(); demo.last = performance.now(); cancelAnimationFrame(demo.raf); demo.raf = requestAnimationFrame(skLoop); }
+$('skBtn').onclick = openSkills; $('skBtn2').onclick = openSkills;
+$('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); };
+for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x === b); skRender(); };
 
 toPreview();
 checkXR();
