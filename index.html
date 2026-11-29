@@ -781,8 +781,9 @@ function detectPhone() {
   const raw = (r.landmarks || []).map((lm, i) => ({
     pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
     wl: ((r.worldLandmarks || [])[i] || []).map(p => new V3(front ? -p.x : p.x, -p.y, -p.z)),
-    label: (((r.handedness || r.handednesses || [])[i] || [])[0] || {}).categoryName,
   })).filter(h => h.wl.length === 21);
+  // 同一隻手被偵測兩次（兩個手腕幾乎重疊）時只留一個：一個人只有一隻左手、一隻右手
+  for (let i = raw.length - 1; i > 0; i--) if (raw[i].pts[0].distanceTo(raw[0].pts[0]) < 0.04 && raw[i].pts[9].distanceTo(raw[0].pts[9]) < 0.04) raw.splice(i, 1);
   // 畫面單位 → 公尺：3D 骨頭實長 ÷ 畫面長度，取最不受透視縮短影響的 5 根骨頭
   if (raw.length) {
     let sum = 0;
@@ -793,18 +794,40 @@ function detectPhone() {
     const kn = sum / raw.length; k = k ? 0.85 * k + 0.15 * kn : kn;
   }
   const kk = k || 1;
-  const list = raw.map(h => {
+  const list = raw.slice(0, 2).map(h => {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => new V3(p.x * kk, p.y * kk, h.wl[j].z));
     return {
-      visible: true, handedness: h.label === 'Left' ? 'right' : 'left',
+      visible: true, sx: h.pts[0].x, sy: h.pts[0].y,   // 手腕在畫面上的位置（已和畫面一樣鏡像）
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
   });
   space.scale.setScalar(1 / kk);
   pMat.size = 0.012 / kk * vhPx;
-  return slotHands(list);
+  return assignSlots(list, performance.now() / 1000);
+}
+// 左右手分配（不用 MediaPipe 的左右標籤，鏡像畫面下它會相反）：
+// 畫面左邊 = 左手（槽 0）、右邊 = 右手（槽 1）；之後靠「離上一幀位置最近」追蹤，兩手交叉也不會互換，劍不會跳到另一隻手
+const slotMem = [null, null], SLOT_KEEP = 0.6, SLOT_NEAR = 0.25;
+function assignSlots(list, now) {
+  const out = [null, null];
+  const fresh = i => slotMem[i] && now - slotMem[i].t < SLOT_KEEP;
+  const dist = (h, i) => Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y);
+  if (list.length >= 2) {
+    let [a, b] = list[0].sx <= list[1].sx ? [list[0], list[1]] : [list[1], list[0]];   // a 在畫面左邊
+    if (fresh(0) && fresh(1) && dist(b, 0) + dist(a, 1) < dist(a, 0) + dist(b, 1)) [a, b] = [b, a];
+    out[0] = a; out[1] = b;
+  } else if (list.length === 1) {
+    const h = list[0];
+    const near = [0, 1].filter(i => fresh(i) && dist(h, i) < SLOT_NEAR).sort((i, j) => dist(h, i) - dist(h, j));
+    let s = near.length ? near[0] : (h.sx < 0 ? 0 : 1);
+    // 另一隻手剛剛還在、而且就在這附近：不要搶它的槽
+    if (!near.length && fresh(s) && fresh(1 - s)) s = dist(h, 0) <= dist(h, 1) ? 0 : 1;
+    out[s] = h;
+  }
+  for (let i = 0; i < 2; i++) if (out[i]) slotMem[i] = { x: out[i].sx, y: out[i].sy, t: now };
+  return out;
 }
 camBtn.onclick = async () => {
   initAudio(); msg('');
@@ -812,7 +835,7 @@ camBtn.onclick = async () => {
   camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
   try {
     await ensureLandmarker(); await startCam();
-    mode = 'phone'; resetState(); k = 0; occOn = true; lastDet = performance.now() / 1000;
+    mode = 'phone'; resetState(); k = 0; occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false;
     showHands(true); sword.rotation.set(0, 0, 0);
@@ -821,7 +844,7 @@ camBtn.onclick = async () => {
     msg(e && e.name === 'NotAllowedError' ? '鏡頭權限被拒絕，請到設定允許這個網站使用相機。' : '無法啟動：' + (e.message || e));
   } finally { camBtn.disabled = false; camBtn.textContent = label; }
 };
-$('flipBtn').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); } };
+$('flipBtn').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; slotMem[0] = slotMem[1] = null; try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); } };
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 
 // ---------- 萬劍閣 ----------
@@ -925,6 +948,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     select(i) { chosen = i; selectSword(i); },
     swords: () => SWORDS.map(s => s.id),
     showHands,
+    assign: (pts, now) => assignSlots(pts.map((p, i) => ({ sx: p[0], sy: p[1], id: i })), now).map(h => (h ? h.id : null)),
+    resetSlots() { slotMem[0] = slotMem[1] = null; },
   };
 }
 
