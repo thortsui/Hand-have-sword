@@ -439,8 +439,10 @@ function classify(h, prev = {}) {
   const meanR = (tr[0] + tr[1] + tr[2] + tr[3]) / 4, maxR = Math.max(...tr);
   let fistScore = maxR < (kf ? 1.05 : 0.95) ? clamp((0.95 - meanR) / 0.4, 0, 1) : 0;
   // 允許一根手指沒握緊：其他三根有握住（平均 < 0.7），那一根最多鬆到 1.15（比一的食指約 1.2 以上，仍然排除）
-  const srt = [...tr].sort((x, y) => x - y), rest3 = (srt[0] + srt[1] + srt[2]) / 3;
-  if (srt[3] < (kf ? 1.22 : 1.15) && srt[2] < 0.8 && rest3 < 0.7) fistScore = Math.max(fistScore, 0.9 * clamp((0.95 - rest3) / 0.4, 0, 1));
+  // 那根鬆開的手指必須是「彎的」（第二節 > 25° 或伸直度 < 0.9）；筆直伸出去的是「比一」，不算握拳
+  const srt = [...tr].sort((x, y) => x - y), rest3 = (srt[0] + srt[1] + srt[2]) / 3, looseF = fi[tr.indexOf(srt[3])];
+  const oneLoose = srt[3] < (kf ? 1.22 : 1.15) && srt[2] < 0.8 && rest3 < 0.7 && (looseF.pip > 25 || looseF.reach < 0.9) && !(h.ml && (h.ml.Pointing_Up || 0) > 0.5);
+  if (oneLoose) fistScore = Math.max(fistScore, 0.9 * clamp((0.95 - rest3) / 0.4, 0, 1));
   // 角度判定也放寬：每根手指三關節加起來彎超過 90° 就算（虛握也算；自然放鬆約 55°、張開約 0°），不再要求拇指位置
   const fistLoose = fi.every(x => x.sum > (kf ? 75 : 90) && x.pip > (kf ? 25 : 35)) && maxR < (kf ? 1.12 : 1.08);
   const swordC = far(tr[0], ks ? 0.75 : 0.85) && far(tr[1], ks ? 0.75 : 0.85) && near(tr[2], ks ? 0.7 : 0.6) && near(tr[3], ks ? 0.7 : 0.6) && gap < th('swordGap', ks) + 0.1;
