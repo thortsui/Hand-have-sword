@@ -24,6 +24,7 @@ button:disabled{opacity:.55}
 .swname{font-size:18px;font-weight:700;color:#f7ecd2;margin:2px 0 0}
 #msg{color:#ffb08a;font-size:14px;margin-top:8px}
 #phoneHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;background:rgba(30,18,6,.72);color:#f7e3b0;padding:8px 16px;border-radius:18px;font-size:15px;white-space:nowrap}
+#phoneHud.debug{white-space:pre;text-align:left;font-size:12px}
 #phoneCtl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:flex;gap:12px;justify-content:center}
 #phoneCtl button{padding:0 24px}
 </style>
@@ -79,6 +80,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
+const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
 const canvas = $('c');
@@ -376,7 +378,9 @@ function fingerInfo(cg, f) {
   const a = new V3().subVectors(M, meta).normalize(), b = new V3().subVectors(P, M).normalize(), c = new V3().subVectors(D, P).normalize(), d = new V3().subVectors(T, D).normalize();
   const mcp = ang(a, b), pip = ang(b, c), dip = ang(c, d);
   const curl = new V3().crossVectors(a, b).add(new V3().crossVectors(b, c)).add(new V3().crossVectors(c, d));
-  return { mcp, pip, dip, sum: mcp + pip + dip, curl, M, P, D, T, dir: new V3().subVectors(T, M).normalize() };
+  // 伸直度：指根到指尖的直線距離 ÷ 三節手指長度總和（完全伸直 = 1，捲起來約 0.3~0.5）
+  const reach = M.distanceTo(T) / (M.distanceTo(P) + P.distanceTo(D) + D.distanceTo(T) || 1);
+  return { mcp, pip, dip, sum: mcp + pip + dip, reach, curl, M, P, D, T, dir: new V3().subVectors(T, M).normalize() };
 }
 function analyze(cg) {
   const fi = FINGERS.map(f => fingerInfo(cg, f));
@@ -403,7 +407,8 @@ function analyze(cg) {
 const TH = {
   curlSum: [150, 110], curlPip: [60, 45], extSum: [50, 80], extPip: [30, 45],
   gripR: [0.75, 0.6], thumbD: [0.6, 0.75], thumbSide: [-0.3, -0.45],
-  swordPar: [25, 35], swordGap: [0.3, 0.42],
+  // 劍指：食中指伸直度、第二節彎曲上限；無名指小指要比食中指明顯彎；食中指夾角（度）、指尖距離（手長倍數）
+  swordReach: [0.86, 0.78], swordPip: [40, 55], swordBend: [0.08, 0.05], swordPar: [32, 42], swordGap: [0.52, 0.62],
 };
 const th = (k, keep) => TH[k][keep ? 1 : 0];
 function classify(h, prev = {}) {
@@ -415,9 +420,13 @@ function classify(h, prev = {}) {
   const ext = (x, k) => x.sum < th('extSum', k) && x.pip < th('extPip', k);
   const fist = fi.every(x => curled(x, kf)) && a.R > th('gripR', kf) && a.thumbD < th('thumbD', kf) && a.thumbSide > th('thumbSide', kf);
   const par = ang(fi[0].dir, fi[1].dir), gap = fi[0].T.distanceTo(fi[1].T) / a.hs;
-  const sword = ext(fi[0], ks) && ext(fi[1], ks) && curled(fi[2], ks) && curled(fi[3], ks) && par < th('swordPar', ks) && gap < th('swordGap', ks);
+  // 劍指不看「手腕→指根」那一段（手機的 MediaPipe 沒有掌骨點，食指本來就會偏 15~25°），只看手指本身伸得多直
+  const straight = x => x.reach > th('swordReach', ks) && x.pip < th('swordPip', ks);
+  const lowReach = Math.min(fi[0].reach, fi[1].reach);
+  const tucked = x => x.reach < lowReach - th('swordBend', ks) || x.pip > 70;
+  const sword = straight(fi[0]) && straight(fi[1]) && tucked(fi[2]) && tucked(fi[3]) && par < th('swordPar', ks) && gap < th('swordGap', ks);
   const open = fi.every(x => x.sum < 70) && a.thumbD > 0.7;   // 張開手掌（握拳召喚用）
-  return { fist, sword, open, m: { sums: fi.map(x => Math.round(x.sum)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { fist, sword, open, m: { sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 握劍位置：劍柄在手指圍成那圈的中心、沿虎口方向；長度 = 食指外緣到小指外緣
 const MB = new THREE.Matrix4();
@@ -837,7 +846,7 @@ camBtn.onclick = async () => {
     await ensureLandmarker(); await startCam();
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
-    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false;
+    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
     showHands(true); sword.rotation.set(0, 0, 0);
   } catch (e) {
     stopCam(); video.hidden = true;
@@ -908,7 +917,10 @@ renderer.setAnimationLoop(ms => {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
       const hands = smoothHands(det, ddt);
       tickState(ddt, hands); updateDots(hands); updateOcc(hands);
-      const tx = hudText(hands); if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
+      let tx = hudText(hands);
+      if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
+${i ? '右' : '左'}：` + (r && r.m ? `伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—'); }).join('');
+      if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
     updateHum(); updateSwordVisual(t); renderer.render(scene, ortho);
   } else if (mode === 'sim') {
