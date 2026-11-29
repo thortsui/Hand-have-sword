@@ -67,7 +67,7 @@ button:disabled{opacity:.55}
     <button id="skBtn">技能表</button>
   </div>
   <p class="hint" id="xrHint"></p>
-  <p class="hint">把手機立好、兩手都入鏡再開始。</p>
+  <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
 <div id="armory" class="sheet" hidden>
@@ -2402,7 +2402,7 @@ xrBtn.onclick = async () => {
 
 // ---------- 手機鏡頭模式 ----------
 const video = $('video');
-let landmarker = null, recognizer = false, facing = 'user', stream = null, lastVT = -1, k = 0, vhPx = innerHeight, lastDet = 0;
+let camDev = null, landmarker = null, recognizer = false, facing = 'user', stream = null, lastVT = -1, k = 0, vhPx = innerHeight, lastDet = 0;
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const GMODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
@@ -2430,7 +2430,11 @@ async function ensureLandmarker() {
 function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
 async function startCam() {
   stopCam();
-  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } });
+  // 電腦：沒有前後鏡頭之分，用裝置 ID 指定網路攝影機（有多支就能切換）；解析度高一點，大螢幕背景才不會糊
+  const v = MOBILE ? { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }
+    : { ...(camDev ? { deviceId: { exact: camDev } } : {}), width: { ideal: 1280 }, height: { ideal: 720 } };
+  stream = await navigator.mediaDevices.getUserMedia({ video: v });
+  if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
   video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
   await video.play();
@@ -2522,12 +2526,37 @@ camBtn.onclick = async () => {
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
     showHands(true); sword.rotation.set(0, 0, 0);
+    if (!MOBILE) listCams();
   } catch (e) {
     stopCam(); video.hidden = true;
-    msg(e && e.name === 'NotAllowedError' ? '鏡頭權限被拒絕，請到設定允許這個網站使用相機。' : '無法啟動：' + (e.message || e));
+    const n = e && e.name;
+    msg(n === 'NotAllowedError' ? '鏡頭權限被拒絕，請到設定（電腦：網址列左邊的鎖頭）允許這個網站使用相機。'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? (camDev = null, '找不到鏡頭：請接上網路攝影機（或用筆電內建鏡頭）再試一次。')
+      : n === 'NotReadableError' ? '鏡頭正被其他程式使用（例如視訊會議），請先關掉那個程式再試。'
+      : '無法啟動：' + (e.message || e));
   } finally { camBtn.disabled = false; camBtn.textContent = label; }
 };
-$('flipBtn').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; slotMem[0] = slotMem[1] = null; try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); } };
+// 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
+let cams = [];
+async function listCams() {
+  try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) { cams = []; }
+  $('flipBtn').hidden = cams.length < 2;
+}
+$('flipBtn').onclick = async () => {
+  if (MOBILE) facing = facing === 'user' ? 'environment' : 'user';
+  else if (cams.length > 1) { const i = cams.findIndex(d => d.deviceId === camDev); camDev = cams[(i + 1) % cams.length].deviceId; }
+  slotMem[0] = slotMem[1] = null; try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); }
+};
+if (!MOBILE) {
+  camBtn.textContent = '電腦鏡頭模式';
+  $('camHint').textContent = '用電腦的網路攝影機：坐在鏡頭前約一個手臂遠，兩手都入鏡再開始。按 Esc 結束。';
+}
+// 電腦鍵盤：Esc 先關技能表，再結束鏡頭模式
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('skills').hidden) $('skClose').click();
+  else if (mode === 'phone') $('endBtn').click();
+});
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 
 // ---------- 萬劍閣 ----------
