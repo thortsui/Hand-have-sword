@@ -65,8 +65,10 @@ button:disabled{opacity:.55}
     <li>・火焰彈：手槍→比一（拇指扣下）　冰錐：四→手槍→比一　雷射：六→手槍→比一</li>
     <li>・冰霜爆發：三→張開　雷霆爆：四→握拳　天雷：六→握拳　冰隕石：倒讚→張開　元素三連：OK→三→張開</li>
     <li>・風球：只比無名指　風刃：YA→比一　颶風爆：YA→握拳</li>
-    <li>雙手技（兩手都拿同一種球）：雷球合起來再拉開＝電弧　火球合起來一起舉高＝超大火球　冰球拍手搓一搓＝下雪　風球合起來＝龍捲風</li>
-    <li>融合（兩手拿不同的球合起來）：風＋火＝火龍捲　冰＋火＝蒸氣爆炸　雷＋風＝雷雲　冰＋風＝暴風雪　火＋雷＝電漿爆　冰＋雷＝冰晶雷暴</li>
+    <li>・土球：只比小指　岩彈：OK→手槍→比一　地裂爆：三→握拳　落石：倒讚→握拳</li>
+    <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
+    <li>・同元素：雷＝比三角形再拉開→電弧　火＝比三角形一起舉高→超大火球　冰＝比三角形停一下→下雪　風＝龍捲風　土＝大地震</li>
+    <li>・融合：風＋火＝火龍捲　冰＋火＝蒸氣爆炸　雷＋風＝雷雲　冰＋風＝暴風雪　火＋雷＝電漿爆　冰＋雷＝冰晶雷暴　火＋土＝熔岩爆　冰＋土＝冰岩崩　雷＋土＝磁暴岩　風＋土＝沙塵暴</li>
   </ol>
   <div class="btns">
     <div class="row"><button id="prevSw" class="nav">‹</button><button id="pickSw" class="primary">選用這把</button><button id="nextSw" class="nav">›</button></div>
@@ -522,9 +524,10 @@ function classify(h, prev = {}) {
   const callG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && thumbExt;
   const fistLike = fistE > 0.5 && thumbOut;
   const ringG = isIn(0) && isIn(1) && trO[2] > 0.8 && trO[3] < trO[2] - 0.2;   // 只伸無名指
+  const pinkyG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && !thumbExt;      // 只伸小指（拇指也伸出去就是「六」）
   const pe = {
     open: openE * (okG || threeG || fourG ? 0.45 : 1),
-    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG ? 0.3 : 1),
+    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG ? 0.3 : 1),
     thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0),
     thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0),
     sword: swordE * (spread ? 0.4 : 1),
@@ -537,6 +540,7 @@ function classify(h, prev = {}) {
     call: callG ? 0.9 : 0,
     ok: okG ? 0.9 : 0,
     ring: ringG ? 0.92 : 0,
+    pinky: pinkyG ? 0.92 : 0,
   };
   return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
@@ -876,8 +880,8 @@ function tickState(dt, hands) {
 // 做法像無雙的連招：一連串預設手勢，照順序比出來才發動。每個手勢至少停 0.15 秒（一閃而過的過渡手勢不算），
 // 兩個手勢中間最多空 1.5 秒。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
-const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring'];
-const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', ring: '無名指', none: '—' };
+const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky'];
+const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 const SKILLS = [
   { name: '火球', seq: ['sword', 'open'], kind: 'orb', el: 0 },
@@ -897,12 +901,18 @@ const SKILLS = [
   { name: '風球', seq: ['ring'], kind: 'orb', el: 3 },                  // 只比無名指就出現
   { name: '風刃', seq: ['v', 'point'], kind: 'bolt', el: 3 },
   { name: '颶風爆', seq: ['v', 'fist'], kind: 'nova', el: 3 },
+  { name: '土球', seq: ['pinky'], kind: 'orb', el: 4 },                 // 只比小指就出現
+  { name: '岩彈', seq: ['ok', 'gun', 'point'], kind: 'bolt', el: 4 },
+  { name: '地裂爆', seq: ['three', 'fist'], kind: 'nova', el: 4 },
+  { name: '落石', seq: ['thumbdown', 'fist'], kind: 'meteor', el: 4 },
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
+const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
 const EL = [
   { name: '火', sh: [[0.3, 0.02, 0], [0.95, 0.26, 0.02], [1, 0.62, 0.15], [1, 0.93, 0.7]], pt: [[1, 0.92, 0.65], [1, 0.5, 0.1], [0.7, 0.12, 0.02], [0.2, 0.02, 0]], em: [1, 0.7, 0.3], glow: 0xff5a10, smoke: [0.07, 0.06, 0.055], sA: 0.5, sO: 1 },
   { name: '冰', sh: [[0.02, 0.06, 0.3], [0.15, 0.45, 0.95], [0.55, 0.82, 1], [0.93, 0.98, 1]], pt: [[0.92, 0.98, 1], [0.5, 0.8, 1], [0.15, 0.35, 0.85], [0.02, 0.05, 0.25]], em: [0.8, 0.95, 1], glow: 0x3a8cff, smoke: [0.6, 0.72, 0.85], sA: 0.22, sO: 0.4 },
   { name: '雷', sh: [[0.1, 0.02, 0.3], [0.45, 0.2, 1], [0.72, 0.6, 1], [0.97, 0.95, 1]], pt: [[0.97, 0.95, 1], [0.7, 0.55, 1], [0.38, 0.18, 0.9], [0.08, 0.02, 0.3]], em: [0.85, 0.85, 1], glow: 0x8a5cff, smoke: null },
   { name: '風', sh: [[0.05, 0.2, 0.2], [0.35, 0.75, 0.7], [0.75, 0.97, 0.92], [0.97, 1, 1]], pt: [[0.95, 1, 1], [0.7, 0.95, 0.9], [0.45, 0.75, 0.7], [0.15, 0.3, 0.28]], em: [0.85, 1, 0.95], glow: 0x6fffe0, smoke: null },
+  { name: '土', sh: [[0.15, 0.08, 0.03], [0.5, 0.3, 0.12], [0.8, 0.55, 0.25], [1, 0.85, 0.55]], pt: [[0.95, 0.8, 0.55], [0.7, 0.5, 0.28], [0.45, 0.3, 0.15], [0.15, 0.1, 0.05]], em: [1, 0.7, 0.35], glow: 0xc8823a, smoke: [0.36, 0.28, 0.19], sA: 0.32, sO: 0.7 }
 ];
 const STEP_MIN = 0.15, COMBO_GAP = 1.5;
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
@@ -1050,6 +1060,13 @@ let simVid = false;
 const iceU = { vid: { value: vidTex }, useVid: { value: 0 }, asp: { value: 4 / 3 }, mir: { value: 0 }, ortho: { value: 0 } };
 const mkIceMat = tint => new THREE.ShaderMaterial({ uniforms: { ...iceU, op: { value: 1 }, tint: { value: new THREE.Color(tint) } }, vertexShader: ICE_VS, fragmentShader: ICE_FS, ...PREMUL });
 const iceMatCore = mkIceMat(0xa8dcff), iceMatShard = mkIceMat(0xd8f0ff);
+// 土：凹凸不平的岩石球（頂點用固定的雜訊推進推出），稜線發出熔岩般的橘光，旁邊繞著小石塊
+const rockGeo = (() => { const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position, v = new V3();
+  for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); const h = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5; v.multiplyScalar(0.85 + 0.3 * (h - Math.floor(h))); p.setXYZ(j, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g; })();
+const rockEdges = new THREE.EdgesGeometry(rockGeo, 20), pebbleGeo = new THREE.DodecahedronGeometry(0.5, 0);
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x2a1204 });
+const crackMat = new THREE.LineBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
 const crystalGeo = new THREE.IcosahedronGeometry(0.5, 0), shardGeo = new THREE.OctahedronGeometry(0.5, 0), crystalEdges = new THREE.EdgesGeometry(crystalGeo);
 const windRingGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, (_, j) => { const a = j / 39 * Math.PI * 1.6, r = 0.75 + 0.3 * j / 39; return new V3(Math.cos(a) * r, (j / 39 - 0.5) * 0.25, Math.sin(a) * r); }));
 const VORTEX_FS = `uniform float time, op; uniform vec3 col; varying vec2 vUv;
@@ -1070,15 +1087,16 @@ function ring(pos, size, dur, color, W = 0.08) {
 // 閃電：一組鋸齒線段（每 0.05 秒重新生成，看起來會跳）
 // 閃電：每一段都是一條面向鏡頭的粗帶子。中心「變白」、外圈是元素顏色的光暈 → 看起來在發光
 // （以前用的線只有 1 像素寬，手機上幾乎看不到）
-const BOLT_VS = `attribute vec3 pa, pb; attribute vec2 sd; uniform float W; varying float vS;
+// 每一段是「膠囊」形：兩端圓的、光暈往外慢慢淡掉，段跟段接起來不會有方形的切邊
+const BOLT_VS = `attribute vec3 pa, pb; attribute vec2 sd; uniform float W; varying vec2 vS; varying float vL;
   void main(){ vec4 a = modelViewMatrix * vec4(pa, 1.0), b = modelViewMatrix * vec4(pb, 1.0); vec4 p = mix(a, b, sd.x);
     float w = W * length(modelViewMatrix[0].xyz); vec2 d = b.xy - a.xy; float l = length(d);
-    vec2 t = l > 1e-7 ? d / l : vec2(1.0, 0.0); p.xy += vec2(-t.y, t.x) * sd.y * w + t * (sd.x * 2.0 - 1.0) * w * 0.5;
-    vS = sd.y; gl_Position = projectionMatrix * p; }`;
-const BOLT_FS = `uniform vec3 col; uniform float op; varying float vS;
-  void main(){ float d = abs(vS), core = smoothstep(0.32, 0.0, d), glow = exp(-d * d * 4.5);
+    vec2 t = l > 1e-7 ? d / l : vec2(1.0, 0.0); p.xy += vec2(-t.y, t.x) * sd.y * w + t * (sd.x * 2.0 - 1.0) * w;
+    vL = l / max(w, 1e-7); vS = vec2(sd.x * (vL + 2.0) - 1.0, sd.y); gl_Position = projectionMatrix * p; }`;
+const BOLT_FS = `uniform vec3 col; uniform float op; varying vec2 vS; varying float vL;
+  void main(){ float d = length(vec2(max(0.0, max(-vS.x, vS.x - vL)), vS.y)), core = smoothstep(0.32, 0.0, d), glow = exp(-d * d * 4.5) * smoothstep(1.0, 0.8, d);
     vec3 c = col * glow * 1.4 + vec3(1.0) * core; float a = (glow * 0.55 + core) * op; if (a < 0.004) discard;
-    gl_FragColor = vec4(c * op, a * 0.25); }`;
+    gl_FragColor = vec4(c * op, 0.0); }`;   // 只加亮、不壓暗後面（重疊的地方才不會出現暗色方塊）
 const boltMat0 = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color() }, op: { value: 1 }, W: { value: 0.01 } }, vertexShader: BOLT_VS, fragmentShader: BOLT_FS, ...PREMUL });
 function makeBolts(nB, nSeg, color, parent = space, order = 36, W = 0.012) {
   const N = nB * nSeg, g = new THREE.BufferGeometry(), sd = new Float32Array(N * 8), idx = new Uint32Array(N * 6);
@@ -1136,6 +1154,16 @@ function makeOrb(el, order = 32) {
       if (rg <= 0) { rg = 0.04; const pr = []; for (let j = 0; j < 7; j++) pr.push([rv3(0.15), rv3(1).normalize().multiplyScalar(0.55 + Math.random() * 0.5)]); setBolts(bl, pr, 0.18); }
       core.scale.setScalar(0.7 * (0.75 + Math.random() * 0.5)); glow.material.opacity = 0.55 + Math.random() * 0.3;
     };
+  } else if (el === 4) {   // 土
+    const core = new THREE.Mesh(rockGeo, rockMat); core.renderOrder = order; g.add(core);
+    const cr = new THREE.LineSegments(rockEdges, crackMat); cr.renderOrder = order + 1; core.add(cr);
+    const pb = []; for (let j = 0; j < 5; j++) { const m2 = new THREE.Mesh(pebbleGeo, rockMat); m2.scale.setScalar(0.12 + 0.08 * Math.random()); m2.renderOrder = order; g.add(m2); pb.push({ m: m2, a: j / 5 * Math.PI * 2, tilt: rnd(0.5), sp: 1.2 + Math.random() }); }
+    glow.material.opacity = 0.3;
+    ud.upd = (pos, D, t) => {
+      g.position.copy(pos); g.scale.setScalar(D); g.visible = true; core.rotation.set(t * 0.5, t * 0.7, 0);
+      for (const q of pb) { const a = q.a + t * q.sp; q.m.position.set(Math.cos(a) * 0.85, Math.sin(a * 1.3) * 0.25 + q.tilt * 0.3, Math.sin(a) * 0.85); q.m.rotation.set(t * 3, a, 0); }
+      glow.material.opacity = 0.25 + 0.08 * Math.sin(t * 4);
+    };
   } else {   // 風
     const vm = vortexMat0.clone(), vx = new THREE.Mesh(fireGeo, vm); vx.scale.setScalar(2.6); vx.renderOrder = order; vx.frustumCulled = false; g.add(vx); mats.push(vm);
     const lm = new THREE.LineBasicMaterial({ color: 0xe6fff8, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }); mats.push(lm);
@@ -1172,13 +1200,19 @@ function boom(pos, big = 1, el = 0) {
     const P = pos.clone(); boltBurst(() => Array.from({ length: 14 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.3 + rf() * 0.45) * S))]), 0.5, 0x8a6cff, 14, 8, 0.22, 0.02);
     boltBurst(() => Array.from({ length: 6 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.15 + rf() * 0.2) * S))]), 0.5, 0xb49cff, 6, 5, 0.25, 0.03);
     for (let i = 0; i < 180; i++) emit(pos, rv3(5 * S), 0.15 + rf() * 0.35, 0.016 * S, 'spark', 2.5, 2);
+  } else if (el === 4) {   // 土：岩塊四散（會往下掉）、大片塵土、地面衝擊波
+    shake(Math.min(1, 0.6 * big)); flash(pos, 0.5 * S, 0.2, 0xffb060);
+    ring(pos, 0.9 * S, 0.6, 0xc08040, 0.07); ring(pos.clone().addScaledVector(WUP, -0.15 * S), 1.2 * S, 0.8, 0x8a6030, 0.05);
+    for (let i = 0; i < 90; i++) { const d = rv3(1).normalize(); d.y = Math.abs(d.y) * 0.8 + 0.2; emit(pos.clone(), d.multiplyScalar((1.2 + rf() * 1.8) * S), 0.7 + rf() * 0.6, (0.025 + rf() * 0.04) * S, 'rock', 0.4, 4); }
+    for (let i = 0; i < 20; i++) emit(pos.clone(), rv3(1.5 * S), 0.4 + rf() * 0.3, (0.02 + rf() * 0.02) * S, 'rock', 0.4, 4, { hot: true, col: [1, 0.55, 0.2] });
+    for (let i = 0; i < 40; i++) emit(pos.clone().add(rv3(0.1 * S)), rv3(0.8 * S).addScaledVector(WUP, 0.15 * S), 1.2 + rf() * 1, (0.1 + rf() * 0.08) * S, 'dust', 1.6, 4, { col: [0.6, 0.47, 0.32] });
   } else {   // 風：兩圈衝擊波、放射狀風痕、揚塵
     ring(pos, 0.6 * S, 0.4, 0xe8fff8, 0.05); ring(pos, 0.38 * S, 0.3, 0xffffff, 0.09);
     ring(pos, 0.95 * S, 0.6, 0xc8fff0, 0.04);
     for (let i = 0; i < 110; i++) { const d = rv3(1).normalize(); emit(pos.clone().addScaledVector(d, 0.04 * S), d.multiplyScalar((2.2 + rf() * 2) * S), 0.35 + rf() * 0.3, (0.05 + rf() * 0.05) * S, 'streak', 2.5, 3); }
     for (let i = 0; i < 20; i++) emit(pos, rv3(0.8 * S), 0.8 + rf() * 0.5, 0.08 * S, 'dust', 1.5, 3);
   }
-  sfx(el === 1 ? 'shatter' : el === 2 ? 'zap' : el === 3 ? 'whoosh' : 'boom'); fireLog.push('boom');
+  sfx(el === 1 ? 'shatter' : el === 2 ? 'zap' : el === 3 ? 'whoosh' : el === 4 ? 'rumble' : 'boom'); fireLog.push('boom');
 }
 function fizzle(pos, el = 0) { const S = fxS(); for (let i = 0; i < 16; i++) emit(pos, rv3(0.3 * S).addScaledVector(WUP, 0.2 * S), 0.8 + rf() * 0.6, 0.05 * S, el === 3 ? 'dust' : 'smoke', 1.5, el); fireLog.push('fizzle'); }
 function clearFire() {
@@ -1276,15 +1310,15 @@ function castSkill(i, c, sk, hands) {
   const hs = G[i].scale || 1; fireLog.push('cast:' + sk.name);
   if (sk.kind === 'orb') {
     c.st = 'ball'; c.el = sk.el; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
-    sfx(['ignite', 'frost', 'zap', 'whoosh'][sk.el]); fireLog.push('spawn');
-    for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), ['fire', 'shard', 'spark', 'streak'][sk.el], 3, sk.el);
+    sfx(SND_EL[sk.el]); fireLog.push('spawn');
+    for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), PK_EL[sk.el], 3, sk.el);
   } else if (sk.kind === 'nova') {   // 爆炎：手掌原地炸開，加一圈往外擴散的火環
     boom(spot, 1.9, sk.el);
-    const kd2 = ['fire', 'shard', 'spark', 'streak'][sk.el];
+    const kd2 = PK_EL[sk.el];
     for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2; emit(spot, new V3(Math.cos(a), rnd(0.1), Math.sin(a)).multiplyScalar(2.4 * fxS()), 0.5 + Math.random() * 0.3, (sk.el === 2 ? 0.02 : 0.06) * fxS(), kd2, 2.5, sk.el); }
   } else if (sk.kind === 'bolt') {   // 彈：沿著食指指的方向射出（手槍的槍口）
     const h = hands[i], a0 = h && h.get('index-finger-phalanx-proximal'), a1 = h && h.get('index-finger-tip'); if (!a0 || !a1) return;
-    const d = a1.clone().sub(a0).normalize(), D = FB_D * hs * 0.55, m = makeOrb(sk.el, 33), sp = [1, 1.2, 1.6, 1.4][sk.el];
+    const d = a1.clone().sub(a0).normalize(), D = FB_D * hs * 0.55, m = makeOrb(sk.el, 33), sp = [1, 1.2, 1.6, 1.4, 1.1][sk.el];
     if (phoneLike() && h.kz && h.pc && C[i].Z) {   // 手機：轉成鏡頭座標（z 朝鏡頭 → 離鏡頭的距離方向相反）
       const kd = k || 1, Z = C[i].Z, cd = new V3(d.x, d.y, -d.z).normalize();
       shots.push({ m, el: sk.el, cp: new V3(a1.x / kd * Z / FY, a1.y / kd * Z / FY, Z), p0: FY * kd / Z, dir: cd, speed: 3 * sp, D, age: 0, life: 1.5, pos: a1.clone(), em: {} });
@@ -1361,6 +1395,9 @@ function trail(o, pos, D, el, dt, S, mv, fast) {
   } else if (el === 2) {   // 雷：電火花亂噴，飛行時拖出一道道小閃電
     rate(o, 'k', fast ? 160 : 40, dt, () => emit(pos.clone().add(rv3(D * 0.5)), rv3(1.4 * S).add(back), 0.08 + rf() * 0.12, 0.016 * S, 'spark', 1.5, 2));
     if (fast) rate(o, 'b', 12, dt, () => { const P = pos.clone(); boltBurst(() => [[P, P.clone().add(rv3(D * 2.2))]], 0.1, 0xe8dcff, 1, 5, 0.25); });
+  } else if (el === 4) {   // 土：往下掉的土塊、揚起的塵土
+    rate(o, 'r', fast ? 60 : 10, dt, () => emit(pos.clone().add(rv3(D * 0.45)), rv3(0.25 * S).add(back), 0.6 + rf() * 0.4, D * (0.12 + rf() * 0.1), 'rock', 0.5, 4));
+    rate(o, 'd', fast ? 40 : 8, dt, () => emit(pos.clone().add(rv3(D * 0.5)), rv3(0.15 * S).add(back), 0.8 + rf() * 0.5, D * 0.45, 'dust', 1, 4, { col: [0.62, 0.48, 0.32] }));
   } else {   // 風：繞著球旋轉的風痕、揚塵
     rate(o, 'w', fast ? 90 : 40, dt, () => { const a = rf() * Math.PI * 2, r0 = D * (0.55 + rf() * 0.3); emit(pos.clone().add(new V3(Math.cos(a) * r0, rnd(D * 0.3), Math.sin(a) * r0)), new V3(-Math.sin(a), 0.15, Math.cos(a)).multiplyScalar(1.3 * S).add(back), 0.25 + rf() * 0.2, D * (0.35 + rf() * 0.2), 'streak', 0.5, 3); });
     rate(o, 'd', fast ? 30 : 6, dt, () => emit(pos.clone().add(rv3(D * 0.5)), rv3(0.2 * S).add(back), 0.6 + rf() * 0.4, D * 0.35, 'dust', 1, 3));
@@ -1384,7 +1421,7 @@ function animFire(dt, t) {
       if (balls[i]) balls[i].visible = false;
       if (c.hint.length && c.tip) {   // 連招進行中：指尖冒出下一招元素的光點
         const el = c.hint[0].sk.el;
-        rate(c.em, 'f', 30, dt, () => emit(c.tip, new V3(rnd(0.04), 0.15 + rf() * 0.1, rnd(0.04)).multiplyScalar(S), 0.2 + rf() * 0.2, (el === 0 ? 0.02 : 0.012) * S, ['fire', 'spark', 'spark', 'streak'][el], 1, el));
+        rate(c.em, 'f', 30, dt, () => emit(c.tip, new V3(rnd(0.04), 0.15 + rf() * 0.1, rnd(0.04)).multiplyScalar(S), 0.2 + rf() * 0.2, (el === 0 ? 0.02 : 0.012) * S, ['fire', 'spark', 'spark', 'streak', 'rock'][el], 1, el));
       }
     }
   }
@@ -1451,8 +1488,9 @@ function animFire(dt, t) {
     } else if (q.follow) { q.off.addScaledVector(q.v, dt); q.p.copy(q.follow.pos).add(q.off); }   // 雲：跟著雷雲走
     else {
       if (K === 'snow') q.v.x += Math.sin(q.age * 2.2 + q.rot * 3) * q.sz * 3 * dt;   // 雪花左右飄
-      else if (K === 'shard') q.v.y -= 0.9 * S * dt;                                   // 冰片往下掉
-      else if (K !== 'streak') q.v.y += (K === 'fire' ? (q.el === 1 ? -0.05 : 0.3) : K === 'smoke' ? (q.el === 1 ? -0.03 : 0.12) : K === 'steam' ? 0.25 : K === 'dust' ? 0.02 : 0.1) * S * dt;
+      else if (K === 'shard') q.v.y -= 0.9 * S * dt;
+      else if (K === 'rock') q.v.y -= (q.float ? -0.05 : 2.6) * S * dt;                                   // 冰片往下掉
+      else if (K !== 'streak' && K !== 'rock') q.v.y += (K === 'fire' ? (q.el === 1 ? -0.05 : 0.3) : K === 'smoke' ? (q.el === 1 ? -0.03 : 0.12) : K === 'steam' ? 0.25 : K === 'dust' ? 0.02 : 0.1) * S * dt;
       q.p.addScaledVector(q.v, dt);
     }
     if (K === 'streak') q.rot = Math.atan2(q.v.y, q.v.x); else if (!q.orbit) q.rot += q.rs * dt;
@@ -1465,12 +1503,14 @@ function animFire(dt, t) {
     else if (K === 'streak') { col = q.col || [0.88, 1, 0.96]; al = Math.sin(Math.PI * u) * 0.85; tx = 2; }
     else if (K === 'steam') { col = [0.92, 0.94, 0.96]; sz = q.sz * (1 + 2.5 * u); al = 0.55 * Math.min(1, u * 6) * Math.pow(1 - u, 1.4); oc = 0.6; }
     else if (K === 'cloud') { col = [0.2, 0.2, 0.26]; sz = q.sz * (1 + 0.3 * u); al = 0.8 * Math.min(1, u * 4) * Math.min(1, (1 - u) * 3) * (q.follow ? q.follow.fade : 1); oc = 0.92; }
-    else if (K === 'dust') { col = [0.75, 0.78, 0.76]; sz = q.sz * (1 + 1.5 * u); al = 0.35 * Math.sin(Math.PI * u); oc = 0.4; }
+    else if (K === 'rock') { col = q.col || [0.42, 0.3, 0.19]; sz = q.sz * (1 - 0.25 * u); al = Math.min(1, (1 - u) * 3); oc = q.hot ? 0 : 0.9; }
+    else if (K === 'dust') { col = q.col || [0.75, 0.78, 0.76]; sz = q.sz * (1 + 1.5 * u); al = 0.35 * Math.sin(Math.PI * u); oc = 0.4; }
     else if (K === 'spark') { col = q.col || E.em; if (q.el === 2) { const wt = (1 - u) * 0.7; col = [col[0] + (1 - col[0]) * wt, col[1] + (1 - col[1]) * wt, col[2] + (1 - col[2]) * wt]; } al = (1 - u) * (0.6 + 0.4 * Math.sin(q.age * 50 + q.rot * 10)); tx = q.el === 1 ? 3 : 0; }   // 冰：雪花形；其他：發光的點
     else if (K === 'orbit') {
       const fade = q.orbit.T.fade, front = 0.65 + 0.35 * Math.sin(q.orbit.a);   // 轉到前面的比較亮（假的立體感）
       if (q.look === 'fire') { partCol(u * 0.5, fpCol, o3, 0); sz = q.sz * (0.7 + 0.5 * u); al = Math.min(1, Math.sin(Math.PI * u) * 1.3) * fade * front; }
       else if (q.look === 'fstreak') { col = [1, 0.62 - 0.3 * u, 0.18]; tx = 2; q.rot = 0.25 * Math.sin(q.orbit.a); al = Math.sin(Math.PI * u) * fade * front; }
+      else if (q.look === 'sand') { col = [0.74, 0.57, 0.36]; sz = q.sz * 1.6; al = Math.sin(Math.PI * u) * 0.75 * fade * front; oc = 0.55; }
       else { col = [0.88, 1, 0.96]; tx = 2; q.rot = 0.25 * Math.sin(q.orbit.a); al = Math.sin(Math.PI * u) * 0.8 * fade * front; }
     }
     else { col = E.em; al = (1 - u) * (0.55 + 0.45 * Math.sin(q.age * 40 + q.rot * 10)); }   // 餘燼
@@ -1490,10 +1530,11 @@ function animFire(dt, t) {
 // 不同元素（合起來停 0.3 秒就融合）：風＋火＝火龍捲　冰＋火＝蒸氣爆炸　雷＋風＝雷雲　冰＋風＝暴風雪　火＋雷＝電漿爆　冰＋雷＝冰晶雷暴
 // 火龍捲、龍捲風、雷雲會留在手上：往哪推就往哪移動、握拳＝當場炸開
 // 距離、舉高、搓動都用真實尺寸（MR 是世界座標；手機是鏡頭座標，含估出來的深度）
-const MERGE_D = 0.12, APART_D = 0.22, RAISE_D = 0.15, RUB_D = 0.25, MEGA_D = 0.42, SNOW_T = 8, FUSE_T = 0.3;
+const TRI_D = 0.065, MERGE_D = 0.12, APART_D = 0.22, RAISE_D = 0.15, RUB_D = 0.25, MEGA_D = 0.42, SNOW_T = 8, FUSE_T = 0.3;
 const FUSE = {
   '0,1': { name: '蒸氣爆炸', kind: 'instant' }, '0,2': { name: '電漿爆', kind: 'instant' }, '1,2': { name: '冰晶雷暴', kind: 'instant' },
-  '1,3': { name: '暴風雪', kind: 'instant' }, '0,3': { name: '火龍捲', kind: 'tornado', el: 0 }, '3,3': { name: '龍捲風', kind: 'tornado', el: 3 }, '2,3': { name: '雷雲', kind: 'cloud', el: 2 },
+  '1,3': { name: '暴風雪', kind: 'instant' },
+  '0,4': { name: '熔岩爆', kind: 'instant' }, '1,4': { name: '冰岩崩', kind: 'instant' }, '2,4': { name: '磁暴岩', kind: 'instant' }, '4,4': { name: '大地震', kind: 'instant' }, '3,4': { name: '沙塵暴', kind: 'tornado', el: 4 }, '0,3': { name: '火龍捲', kind: 'tornado', el: 0 }, '3,3': { name: '龍捲風', kind: 'tornado', el: 3 }, '2,3': { name: '雷雲', kind: 'cloud', el: 2 },
 };
 const duo = { st: 'none', el: -1, key: '', same: false, mT: 0, mergeY: 0, rub: 0, lastRel: null, hist: [], time: 0, age: 0, pos: new V3(), D: 0, m: null, arcT: 0, zapT: 0, lostT: 0, ent: null, t0: 0 };
 let snowT = 0, blizT = 0;
@@ -1504,6 +1545,7 @@ const arcs = Array.from({ length: ARC_N }, () => { const l = makeBolts(1, ARC_P 
 const arcPts = arcs.map(() => []);
 function duoReset() {
   if (duo.m) { duo.m.userData.kill(); duo.m = null; }
+  duo.tri = false; duo.triLost = 0;
   duo.st = 'none'; duo.el = -1; duo.key = ''; duo.same = false; duo.mT = 0; duo.rub = 0; duo.lastRel = null; duo.hist.length = 0; duo.ent = null; for (const l of arcs) l.visible = false;
 }
 const bothHeld = () => C[0].st === 'ball' && C[1].st === 'ball';
@@ -1517,7 +1559,7 @@ function duoAxisBlock(i, dir) {
   return Math.abs(dir.dot(ax.normalize())) > 0.5;
 }
 // ---- 劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身，劍帶著那個元素；用力揮劍會砍出一道劍氣 ----
-const ENCH_T = 20, ENCH_COL = [0xff6a20, 0x4ab0ff, 0x8a6cff, 0x30f0c0];
+const ENCH_T = 20, ENCH_COL = [0xff6a20, 0x4ab0ff, 0x8a6cff, 0x30f0c0, 0xd08a40];
 const ench = { el: -1, t: 0, time: 0, hist: [], cd: 0, aura: null, auraT: 0, em: {} };
 const waves = [];
 const swordReady = () => (st === 'held' || st === 'extending') && F >= 0 && reveal > 0.3;
@@ -1528,8 +1570,8 @@ function bladePts() {
 function startEnch(el) {
   endEnch(); ench.el = el; ench.t = ENCH_T; ench.cd = 0.3; ench.hist.length = 0;
   ench.aura = makeBolts(3, 10, ENCH_COL[el], space, 37, 0.02 * fxS());
-  const { b0, b1 } = bladePts(); for (let i = 0; i < 40; i++) emit(b0.clone().lerp(b1, rf()), rv3(0.6 * fxS()), 0.3 + rf() * 0.3, 0.03 * fxS(), ['fire', 'shard', 'spark', 'streak'][el], 2, el);
-  flash(b0.clone().lerp(b1, 0.5), 0.5 * fxS(), 0.25, EL[el].glow); sfx(['ignite', 'frost', 'zap', 'whoosh'][el]); fireLog.push('ench:' + el);
+  const { b0, b1 } = bladePts(); for (let i = 0; i < 40; i++) emit(b0.clone().lerp(b1, rf()), rv3(0.6 * fxS()), 0.3 + rf() * 0.3, 0.03 * fxS(), PK_EL[el], 2, el);
+  flash(b0.clone().lerp(b1, 0.5), 0.5 * fxS(), 0.25, EL[el].glow); sfx(SND_EL[el]); fireLog.push('ench:' + el);
 }
 function endEnch() { if (ench.aura) { space.remove(ench.aura); ench.aura.geometry.dispose(); ench.aura.material.dispose(); ench.aura = null; } if (ench.el >= 0) fireLog.push('ench-end'); ench.el = -1; }
 // 劍氣：一道新月形的光刃，前緣最亮（變白），沿著揮劍方向飛出去
@@ -1568,7 +1610,7 @@ function animWaves(dt, t) {
       boom(edgePt(w, 0), 0.7, w.el); waves.splice(n, 1); continue;
     }
     w.m.material.uniforms.op.value = Math.min(1, (1 - u) * 1.6);
-    const sz = w.m.scale.x, kd2 = ['fire', 'shard', 'spark', 'streak'][w.el];
+    const sz = w.m.scale.x, kd2 = PK_EL[w.el];
     rate(w.em, 'p', 160, dt, () => { const p = edgePt(w, rnd(0.95)); emit(p, w.vel.clone().multiplyScalar(0.15).add(rv3(0.3 * S)), 0.25 + rf() * 0.25, (w.el === 0 ? 0.07 : w.el === 3 ? 0.06 : 0.035) * S, kd2, 2, w.el, w.el === 3 ? { col: [0.8, 1, 0.95] } : null); });
     if (w.el === 1) rate(w.em, 's', 50, dt, () => emit(edgePt(w, rnd(0.9)), rv3(0.2 * S), 0.6 + rf() * 0.4, 0.025 * S, 'snow', 1, 1));
     if (w.el === 0) rate(w.em, 'e', 60, dt, () => emit(edgePt(w, rnd(0.9)), rv3(0.6 * S), 0.4 + rf() * 0.3, 0.012 * S, 'ember', 1.5, 0));
@@ -1601,7 +1643,7 @@ function animEnch(dt, t) {
     setBolts(ench.aura, [[b0, b1], [b0.clone(), b1.clone()], [b0.clone().lerp(b1, 0.3), b1.clone()]].slice(0, el === 2 ? 3 : 1), amp);
   }
   ench.aura.material.uniforms.op.value = fade * (el === 2 ? 0.75 + 0.25 * rf() : 0.85 + 0.15 * Math.sin(t * 12));
-  const kd = ['fire', 'spark', 'spark', 'streak'][el];
+  const kd = ['fire', 'spark', 'spark', 'streak', 'rock'][el];
   rate(ench.em, 'a', (el === 0 ? 70 : 45) * fade, dt, () => { const p = b0.clone().lerp(b1, rf()); emit(p, el === 0 ? new V3(rnd(0.05), 0.35, rnd(0.05)).multiplyScalar(S) : rv3(0.15 * S), 0.3 + rf() * 0.3, (el === 0 ? 0.04 + rf() * 0.03 : 0.02) * S, kd, 1, el, el === 3 ? { col: [0.8, 1, 0.95] } : null); });
   if (el === 1) rate(ench.em, 'm', 12 * fade, dt, () => emit(b0.clone().lerp(b1, rf()), new V3(0, -0.05, 0), 1, 0.05 * S, 'smoke', 0.5, 1));
   void L;
@@ -1627,6 +1669,28 @@ function icestormBurst(p, S) {   // 冰＋雷：冰晶四散，碎片之間互�
   boltBurst(() => Array.from({ length: 8 }, () => [p.clone().add(rv3(0.35 * S)), p.clone().add(rv3(0.35 * S))]), 0.6, 0x4aa8ff, 8, 6, 0.2, 0.016);
   for (let i = 0; i < 60; i++) emit(p, rv3(3 * S), 0.2 + rf() * 0.3, 0.014 * S, 'spark', 2, 2, { col: [0.75, 0.95, 1] });
   sfx('zap');
+}
+function lavaBurst(p, S) {   // 火＋土：熔岩噴發，發紅的岩漿塊往上噴再落下
+  boom(p, 1.3, 0); boom(p, 1, 4);
+  for (let i = 0; i < 70; i++) { const d = rv3(1).normalize(); d.y = Math.abs(d.y) + 0.5; emit(p.clone(), d.multiplyScalar((1.5 + rf() * 1.5) * S), 0.9 + rf() * 0.6, (0.03 + rf() * 0.035) * S, 'rock', 0.3, 4, { hot: true, col: [1, 0.42 + rf() * 0.2, 0.08] }); }
+  sfx('rumble');
+}
+function iceRockBurst(p, S) {   // 冰＋土：冰塊和岩塊一起崩落，地面一圈冰霜
+  boom(p, 1.2, 1); boom(p, 1, 4); ring(p.clone().addScaledVector(WUP, -0.2 * S), 1.3 * S, 0.9, 0xbfe6ff, 0.06);
+  for (let i = 0; i < 40; i++) emit(p.clone().add(rv3(0.1 * S)), rv3(1.2 * S).addScaledVector(WUP, 0.5 * S), 0.8 + rf() * 0.5, (0.04 + rf() * 0.04) * S, 'shard', 0.5, 1, { rs: rnd(8) });
+}
+function magnetBurst(p, S) {   // 雷＋土：岩塊被電磁力浮在空中，石頭之間互相放電
+  boom(p, 0.9, 2);
+  const pts = Array.from({ length: 9 }, () => p.clone().add(rv3(0.4 * S)));
+  for (const q of pts) for (let i = 0; i < 4; i++) emit(q.clone().add(rv3(0.03 * S)), rv3(0.05 * S), 1.6 + rf() * 0.4, (0.04 + rf() * 0.03) * S, 'rock', 0, 4, { float: true });
+  boltBurst(() => Array.from({ length: 8 }, () => [pts[Math.floor(rf() * 9)], pts[Math.floor(rf() * 9)]]), 1.6, 0x8a6cff, 8, 6, 0.25);
+  sfx('zap'); sfx('rumble');
+}
+function quakeBurst(p, S) {   // 土＋土：大地震。畫面大震動，三圈地面衝擊波，岩塊從四周往上噴
+  shake(1); boom(p, 1.6, 4); const g0 = p.clone().addScaledVector(WUP, -0.3 * S);
+  for (let k2 = 0; k2 < 3; k2++) ring(g0, (1 + k2 * 0.6) * S, 0.6 + k2 * 0.25, 0xc08040, 0.06);
+  for (let i = 0; i < 60; i++) { const a = rf() * Math.PI * 2, r0 = (0.2 + rf() * 0.6) * S; emit(g0.clone().add(new V3(Math.cos(a) * r0, 0, Math.sin(a) * r0)), new V3(rnd(0.3), 1.5 + rf() * 1.5, rnd(0.3)).multiplyScalar(S), 0.8 + rf() * 0.4, (0.03 + rf() * 0.04) * S, 'rock', 0.3, 4); }
+  sfx('rumble'); sfx('boom');
 }
 function blizzardStart(p) { blizT = 7; duo.snowAt = p.clone(); sfx('whoosh'); sfx('snow'); }   // 冰＋風：暴風雪 7 秒
 // ---- 融合魔法（會留下來的：龍捲、雷雲） ----
@@ -1654,17 +1718,30 @@ function doFusion(mid, hs) {
   fireLog.push('fuse:' + F.name);
   for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
   const S = fxS() * 1.6; mid = keepIn(mid.clone(), 0.35 * S); shake(1);
-  if (F.kind === 'instant') { ({ '蒸氣爆炸': steamBurst, '電漿爆': plasmaBurst, '冰晶雷暴': icestormBurst, '暴風雪': blizzardStart })[F.name](mid, S); duoReset(); }
+  if (F.kind === 'instant') { ({ '蒸氣爆炸': steamBurst, '電漿爆': plasmaBurst, '冰晶雷暴': icestormBurst, '暴風雪': blizzardStart, '熔岩爆': lavaBurst, '冰岩崩': iceRockBurst, '磁暴岩': magnetBurst, '大地震': quakeBurst })[F.name](mid, S); duoReset(); }
   else { duoReset(); spawnEnt(F, mid, hs); }
 }
+// 雙手比三角形：兩隻拇指指尖碰在一起、兩隻食指指尖碰在一起（兩手不重疊，偵測比較穩）
+// 手機的深度是各手自己估的、兩手之間不能比 → 只比畫面上的位置
+function triangleAt(hands, hs) {
+  if (!vis(hands[0]) || !vis(hands[1])) return null;
+  const t0 = hands[0].get('thumb-tip'), t1 = hands[1].get('thumb-tip'), i0 = hands[0].get('index-finger-tip'), i1 = hands[1].get('index-finger-tip');
+  if (!t0 || !t1 || !i0 || !i1) return null;
+  const d = (a, b) => (phoneLike() ? Math.hypot(a.x - b.x, a.y - b.y) : a.distanceTo(b)), lim = TRI_D * hs;
+  const dt2 = d(t0, t1), di = d(i0, i1), tc = t0.clone().add(t1).multiplyScalar(0.5), ic = i0.clone().add(i1).multiplyScalar(0.5);
+  if (dt2 > lim || di > lim || d(tc, ic) < 0.04 * hs) return null;   // 拇指和食指要分開（中間有空洞才是三角形）
+  return { c: tc.add(ic).multiplyScalar(0.5) };
+}
+let triNow = null;
 function tickDuo(dt, hands) {
   duo.time += dt;
   if (snowT > 0) snowT -= dt;
   if (blizT > 0) blizT -= dt;
   const p0 = C[0].hp, p1 = C[1].hp, hs = ((G[0].scale || 1) + (G[1].scale || 1)) / 2;
-  const sp0 = palmSpot(0), sp1 = palmSpot(1);
+  const sp0 = palmSpot(0), sp1 = palmSpot(1), tri = triNow = triangleAt(hands, hs);
   if (duo.st === 'none') {
-    if (bothHeld() && p0 && p1 && p0.distanceTo(p1) < MERGE_D * hs) {
+    if (bothHeld() && p0 && p1 && (tri || p0.distanceTo(p1) < MERGE_D * hs)) {
+      duo.tri = !!tri; duo.triLost = 0; duo.d0 = p0.distanceTo(p1);
       const els = [C[0].el, C[1].el].sort();
       duo.st = 'merged'; duo.key = els.join(','); duo.same = els[0] === els[1]; duo.el = duo.same ? els[0] : -1; duo.mT = 0;
       duo.mergeY = (p0.y + p1.y) / 2; duo.rub = 0; duo.lastRel = null; fireLog.push('duo-merge'); sfx('arm');
@@ -1673,29 +1750,33 @@ function tickDuo(dt, hands) {
     if (!bothHeld()) { duoReset(); return; }
     if (!p0 || !p1) return;
     const dist = p0.distanceTo(p1), midY = (p0.y + p1.y) / 2;
-    const mid = sp0 && sp1 ? sp0.clone().add(sp1).multiplyScalar(0.5) : C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5);
-    C[0].tgt.copy(mid); C[1].tgt.copy(mid);   // 兩顆球往中間靠
+    if (tri) { duo.triLost = 0; duo.tri = true; } else duo.triLost += dt;
+    // 三角形：放開超過 0.35 秒才算解除；手掌貼在一起（舊方式）：兩手分開超過 30 公分才算
+    const broken = duo.tri ? duo.triLost > 0.35 && dist > MERGE_D * hs : dist > 0.3 * hs;
+    const mid = tri ? tri.c : sp0 && sp1 ? sp0.clone().add(sp1).multiplyScalar(0.5) : C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5);
+    if (tri || !duo.tri) { C[0].tgt.copy(mid); C[1].tgt.copy(mid); }   // 兩顆球往三角形中間（或兩手中間）靠
     duo.mT += dt;
-    if (!duo.same || duo.el === 3) {   // 不同元素、風＋風：合起來停一下就融合
+    if (!duo.same || duo.el === 3 || duo.el === 4) {   // 不同元素、風＋風、土＋土：合起來停一下就融合
       if (duo.mT > FUSE_T) doFusion(C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5), hs);
-      else if (dist > 0.3 * hs) duoReset();
+      else if (broken) duoReset();
     } else if (duo.el === 2) {   // 雷：拉開 → 電弧
-      if (dist > APART_D * hs) { duo.st = 'arcs'; duo.arcT = 0; fireLog.push('duo-arcs'); sfx('zap'); }
+      if (dist > Math.max(APART_D, duo.d0 / hs + 0.1) * hs) { duo.st = 'arcs'; duo.arcT = 0; fireLog.push('duo-arcs'); sfx('zap'); }
+      else if (duo.tri && duo.triLost > 1.2) duoReset();
     } else if (duo.el === 0) {   // 火：一起舉高 → 超大火球
-      if (midY - duo.mergeY > RAISE_D * hs && dist < 0.25 * hs) {
+      if (midY - duo.mergeY > RAISE_D * hs && (duo.tri ? !broken : dist < 0.25 * hs)) {
         duo.st = 'mega'; duo.age = 0; duo.D = FB_D * hs * 1.4; duo.hist.length = 0; duo.lostT = 0;
         duo.pos.copy(C[0].pos).add(C[1].pos).multiplyScalar(0.5);
         duo.m = makeOrb(0, 33); C[0].st = C[1].st = 'duo'; C[0].hint = C[1].hint = []; fireLog.push('duo-mega'); sfx('mega');
-      } else if (dist > 0.3 * hs) duoReset();
-    } else if (duo.el === 1) {   // 冰：合起來搓一搓 → 下雪
+      } else if (broken) duoReset();
+    } else if (duo.el === 1) {   // 冰：合起來搓一搓（或比三角形停 0.7 秒）→ 下雪
       const rel = p1.clone().sub(p0);
       if (duo.lastRel) duo.rub += rel.distanceTo(duo.lastRel);
       duo.lastRel = rel;
-      if (duo.rub > RUB_D * hs) {
+      if (duo.rub > RUB_D * hs || (duo.tri && duo.mT > 0.7)) {
         snowT = SNOW_T; const m2 = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5); duo.snowAt = m2;
         for (let k2 = 0; k2 < 40; k2++) emit(m2, rv3(0.6 * fxS()), 0.5 + rf() * 0.5, 0.03 * fxS(), 'shard', 2, 1, { rs: rnd(8) });
         C[0].st = C[1].st = 'none'; C[0].hint = C[1].hint = []; fireLog.push('duo-snow'); sfx('snow'); duoReset();
-      } else if (dist > 0.3 * hs) duoReset();
+      } else if (broken) duoReset();
     }
   } else if (duo.st === 'arcs') {
     if (!bothBalls()) {
@@ -1708,7 +1789,7 @@ function tickDuo(dt, hands) {
       }
       duoReset(); return;
     }
-    if (p0 && p1 && p0.distanceTo(p1) < MERGE_D * hs) { duo.st = 'merged'; duo.mT = 0; for (const l of arcs) l.visible = false; }
+    if (p0 && p1 && (tri || p0.distanceTo(p1) < MERGE_D * hs)) { duo.st = 'merged'; duo.mT = 0; duo.tri = !!tri; duo.triLost = 0; duo.d0 = p0.distanceTo(p1); for (const l of arcs) l.visible = false; }
   } else if (duo.st === 'mega' || duo.st === 'ent') {
     const on = vis(hands[0]) || vis(hands[1]);
     duo.lostT = on ? 0 : duo.lostT + dt;
@@ -1820,9 +1901,9 @@ function animEnts(dt, t) {
       if (fire) rate(e.em, 'fs', 120 * e.fade, dt, () => emit(e.pos, new V3(), 0.9 + rf() * 0.3, (0.06 + rf() * 0.04) * es, 'orbit', 0, 0,
         { look: 'fstreak', orbit: { T: e, a: rf() * Math.PI * 2, h: rf() * 0.15 * H, vy: H / 1.0, w: 8 + rf() * 3, r0: 0.05 * es, fun: 0.4 } }));
       rate(e.em, 'o', (fire ? 220 : 200) * e.fade, dt, () => emit(e.pos, new V3(), 1.1 + rf() * 0.4, (fire ? 0.045 + rf() * 0.035 : 0.07 + rf() * 0.04) * es, 'orbit', 0, e.el,
-        { look: fire ? 'fire' : 'streak', orbit: { T: e, a: rf() * Math.PI * 2, h: rf() * 0.15 * H, vy: H / 1.2, w: 6 + rf() * 3, r0: 0.04 * es, fun: 0.38 } }));
+        { look: fire ? 'fire' : e.el === 4 ? 'sand' : 'streak', orbit: { T: e, a: rf() * Math.PI * 2, h: rf() * 0.15 * H, vy: H / 1.2, w: 6 + rf() * 3, r0: 0.04 * es, fun: 0.38 } }));
       if (fire) rate(e.em, 'e', 25 * e.fade, dt, () => { const a = rf() * Math.PI * 2, h = rf() * H; emit(e.pos.clone().add(new V3(Math.cos(a) * (0.04 * es + h * 0.38), h, Math.sin(a) * (0.04 * es + h * 0.38))), new V3(Math.cos(a), 0.5, Math.sin(a)).multiplyScalar(0.8 * es), 0.6 + rf() * 0.4, 0.012 * S, 'ember', 1, 0); });
-      rate(e.em, 'd', 25 * e.fade, dt, () => { const a = rf() * Math.PI * 2; emit(e.pos.clone().add(new V3(Math.cos(a) * 0.15 * es, 0, Math.sin(a) * 0.15 * es)), new V3(-Math.sin(a), 0.2, Math.cos(a)).multiplyScalar(0.6 * es), 0.8 + rf() * 0.4, 0.09 * es, fire ? 'smoke' : 'dust', 1, fire ? 0 : 3); });
+      rate(e.em, 'd', 25 * e.fade, dt, () => { const a = rf() * Math.PI * 2; emit(e.pos.clone().add(new V3(Math.cos(a) * 0.15 * es, 0, Math.sin(a) * 0.15 * es)), new V3(-Math.sin(a), 0.2, Math.cos(a)).multiplyScalar(0.6 * es), 0.8 + rf() * 0.4, 0.09 * es, fire ? 'smoke' : 'dust', 1, fire ? 0 : 3, e.el === 4 ? { col: [0.66, 0.5, 0.32] } : null); });
     } else {   // 雷雲：烏雲一團團冒出來，每隔一下往下劈雷
       rate(e.em, 'c', 40 * e.fade, dt, () => emit(e.pos, new V3(rnd(0.03), rnd(0.01), rnd(0.03)).multiplyScalar(es), 1.6 + rf(), (0.12 + rf() * 0.08) * es, 'cloud', 0, 2,
         { follow: e, off: new V3(rnd(0.35 * es), rnd(0.07 * es), rnd(0.25 * es)) }));
@@ -1915,6 +1996,7 @@ function sfx(name) {
   else if (name === 'shatter') { noiseFx(0.6, 'highpass', 6000, 2500, 0.4); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.05, 0.4, i * 0.03)); }
   else if (name === 'zap') { noiseFx(0.4, 'bandpass', 5000, 900, 0.45); tone(110, 0.08, 0.3); tone(55, 0.12, 0.4); }
   else if (name === 'whoosh') noiseFx(0.6, 'bandpass', 400, 1800, 0.35);
+  else if (name === 'rumble') { noiseFx(1.0, 'lowpass', 400, 60, 0.7); tone(45, 0.3, 0.9); tone(70, 0.15, 0.5, 0.05); }
   else if (name === 'hiss') noiseFx(1.4, 'highpass', 3000, 6500, 0.3);
   else if (name === 'crackle') noiseFx(0.12, 'highpass', 4000, 2000, 0.18);
   else if (name === 'mega') { noiseFx(1.2, 'lowpass', 200, 2400, 0.4); tone(110, 0.1, 1.2); }
@@ -1942,13 +2024,13 @@ function hudText(hands) {
     const nx = c.hint.slice(0, 3).map(hn => POSE_NAME[hn.next] + (hn.k + 1 === hn.sk.seq.length ? '＝' : '…') + hn.sk.name).join('／');
     return `${side}：${done}→？ ${nx}`;
   }).filter(Boolean).join('　');
-  const EN = ['火球', '冰球', '雷球', '風球'];
+  const EN = ['火球', '冰球', '雷球', '風球', '土球'];
   const e = duo.ent;
-  const dl = duo.st === 'merged' ? (duo.same && duo.el !== 3 ? `雙手：${EN[duo.el]}合體 → ${['一起舉高＝超大火球', '搓一搓＝下雪', '拉開＝電弧'][duo.el]}` : `雙手：融合中…（${(FUSE[duo.key] || { name: '?' }).name}）`)
+  const dl = duo.st === 'merged' ? (duo.same && duo.el !== 3 && duo.el !== 4 ? `雙手：${EN[duo.el]}合體 → ${['一起舉高＝超大火球', '搓一搓或停一下＝下雪', '拉開＝電弧'][duo.el]}` : `雙手：融合中…（${(FUSE[duo.key] || { name: '?' }).name}）`)
     : duo.st === 'arcs' ? '雙手：電弧（握拳＝放電）' : duo.st === 'mega' ? '超大火球（大揮＝丟出、握拳＝引爆）'
     : duo.st === 'ent' && e ? `${e.name}（推＝送出去、握拳＝${e.kind === 'cloud' ? '落雷' : '炸開'}）`
-    : bothHeld() ? (C[0].el === C[1].el && C[0].el !== 3 ? `雙手都有${EN[C[0].el]}：兩手合在一起` : `雙手：${EN[C[0].el]}＋${EN[C[1].el]} → 合在一起＝${(FUSE[[C[0].el, C[1].el].sort().join(',')] || { name: '?' }).name}`) : '';
-  const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '') + (ench.el >= 0 ? `　⚔ ${['火', '冰', '雷', '風'][ench.el]}之劍（用力揮＝劍氣，剩 ${Math.ceil(ench.t)} 秒）` : '');
+    : bothHeld() ? (C[0].el === C[1].el && C[0].el < 3 ? `雙手都有${EN[C[0].el]}：雙手比三角形（拇指碰拇指、食指碰食指）` : `雙手：${EN[C[0].el]}＋${EN[C[1].el]} → 比三角形＝${(FUSE[[C[0].el, C[1].el].sort().join(',')] || { name: '?' }).name}`) : '';
+  const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '') + (ench.el >= 0 ? `　⚔ ${['火', '冰', '雷', '風', '土'][ench.el]}之劍（用力揮＝劍氣，剩 ${Math.ceil(ench.t)} 秒）` : '');
   const l2x = dl ? dl + wx : (l2 + wx).trim();
   return `左手：${w(0)}　｜　右手：${w(1)}` + (sw ? ' · ' + sw : '') + (l2x ? '\n' + l2x : '');
 }
@@ -2107,11 +2189,16 @@ function assignSlots(list, now) {
   const dist = (h, i) => Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y);
   if (list.length >= 2) {
     let [a, b] = list[0].sx <= list[1].sx ? [list[0], list[1]] : [list[1], list[0]];   // a 在畫面左邊
-    if (fresh(0) && fresh(1) && dist(b, 0) + dist(a, 1) < dist(a, 0) + dist(b, 1)) [a, b] = [b, a];
+    if (fresh(0) && fresh(1)) { if (dist(b, 0) + dist(a, 1) < dist(a, 0) + dist(b, 1)) [a, b] = [b, a]; }
+    else if (fresh(0) || fresh(1)) {   // 只有一隻手剛剛還在：離它最近的那隻手留在原本的槽，另一隻才是新來的（以前直接看左右邊，手在畫面另一半時球會跳到另一隻手）
+      const f = fresh(0) ? 0 : 1, keep = dist(a, f) <= dist(b, f) ? a : b, other = keep === a ? b : a;
+      if (f === 0) { a = keep; b = other; } else { b = keep; a = other; }
+    }
     out[0] = a; out[1] = b;
   } else if (list.length === 1) {
     const h = list[0];
-    const near = [0, 1].filter(i => fresh(i) && dist(h, i) < SLOT_NEAR).sort((i, j) => dist(h, i) - dist(h, j));
+    // 「附近」的範圍隨消失的時間放大：手快速移動、漏偵測幾幀後，仍然認得是同一隻手（以前固定 0.25，會被當成另一隻手）
+    const near = [0, 1].filter(i => fresh(i) && dist(h, i) < SLOT_NEAR + 2.5 * (now - slotMem[i].t)).sort((i, j) => dist(h, i) - dist(h, j));
     let s = near.length ? near[0] : (h.sx < 0 ? 0 : 1);
     // 另一隻手剛剛還在、而且就在這附近：不要搶它的槽
     if (!near.length && fresh(s) && fresh(1 - s)) s = dist(h, 0) <= dist(h, 1) ? 0 : 1;
@@ -2240,6 +2327,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     fx: () => ({ parts: parts.length, kinds: [...new Set(parts.map(q => q.kind))], bolts: boltFx.length, rings: rings.length, booms: booms.length, flashes: flashes.length }),
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
+    tri: () => !!triNow, slotReset() { slotMem[0] = slotMem[1] = null; },
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
