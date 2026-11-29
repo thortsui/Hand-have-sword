@@ -1139,6 +1139,8 @@ function animFire(dt, t) {
       const pr = FY * kd / Math.max(Z, 0.12);
       f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); D = f.D * pr / f.p0;
       if (Z > 6) end = true;
+      // 撞到附近的景物（牆、桌子、身體）：球的距離超過那一點景物的距離就在那裡爆開（剛丟出去的 0.12 秒不算，避免撞到自己的手）
+      if (!end && f.age > 0.12) { const zs = sceneZAt(FY * f.cp.x / Math.max(Z, 0.12), FY * f.cp.y / Math.max(Z, 0.12)); if (Z >= zs - 0.03) { end = true; f.hitScene = true; fireLog.push('hit-scene'); } }
       const hw = ortho.right * kd, hh = ortho.top * kd;
       if (Math.abs(f.pos.x) > hw * 0.97 || Math.abs(f.pos.y) > hh * 0.97) { f.pos.x = clamp(f.pos.x, -hw * 0.97, hw * 0.97); f.pos.y = clamp(f.pos.y, -hh * 0.97, hh * 0.97); end = true; }
       fd.set(f.dir.x, f.dir.y, 0);
@@ -1152,7 +1154,7 @@ function animFire(dt, t) {
       killFire(f.m); shots.splice(n, 1);
       if (hitCam) { boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
       else if (f.meteor) { boom(f.pos, 2.6, f.el); flash(f.pos, 1.5 * S, 0.4); }
-      else boom(f.pos, Math.max(0.35, D / f.D), f.el);
+      else { boom(f.pos, Math.max(0.35, D / f.D), f.el); if (f.hitScene) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
     }
   }
   // 爆炸：快速膨脹、由內往外燒完
@@ -1185,6 +1187,117 @@ function animFire(dt, t) {
   fpts.visible = m > 0;
   fpMat.uniforms.ws.value = space.scale.x;
   fpMat.uniforms.vh.value = renderer.xr.isPresenting ? 1600 : renderer.getDrawingBufferSize(tmpV2).y;
+}
+
+// ---------- 場景深度（手機鏡頭模式：附近的景物大概多遠） ----------
+// 單眼深度模型 Depth Anything V2（小模型，在背景的 Worker 裡跑，不卡遊戲）估出整個畫面的「相對遠近」（越近數值越大），
+// 再「用手當尺」：手的真實距離已知（已知大小推距離），手所在位置的數值 × 手的距離 = 換算比例，整張圖就變成大概的公尺數。
+// 不求精準：每 0.5 秒左右更新一次，夠讓火球撞到牆、桌子、身體時在那裡爆開就好
+const SCENE_MODEL = 'onnx-community/depth-anything-v2-small', TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const SCENE_W = 224, SCENE_DT = 0.5;
+const sceneD = { worker: null, status: 'off', dev: '', busy: false, map: null, w: 0, h: 0, a: 0, asp: 4 / 3, front: true, masks: [], lastT: 0, ms: 0, n: 0, pending: null, err: '' };
+let lastHands = [null, null];
+const SCENE_WORKER = `
+let T = null, pipe = null, dev = '', opts = null;
+async function load(list) {
+  let err;
+  for (const o of list) { try { pipe = await T.pipeline('depth-estimation', opts.model, o); dev = o.device + '/' + o.dtype; return true; } catch (x) { err = x; } }
+  throw err;
+}
+self.onmessage = async e => {
+  const m = e.data;
+  if (m.type === 'init') {
+    try {
+      opts = m; T = await import(m.url); T.env.allowLocalModels = false;
+      await load([...(m.webgpu ? [{ device: 'webgpu', dtype: 'fp16' }, { device: 'webgpu', dtype: 'fp32' }] : []), { device: 'wasm', dtype: 'q8' }]);
+      self.postMessage({ type: 'ready', dev });
+    } catch (x) { self.postMessage({ type: 'fail', msg: String((x && x.message) || x) }); }
+  } else if (m.type === 'run') {
+    const t0 = performance.now();
+    const go = async () => {
+      const out = await pipe(new T.RawImage(new Uint8ClampedArray(m.buf), m.w, m.h, 3));
+      const d = out.predicted_depth, dims = d.dims, data = Float32Array.from(d.data);
+      self.postMessage({ type: 'depth', data, w: dims[dims.length - 1], h: dims[dims.length - 2], ms: performance.now() - t0, dev }, [data.buffer]);
+    };
+    try { await go(); }
+    catch (x) {
+      // 手機的 WebGPU 偶爾建得起來但跑不動：退回 CPU 版再試一次
+      if (dev.startsWith('webgpu')) { try { await load([{ device: 'wasm', dtype: 'q8' }]); await go(); return; } catch (y) {} }
+      self.postMessage({ type: 'error', msg: String((x && x.message) || x) });
+    }
+  }
+};`;
+function startScene() {
+  if (sceneD.worker || !window.Worker) return;
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob([SCENE_WORKER], { type: 'text/javascript' })), { type: 'module' });
+    sceneD.worker = w; sceneD.status = 'loading';
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'ready') { sceneD.status = 'on'; sceneD.dev = m.dev; }
+      else if (m.type === 'fail') { sceneD.status = 'fail'; sceneD.err = m.msg; }
+      else if (m.type === 'error') { sceneD.busy = false; sceneD.err = m.msg; }
+      else if (m.type === 'depth') onSceneDepth(m);
+    };
+    w.onerror = e => { sceneD.status = 'fail'; sceneD.err = String(e.message || e); };
+    w.postMessage({ type: 'init', url: TJS, model: SCENE_MODEL, webgpu: !!navigator.gpu });
+  } catch (e) { sceneD.status = 'fail'; sceneD.err = String(e.message || e); }
+}
+const handR = h => (h && h.kz ? 0.12 / h.kz : 0.2);   // 手在畫面上大約多大（半徑，畫面單位）
+const sceneCv = document.createElement('canvas');
+function requestScene(now) {
+  if (sceneD.status !== 'on' || sceneD.busy || now - sceneD.lastT < SCENE_DT || video.readyState < 2 || !video.videoWidth) return;
+  const asp = video.videoWidth / video.videoHeight, w = SCENE_W, h = Math.max(14, Math.round(w / asp / 14) * 14);
+  sceneCv.width = w; sceneCv.height = h;
+  const x = sceneCv.getContext('2d', { willReadFrequently: true }); x.drawImage(video, 0, 0, w, h);
+  const src = x.getImageData(0, 0, w, h).data, buf = new Uint8ClampedArray(w * h * 3);
+  for (let i = 0, j = 0; i < src.length; i += 4, j += 3) { buf[j] = src[i]; buf[j + 1] = src[i + 1]; buf[j + 2] = src[i + 2]; }
+  // 拍下這張的當下，兩隻手在哪、多遠：拿來當尺，也要把手的位置排除（手不是牆）
+  sceneD.pending = { asp, front: facing === 'user', hands: [0, 1].map(i => (C[i].Z && lastHands[i] && lastHands[i].pc ? { pc: lastHands[i].pc.slice(), Z: C[i].Z, r: handR(lastHands[i]) } : null)).filter(Boolean) };
+  sceneD.busy = true; sceneD.lastT = now;
+  sceneD.worker.postMessage({ type: 'run', buf: buf.buffer, w, h }, [buf.buffer]);
+}
+function setSceneMap(data, w, h, P) {
+  sceneD.map = data; sceneD.w = w; sceneD.h = h; sceneD.asp = P.asp; sceneD.front = P.front; sceneD.masks = P.hands || []; sceneD.n++;
+  // 換算比例 a：距離 ≈ a ÷ 數值。有手就用手當尺（取手掌附近最大的數值 = 手本身），沒有手就假設畫面中間值約 1.5 公尺
+  let aa = 0, n = 0;
+  for (const hh of sceneD.masks) { const d = sampleD(hh.pc[0], hh.pc[1], 2, true); if (d > 0) { aa += d * hh.Z; n++; } }
+  if (n) sceneD.a = sceneD.a ? sceneD.a * 0.6 + (aa / n) * 0.4 : aa / n;
+  else if (!sceneD.a) { const st2 = Array.from(data).sort((p, q) => p - q); sceneD.a = st2[st2.length >> 1] * 1.5; }
+  if (DEBUG) drawDepthDbg();
+}
+function onSceneDepth(m) { sceneD.busy = false; sceneD.ms = m.ms; if (m.dev) sceneD.dev = m.dev; if (sceneD.pending) setSceneMap(m.data, m.w, m.h, sceneD.pending); }
+// 畫面座標（和顯示一樣，前鏡頭已鏡像）→ 深度圖上的位置
+function mapUV(sx, sy) { return [sceneD.front ? 0.5 - sx / sceneD.asp : 0.5 + sx / sceneD.asp, 0.5 - sy]; }
+function sampleD(sx, sy, rad = 0, useMax = false) {
+  if (!sceneD.map) return 0;
+  const [u, v] = mapUV(sx, sy); if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  const cx = Math.round(u * (sceneD.w - 1)), cy = Math.round(v * (sceneD.h - 1));
+  let best = 0, sum = 0, cnt = 0;
+  for (let y = Math.max(0, cy - rad); y <= Math.min(sceneD.h - 1, cy + rad); y++) for (let x = Math.max(0, cx - rad); x <= Math.min(sceneD.w - 1, cx + rad); x++) { const d = sceneD.map[y * sceneD.w + x]; best = Math.max(best, d); sum += d; cnt++; }
+  return useMax ? best : sum / Math.max(1, cnt);
+}
+// 畫面上這一點，真實景物大概離鏡頭多遠（公尺）；手（拍照當下的、現在的）所在的位置不算
+function sceneZAt(sx, sy) {
+  if (!sceneD.map || !sceneD.a) return Infinity;
+  // 被手擋住的地方看不到後面的景物 → 改看手旁邊一點點的背景（手後面的牆，通常跟旁邊的牆差不多遠）
+  const ms = [...sceneD.masks, ...lastHands.filter(h => h && h.pc).map(h => ({ pc: h.pc, r: handR(h) }))];
+  for (let it = 0; it < 2; it++) {
+    let moved = false;
+    for (const m of ms) { const dx = sx - m.pc[0], dy = sy - m.pc[1], L = Math.hypot(dx, dy); if (L < m.r) { const ux = L > 1e-6 ? dx / L : 1, uy = L > 1e-6 ? dy / L : 0; sx = m.pc[0] + ux * m.r * 1.15; sy = m.pc[1] + uy * m.r * 1.15; moved = true; } }
+    if (!moved) break;
+  }
+  for (const m of ms) if (Math.hypot(sx - m.pc[0], sy - m.pc[1]) < m.r) return Infinity;
+  const d = sampleD(sx, sy, 1); return d > 1e-6 ? clamp(sceneD.a / d, 0.15, 20) : Infinity;
+}
+let depthDbg = null;
+function drawDepthDbg() {   // ?debug：左下角顯示深度圖（越亮越近），確認模型看到什麼
+  if (!depthDbg) { depthDbg = document.createElement('canvas'); depthDbg.style.cssText = 'position:fixed;left:8px;bottom:70px;width:140px;z-index:4;border:1px solid #f3c45a;opacity:.85'; document.body.appendChild(depthDbg); }
+  const { w, h, map } = sceneD; depthDbg.width = w; depthDbg.height = h;
+  let mn = Infinity, mx = -Infinity; for (const d of map) { if (d < mn) mn = d; if (d > mx) mx = d; }
+  const x = depthDbg.getContext('2d'), im = x.createImageData(w, h);
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const sx2 = sceneD.front ? w - 1 - xx : xx, g = 255 * (map[yy * w + sx2] - mn) / (mx - mn || 1), o = (yy * w + xx) * 4; im.data[o] = g; im.data[o + 1] = g * 0.8; im.data[o + 2] = g * 0.5; im.data[o + 3] = 255; }
+  x.putImageData(im, 0, 0);
 }
 
 // ---------- 手指遮擋（讓劍柄真的在手裡） ----------
@@ -1459,7 +1572,7 @@ camBtn.onclick = async () => {
   camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
   try {
     await ensureLandmarker(); await startCam();
-    mode = 'phone'; resetState(); k = 0; occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
+    mode = 'phone'; resetState(); k = 0; startScene(); occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
     showHands(true); sword.rotation.set(0, 0, 0);
@@ -1531,8 +1644,11 @@ renderer.setAnimationLoop(ms => {
     if (det) {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
       const hands = smoothHands(det, ddt);
+      lastHands = det; requestScene(now);
       tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands);
       let tx = hudText(hands);
+      const sst = { loading: '場景深度載入中…', fail: '場景深度無法使用' }[sceneD.status]; if (sst) { const L = tx.split('\n'); L[0] += ' · ' + sst; tx = L.join('\n'); }
+      if (DEBUG && sceneD.status !== 'off') tx += `\n場景深度：${sceneD.status} ${sceneD.dev} ${Math.round(sceneD.ms)}ms 第${sceneD.n}張 比例${sceneD.a.toFixed(2)}${sceneD.err ? ' 錯誤:' + sceneD.err.slice(0, 40) : ''}`;
       if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
 ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : ''}握 ${r.m.fistE} 劍 ${r.m.swordE} 伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—') + (C[i].Z ? ` 距離 ${Math.round(C[i].Z * 100)}cm` : ''); }).join('');
       if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
@@ -1570,6 +1686,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     fire: () => ({ st: C.map(c => c.st), el: C.map(c => c.el), ps: G.map(g => g.ps), seq: C.map(c => c.seq.map(x => x.p)), hint: C.map(c => c.hint.map(h => h.next + '=' + h.sk.name)), Z: C.map(c => c.Z), shots: shots.map(f => ({ pos: f.pos.toArray(), dir: f.dir.toArray(), cp: f.cp ? f.cp.toArray() : null })), booms: booms.length, ball: C.map(c => c.st === 'ball' ? c.pos.toArray() : null), log: fireLog.slice(), parts: parts.length }),
     fireReset() { fireLog.length = 0; lastThrow = null; },
     lastThrow: () => lastThrow,
+    setScene(data, w, h, P) { setSceneMap(Float32Array.from(data), w, h, P); },
+    sceneZ: (x, y) => sceneZAt(x, y), sceneInfo: () => ({ status: sceneD.status, dev: sceneD.dev, a: sceneD.a, n: sceneD.n, ms: sceneD.ms, err: sceneD.err }), startScene, runSceneOn(img) { return new Promise(r => { const P = { asp: img.width / img.height, front: false, hands: [] }; sceneD.pending = P; const c2 = document.createElement('canvas'); const w = SCENE_W, h = Math.round(w / P.asp / 14) * 14; c2.width = w; c2.height = h; const x = c2.getContext('2d'); x.drawImage(img, 0, 0, w, h); const src = x.getImageData(0, 0, w, h).data, buf = new Uint8ClampedArray(w * h * 3); for (let i = 0, j = 0; i < src.length; i += 4, j += 3) { buf[j] = src[i]; buf[j + 1] = src[i + 1]; buf[j + 2] = src[i + 2]; } sceneD.busy = true; const t = setInterval(() => { if (!sceneD.busy) { clearInterval(t); r({ ...sceneD, map: null, sample: [sampleD(0, 0), sampleD(-0.5, 0.4), sampleD(0.5, -0.4)] }); } }, 50); sceneD.worker.postMessage({ type: 'run', buf: buf.buffer, w, h }, [buf.buffer]); }); },
     summonOn(on) { SUMMON_ON = !!on; },
     phoneLike(on) { simPhone = !!on; },
     state: () => ({ state: st, kind, flip, reveal, opacity, F, S, visible: sword.visible, bladeL, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, bladeY,
