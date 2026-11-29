@@ -64,7 +64,7 @@ button:disabled{opacity:.55}
     <li>・三連火球：比一→劍指→張開　爆炎：劍指→握拳→張開　天火隕石：劍指→握拳→劍指→張開</li>
     <li>・火焰彈：手槍→比一（拇指扣下）　冰錐：四→手槍→比一　雷射：六→手槍→比一</li>
     <li>・冰霜爆發：三→張開　雷霆爆：四→握拳　天雷：六→握拳　冰隕石：倒讚→張開　元素三連：OK→三→張開</li>
-    <li>・風球：只比無名指　風刃：YA→比一　颶風爆：YA→握拳</li>
+    <li>・風球：比無名指＋小指（食指、中指收起）　風刃：YA→比一　颶風爆：YA→握拳</li>
     <li>・土球：只比小指　岩彈：OK→手槍→比一　地裂爆：三→握拳　落石：倒讚→握拳</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・同元素：雷＝比三角形再拉開→電弧　火＝比三角形一起舉高→超大火球　冰＝比三角形停一下→下雪　風＝龍捲風　土＝大地震</li>
@@ -523,7 +523,7 @@ function classify(h, prev = {}) {
   const fourG = isOut(0) && isOut(1) && isOut(2) && isOut(3) && thumbTuck;
   const callG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && thumbExt;
   const fistLike = fistE > 0.5 && thumbOut;
-  const ringG = isIn(0) && isIn(1) && trO[2] > 0.8 && trO[3] < trO[2] - 0.2;   // 只伸無名指
+  const ringG = isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
   const pinkyG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && !thumbExt;      // 只伸小指（拇指也伸出去就是「六」）
   const pe = {
     open: openE * (okG || threeG || fourG ? 0.45 : 1),
@@ -881,7 +881,7 @@ function tickState(dt, hands) {
 // 兩個手勢中間最多空 1.5 秒。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
 const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky'];
-const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指', none: '—' };
+const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 const SKILLS = [
   { name: '火球', seq: ['sword', 'open'], kind: 'orb', el: 0 },
@@ -898,7 +898,7 @@ const SKILLS = [
   { name: '天雷', seq: ['call', 'fist'], kind: 'meteor', el: 2 },
   { name: '冰隕石', seq: ['thumbdown', 'open'], kind: 'meteor', el: 1 },
   { name: '元素三連', seq: ['ok', 'three', 'open'], kind: 'orb', el: 0, multi: 3, mix: true },   // 三顆不同元素
-  { name: '風球', seq: ['ring'], kind: 'orb', el: 3 },                  // 只比無名指就出現
+  { name: '風球', seq: ['ring'], kind: 'orb', el: 3 },                  // 比無名指＋小指就出現
   { name: '風刃', seq: ['v', 'point'], kind: 'bolt', el: 3 },
   { name: '颶風爆', seq: ['v', 'fist'], kind: 'nova', el: 3 },
   { name: '土球', seq: ['pinky'], kind: 'orb', el: 4 },                 // 只比小指就出現
