@@ -58,6 +58,7 @@ button:disabled{opacity:.55}
     <li>拔劍方式（每把劍都通用）</li>
     <li>・劍指抹劍：握劍＋劍指從拳頭往外滑，劍尖跟著手指走；從小指那側滑出就是反手持劍</li>
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
+    <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
     <li>・火球：劍指→張開　冰球：比一→張開　雷球：搖滾（食指＋小指）→張開</li>
     <li>・三連火球：比一→劍指→張開　爆炎：劍指→握拳→張開　天火隕石：劍指→握拳→劍指→張開</li>
@@ -91,8 +92,20 @@ const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 
 
 // ---------- 場景 ----------
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// 效能：手機關掉反鋸齒、解析度上限 1.5 倍；之後依實際幀率自動調整解析度與特效粒子量
+const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, powerPreference: 'high-performance' });
+const DPR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2);
+let dprCur = DPR_MAX, FXQ = MOBILE ? 0.75 : 1, perfEma = 16, perfT = 0;
+renderer.setPixelRatio(dprCur);
+// 每 2 秒看一次平均每幀時間：太慢就降解析度、減粒子；很順就慢慢加回來
+function perfTick(dt) {
+  if (dt <= 0) return;
+  perfEma += (Math.min(dt, 0.1) * 1000 - perfEma) * 0.05; perfT += dt;
+  if (perfT < 2) return; perfT = 0;
+  if (perfEma > 25) { FXQ = Math.max(0.4, FXQ - 0.15); if (dprCur > 1) { dprCur = Math.max(1, dprCur - 0.25); renderer.setPixelRatio(dprCur); } }
+  else if (perfEma < 18.5) { FXQ = Math.min(1, FXQ + 0.05); if (dprCur < DPR_MAX && FXQ >= 0.9) { dprCur = Math.min(DPR_MAX, dprCur + 0.25); renderer.setPixelRatio(dprCur); } }
+}
 renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
 const scene = new THREE.Scene();
@@ -920,7 +933,8 @@ const FIRE_FS = `uniform float time, seed, life, heat, op; uniform vec2 flow; un
   float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-  float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+  float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < OCT1; i++) { s += a * vn(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+  float fbm2(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < OCT2; i++) { s += a * vn(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s + a * 0.5; }
   void main(){
     vec2 p = (vUv - 0.5) * 3.4;                               // 1 單位 = 球的直徑 D；四邊留空間給火舌
     float along = dot(p, flow);
@@ -929,7 +943,7 @@ const FIRE_FS = `uniform float time, seed, life, heat, op; uniform vec2 flow; un
     float ang = atan(p.y, p.x);
     vec2 sw = vec2(cos(ang + time * 1.7), sin(ang + time * 1.7)) * r;   // 慢慢旋轉的漩渦
     float n = fbm(vec3(p * 2.6 - flow * time * 2.6 + sw * 0.7, time * 0.8 + seed));
-    float n2 = fbm(vec3(p * 6.0 - flow * time * 5.0, time * 1.6 + seed * 3.0));
+    float n2 = fbm2(vec3(p * 6.0 - flow * time * 5.0, time * 1.6 + seed * 3.0));
     float shape = (0.6 - r + (n - 0.5) * 0.6 + (n2 - 0.5) * 0.28) * 2.3 + max(0.0, along) * 0.35 * n2;
     shape -= life * 1.6 * (1.2 - r * 0.5);                    // 爆炸：由內往外燒完
     shape *= smoothstep(1.7, 1.25, length(p));                // 靠近邊緣淡出，不會被切平
@@ -945,7 +959,7 @@ const FIRE_FS = `uniform float time, seed, life, heat, op; uniform vec2 flow; un
 const PREMUL = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 const fireGeo = new THREE.PlaneGeometry(1, 1);
 const fireMat0 = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, seed: { value: 0 }, life: { value: 0 }, heat: { value: 1 }, op: { value: 1 }, flow: { value: new THREE.Vector2(0, 1) },
-  c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, c3: { value: new THREE.Color() } }, vertexShader: FIRE_VS, fragmentShader: FIRE_FS, ...PREMUL });
+  c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, c3: { value: new THREE.Color() } }, vertexShader: FIRE_VS, fragmentShader: FIRE_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4 }, ...PREMUL });
 const glowTex = new THREE.CanvasTexture(pc);
 function setEl(m, el) { const u = m.material.uniforms, E = EL[el]; ['c0', 'c1', 'c2', 'c3'].forEach((n, j) => u[n].value.setRGB(...E.sh[j])); m.userData.glow.material.color.setHex(E.glow); m.userData.el = el; }
 function makeFire(order = 32, el = 0) {
@@ -978,8 +992,9 @@ const atlasC = document.createElement('canvas'); atlasC.width = atlasC.height = 
 { const x = atlasC.getContext('2d'); x.drawImage(puffC, 0, 0, 64, 64);
   // 火團／煙的邊緣一定要完全透明，大顆粒子才不會看到方形的邊
   x.save(); x.globalCompositeOperation = 'destination-in'; const gm = x.createRadialGradient(32, 32, 0, 32, 32, 32); gm.addColorStop(0, 'rgba(0,0,0,1)'); gm.addColorStop(0.6, 'rgba(0,0,0,1)'); gm.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gm; x.fillRect(0, 0, 64, 64); x.restore();
-  x.save(); x.translate(96, 32); const gd = x.createLinearGradient(-12, 0, 12, 0); gd.addColorStop(0, 'rgba(255,255,255,.55)'); gd.addColorStop(0.5, 'rgba(255,255,255,1)'); gd.addColorStop(1, 'rgba(255,255,255,.6)');
-  x.fillStyle = gd; x.beginPath(); x.moveTo(0, -28); x.lineTo(11, -4); x.lineTo(0, 28); x.lineTo(-11, 4); x.closePath(); x.fill(); x.restore();
+  x.save(); x.translate(96, 32); const gd = x.createLinearGradient(-12, 0, 12, 0); gd.addColorStop(0, 'rgba(255,255,255,.25)'); gd.addColorStop(0.5, 'rgba(255,255,255,.12)'); gd.addColorStop(1, 'rgba(255,255,255,.3)');
+  x.fillStyle = gd; x.beginPath(); x.moveTo(0, -28); x.lineTo(11, -4); x.lineTo(0, 28); x.lineTo(-11, 4); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 2; x.stroke(); x.beginPath(); x.moveTo(0, -28); x.lineTo(0, 28); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1; x.stroke(); x.restore();
   x.save(); x.translate(32, 96); const gs = x.createLinearGradient(-30, 0, 30, 0); gs.addColorStop(0, 'rgba(255,255,255,0)'); gs.addColorStop(0.5, 'rgba(255,255,255,1)'); gs.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = gs; for (let k = 0; k < 6; k++) { x.globalAlpha = 1 - k / 6; x.fillRect(-30, -1 - k, 60, 2 + k * 2); } x.restore();
   x.save(); x.translate(96, 96); x.strokeStyle = '#fff'; x.lineCap = 'round';
@@ -1006,7 +1021,8 @@ const fpts = new THREE.Points(fpGeo, fpMat); fpts.frustumCulled = false; fpts.re
 const parts = [];
 function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
   if (kind === 'smoke' && !EL[el].smoke) return null;
-  if (parts.length >= FP_N) parts.shift();
+  if (FXQ < 1 && kind !== 'orbit' && kind !== 'cloud' && Math.random() > FXQ) return null;   // 畫面慢時少發一點粒子
+  if (parts.length >= FP_N * (0.4 + 0.6 * FXQ)) return null;
   const q = { p: p.clone(), v: v.clone(), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); parts.push(q); return q;
 }
 function partCol(t, out, o, el) { const P = EL[el].pt, x = clamp(t, 0, 0.999) * 3, i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[o + k] = P[i][k] + (P[i + 1][k] - P[i][k]) * f; }
@@ -1016,6 +1032,24 @@ const flashes = [];
 function flash(pos, size, dur, col = 0xffa040) { const sp = new THREE.Sprite(spriteMat(col, 1)); sp.renderOrder = 35; sp.position.copy(pos); space.add(sp); flashes.push({ sp, age: 0, dur, size }); }
 // ---- 每個元素長得不一樣 ----
 // 火：翻騰的火焰　冰：有稜角的冰晶，周圍繞著冰片　雷：刺眼的核心＋四處亂竄的閃電　風：旋轉的漩渦＋螺旋風痕
+// 冰：真正透明。邊緣（斜看的面）亮、正面透明；手機鏡頭模式直接把後面的鏡頭畫面「折射」進來（看得到後面的東西被扭曲）
+const vidTex = new THREE.VideoTexture($('video')); vidTex.colorSpace = THREE.SRGBColorSpace;
+const ICE_VS = `varying vec3 vW, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vV = mv.xyz; gl_Position = projectionMatrix * mv; }`;
+const ICE_FS = `uniform sampler2D vid; uniform float useVid, asp, mir, op, ortho; uniform vec3 tint; varying vec3 vW, vV;
+  void main(){ vec3 n = normalize(cross(dFdx(vV), dFdy(vV))); vec3 vd = ortho > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-vV);
+    float ndv = abs(dot(n, vd)), fr = pow(1.0 - ndv, 2.2);
+    float sp = pow(max(0.0, dot(reflect(-normalize(vec3(0.4, 0.8, 0.6)), n), vd)), 28.0) * 1.5;
+    vec3 c; float a;
+    if (useVid > 0.5) {
+      vec2 uv = vec2(vW.x / asp + 0.5, vW.y + 0.5) + n.xy * 0.035; if (mir > 0.5) uv.x = 1.0 - uv.x;
+      vec3 bg = texture2D(vid, clamp(uv, 0.0, 1.0)).rgb;
+      c = mix(bg * tint * 1.08, vec3(0.92, 0.97, 1.0), fr * 0.85) + sp; a = 1.0;
+    } else { c = tint * 0.22 + vec3(0.85, 0.95, 1.0) * fr + sp; a = clamp(0.1 + 0.8 * fr + sp, 0.0, 1.0); }
+    gl_FragColor = vec4(c * op, a * op); }`;
+let simVid = false;
+const iceU = { vid: { value: vidTex }, useVid: { value: 0 }, asp: { value: 4 / 3 }, mir: { value: 0 }, ortho: { value: 0 } };
+const mkIceMat = tint => new THREE.ShaderMaterial({ uniforms: { ...iceU, op: { value: 1 }, tint: { value: new THREE.Color(tint) } }, vertexShader: ICE_VS, fragmentShader: ICE_FS, ...PREMUL });
+const iceMatCore = mkIceMat(0xa8dcff), iceMatShard = mkIceMat(0xd8f0ff);
 const crystalGeo = new THREE.IcosahedronGeometry(0.5, 0), shardGeo = new THREE.OctahedronGeometry(0.5, 0), crystalEdges = new THREE.EdgesGeometry(crystalGeo);
 const windRingGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, (_, j) => { const a = j / 39 * Math.PI * 1.6, r = 0.75 + 0.3 * j / 39; return new V3(Math.cos(a) * r, (j / 39 - 0.5) * 0.25, Math.sin(a) * r); }));
 const VORTEX_FS = `uniform float time, op; uniform vec3 col; varying vec2 vUv;
@@ -1034,30 +1068,47 @@ function ring(pos, size, dur, color, W = 0.08) {
   W *= 0.72;   // 面板放大了 1.35 倍，圈的粗細跟著縮回原本的樣子
   const m = new THREE.Mesh(fireGeo, ringMat0.clone()); m.material.uniforms.col.value.setHex(color); m.material.uniforms.W.value = W; m.position.copy(pos); m.scale.setScalar(size * 2.7); m.renderOrder = 35; m.frustumCulled = false; space.add(m); rings.push({ m, age: 0, dur }); }
 // 閃電：一組鋸齒線段（每 0.05 秒重新生成，看起來會跳）
-function makeBolts(nB, nSeg, color, parent = space, order = 36) {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nB * nSeg * 6), 3));
-  const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
-  l.frustumCulled = false; l.renderOrder = order; l.userData.nSeg = nSeg; l.userData.nB = nB; parent.add(l); return l;
+// 閃電：每一段都是一條面向鏡頭的粗帶子。中心「變白」、外圈是元素顏色的光暈 → 看起來在發光
+// （以前用的線只有 1 像素寬，手機上幾乎看不到）
+const BOLT_VS = `attribute vec3 pa, pb; attribute vec2 sd; uniform float W; varying float vS;
+  void main(){ vec4 a = modelViewMatrix * vec4(pa, 1.0), b = modelViewMatrix * vec4(pb, 1.0); vec4 p = mix(a, b, sd.x);
+    float w = W * length(modelViewMatrix[0].xyz); vec2 d = b.xy - a.xy; float l = length(d);
+    vec2 t = l > 1e-7 ? d / l : vec2(1.0, 0.0); p.xy += vec2(-t.y, t.x) * sd.y * w + t * (sd.x * 2.0 - 1.0) * w * 0.5;
+    vS = sd.y; gl_Position = projectionMatrix * p; }`;
+const BOLT_FS = `uniform vec3 col; uniform float op; varying float vS;
+  void main(){ float d = abs(vS), core = smoothstep(0.32, 0.0, d), glow = exp(-d * d * 4.5);
+    vec3 c = col * glow * 1.4 + vec3(1.0) * core; float a = (glow * 0.55 + core) * op; if (a < 0.004) discard;
+    gl_FragColor = vec4(c * op, a * 0.25); }`;
+const boltMat0 = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color() }, op: { value: 1 }, W: { value: 0.01 } }, vertexShader: BOLT_VS, fragmentShader: BOLT_FS, ...PREMUL });
+function makeBolts(nB, nSeg, color, parent = space, order = 36, W = 0.012) {
+  const N = nB * nSeg, g = new THREE.BufferGeometry(), sd = new Float32Array(N * 8), idx = new Uint32Array(N * 6);
+  for (let i = 0; i < N; i++) { sd.set([0, -1, 0, 1, 1, -1, 1, 1], i * 8); idx.set([i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3], i * 6); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 12), 3));
+  g.setAttribute('pa', new THREE.BufferAttribute(new Float32Array(N * 12), 3)); g.setAttribute('pb', new THREE.BufferAttribute(new Float32Array(N * 12), 3));
+  g.setAttribute('sd', new THREE.BufferAttribute(sd, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setDrawRange(0, 0);
+  const m = boltMat0.clone(); m.uniforms.col.value.setHex(color); m.uniforms.W.value = W;
+  const l = new THREE.Mesh(g, m); l.frustumCulled = false; l.renderOrder = order; l.userData.nSeg = nSeg; l.userData.nB = nB; parent.add(l); return l;
+}
+// 直接給一條條折線（每條最多 nSeg 段）
+function setPaths(l, paths) {
+  const g = l.geometry, A = g.attributes.pa.array, B = g.attributes.pb.array, P = g.attributes.position.array, max = l.userData.nB * l.userData.nSeg; let n = 0;
+  for (const pts of paths) for (let j = 0; j + 1 < pts.length && n < max; j++, n++) {
+    const a = pts[j], b = pts[j + 1];
+    for (let v = 0; v < 4; v++) { const o = (n * 4 + v) * 3; A[o] = a.x; A[o + 1] = a.y; A[o + 2] = a.z; B[o] = b.x; B[o + 1] = b.y; B[o + 2] = b.z; P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.z; }
+  }
+  g.setDrawRange(0, n * 6); g.attributes.pa.needsUpdate = g.attributes.pb.needsUpdate = g.attributes.position.needsUpdate = true;
 }
 function setBolts(l, pairs, amp = 0.12) {
-  const nSeg = l.userData.nSeg, arr = l.geometry.attributes.position.array; let o = 0, used = 0;
+  const nSeg = l.userData.nSeg, paths = [];
   for (const [A, B] of pairs.slice(0, l.userData.nB)) {
-    const L = A.distanceTo(B); if (L < 1e-6) continue; used++;
-    const ab = B.clone().sub(A).divideScalar(L), u1 = (Math.abs(ab.y) < 0.9 ? WUP.clone() : new V3(1, 0, 0)).cross(ab).normalize(), u2 = ab.clone().cross(u1);
-    let px = A.x, py = A.y, pz = A.z;
-    for (let s2 = 1; s2 <= nSeg; s2++) {
-      const j = s2 === nSeg ? 0 : amp * L, q = A.clone().lerp(B, s2 / nSeg).addScaledVector(u1, rnd(j)).addScaledVector(u2, rnd(j));
-      arr[o++] = px; arr[o++] = py; arr[o++] = pz; arr[o++] = q.x; arr[o++] = q.y; arr[o++] = q.z; px = q.x; py = q.y; pz = q.z;
-    }
+    const L = A.distanceTo(B); if (L < 1e-6) continue;
+    const ab = B.clone().sub(A).divideScalar(L), u1 = (Math.abs(ab.y) < 0.9 ? WUP.clone() : new V3(1, 0, 0)).cross(ab).normalize(), u2 = ab.clone().cross(u1), pts = [A.clone()];
+    for (let s2 = 1; s2 <= nSeg; s2++) { const j = s2 === nSeg ? 0 : amp * L; pts.push(A.clone().lerp(B, s2 / nSeg).addScaledVector(u1, rnd(j)).addScaledVector(u2, rnd(j))); }
+    paths.push(pts);
   }
-  l.geometry.setDrawRange(0, used * nSeg * 2); l.geometry.attributes.position.needsUpdate = true;
+  setPaths(l, paths);
 }
-// 線只有 1 像素寬：沿著閃電撒一排會發光的點，看起來才夠粗、夠亮
-function boltGlow(l, fade = 1) {
-  const a = l.geometry.attributes.position.array, n = l.geometry.drawRange.count, S = fxS();
-  for (let j = 0; j < n; j += 2) { const o = j * 3; emit(new V3(a[o + 3], a[o + 4], a[o + 5]), new V3(), 0.08, (0.07 + rf() * 0.05) * S * fade, 'spark', 0, 2, { col: [0.85, 0.82, 1] }); }
-}
-function boltBurst(fn, dur, color, nB = 8, nSeg = 7, amp = 0.15) { const l = makeBolts(nB, nSeg, color); setBolts(l, fn(), amp); boltGlow(l); boltFx.push({ l, fn, dur, age: 0, rg: 0.05, amp }); return l; }
+function boltBurst(fn, dur, color, nB = 8, nSeg = 7, amp = 0.15, W = 0.014) { const l = makeBolts(nB, nSeg, color, space, 36, W * 1.8 * fxS()); setBolts(l, fn(), amp); boltFx.push({ l, fn, dur, age: 0, rg: 0.05, amp }); return l; }
 function setPal(m, pal, glow) { const u = m.material.uniforms; ['c0', 'c1', 'c2', 'c3'].forEach((n, j) => u[n].value.setRGB(...pal[j])); if (glow) m.userData.glow.material.color.setHex(glow); }
 const PLASMA = [[0.2, 0, 0.3], [0.8, 0.25, 0.9], [1, 0.55, 0.3], [1, 0.95, 0.9]];
 // 元素球（手上的球、飛出去的球共用）：回傳的物件有 upd(位置, 直徑, 時間, 火舌方向, dt, 亮度) 與 kill()
@@ -1067,13 +1118,11 @@ function makeOrb(el, order = 32) {
   const glow = new THREE.Sprite(spriteMat(EL[el].glow, el === 3 ? 0.25 : 0.45)); glow.scale.setScalar(2.4); glow.renderOrder = order - 1; g.add(glow);
   const mats = [glow.material]; ud.geos = [];
   if (el === 1) {   // 冰晶
-    const cm = new THREE.MeshStandardMaterial({ color: 0xcfeeff, emissive: 0x3a7cff, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.85, depthWrite: false });
-    const core = new THREE.Mesh(crystalGeo, cm); core.renderOrder = order; g.add(core);
+    const core = new THREE.Mesh(crystalGeo, iceMatCore); core.renderOrder = order; g.add(core);
     const em = new THREE.LineBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
     const edges = new THREE.LineSegments(crystalEdges, em); edges.renderOrder = order + 1; core.add(edges);
-    const sm = new THREE.MeshStandardMaterial({ color: 0xe6f7ff, emissive: 0x5aa0ff, emissiveIntensity: 0.5, roughness: 0.1, flatShading: true, transparent: true, opacity: 0.9, depthWrite: false });
-    const shards = []; for (let j = 0; j < 6; j++) { const s2 = new THREE.Mesh(shardGeo, sm); s2.scale.set(0.16, 0.5, 0.16); s2.renderOrder = order; g.add(s2); shards.push({ m: s2, a: j / 6 * Math.PI * 2, tilt: rnd(0.6), sp: 1.5 + Math.random() }); }
-    mats.push(cm, em, sm);
+    const shards = []; for (let j = 0; j < 6; j++) { const s2 = new THREE.Mesh(shardGeo, iceMatShard); s2.scale.set(0.16, 0.5, 0.16); s2.renderOrder = order; g.add(s2); shards.push({ m: s2, a: j / 6 * Math.PI * 2, tilt: rnd(0.6), sp: 1.5 + Math.random() }); }
+    mats.push(em);   // 冰的材質是共用的，不用丟掉
     ud.upd = (pos, D, t) => {
       g.position.copy(pos); g.scale.setScalar(D); g.visible = true; core.rotation.set(t * 0.7, t * 0.9, 0);
       for (const s2 of shards) { const a = s2.a + t * s2.sp; s2.m.position.set(Math.cos(a) * 0.95, Math.sin(a) * 0.35 + s2.tilt * 0.3, Math.sin(a) * 0.95); s2.m.rotation.set(t * 2 + s2.a, a, s2.tilt + 0.5); }
@@ -1081,11 +1130,11 @@ function makeOrb(el, order = 32) {
     };
   } else if (el === 2) {   // 雷
     const core = new THREE.Sprite(spriteMat(0xffffff, 1)); core.scale.setScalar(0.8); core.renderOrder = order + 1; g.add(core); mats.push(core.material);
-    const bl = makeBolts(7, 6, 0xe8dcff, g, order + 2); mats.push(bl.material); ud.geos.push(bl.geometry); let rg = 0;
+    const bl = makeBolts(7, 6, 0x8a6cff, g, order + 2, 0.09); mats.push(bl.material); ud.geos.push(bl.geometry); let rg = 0;
     ud.upd = (pos, D, t, flow, dt) => {
       g.position.copy(pos); g.scale.setScalar(D); g.visible = true; rg -= dt;
       if (rg <= 0) { rg = 0.04; const pr = []; for (let j = 0; j < 7; j++) pr.push([rv3(0.15), rv3(1).normalize().multiplyScalar(0.55 + Math.random() * 0.5)]); setBolts(bl, pr, 0.18); }
-      core.scale.setScalar(0.7 * (0.75 + Math.random() * 0.5)); glow.material.opacity = 0.35 + Math.random() * 0.25;
+      core.scale.setScalar(0.7 * (0.75 + Math.random() * 0.5)); glow.material.opacity = 0.55 + Math.random() * 0.3;
     };
   } else {   // 風
     const vm = vortexMat0.clone(), vx = new THREE.Mesh(fireGeo, vm); vx.scale.setScalar(2.6); vx.renderOrder = order; vx.frustumCulled = false; g.add(vx); mats.push(vm);
@@ -1120,8 +1169,8 @@ function boom(pos, big = 1, el = 0) {
     for (let i = 0; i < 18; i++) emit(pos.clone().add(rv3(0.06 * S)), rv3(0.35 * S), 1.2 + rf() * 0.8, 0.1 * S, 'smoke', 1.2, 1);
   } else if (el === 2) {   // 雷：放射狀閃電、強光、電火花
     flash(pos, 0.6 * S, 0.15, 0xe0d4ff); flash(pos, 0.25 * S, 0.1, 0xffffff); ring(pos, 0.45 * S, 0.3, 0xb89cff, 0.05);
-    const P = pos.clone(); boltBurst(() => Array.from({ length: 14 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.3 + rf() * 0.45) * S))]), 0.5, 0xe8dcff, 14, 8, 0.22);
-    boltBurst(() => Array.from({ length: 6 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.15 + rf() * 0.2) * S))]), 0.5, 0xffffff, 6, 5, 0.25);
+    const P = pos.clone(); boltBurst(() => Array.from({ length: 14 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.3 + rf() * 0.45) * S))]), 0.5, 0x8a6cff, 14, 8, 0.22, 0.02);
+    boltBurst(() => Array.from({ length: 6 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.15 + rf() * 0.2) * S))]), 0.5, 0xb49cff, 6, 5, 0.25, 0.03);
     for (let i = 0; i < 180; i++) emit(pos, rv3(5 * S), 0.15 + rf() * 0.35, 0.016 * S, 'spark', 2.5, 2);
   } else {   // 風：兩圈衝擊波、放射狀風痕、揚塵
     ring(pos, 0.6 * S, 0.4, 0xe8fff8, 0.05); ring(pos, 0.38 * S, 0.3, 0xffffff, 0.09);
@@ -1136,6 +1185,7 @@ function clearFire() {
   C = [newC(), newC()]; parts.length = 0;
   for (let i = 0; i < 2; i++) if (balls[i]) { balls[i].userData.kill(); balls[i] = null; }
   if (typeof duoReset === 'function') { duoReset(); snowT = 0; blizT = 0; for (const e of ents) killEnt(e); ents.length = 0; }
+  if (typeof endEnch === 'function') { endEnch(); for (const w of waves) { space.remove(w.m); w.m.material.dispose(); if (w.bolt) { space.remove(w.bolt); w.bolt.geometry.dispose(); w.bolt.material.dispose(); } } waves.length = 0; }
   for (const f of shots) f.m.userData.kill(); shots.length = 0; for (const x of booms) killFire(x.m); booms.length = 0;
   for (const f of flashes) { space.remove(f.sp); f.sp.material.dispose(); } flashes.length = 0;
   for (const r2 of rings) { space.remove(r2.m); r2.m.material.dispose(); } rings.length = 0;
@@ -1294,7 +1344,7 @@ function tickFire(dt, hands) {
       }
     }
   }
-  tickDuo(dt, hands);
+  tickDuo(dt, hands); tickEnch(dt);
 }
 // 每個畫面都更新（球的位置、飛行、粒子），動畫才順
 const tmpV2 = new THREE.Vector2(), fd = new V3();
@@ -1317,14 +1367,17 @@ function trail(o, pos, D, el, dt, S, mv, fast) {
   }
 }
 function animFire(dt, t) {
+  { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = on ? 1 : 0; iceU.ortho.value = phoneLike() ? 1 : 0;
+    if (on) { iceU.asp.value = v.videoWidth / v.videoHeight; iceU.mir.value = facing === 'user' ? 1 : 0; } }
   if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px)`; shakeA *= Math.exp(-dt / 0.12); }
   else if (shakeA > 0) { shakeA = 0; canvas.style.transform = ''; }
   const S = fxS();
   for (let i = 0; i < 2; i++) {
     const c = C[i];
-    if (c.st === 'ball') {
-      c.pos.lerp(c.tgt, 1 - Math.exp(-dt / 0.03));
-      const D = FB_D * (G[i].scale || 1) * Math.min(1, c.age / 0.25);
+    if (c.st === 'ball' || c.st === 'absorb') {
+      const ab = c.st === 'absorb';
+      c.pos.lerp(c.tgt, 1 - Math.exp(-dt / (ab ? 0.07 : 0.03)));
+      const D = FB_D * (G[i].scale || 1) * Math.min(1, c.age / 0.25) * (ab ? Math.max(0.2, 1 - c.absT / 0.3) : 1);
       ballOrb(i, c.el).userData.upd(c.pos, D, t + i * 7, WUP, dt, 1 + 0.08 * Math.sin(t * 13));
       trail(c.em, c.pos, D, c.el, dt, S, null, false);
     } else {
@@ -1335,7 +1388,7 @@ function animFire(dt, t) {
       }
     }
   }
-  animDuo(dt, t); animEnts(dt, t);
+  animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t);
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
     const f = shots[n]; f.age += dt;
@@ -1383,11 +1436,11 @@ function animFire(dt, t) {
   for (let n = boltFx.length - 1; n >= 0; n--) {   // 閃電：一閃一閃、每 0.05 秒重新長
     const b = boltFx[n]; b.age += dt; const u = b.age / b.dur;
     if (u >= 1) { space.remove(b.l); b.l.geometry.dispose(); b.l.material.dispose(); boltFx.splice(n, 1); continue; }
-    if ((b.rg -= dt) <= 0) { b.rg = 0.05; setBolts(b.l, b.fn(), b.amp); boltGlow(b.l, 1 - u); }
-    b.l.material.opacity = (1 - u) * (0.6 + 0.4 * rf()); b.l.visible = rf() < 0.9;
+    if ((b.rg -= dt) <= 0) { b.rg = 0.05; setBolts(b.l, b.fn(), b.amp); }
+    b.l.material.uniforms.op.value = (1 - u * u) * (0.7 + 0.3 * rf()); b.l.visible = rf() < 0.92;
   }
   // 粒子
-  for (let n = parts.length - 1; n >= 0; n--) if ((parts[n].age += dt) >= parts[n].life) parts.splice(n, 1);
+  { let w = 0; for (let n = 0; n < parts.length; n++) { const q = parts[n]; if ((q.age += dt) < q.life) parts[w++] = q; } parts.length = w; }
   let m = 0;
   for (const q of parts) {
     const K = q.kind;
@@ -1413,7 +1466,7 @@ function animFire(dt, t) {
     else if (K === 'steam') { col = [0.92, 0.94, 0.96]; sz = q.sz * (1 + 2.5 * u); al = 0.55 * Math.min(1, u * 6) * Math.pow(1 - u, 1.4); oc = 0.6; }
     else if (K === 'cloud') { col = [0.2, 0.2, 0.26]; sz = q.sz * (1 + 0.3 * u); al = 0.8 * Math.min(1, u * 4) * Math.min(1, (1 - u) * 3) * (q.follow ? q.follow.fade : 1); oc = 0.92; }
     else if (K === 'dust') { col = [0.75, 0.78, 0.76]; sz = q.sz * (1 + 1.5 * u); al = 0.35 * Math.sin(Math.PI * u); oc = 0.4; }
-    else if (K === 'spark') { col = q.col || E.em; al = (1 - u) * (0.6 + 0.4 * Math.sin(q.age * 50 + q.rot * 10)); tx = q.el === 1 ? 3 : 0; }   // 冰：雪花形；其他：發光的點
+    else if (K === 'spark') { col = q.col || E.em; if (q.el === 2) { const wt = (1 - u) * 0.7; col = [col[0] + (1 - col[0]) * wt, col[1] + (1 - col[1]) * wt, col[2] + (1 - col[2]) * wt]; } al = (1 - u) * (0.6 + 0.4 * Math.sin(q.age * 50 + q.rot * 10)); tx = q.el === 1 ? 3 : 0; }   // 冰：雪花形；其他：發光的點
     else if (K === 'orbit') {
       const fade = q.orbit.T.fade, front = 0.65 + 0.35 * Math.sin(q.orbit.a);   // 轉到前面的比較亮（假的立體感）
       if (q.look === 'fire') { partCol(u * 0.5, fpCol, o3, 0); sz = q.sz * (0.7 + 0.5 * u); al = Math.min(1, Math.sin(Math.PI * u) * 1.3) * fade * front; }
@@ -1426,7 +1479,7 @@ function animFire(dt, t) {
     m++;
   }
   fpGeo.setDrawRange(0, m);
-  for (const k2 of ['position', 'pcol', 'psz', 'pal', 'pocc', 'prot', 'ptex']) fpGeo.attributes[k2].needsUpdate = true;
+  for (const k2 of ['position', 'pcol', 'psz', 'pal', 'pocc', 'prot', 'ptex']) { const at = fpGeo.attributes[k2]; at.clearUpdateRanges(); at.addUpdateRange(0, m * at.itemSize); at.needsUpdate = true; }   // 只上傳用到的部分
   fpts.visible = m > 0;
   fpMat.uniforms.ws.value = space.scale.x;
   fpMat.uniforms.vh.value = renderer.xr.isPresenting ? 1600 : renderer.getDrawingBufferSize(tmpV2).y;
@@ -1447,11 +1500,7 @@ let snowT = 0, blizT = 0;
 const ents = [];
 const entScale = () => (phoneLike() ? 0.7 : 1.2);   // 手機畫面小：龍捲、雷雲縮小
 const ARC_N = 5, ARC_P = 24;
-const arcs = Array.from({ length: ARC_N }, () => {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC_P * 3), 3));
-  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xe4dcff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-  l.frustumCulled = false; l.renderOrder = 36; l.visible = false; space.add(l); return l;
-});
+const arcs = Array.from({ length: ARC_N }, () => { const l = makeBolts(1, ARC_P - 1, 0x8a6cff, space, 36, 0.012); l.visible = false; return l; });
 const arcPts = arcs.map(() => []);
 function duoReset() {
   if (duo.m) { duo.m.userData.kill(); duo.m = null; }
@@ -1467,6 +1516,96 @@ function duoAxisBlock(i, dir) {
   const ax = C[1 - i].hp.clone().sub(C[i].hp); if (ax.lengthSq() < 1e-8) return true;
   return Math.abs(dir.dot(ax.normalize())) > 0.5;
 }
+// ---- 劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身，劍帶著那個元素；用力揮劍會砍出一道劍氣 ----
+const ENCH_T = 20, ENCH_COL = [0xff6a20, 0x4ab0ff, 0x8a6cff, 0x30f0c0];
+const ench = { el: -1, t: 0, time: 0, hist: [], cd: 0, aura: null, auraT: 0, em: {} };
+const waves = [];
+const swordReady = () => (st === 'held' || st === 'extending') && F >= 0 && reveal > 0.3;
+function bladePts() {
+  const ax = UP.clone().applyQuaternion(sword.quaternion);
+  return { ax, b0: sword.position.clone().addScaledVector(ax, bladeY * sc), b1: sword.position.clone().addScaledVector(ax, (bladeY + bladeL * reveal) * sc) };
+}
+function startEnch(el) {
+  endEnch(); ench.el = el; ench.t = ENCH_T; ench.cd = 0.3; ench.hist.length = 0;
+  ench.aura = makeBolts(3, 10, ENCH_COL[el], space, 37, 0.02 * fxS());
+  const { b0, b1 } = bladePts(); for (let i = 0; i < 40; i++) emit(b0.clone().lerp(b1, rf()), rv3(0.6 * fxS()), 0.3 + rf() * 0.3, 0.03 * fxS(), ['fire', 'shard', 'spark', 'streak'][el], 2, el);
+  flash(b0.clone().lerp(b1, 0.5), 0.5 * fxS(), 0.25, EL[el].glow); sfx(['ignite', 'frost', 'zap', 'whoosh'][el]); fireLog.push('ench:' + el);
+}
+function endEnch() { if (ench.aura) { space.remove(ench.aura); ench.aura.geometry.dispose(); ench.aura.material.dispose(); ench.aura = null; } if (ench.el >= 0) fireLog.push('ench-end'); ench.el = -1; }
+// 劍氣：一道新月形的光刃，前緣最亮（變白），沿著揮劍方向飛出去
+const WAVE_N = 24;
+const waveGeo = (() => {
+  const g = new THREE.BufferGeometry(), P = [], W = [], I = [];
+  for (let j = 0; j <= WAVE_N; j++) { const s2 = j / WAVE_N * 2 - 1, e = 1 - s2 * s2;
+    P.push(s2, 0.35 * e, 0, s2 * 0.94, 0.35 * e - 0.32 * e, 0); W.push(s2, 1, s2, 0);
+    if (j < WAVE_N) { const a = j * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('wv', new THREE.Float32BufferAttribute(W, 2)); g.setIndex(I); return g;
+})();
+const WAVE_VS = `attribute vec2 wv; varying vec2 vW; void main(){ vW = wv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const WAVE_FS = `uniform vec3 col; uniform float op; varying vec2 vW;
+  void main(){ float s = vW.x, v = vW.y, e = 1.0 - s * s;
+    float core = smoothstep(0.62, 0.97, v), body = smoothstep(0.0, 0.85, v) * 0.75;
+    float a = (body + core) * smoothstep(0.0, 0.25, e) * op; if (a < 0.004) discard;
+    vec3 c = mix(col * 1.5, vec3(1.0), core * 0.9); gl_FragColor = vec4(c * a, a * 0.3); }`;
+const waveMat0 = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color() }, op: { value: 1 } }, vertexShader: WAVE_VS, fragmentShader: WAVE_FS, side: THREE.DoubleSide, ...PREMUL });
+function swingWave(el, mid, ax, dir, half) {
+  const m = new THREE.Mesh(waveGeo, waveMat0.clone()); m.material.uniforms.col.value.setHex(ENCH_COL[el]); m.frustumCulled = false; m.renderOrder = 37;
+  const X = ax.clone().addScaledVector(dir, -ax.dot(dir)).normalize(), Z = new V3().crossVectors(X, dir).normalize();
+  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, dir, Z)); m.position.copy(mid); m.scale.setScalar(half); space.add(m);
+  const ph = phoneLike(), w = { m, el, X, Y: dir.clone(), half, vel: dir.clone().multiplyScalar(ph ? 1.4 : 7), age: 0, life: ph ? 0.65 : 0.7, em: {}, bolt: el === 2 ? makeBolts(2, 12, ENCH_COL[2], space, 38, 0.02 * fxS()) : null };
+  waves.push(w); sfx(el === 2 ? 'zap' : el === 1 ? 'frost' : 'throw'); shake(0.25); fireLog.push('wave:' + el);
+}
+const edgePt = (w, s2) => w.m.position.clone().addScaledVector(w.X, s2 * w.m.scale.x).addScaledVector(w.Y, 0.35 * (1 - s2 * s2) * w.m.scale.x);
+function animWaves(dt, t) {
+  const S = fxS();
+  for (let n = waves.length - 1; n >= 0; n--) {
+    const w = waves[n]; w.age += dt; const u = w.age / w.life;
+    w.m.position.addScaledVector(w.vel, dt); w.m.scale.setScalar(w.half * (1 + 0.8 * u));
+    let end = u >= 1;
+    if (phoneLike()) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; if (Math.abs(w.m.position.x) > hw * 0.95 || Math.abs(w.m.position.y) > hh * 0.95) end = true; }
+    if (end) {
+      space.remove(w.m); w.m.material.dispose(); if (w.bolt) { space.remove(w.bolt); w.bolt.geometry.dispose(); w.bolt.material.dispose(); }
+      boom(edgePt(w, 0), 0.7, w.el); waves.splice(n, 1); continue;
+    }
+    w.m.material.uniforms.op.value = Math.min(1, (1 - u) * 1.6);
+    const sz = w.m.scale.x, kd2 = ['fire', 'shard', 'spark', 'streak'][w.el];
+    rate(w.em, 'p', 160, dt, () => { const p = edgePt(w, rnd(0.95)); emit(p, w.vel.clone().multiplyScalar(0.15).add(rv3(0.3 * S)), 0.25 + rf() * 0.25, (w.el === 0 ? 0.07 : w.el === 3 ? 0.06 : 0.035) * S, kd2, 2, w.el, w.el === 3 ? { col: [0.8, 1, 0.95] } : null); });
+    if (w.el === 1) rate(w.em, 's', 50, dt, () => emit(edgePt(w, rnd(0.9)), rv3(0.2 * S), 0.6 + rf() * 0.4, 0.025 * S, 'snow', 1, 1));
+    if (w.el === 0) rate(w.em, 'e', 60, dt, () => emit(edgePt(w, rnd(0.9)), rv3(0.6 * S), 0.4 + rf() * 0.3, 0.012 * S, 'ember', 1.5, 0));
+    if (w.bolt) { const pts = []; for (let j = 0; j <= 12; j++) pts.push(edgePt(w, j / 12 * 1.8 - 0.9).add(rv3(0.04 * sz))); setPaths(w.bolt, [pts, pts.map(p => p.clone().add(rv3(0.05 * sz)))]); w.bolt.material.uniforms.op.value = 1 - u; }
+  }
+}
+function tickEnch(dt) {
+  ench.time += dt;
+  if (!swordReady()) { if (ench.el >= 0) endEnch(); for (const c of C) if (c.st === 'absorb') c.st = 'none'; ench.hist.length = 0; return; }
+  const { ax, b0, b1 } = bladePts(), o = 1 - F, c = C[o];
+  // 另一隻手拿著元素球 → 球飛進劍身
+  if (c.st === 'ball' && c.age > 0.35 && duo.st === 'none') { c.st = 'absorb'; c.absT = 0; sfx('arm'); fireLog.push('absorb'); }
+  if (c.st === 'absorb') { c.tgt.copy(b0).lerp(b1, 0.55); c.absT += dt; if (c.absT > 0.3) { startEnch(c.el); c.st = 'none'; c.lastPs = G[o].ps; c.seq.length = 0; } }
+  if (ench.el < 0) return;
+  if ((ench.t -= dt) <= 0) { endEnch(); return; }
+  ench.hist.push({ t: ench.time, p: b1.clone() }); while (ench.hist.length > 2 && ench.time - ench.hist[0].t > 0.12) ench.hist.shift();
+  if ((ench.cd -= dt) > 0 || ench.hist.length < 2) return;
+  const h0 = ench.hist[0], h1 = ench.hist[ench.hist.length - 1], du = h1.t - h0.t; if (du < 0.04) return;
+  const v = h1.p.clone().sub(h0.p).divideScalar(du); if (phoneLike()) v.z = 0;
+  const vs = v.addScaledVector(ax, -v.dot(ax)).length(), hs = G[F].scale || 1;
+  if (vs < 2.0 * hs) return;   // 劍尖橫向速度 2 m/s 以上 = 揮劍
+  const dir = v.normalize(), L = b0.distanceTo(b1);
+  swingWave(ench.el, b0.clone().lerp(b1, 0.6), ax, dir, L * 0.6); ench.cd = 0.35; ench.hist.length = 0;
+}
+function animEnch(dt, t) {
+  if (ench.el < 0 || !ench.aura) return;
+  const { b0, b1 } = bladePts(), S = fxS(), el = ench.el, L = b0.distanceTo(b1), fade = Math.min(1, ench.t / 1.5);
+  if ((ench.auraT -= dt) <= 0) {   // 劍身上的光：雷是亂跳的閃電，其他是貼著劍身、微微抖動的光帶
+    ench.auraT = el === 2 ? 0.05 : 0.08; const amp = el === 2 ? 0.05 : 0.008;
+    setBolts(ench.aura, [[b0, b1], [b0.clone(), b1.clone()], [b0.clone().lerp(b1, 0.3), b1.clone()]].slice(0, el === 2 ? 3 : 1), amp);
+  }
+  ench.aura.material.uniforms.op.value = fade * (el === 2 ? 0.75 + 0.25 * rf() : 0.85 + 0.15 * Math.sin(t * 12));
+  const kd = ['fire', 'spark', 'spark', 'streak'][el];
+  rate(ench.em, 'a', (el === 0 ? 70 : 45) * fade, dt, () => { const p = b0.clone().lerp(b1, rf()); emit(p, el === 0 ? new V3(rnd(0.05), 0.35, rnd(0.05)).multiplyScalar(S) : rv3(0.15 * S), 0.3 + rf() * 0.3, (el === 0 ? 0.04 + rf() * 0.03 : 0.02) * S, kd, 1, el, el === 3 ? { col: [0.8, 1, 0.95] } : null); });
+  if (el === 1) rate(ench.em, 'm', 12 * fade, dt, () => emit(b0.clone().lerp(b1, rf()), new V3(0, -0.05, 0), 1, 0.05 * S, 'smoke', 0.5, 1));
+  void L;
+}
 // ---- 融合魔法（瞬間的） ----
 function steamBurst(p, S) {   // 冰＋火：大量白色蒸氣往外噴、嘶嘶聲，夾雜水滴和火星
   flash(p, 0.7 * S, 0.3, 0xffffff); ring(p, 0.8 * S, 0.5, 0xffffff, 0.1);
@@ -1479,13 +1618,13 @@ function steamBurst(p, S) {   // 冰＋火：大量白色蒸氣往外噴、嘶�
 function plasmaBurst(p, S) {   // 火＋雷：紫橘色的電漿火球爆開，帶著放射狀閃電
   const m = makeFire(34, 0); setPal(m, PLASMA, 0xc060ff); m.position.copy(p); booms.push({ m, age: 0, dur: 0.7, S: S * 1.6, pos: p.clone() });
   flash(p, 0.8 * S, 0.25, 0xd080ff); ring(p, 0.7 * S, 0.4, 0xff9a40, 0.06);
-  const P = p.clone(); boltBurst(() => Array.from({ length: 10 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.3 + rf() * 0.35) * S))]), 0.5, 0xf0c8ff, 10, 7, 0.2);
+  const P = p.clone(); boltBurst(() => Array.from({ length: 10 }, () => [P, P.clone().add(rv3(1).normalize().multiplyScalar((0.3 + rf() * 0.35) * S))]), 0.5, 0xc050ff, 10, 7, 0.2, 0.02);
   for (let i = 0; i < 100; i++) emit(p, rv3(4 * S), 0.2 + rf() * 0.4, 0.016 * S, 'spark', 2, 2, { col: rf() < 0.5 ? [1, 0.6, 0.25] : [0.85, 0.6, 1] });
   sfx('zap'); sfx('boom');
 }
 function icestormBurst(p, S) {   // 冰＋雷：冰晶四散，碎片之間互相放電
   boom(p, 1.3, 1);
-  boltBurst(() => Array.from({ length: 8 }, () => [p.clone().add(rv3(0.35 * S)), p.clone().add(rv3(0.35 * S))]), 0.6, 0xbfe8ff, 8, 6, 0.2);
+  boltBurst(() => Array.from({ length: 8 }, () => [p.clone().add(rv3(0.35 * S)), p.clone().add(rv3(0.35 * S))]), 0.6, 0x4aa8ff, 8, 6, 0.2, 0.016);
   for (let i = 0; i < 60; i++) emit(p, rv3(3 * S), 0.2 + rf() * 0.3, 0.014 * S, 'spark', 2, 2, { col: [0.75, 0.95, 1] });
   sfx('zap');
 }
@@ -1507,7 +1646,7 @@ function releaseEnt(e, pv) {   // 推出去：往那個方向移動，5 秒後�
 function burstEnt(e) {   // 握拳：龍捲當場炸開；雷雲劈下一道大雷
   const es = entScale();
   if (e.kind === 'tornado') boom(e.pos.clone().addScaledVector(WUP, 0.4 * es), 1.8, e.el);
-  else { const bot = e.pos.clone().addScaledVector(WUP, -(phoneLike() ? ortho.top * (k || 1) * 0.9 : 1.3)); boltBurst(() => [[e.pos, bot], [e.pos, bot.clone().add(rv3(0.1 * es))], [e.pos, bot.clone().add(rv3(0.1 * es))]], 0.4, 0xffffff, 3, 14, 0.07); boom(bot, 1.5, 2); }
+  else { const bot = e.pos.clone().addScaledVector(WUP, -(phoneLike() ? ortho.top * (k || 1) * 0.9 : 1.3)); boltBurst(() => [[e.pos, bot], [e.pos, bot.clone().add(rv3(0.1 * es))], [e.pos, bot.clone().add(rv3(0.1 * es))]], 0.4, 0x9a7cff, 3, 14, 0.07, 0.045); boom(bot, 1.5, 2); }
   killEnt(e); releaseHands(); duo.ent = null; duoReset(); fireLog.push('ent-burst');
 }
 function doFusion(mid, hs) {
@@ -1614,13 +1753,13 @@ function drawArcs(A, B, dt) {
     const ab = B.clone().sub(A).normalize();
     n1.copy(Math.abs(ab.y) < 0.9 ? WUP : new V3(1, 0, 0)).cross(ab).normalize(); n2.crossVectors(ab, n1).normalize();
     arcs.forEach((l, j) => {
-      const pos = l.geometry.attributes.position, bow1 = rnd(0.18) * L, bow2 = rnd(0.18) * L, pts = [];
+      const bow1 = rnd(0.18) * L, bow2 = rnd(0.18) * L, pts = [];
       for (let q = 0; q < ARC_P; q++) {
         const t = q / (ARC_P - 1), env = Math.sin(Math.PI * t), jit = (q === 0 || q === ARC_P - 1) ? 0 : 0.045 * L;
         const p = A.clone().lerp(B, t).addScaledVector(n1, bow1 * env + rnd(jit)).addScaledVector(n2, bow2 * env + rnd(jit));
-        pos.setXYZ(q, p.x, p.y, p.z); pts.push(p);
+        pts.push(p);
       }
-      pos.needsUpdate = true; l.visible = rf() < 0.85; arcPts[j] = pts;
+      l.material.uniforms.W.value = (j ? 0.014 : 0.024) * fxS(); setPaths(l, [pts]); l.visible = rf() < 0.85; arcPts[j] = pts;
     });
     if ((duo.zapT -= 0.05) <= 0) { duo.zapT = 0.3 + rf() * 0.4; sfx('crackle'); }
   }
@@ -1692,7 +1831,7 @@ function animEnts(dt, t) {
         e.strikeT = 0.35 + rf() * 0.6;
         const top = e.pos.clone().add(new V3(rnd(0.25 * es), -0.05 * es, rnd(0.18 * es)));
         const bot = top.clone().add(new V3(rnd(0.15 * es), -(phoneLike() ? ortho.top * (k || 1) * 0.9 : 1.3), rnd(0.15 * es)));
-        boltBurst(() => [[top, bot], [top, bot.clone().add(rv3(0.08 * es))], [top, bot.clone().add(rv3(0.12 * es))], [top.clone().add(rv3(0.05 * es)), bot]], 0.2, 0xf0e8ff, 4, 12, 0.08);
+        boltBurst(() => [[top, bot], [top, bot.clone().add(rv3(0.08 * es))], [top, bot.clone().add(rv3(0.12 * es))], [top.clone().add(rv3(0.05 * es)), bot]], 0.2, 0x8a6cff, 4, 12, 0.08, 0.03);
         flash(bot, 0.6 * S, 0.2, 0xd0c8ff); flash(top, 0.5 * S, 0.12, 0xffffff); ring(bot, 0.35 * S, 0.35, 0xb89cff, 0.06); shake(0.3); e.glow.material.opacity = 0.8;
         for (let i = 0; i < 25; i++) emit(bot, rv3(1.5 * S), 0.2 + rf() * 0.2, 0.014 * S, 'spark', 2, 2);
         sfx('zap'); fireLog.push('strike');
@@ -1796,6 +1935,7 @@ function hudText(hands) {
   const sw = st === 'drawing' ? KIND_W[kind] : { extending: '延伸中', held: flip ? '反手持劍' : '持劍', dissolving: '消散' }[st];
   const l2 = [0, 1].map(i => {
     const c = C[i], side = i ? '右' : '左';
+    if (c.st === 'absorb') return `${side}：注入劍身…`;
     if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
     if (!c.hint.length) return '';
     const k = c.hint[0].k, done = c.seq.slice(-k).map(x => POSE_NAME[x.p]).join('→');
@@ -1808,7 +1948,7 @@ function hudText(hands) {
     : duo.st === 'arcs' ? '雙手：電弧（握拳＝放電）' : duo.st === 'mega' ? '超大火球（大揮＝丟出、握拳＝引爆）'
     : duo.st === 'ent' && e ? `${e.name}（推＝送出去、握拳＝${e.kind === 'cloud' ? '落雷' : '炸開'}）`
     : bothHeld() ? (C[0].el === C[1].el && C[0].el !== 3 ? `雙手都有${EN[C[0].el]}：兩手合在一起` : `雙手：${EN[C[0].el]}＋${EN[C[1].el]} → 合在一起＝${(FUSE[[C[0].el, C[1].el].sort().join(',')] || { name: '?' }).name}`) : '';
-  const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '');
+  const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '') + (ench.el >= 0 ? `　⚔ ${['火', '冰', '雷', '風'][ench.el]}之劍（用力揮＝劍氣，剩 ${Math.ceil(ench.t)} 秒）` : '');
   const l2x = dl ? dl + wx : (l2 + wx).trim();
   return `左手：${w(0)}　｜　右手：${w(1)}` + (sw ? ' · ' + sw : '') + (l2x ? '\n' + l2x : '');
 }
@@ -2064,7 +2204,7 @@ renderer.setAnimationLoop(ms => {
 ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : ''}握 ${r.m.fistE} 劍 ${r.m.swordE} 伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—') + (C[i].Z ? ` 距離 ${Math.round(C[i].Z * 100)}cm` : ''); }).join('');
       if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
-    updateHum(); animFire(dt, t); updateSwordVisual(t); renderer.render(scene, ortho);
+    updateHum(); perfTick(dt); animFire(dt, t); updateSwordVisual(t); renderer.render(scene, ortho);
   } else if (mode === 'sim') {
     renderer.render(scene, camera);
   } else {
@@ -2100,6 +2240,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     fx: () => ({ parts: parts.length, kinds: [...new Set(parts.map(q => q.kind))], bolts: boltFx.length, rings: rings.length, booms: booms.length, flashes: flashes.length }),
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
+    ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
     phoneLike(on) { simPhone = !!on; },
