@@ -92,7 +92,7 @@ button:disabled{opacity:.55}
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；<b>每一招都用「張開手掌」收尾</b>：張開才發動、也才清掉這次的紀錄，沒張開之前比的全部算同一段連續動作。拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
     <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝讚　土＝六（拇指＋小指）</li>
-    <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍→比一→張開＝射擊　手槍→張開＝散射　手槍→握拳→張開＝環繞球　倒讚→張開＝天降　倒讚→握拳→張開＝漩渦　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱</li>
+    <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍（比一也可以）→張開＝射擊　手槍→三→張開＝散射　手槍→握拳→張開＝環繞球　倒讚→張開＝天降　倒讚→握拳→張開＝漩渦　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱</li>
     <li>・單手多重元素：連著比兩個不同元素的起手式（順序不拘），再接 張開＝融合魔法（蒸氣爆炸、火龍捲…，跟雙手融合同一招）　握拳→張開＝融合砲　三→張開＝雙元素三連球</li>
     <li>・終極大招：劍指→中指＋無名指→搖滾→讚→六→張開＝元素崩壞・終焉</li>
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
@@ -592,7 +592,7 @@ function classify(h, prev = {}) {
     thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0, fistE > 0.5 && tdLow ? 0.85 : 0),
     sword: swordE * (spread ? 0.4 : 1) * (mrE ? 0.4 : 1),
     point: pointG && !thumbExt && !rockL ? 0.85 : (!midOut2 && !thumbExt ? gm2('Pointing_Up') : 0),
-    gun: pointG && thumbExt ? 0.88 : 0,
+    gun: POSE_ON.has('point') ? (pointG && thumbExt ? 0.88 : 0) : (pointG && !rockL ? 0.88 : (!midOut2 ? gm2('Pointing_Up') : 0)),   // 比一沒有招式用到時，比一＝手槍
     v: Math.max(isOut(0) && isOut(1) && isIn(2) && isIn(3) && spread ? 0.85 : 0, spread ? gm2('Victory') : 0),
     three: threeG && !mrAlt ? 0.88 : 0,
     four: fourG ? 0.9 : 0,
@@ -948,10 +948,10 @@ const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 // 同一系的魔法都用同一個起手式：火＝劍指、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝讚、土＝六（拇指＋小指）
 // （原本冰＝中指＋無名指、風＝無名指＋小指、土＝只比小指：3D 手部模型實測 MediaPipe 常把這三個認成劍指、握拳、比一，2026-11-30 換成認得準的手勢）
-// 起手式之後接的動作每一系都一樣（每一招最後都是張開）：張開＝球、握拳→張開＝原地爆、手槍→比一→張開＝射擊、倒讚→張開＝從天上砸下、三→張開＝三連球
+// 起手式之後接的動作每一系都一樣（每一招最後都是張開）：張開＝球、握拳→張開＝原地爆、手槍→張開＝射擊、倒讚→張開＝從天上砸下、三→張開＝三連球
 const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'thumb', 4: 'call' };
 // 起手式之後的 11 種接法（每一系都一樣）：
-// 張開＝球　握拳＝原地爆　手槍→比一＝射擊　手槍→張開＝散射　手槍→握拳＝環繞球　倒讚＝天降　倒讚→握拳＝漩渦
+// 張開＝球　握拳＝原地爆　手槍＝射擊　手槍→三＝散射　手槍→握拳＝環繞球　倒讚＝天降　倒讚→握拳＝漩渦
 // 三→張開＝三連球　三→握拳＝流星雨　四→張開＝結界　四→握拳＝元素柱（每個手勢都是「→張開」「→握拳→張開」兩種）
 const SK_NAMES = [
   ['火球', '爆炎', '火焰彈', '天火隕石', '三連火球', '流星火雨', '火焰結界', '火柱', '環繞火球', '炎獄漩渦', '散射火焰'],
@@ -981,7 +981,7 @@ const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
     { name: nm[1], seq: [S0, 'fist', 'open'], kind: 'nova', el },
-    { name: nm[2], seq: [S0, 'gun', 'point', 'open'], kind: 'bolt', el },   // 比手槍，拇指扣下＝開槍
+    { name: nm[2], seq: [S0, 'gun', 'open'], kind: 'bolt', el },   // 手槍（比一也算）→張開＝開槍
     { name: nm[3], seq: [S0, 'thumbdown', 'open'], kind: 'meteor', el },
     { name: nm[4], seq: [S0, 'three', 'open'], kind: 'orb', el, multi: 3 },
     { name: nm[5], seq: [S0, 'three', 'fist', 'open'], kind: 'rain', el },
@@ -989,7 +989,7 @@ const SKILLS = [
     { name: nm[7], seq: [S0, 'four', 'fist', 'open'], kind: 'pillar', el },
     { name: nm[8], seq: [S0, 'gun', 'fist', 'open'], kind: 'orbit', el },     // 六改當土的起手式，環繞球、漩渦改用 手槍／倒讚＋握拳
     { name: nm[9], seq: [S0, 'thumbdown', 'fist', 'open'], kind: 'vortex', el },
-    { name: nm[10], seq: [S0, 'gun', 'open'], kind: 'spread', el },
+    { name: nm[10], seq: [S0, 'gun', 'three', 'open'], kind: 'spread', el },   // 手槍→三＝三根手指像扇形散開
   ]; }),
   { name: ULT_NAME, seq: ULT_SEQ, kind: 'ult', el: 0 },
   ...MULTI,
