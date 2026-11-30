@@ -10,6 +10,16 @@ html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:syst
 #video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;background:#000}
 #video.mirror{transform:scaleX(-1)}
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+#video.mini{object-fit:fill;border-radius:6px;box-shadow:0 0 0 3px #f3c45a,0 0 30px rgba(243,196,90,.55);transition:box-shadow .15s}
+#video.mini.hurt{box-shadow:0 0 0 5px #ff3b2f,0 0 50px rgba(255,50,30,.9)}
+body.monster{background:radial-gradient(ellipse at 50% 50%,rgba(70,48,22,.55),rgba(0,0,0,0) 70%),repeating-linear-gradient(0deg,rgba(243,196,90,.05) 0 2px,transparent 2px 64px),repeating-linear-gradient(90deg,rgba(243,196,90,.05) 0 2px,transparent 2px 64px),#120d07}
+#monHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:3;background:rgba(30,18,6,.75);color:#ffd7a0;padding:6px 12px;border-radius:14px;font-size:15px;font-weight:700;white-space:pre}
+#monBanner{position:fixed;left:0;right:0;top:26%;z-index:3;text-align:center;font-size:30px;font-weight:800;color:#ffe39a;text-shadow:0 0 14px rgba(243,140,40,.9),0 2px 0 #3a2208;pointer-events:none;opacity:0}
+#monBanner.go{animation:monB 2.4s ease-out forwards}
+@keyframes monB{0%{opacity:0;transform:scale(1.4)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+@media (max-width:640px){#monHud{top:auto;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom))}}
+#monOver{z-index:4}
+#monRes{font-size:16px;margin:4px 0 14px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:56px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(18,13,7,.97) 60%,rgba(18,13,7,0));text-align:center}
 .sheet h1{margin:0 0 6px;color:#f3c45a;font-size:24px;letter-spacing:.3em;text-shadow:0 0 12px rgba(243,196,90,.6)}
 .sheet ol{list-style:none;margin:0 auto 12px;padding:0;max-width:420px;font-size:14px;line-height:1.6;text-align:left;max-height:42vh;overflow-y:auto}
@@ -63,6 +73,7 @@ button:disabled{opacity:.55}
   <div class="btns">
     <button id="xrBtn" class="primary" disabled>檢查裝置中…</button>
     <button id="camBtn">手機鏡頭模式</button>
+    <button id="monBtn">怪物模式</button>
     <button id="armBtn">萬劍閣</button>
     <button id="skBtn">技能表</button>
   </div>
@@ -96,6 +107,13 @@ button:disabled{opacity:.55}
   </div>
 </div>
 <div id="phoneHud" hidden></div>
+<div id="monHud" hidden></div>
+<div id="monBanner" hidden></div>
+<div id="monOver" class="sheet" hidden>
+  <h1>畫面被攻破了！</h1>
+  <p id="monRes"></p>
+  <div class="btns"><button id="monAgain" class="primary">再玩一次</button><button id="monQuit">結束</button></div>
+</div>
 <div id="skills" hidden>
   <h1>技能表</h1>
   <canvas id="skDemo"></canvas>
@@ -1253,6 +1271,7 @@ const rf = () => Math.random();
 function boom(pos, big = 1, el = 0) {
   const S = fxS() * big * FX_K; pos = keepIn(pos.clone(), 0.7 * S);
   shake(Math.min(1, 0.35 * big)); flash(pos, 1.1 * S, 0.12, 0xffffff);   // 先一道白光
+  if (MON.on) monBlast(pos, 0.25 * S, 1.5 + 1.5 * big, el);   // 怪物模式：爆炸範圍內的怪物扣血
   ring(pos, 0.75 * S, 0.5, EL[el].glow, 0.05);   // 每種元素都有一圈自己顏色的衝擊波
   if (el === 0) {   // 火：火球膨脹、火團、餘燼、黑煙
     const m = makeFire(34, el);
@@ -1521,7 +1540,7 @@ function trail(o, pos, D, el, dt, S, mv, fast) {
   }
 }
 function animFire(dt, t) {
-  { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = on ? 1 : 0; iceU.ortho.value = phoneLike() ? 1 : 0;
+  { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = on && !MON.on ? 1 : 0; iceU.ortho.value = phoneLike() ? 1 : 0;
     if (on) { iceU.asp.value = v.videoWidth / v.videoHeight; iceU.mir.value = facing === 'user' ? 1 : 0; } }
   if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px)`; shakeA *= Math.exp(-dt / 0.12); }
   else if (shakeA > 0) { shakeA = 0; canvas.style.transform = ''; }
@@ -1562,6 +1581,7 @@ function animFire(dt, t) {
       if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; if (Math.abs(f.pos.x) > hw * 0.9 || Math.abs(f.pos.y) > hh * 0.9) end = true; }
       if (!phoneLike() && !f.meteor && f.age * f.speed > 6) end = true;   // MR：飛 6 公尺就爆，太遠就看不到了
     }
+    if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
     f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : WUP, dt, 1.1);
     trail(f.em, f.pos, D, f.el, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);
     if (end) {
@@ -1976,6 +1996,7 @@ function beam(a, b, o, d, follow) {
     setPaths(spA, [pA]); setPaths(spB, [pB]); spA.material.uniforms.op.value = spB.material.uniforms.op.value = w;
     if (jag && (f.jg = (f.jg || 0) - dt) <= 0) { f.jg = 0.05; setBolts(jag, [0, 1, 2].map(() => [f.o.clone().addScaledVector(s1, rnd(u * 0.1)), e.clone().addScaledVector(s1, rnd(u * 0.1))]), 0.08); jag.material.uniforms.op.value = w; }
     if ((f.bt = (f.bt || 0) - dt) <= 0 && w > 0.5) { f.bt = 0.2; boom(e, 0.8, rf() < 0.5 ? a : b); }   // 打到的地方一直爆
+    if (MON.on && w > 0.3) monSeg(f.o, e, u * 0.15, 10, rf() < 0.5 ? a : b, dt);
     rate(f.em, 'p', 220 * w, dt, () => { const el = rf() < 0.5 ? a : b; emit(f.o.clone().addScaledVector(f.d, L * rf()).addScaledVector(s1, rnd(u * 0.15)), rv3(u * 0.5).addScaledVector(f.d, u * 1.5), 0.3 + rf() * 0.2, u * 0.05, PK_EL[el], 1, el, PKC(el)); });
     shake(0.45 * w);
   }, kill() { for (const l of [core, spA, spB, jag]) if (l) { space.remove(l); l.geometry.dispose(); l.material.dispose(); } } });
@@ -2533,7 +2554,9 @@ async function startCam() {
 }
 function fitOrtho() {
   const W = innerWidth, H = innerHeight, asp = (video.videoWidth / video.videoHeight) || 4 / 3;
-  vhPx = Math.min(H, W / asp);
+  vhPx = Math.min(H, W / asp) * (MON.on ? MZ : 1);
+  if (MON.on) { const vw = vhPx * asp; Object.assign(video.style, { width: vw + 'px', height: vhPx + 'px', left: (W - vw) / 2 + 'px', top: (H - vhPx) / 2 + 'px' }); }
+  else Object.assign(video.style, { width: '', height: '', left: '', top: '' });
   ortho.left = -W / vhPx / 2; ortho.right = W / vhPx / 2; ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2;
   ortho.updateProjectionMatrix();
 }
@@ -2609,26 +2632,29 @@ function assignSlots(list, now) {
   for (let i = 0; i < 2; i++) if (out[i]) slotMem[i] = { x: out[i].sx, y: out[i].sy, t: now };
   return out;
 }
-camBtn.onclick = async () => {
+async function startCamMode(mon) {
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  camBtn.disabled = true; const label = camBtn.textContent; camBtn.textContent = '載入中…';
+  const btn = mon ? $('monBtn') : camBtn;
+  btn.disabled = true; const label = btn.textContent; btn.textContent = '載入中…';
   try {
-    await ensureLandmarker(); await startCam();
+    await ensureLandmarker(); MON.on = mon; await startCam(); monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem[0] = slotMem[1] = null; lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
     showHands(true); sword.rotation.set(0, 0, 0);
     if (!MOBILE) listCams();
   } catch (e) {
-    stopCam(); video.hidden = true;
+    stopCam(); video.hidden = true; monSetup(false);
     const n = e && e.name;
     msg(n === 'NotAllowedError' ? '鏡頭權限被拒絕，請到設定（電腦：網址列左邊的鎖頭）允許這個網站使用相機。'
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? (camDev = null, '找不到鏡頭：請接上網路攝影機（或用筆電內建鏡頭）再試一次。')
       : n === 'NotReadableError' ? '鏡頭正被其他程式使用（例如視訊會議），請先關掉那個程式再試。'
       : '無法啟動：' + (e.message || e));
-  } finally { camBtn.disabled = false; camBtn.textContent = label; }
-};
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+camBtn.onclick = () => startCamMode(false);
+$('monBtn').onclick = () => startCamMode(true);
 // 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
 let cams = [];
 async function listCams() {
@@ -2651,6 +2677,180 @@ addEventListener('keydown', e => {
   else if (mode === 'phone') $('endBtn').click();
 });
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
+
+// ---------- 怪物模式：玩家畫面縮小放在正中間，怪物從四周慢慢走過來，用魔法打倒它們 ----------
+// 座標：怪物用「畫面單位」（跟 ortho 相機一樣，1 = 玩家畫面的高度），特效在 space 裡（公尺）→ 比對時除以 k 換算
+const MZ = 0.5;   // 玩家畫面縮成原本的一半，四周空出來給怪物
+const MON = { on: false, list: [], hp: 10, maxHp: 10, score: 0, kills: 0, wave: 0, queue: [], spawnT: 0, breakT: 0, over: false, hurtT: 0, best: 0, hudTx: '' };
+try { MON.best = +localStorage.getItem('runeMonBest') || 0; } catch (e) {}
+// r：半徑（U 倍）、hp、sp：速度（U／秒）、dmg：碰到玩家扣幾格血、pts：分數
+const MT = {
+  slime: { name: '史萊姆', r: 1, hp: 3, sp: 0.8, dmg: 1, pts: 10, col: 0x5fd84a },
+  bat: { name: '蝙蝠', r: 0.72, hp: 2, sp: 1.6, dmg: 1, pts: 15, col: 0x7a4fd0 },
+  golem: { name: '石像', r: 1.45, hp: 9, sp: 0.45, dmg: 2, pts: 30, col: 0x8c7b66 },
+  boss: { name: '史萊姆王', r: 2.5, hp: 45, sp: 0.32, dmg: 5, pts: 200, col: 0xe0452e },
+};
+const MSPH = new THREE.SphereGeometry(1, 22, 16), MBOX = new THREE.BoxGeometry(1, 1, 1), MPL = new THREE.PlaneGeometry(1, 1), MCONE = new THREE.ConeGeometry(1, 1, 12);
+const MWING = (() => { const s = new THREE.Shape(); s.moveTo(0, 0.25); s.lineTo(0.55, 0.6); s.lineTo(1.6, 0.55); s.lineTo(1.35, 0.05); s.lineTo(1.05, 0.25); s.lineTo(0.8, -0.15); s.lineTo(0.5, 0.1); s.lineTo(0, -0.25); return new THREE.ShapeGeometry(s); })();
+const vAsp = () => (video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 4 / 3);
+const monU = () => Math.min(ortho.top, ortho.right) * 0.12;   // 怪物的基本大小：螢幕短邊的 6%（直式手機也不會太大）
+const monRect = () => ({ x: 0.5 * vAsp(), y: 0.5 });   // 玩家畫面（中間那塊）的半寬、半高
+function makeMon(type) {
+  const T = MT[type], g = new THREE.Group(), mats = [], P = {};
+  const M = (col, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, ...o }); mats.push(m); return m; };
+  const add = (geo, mat, x, y, z, sx, sy = sx, sz = sx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const eye = (x, y, s, iris = 0x1a1208, glow = 0) => {
+    if (glow) add(MSPH, M(glow, { emissive: glow, emissiveIntensity: 1.6 }), x, y, 0.62, s, s, s * 0.5);
+    else { add(MSPH, M(0xffffff, { roughness: 0.2 }), x, y, 0.6, s, s, s * 0.6); add(MSPH, M(iris, { roughness: 0.2 }), x + s * 0.12, y - s * 0.12, 0.6 + s * 0.5, s * 0.5, s * 0.5, s * 0.3); }
+  };
+  const body = M(T.col, type === 'golem' ? { roughness: 0.9 } : { roughness: 0.25 });
+  if (type === 'golem') {   // 石像：方塊身體、兩條手臂、發光的眼睛
+    P.body = add(MBOX, body, 0, -0.05, 0, 1.4, 1.6, 0.9);
+    P.al = add(MBOX, body, -0.98, 0.05, 0, 0.5, 1.0, 0.7); P.ar = add(MBOX, body, 0.98, 0.05, 0, 0.5, 1.0, 0.7);
+    add(MBOX, M(0x5b4e3f, { roughness: 0.9 }), 0, 0.42, 0.46, 1.05, 0.14, 0.06);
+    add(MBOX, M(0x5b4e3f, { roughness: 0.9 }), -0.25, -0.45, 0.46, 0.07, 0.45, 0.04); add(MBOX, M(0x5b4e3f, { roughness: 0.9 }), 0.3, -0.2, 0.46, 0.05, 0.3, 0.04);
+    eye(-0.32, 0.2, 0.13, 0, 0xffa030); eye(0.32, 0.2, 0.13, 0, 0xffa030);
+  } else if (type === 'bat') {   // 蝙蝠：小圓身體、尖耳朵、會拍的翅膀、紅眼睛
+    const wm = M(0x4a2c86, { side: THREE.DoubleSide, roughness: 0.6 });
+    P.wl = add(MWING, wm, -0.45, 0.05, -0.1, -1.1, 1.1, 1); P.wr = add(MWING, wm, 0.45, 0.05, -0.1, 1.1, 1.1, 1);
+    P.body = add(MSPH, body, 0, 0, 0, 0.75, 0.72, 0.6);
+    const e1 = add(MCONE, body, -0.35, 0.72, 0, 0.18, 0.45, 0.18); e1.rotation.z = 0.35; const e2 = add(MCONE, body, 0.35, 0.72, 0, 0.18, 0.45, 0.18); e2.rotation.z = -0.35;
+    eye(-0.25, 0.12, 0.13, 0, 0xff3030); eye(0.25, 0.12, 0.13, 0, 0xff3030);
+    add(MCONE, M(0xffffff), -0.12, -0.3, 0.5, 0.05, -0.14, 0.05); add(MCONE, M(0xffffff), 0.12, -0.3, 0.5, 0.05, -0.14, 0.05);
+  } else {   // 史萊姆（王）：半透明果凍、反光、大眼睛；王戴金冠
+    body.transparent = true; body.opacity = 0.9;
+    P.body = add(MSPH, body, 0, 0, 0, 1, 0.8, 0.7);
+    add(MSPH, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }), -0.45, 0.38, 0.55, 0.16, 0.1, 0.05);
+    eye(-0.3, 0.12, 0.2); eye(0.3, 0.12, 0.2);
+    if (type === 'boss') { const gold = M(0xffc83a, { metalness: 0.7, roughness: 0.3, emissive: 0x553300 }); add(MBOX, gold, 0, 0.82, 0, 0.9, 0.18, 0.4); for (const x of [-0.35, 0, 0.35]) add(MCONE, gold, x, 1.05, 0, 0.12, 0.35, 0.12); }
+  }
+  // 血條：受傷後才出現
+  const hb = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false })), hf = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0x6cff5a, depthTest: false }));
+  hb.position.set(0, 1.25, 1); hb.scale.set(1.7, 0.2, 1); hf.position.set(0, 1.25, 1.01); hb.renderOrder = hf.renderOrder = 60; hb.visible = hf.visible = false; g.add(hb, hf); mats.push(hb.material, hf.material);
+  g.renderOrder = 2; scene.add(g);
+  return { type, T, g, P, mats, body, hb, hf };
+}
+function monSpawn(type, x, y) {
+  const m = makeMon(type), T = m.T, U = monU(), w = MON.wave;
+  m.r = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1));
+  if (x === undefined) {   // 從畫面四邊外面一點點進場
+    const hw = ortho.right, hh = ortho.top, u = Math.random() * 2 * (hw + hh), s = Math.random() < 0.5 ? -1 : 1;
+    if (u < 2 * hw) { x = -hw + u; y = s * (hh + m.r); } else { y = -hh + (u - 2 * hw); x = s * (hw + m.r); }
+  }
+  Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, burn: 0, slow: 0, stun: 0, lastEl: 0, pd: 0 });
+  MON.list.push(m); return m;
+}
+function monFree(m) { scene.remove(m.g); for (const x of m.mats) x.dispose(); }
+const monKd = () => k || 1;
+const monLocal = m => new V3(m.x * monKd(), m.y * monKd(), 0);
+// 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、麻痺；持續傷害只有燃燒、緩速）
+function monHurt(m, dmg, el, hit) {
+  if (m.hp <= 0 || dmg <= 0) return;
+  if (el === 4) dmg *= 1.4;   // 土：重擊
+  m.hp -= dmg; if (hit) m.flashT = 0.12; else m.dotT = 0.1; if (el >= 0) m.lastEl = el;   // 一次性的打擊才閃白光；持續傷害只微微泛紅
+  if (el === 0) m.burn = 2;   // 火：燒 2 秒
+  if (el === 1) m.slow = 2.5;   // 冰：變慢 2.5 秒
+  if (hit && el === 2) m.stun = Math.max(m.stun, 0.7);   // 雷：麻痺
+  if (hit && el === 3) { const d = Math.hypot(m.x, m.y) || 1, U = monU(); m.kx += m.x / d * U * 9; m.ky += m.y / d * U * 9; }   // 風：吹回去
+  if (m.hp <= 0) monKill(m, true);
+}
+function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
+  if (!MON.on || MON.over) return;
+  const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
+  for (const m of MON.list.slice()) { const d = Math.hypot(m.x - x, m.y - y); if (d < R + m.r) monHurt(m, dmg * (d < R * 0.5 + m.r ? 1 : 0.6), el, true); }
+}
+function monTouch(p, r) {   // 飛行中的球碰到怪物 → 當場爆炸
+  if (!MON.on || MON.over) return false;
+  const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
+  return MON.list.some(m => m.hp > 0 && Math.hypot(m.x - x, m.y - y) < R + m.r);
+}
+function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持續扣血
+  if (!MON.on || MON.over) return;
+  const kd = monKd(), ax = a.x / kd, ay = a.y / kd, bx = b.x / kd, by = b.y / kd, R = r / kd, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1e-9;
+  for (const m of MON.list.slice()) {
+    const u = clamp(((m.x - ax) * vx + (m.y - ay) * vy) / L2, 0, 1), d = Math.hypot(ax + vx * u - m.x, ay + vy * u - m.y);
+    if (d < R + m.r) monHurt(m, dps * dt, el, false);
+  }
+}
+const PDMG = { fire: 1, spark: 0.6, shard: 1, rock: 1, streak: 0.7, orbit: 1, ember: 0.3, steam: 0.4, snow: 0.3, sand: 0.7 };   // 碰到特效粒子也會受傷（每種粒子的威力）
+function monKill(m, byPlayer) {
+  m.hp = 0; const i = MON.list.indexOf(m); if (i >= 0) MON.list.splice(i, 1);
+  const p = monLocal(m), R = m.r * monKd(), el = m.lastEl, c = new THREE.Color(m.T.col);
+  for (let n = 0; n < 40; n++) emit(p, rv3(R * 5), 0.5 + rf() * 0.4, R * (0.25 + rf() * 0.2), 'dust', 2, 3, { col: [c.r, c.g, c.b] });
+  for (let n = 0; n < 30; n++) emit(p, rv3(R * 7), 0.25 + rf() * 0.25, R * 0.12, 'spark', 2, el);
+  flash(p, R * 4, 0.25, byPlayer ? EL[el].glow : 0xff3020);
+  monFree(m);
+  if (byPlayer) { MON.score += m.T.pts; MON.kills++; sfx(m.type === 'boss' ? 'mega' : 'shatter'); if (m.type === 'boss') shake(1); }
+}
+function monWaveStart() {
+  const w = ++MON.wave, n = 4 + 2 * w, q = [];
+  for (let j = 0; j < n; j++) { const r = Math.random(); q.push(w >= 3 && r < 0.18 ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
+  if (w % 5 === 0) q.push('boss');
+  MON.queue = q; MON.spawnT = 0.5; monBanner(w % 5 === 0 ? `第 ${w} 波・史萊姆王來了！` : `第 ${w} 波`);
+}
+function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+function monClear() { for (const m of MON.list) monFree(m); MON.list.length = 0; }
+function monReset() {
+  monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '' });
+  $('monOver').hidden = true; video.classList.remove('hurt'); monBanner('怪物要來了！用魔法守住中間的畫面');
+}
+function monSetup(on) {
+  MON.on = on; document.body.classList.toggle('monster', on); video.classList.toggle('mini', on); $('monHud').hidden = !on;
+  if (on) monReset(); else { monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; video.classList.remove('hurt'); }
+}
+function monOver() {
+  MON.over = true; if (MON.score > MON.best) { MON.best = MON.score; try { localStorage.setItem('runeMonBest', MON.best); } catch (e) {} }
+  $('monRes').textContent = `撐到第 ${MON.wave} 波・打倒 ${MON.kills} 隻・分數 ${MON.score}（最高 ${MON.best}）`;
+  $('monOver').hidden = false; sfx('fade');
+}
+function tickMon(dt) {
+  if (!MON.on) return;
+  if (MON.over || !$('skills').hidden) return;   // 結束、或開著技能表：暫停
+  const U = monU(), R = monRect(), kd = monKd();
+  // 波次：休息 → 一隻隻出場 → 全部打倒 → 休息
+  if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
+  else if (MON.queue.length) { if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8); } }
+  else if (!MON.list.length) { MON.breakT = 3; MON.score += 20 * MON.wave; monBanner(`第 ${MON.wave} 波清除！+${20 * MON.wave}`); sfx('done'); }
+  // 粒子傷害：每隻怪物身上碰到多少特效粒子
+  for (const m of MON.list) m.pd = 0;
+  if (MON.list.length) for (const q of parts) {
+    const w = PDMG[q.kind]; if (!w) continue;
+    const x = q.p.x / kd, y = q.p.y / kd;
+    for (const m of MON.list) if (Math.abs(m.x - x) < m.r && Math.abs(m.y - y) < m.r && (m.x - x) ** 2 + (m.y - y) ** 2 < m.r * m.r) { m.pd += w; m.pel = q.el; }
+  }
+  if (swordReady()) { const { b0, b1 } = bladePts(); monSeg(b0, b1, 0.015, 12, ench.el, dt); }   // 劍砍到也會扣血
+  for (const m of MON.list.slice()) {
+    if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
+    if (m.hp <= 0) continue;
+    if (m.burn > 0) { m.burn -= dt; monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; if (rf() < dt * 20) emit(monLocal(m).add(rv3(m.r * kd * 0.6)), new V3(0, m.r * kd * 2, 0), 0.4, m.r * kd * 0.35, 'fire', 1, 0); }
+    m.slow -= dt; m.stun -= dt; m.flashT -= dt; m.age += dt;
+    // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
+    const d = Math.hypot(m.x, m.y) || 1, ux = -m.x / d, uy = -m.y / d;
+    let sp = m.sp * U * (m.slow > 0 ? 0.4 : 1) * (m.stun > 0 ? 0 : 1), hop = 0;
+    if (m.type === 'slime' || m.type === 'boss') { const s = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * s; hop = s * m.r * 0.35; }
+    let vx = ux * sp, vy = uy * sp;
+    if (m.type === 'bat') { const wv = Math.sin(m.age * 3.5 + m.ph) * sp * 1.1; vx += -uy * wv; vy += ux * wv; }
+    m.x += (vx + m.kx) * dt; m.y += (vy + m.ky) * dt; const kdmp = Math.exp(-dt / 0.15); m.kx *= kdmp; m.ky *= kdmp;
+    // 碰到玩家畫面：扣血、怪物消失
+    if (Math.abs(m.x) < R.x + m.r * 0.55 && Math.abs(m.y) < R.y + m.r * 0.55) {
+      MON.hp = Math.max(0, MON.hp - m.T.dmg); MON.hurtT = 0.45; shake(0.7); sfx('boom'); monKill(m, false); fireLog.push('mon-hit');
+      video.classList.add('hurt'); if (MON.hp <= 0) { monOver(); break; } continue;
+    }
+    // 畫面
+    const g = m.g; g.position.set(m.x, m.y + hop, -3 - (m.r % 0.01)); g.scale.setScalar(m.r);
+    if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
+    if (m.type === 'bat') { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
+    if (m.type === 'golem') { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
+    m.dotT = (m.dotT || 0) - dt; const fl = m.flashT > 0 ? 1 : 0;
+    m.body.emissive.setRGB(Math.max(fl, m.burn > 0 ? 0.3 : 0, m.dotT > 0 ? 0.25 : 0, m.stun > 0 ? 0.4 * rf() : 0), Math.max(fl, m.burn > 0 ? 0.15 : 0, m.stun > 0 ? 0.35 * rf() : 0, m.slow > 0 ? 0.2 : 0), Math.max(fl, m.slow > 0 ? 0.45 : 0, m.stun > 0 ? 0.6 * rf() : 0));
+    if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); m.hf.material.color.setHex(u > 0.5 ? 0x6cff5a : u > 0.25 ? 0xffd23a : 0xff4a3a); }
+  }
+  if (MON.hurtT > 0 && (MON.hurtT -= dt) <= 0) video.classList.remove('hurt');
+  const tx = `❤ ${MON.hp}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}`;
+  if (tx !== MON.hudTx) { MON.hudTx = tx; $('monHud').textContent = tx; }
+}
+$('monAgain').onclick = () => { monReset(); };
+$('monQuit').onclick = () => { $('endBtn').click(); };
 
 // ---------- 萬劍閣 ----------
 let chosen = 0;
@@ -2683,7 +2883,7 @@ $('backSw').onclick = () => toPreview();
 
 // ---------- 預覽 ----------
 function toPreview() {
-  mode = 'preview'; resetState(); sword.visible = true; opacity = 1;
+  mode = 'preview'; resetState(); if (MON.on) monSetup(false); sword.visible = true; opacity = 1;
   scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
   selectSword(chosen); fitSword(0.12, 1); occOn = false; occ.count = 0;
   $('panel').hidden = false; $('armory').hidden = true; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
@@ -2718,9 +2918,9 @@ renderer.setAnimationLoop(ms => {
 ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : ''}握 ${r.m.fistE} 劍 ${r.m.swordE} 伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—') + (C[i].Z ? ` 距離 ${Math.round(C[i].Z * 100)}cm` : ''); }).join('');
       if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
-    updateHum(); perfTick(dt); animFire(dt, t); updateSwordVisual(t); renderer.render(scene, ortho);
+    updateHum(); perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t); renderer.render(scene, ortho);
   } else if (mode === 'sim') {
-    renderer.render(scene, camera);
+    renderer.render(scene, MON.on ? ortho : camera);
   } else {
     preview(t, mode === 'armory'); updateSwordVisual(t); renderer.render(scene, camera);
   }
@@ -2745,7 +2945,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     step(dt = 1 / 60) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
       simT += dt; const hs = simSmooth ? smoothHands(simHands, dt) : simHands;
-      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
+      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); tickMon(dt); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
     },
     smooth(on) { simSmooth = !!on; },
     fire: () => ({ seqT: C.map(c => c.seq.map(x => x.p + '@' + x.t0.toFixed(2) + '-' + (x.t1 == null ? '' : x.t1.toFixed(2)))), time: C.map(c => +c.time.toFixed(2)), fh: C.map(c => +(c.fistHold || 0).toFixed(2) + "@" + (c.spd || 0).toFixed(2)), st: C.map(c => c.st), el: C.map(c => c.el), ps: G.map(g => g.ps), seq: C.map(c => c.seq.map(x => x.p)), hint: C.map(c => c.hint.map(h => h.next + '=' + h.sk.name)), Z: C.map(c => c.Z), shots: shots.map(f => ({ pos: f.pos.toArray(), dir: f.dir.toArray(), cp: f.cp ? f.cp.toArray() : null })), booms: booms.length, ball: C.map(c => c.st === 'ball' ? c.pos.toArray() : null), log: fireLog.slice(), parts: parts.length }),
@@ -2758,6 +2958,12 @@ if (new URLSearchParams(location.search).has('sim')) {
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
+    monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
+    monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
+    monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
+    mon: () => ({ hp: MON.hp, score: MON.score, kills: MON.kills, wave: MON.wave, over: MON.over, queue: MON.queue.length, breakT: +MON.breakT.toFixed(2), list: MON.list.map(m => ({ type: m.type, x: +m.x.toFixed(3), y: +m.y.toFixed(3), hp: +m.hp.toFixed(2), r: +m.r.toFixed(3), slow: m.slow > 0, stun: m.stun > 0, burn: m.burn > 0 })), top: ortho.top, right: ortho.right, U: monU() }),
+    boom: (x, y, big = 1, el = 0) => boom(new V3(x, y, 0), big, el),
+    shoot(x, y, dx, dy, el = 0) { shots.push({ m: makeOrb(el, 33), el, pos: new V3(x, y, 0), dir: new V3(dx, dy, 0).normalize(), speed: 2.5, D: FB_D, age: 0, life: 1.4, em: {} }); },
     phoneLike(on) { simPhone = !!on; },
     state: () => ({ state: st, kind, flip, reveal, opacity, F, S, visible: sword.visible, bladeL, fist: G.map(g => g.fist), sword: G.map(g => g.sword), hud: hudText(simHands), sc, bladeY,
       total: sc * (bladeY + bladeL + half + model.pext), grip: half * 2 * sc, occ: occ.count, sw: SWORDS[swordIdx].id,
