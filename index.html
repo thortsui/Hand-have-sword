@@ -80,10 +80,10 @@ button:disabled{opacity:.55}
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；<b>每一招都用「張開手掌」收尾</b>：張開才發動、也才清掉這次的紀錄，沒張開之前比的全部算同一段連續動作。拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
-    <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝無名指＋小指　土＝只比小指</li>
+    <li>・起手式（決定元素）：火＝劍指　冰＝OK　雷＝搖滾（食指＋小指）　風＝讚　土＝只比小指</li>
     <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍→比一→張開＝射擊　倒讚→張開＝天降　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱　六→張開＝環繞球　六→握拳→張開＝漩渦　手槍→張開＝散射</li>
-    <li>・混合：OK→三→張開＝元素三連</li>
-    <li>・終極大招：劍指→中指＋無名指→搖滾→無名指＋小指→小指→讚→張開＝元素崩壞・終焉</li>
+    <li>・單手多重元素：連著比兩個不同元素的起手式（順序不拘），再接 張開＝融合魔法（蒸氣爆炸、火龍捲…，跟雙手融合同一招）　握拳→張開＝融合砲　三→張開＝雙元素三連球</li>
+    <li>・終極大招：劍指→OK→搖滾→讚→小指→張開＝元素崩壞・終焉</li>
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・放開＝融合（同元素：超大火球、下雪、電弧、龍捲風、大地震；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
@@ -554,30 +554,32 @@ function classify(h, prev = {}) {
   const fourG = isOut(0) && isOut(1) && isOut(2) && isOut(3) && thumbTuck;
   const callG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && thumbExt;
   const fistLike = fistE > 0.5 && thumbOut;
-  const ringG = isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
+  const ringG = POSE_ON.has('ring') && isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
   // MediaPipe 對單獨伸出的小指常估得偏彎（實測 0.62~0.7）→ 其他三指都明顯握住時，小指 > 0.62 就算
   const pinkyG = !thumbExt && ((isIn(0) && isIn(1) && isIn(2) && isOut(3)) || (trO[3] > 0.62 && trO[0] < 0.5 && trO[1] < 0.5 && trO[2] < 0.5 && trO[3] > Math.max(trO[0], trO[1], trO[2]) + 0.2));
   // 冰：中指＋無名指一起伸出、食指收起。小指不管 —— 無名指伸直時小指被肌腱連著，真人幾乎收不回去（實測彎 50° 指尖仍在 0.9 倍手長）
   // 食指只要明顯比中指短（< 0.85，跟「三」的伸出門檻互斥）；已經是冰的手勢時門檻放寬一點，比較不會一閃一閃
-  const mrK = prev.ps === 'mr';
+  const mrK = prev.ps === 'mr', mrOn = POSE_ON.has('mr');
   const mrG = trO[1] > (mrK ? 0.72 : 0.8) && trO[2] > (mrK ? 0.72 : 0.8) && trO[0] < (mrK ? 0.92 : 0.85) && trO[0] < Math.min(trO[1], trO[2]) - 0.25
     && !(okG && trO[0] > 0.55);
   // MediaPipe 的盲點（3D 手部模型實測）：食指收起、中指＋無名指伸出時，模型常把「中指」當成食指、「無名指」當成中指，
   // 骨架看起來像劍指，但無名指、小指是「半彎」（0.5~0.85）—— 真的劍指無名指、小指都握緊（< 0.47）
   const mrAlt = !mrG && !thumbExt && !openL && trO[0] > 0.85 && trO[1] > 0.95 && trO[2] >= 0.5 && trO[2] <= 0.8 && trO[3] >= 0.55 && trO[3] <= 0.85 && trO[2] + trO[3] < 1.55;   // 張開、放鬆的手（拇指在外面）不算
-  const mrE = mrG ? 0.92 : mrAlt ? 0.9 : 0;   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
+  const mrE = !mrOn ? 0 : mrG ? 0.92 : mrAlt ? 0.9 : 0;   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
+  const rockL = trO[3] >= 0.45 && trO[1] < 0.4 && trO[2] < 0.4 && trO[3] >= Math.max(trO[1], trO[2]) + 0.25;   // 小指半伸、中指無名指握緊（搖滾用）
   const pe = {
     open: openE * (okG || threeG || fourG || mrE ? 0.45 : 1),
     fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG || mrE ? 0.3 : 1),
     thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0),
     thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0, fistE > 0.5 && tdLow ? 0.85 : 0),
     sword: swordE * (spread ? 0.4 : 1) * (mrE ? 0.4 : 1),
-    point: pointG && !thumbExt ? 0.85 : (!midOut2 && !thumbExt ? gm2('Pointing_Up') : 0),
+    point: pointG && !thumbExt && !rockL ? 0.85 : (!midOut2 && !thumbExt ? gm2('Pointing_Up') : 0),
     gun: pointG && thumbExt ? 0.88 : 0,
     v: Math.max(isOut(0) && isOut(1) && isIn(2) && isIn(3) && spread ? 0.85 : 0, spread ? gm2('Victory') : 0),
     three: threeG && !mrAlt ? 0.88 : 0,
     four: fourG ? 0.9 : 0,
-    rock: Math.max(isOut(0) && isIn(1) && isIn(2) && isOut(3) ? 0.85 : 0, gm2('ILoveYou')),
+    // 搖滾：MediaPipe 常把伸出的小指估得偏彎（3D 手實測 0.25~0.55，跟只比小指一樣）→ 中指、無名指都握緊時，小指明顯比它們伸出就算
+    rock: Math.max(isOut(0) && isIn(1) && isIn(2) && (isOut(3) || rockL) ? 0.85 : 0, gm2('ILoveYou')),
     call: callG ? 0.9 : 0,
     ok: okG ? 0.9 : 0,
     ring: ringG ? 0.92 : 0,
@@ -919,15 +921,16 @@ function tickState(dt, hands) {
 }
 
 // ---------- 施法：連招技能（魂系風格的元素球） ----------
-// 做法像無雙的連招：一連串預設手勢，照順序比出來，最後「張開手掌」才發動。每個手勢至少停 0.15 秒（一閃而過的過渡手勢不算）；
+// 做法像無雙的連招：一連串預設手勢，照順序比出來，最後「張開手掌」（停 0.3 秒）才發動。每個手勢至少停 0.25 秒（一閃而過的過渡手勢不算）；
 // 張開手掌＝收尾：比對這段紀錄、然後清空；沒張開之前（不管停多久、手有沒有暫時離開畫面）都算同一段連續動作。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
 const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky', 'mr'];
 const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', mr: '中指＋無名指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
-// 同一系的魔法都用同一個起手式：火＝劍指、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝無名指＋小指、土＝只比小指
+// 同一系的魔法都用同一個起手式：火＝劍指、冰＝OK、雷＝搖滾（食指＋小指）、風＝讚、土＝只比小指
+// （原本冰＝中指＋無名指、風＝無名指＋小指：3D 手部模型實測 MediaPipe 常把這兩個認成劍指、握拳，2026-11-30 換成認得準的手勢）
 // 起手式之後接的動作每一系都一樣（每一招最後都是張開）：張開＝球、握拳→張開＝原地爆、手槍→比一→張開＝射擊、倒讚→張開＝從天上砸下、三→張開＝三連球
-const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'ring', 4: 'pinky' };
+const START = { 0: 'sword', 1: 'ok', 2: 'rock', 3: 'thumb', 4: 'pinky' };
 // 起手式之後的 11 種接法（每一系都一樣）：
 // 張開＝球　握拳＝原地爆　手槍→比一＝射擊　倒讚＝天降　三→張開＝三連球　三→握拳＝流星雨
 // 四→張開＝結界　四→握拳＝元素柱　六→張開＝環繞球　六→握拳＝漩渦　手槍→張開＝散射
@@ -938,8 +941,23 @@ const SK_NAMES = [
   ['風球', '颶風爆', '風刃', '下擊暴流', '三連風球', '風刃雨', '風之結界', '龍捲柱', '環繞風球', '真空漩渦', '散射風刃'],
   ['土球', '地裂爆', '岩彈', '落石', '三連土球', '隕石雨', '岩石護盾', '石柱', '環繞岩石', '重力漩渦', '碎石散射'],
 ];
-// 終極大招：依序比出五系的起手式，再比讚、張開（共 7 個手勢）
-const ULT_SEQ = ['sword', 'mr', 'rock', 'ring', 'pinky', 'thumb', 'open'], ULT_NAME = '元素崩壞・終焉';
+// 終極大招：依序比出五系的起手式，再張開（共 6 個手勢）
+const ULT_SEQ = ['sword', 'ok', 'rock', 'thumb', 'pinky', 'open'], ULT_NAME = '元素崩壞・終焉';
+const EL_NAME = ['火', '冰', '雷', '風', '土'], EL_BALL = ['火球', '冰球', '雷球', '風球', '土球'];
+const FUSE = {
+  '0,1': { name: '蒸氣爆炸', kind: 'instant' }, '0,2': { name: '電漿爆', kind: 'instant' }, '1,2': { name: '冰晶雷暴', kind: 'instant' },
+  '1,3': { name: '暴風雪', kind: 'instant' },
+  '0,4': { name: '熔岩爆', kind: 'instant' }, '1,4': { name: '冰岩崩', kind: 'instant' }, '2,4': { name: '磁暴岩', kind: 'instant' }, '4,4': { name: '大地震', kind: 'instant' }, '3,4': { name: '沙塵暴', kind: 'tornado', el: 4 }, '0,3': { name: '火龍捲', kind: 'tornado', el: 0 }, '3,3': { name: '龍捲風', kind: 'tornado', el: 3 }, '2,3': { name: '雷雲', kind: 'cloud', el: 2 },
+};
+const CANNON = { '0,0': '烈焰砲', '1,1': '寒冰砲', '2,2': '雷光砲', '3,3': '颶風砲', '4,4': '岩石砲', '0,1': '蒸氣砲', '0,2': '電漿砲', '0,3': '炎旋砲', '0,4': '熔岩砲', '1,2': '冰雷砲', '1,3': '冰風砲', '1,4': '冰岩砲', '2,3': '雷風砲', '2,4': '磁暴砲', '3,4': '沙暴砲' };
+const FKEY = (a, b) => Math.min(a, b) + ',' + Math.max(a, b);
+// 單手多重元素魔法：連著比兩個不同元素的起手式（順序不拘），再接：
+//   張開＝融合魔法（跟雙手融合同一招）　握拳→張開＝融合砲（從手掌射出光束，跟著手轉）　三→張開＝雙元素三連球
+const MULTI = [0, 1, 2, 3, 4].flatMap(a => [0, 1, 2, 3, 4].filter(b => b !== a).flatMap(b => { const key = FKEY(a, b), S2 = [START[a], START[b]]; return [
+  { name: FUSE[key].name, seq: [...S2, 'open'], kind: 'fuse', el: a, el2: b, key, multiEl: true },
+  { name: CANNON[key], seq: [...S2, 'fist', 'open'], kind: 'cannon', el: a, el2: b, key, multiEl: true },
+  { name: EL_NAME[Math.min(a, b)] + EL_NAME[Math.max(a, b)] + '三連', seq: [...S2, 'three', 'open'], kind: 'orb', el: a, el2: b, multi: 3, mix: true, key, multiEl: true },
+]; }));
 const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
@@ -955,8 +973,10 @@ const SKILLS = [
     { name: nm[10], seq: [S0, 'gun', 'open'], kind: 'spread', el },
   ]; }),
   { name: ULT_NAME, seq: ULT_SEQ, kind: 'ult', el: 0 },
-  { name: '元素三連', seq: ['ok', 'three', 'open'], kind: 'orb', el: 0, multi: 3, mix: true },   // 混合：三顆不同元素
+  ...MULTI,
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
+// 沒有任何招式用到的手勢不判斷（不然會把相近的手勢搶走、打斷連招）
+const POSE_ON = new Set(SKILLS.flatMap(sk => sk.seq));
 const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
 const EL = [
   { name: '火', sh: [[0.3, 0.02, 0], [0.95, 0.26, 0.02], [1, 0.62, 0.15], [1, 0.93, 0.7]], pt: [[1, 0.92, 0.65], [1, 0.5, 0.1], [0.7, 0.12, 0.02], [0.2, 0.02, 0]], em: [1, 0.7, 0.3], glow: 0xff5a10, smoke: [0.07, 0.06, 0.055], sA: 0.5, sO: 1 },
@@ -965,7 +985,7 @@ const EL = [
   { name: '風', sh: [[0.05, 0.2, 0.2], [0.35, 0.75, 0.7], [0.75, 0.97, 0.92], [0.97, 1, 1]], pt: [[0.95, 1, 1], [0.7, 0.95, 0.9], [0.45, 0.75, 0.7], [0.15, 0.3, 0.28]], em: [0.85, 1, 0.95], glow: 0x6fffe0, smoke: null },
   { name: '土', sh: [[0.15, 0.08, 0.03], [0.5, 0.3, 0.12], [0.8, 0.55, 0.25], [1, 0.85, 0.55]], pt: [[0.95, 0.8, 0.55], [0.7, 0.5, 0.28], [0.45, 0.3, 0.15], [0.15, 0.1, 0.05]], em: [1, 0.7, 0.35], glow: 0xc8823a, smoke: [0.36, 0.28, 0.19], sA: 0.32, sO: 0.7 }
 ];
-const STEP_MIN = 0.25, STEP_STRONG = 0.4, COMBO_GAP = 1.5, OPEN_HOLD = 0.15;   // 張開手掌要停 0.15 秒才算收尾（換手勢途中一閃而過的張開不算）
+const STEP_MIN = 0.25, STEP_STRONG = 0.4, COMBO_GAP = 1.5, OPEN_HOLD = 0.3;   // 張開手掌要停 0.3 秒才算收尾（換手勢途中手指會先全部伸開一下，實測閃過 0.17~0.2 秒的張開，不能算）
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
 const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 秒才算（引爆、連招裡的握拳都一樣）；引爆另外要、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
 const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
@@ -1327,12 +1347,20 @@ function pushVec(c, hs, kk = 1) {
 }
 // ---- 連招比對 ----
 function matchSkill(seq, now) {
-  const m = q => { for (const sk of SKILLS) { const n = sk.seq.length; if (q.length >= n && sk.seq.every((p, k) => q[q.length - n + k].p === p)) return sk; } return null; };
-  // 先照實際順序比；對不上時，把停不到 0.4 秒的手勢（換手勢途中閃過、或比著比著被誤判一下）拿掉再比一次
-  let sk = m(seq); if (sk || now === undefined) return sk;
-  const strong = [];
-  for (let i = 0; i < seq.length; i++) { const x = seq[i]; if (i === seq.length - 1 || (x.t1 ?? now) - x.t0 >= STEP_STRONG) { if (strong.length && strong[strong.length - 1].p === x.p) continue; strong.push(x); } }
-  return strong.length < seq.length ? m(strong) : null;
+  // 從最後一步往前對招式的手勢：招式中間可以夾著「停不到 0.4 秒」的步驟（換手勢途中閃過、或比著比著被誤判一下），直接跳過；
+  // 招式開始之前的步驟不管（張開收尾前比的別的東西）。挑對得上的「最長」招式，一樣長就挑跳過最少的
+  // （以前只比「最後連續幾步」：兩個起手式之間閃過一個手勢，就會變成只對到後面那個起手式的單一招）
+  const dur = x => (x.t1 ?? now ?? x.t0) - x.t0;
+  const fit = sk => { const s = sk.seq; let k = s.length - 1, skip = 0;
+    for (let j = seq.length - 1; j >= 0 && k >= 0; j--) {
+      if (seq[j].p === s[k]) k--;
+      else if (k === s.length - 1 || now === undefined || dur(seq[j]) >= STEP_STRONG) return -1;   // 最後一步一定要對上；停夠久的步驟不能跳過
+      else skip++;
+    }
+    return k < 0 ? skip : -1; };
+  let best = null, bs = 0;
+  for (const sk of SKILLS) { if (best && sk.seq.length < best.seq.length) break; const f = fit(sk); if (f >= 0 && (!best || f < bs)) { best = sk; bs = f; } }
+  return best;
 }
 // 目前做到一半的連招：下一步可以做什麼（給畫面上的提示）
 function comboHint(seq) {
@@ -1367,7 +1395,7 @@ function castSkill(i, c, sk, hands) {
   const spot = palmSpot(i); if (!spot) return;
   const hs = G[i].scale || 1; fireLog.push('cast:' + sk.name);
   if (sk.kind === 'orb') {
-    c.st = 'ball'; c.el = sk.el; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
+    c.st = 'ball'; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
     for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), PK_EL[sk.el], 3, sk.el);
   } else if (sk.kind === 'nova') {   // 爆炎：手掌原地炸開，加一圈往外擴散的火環
@@ -1401,6 +1429,8 @@ function castSkill(i, c, sk, hands) {
   else if (sk.kind === 'orbit') castOrbit(i, sk.el, spot, hs);
   else if (sk.kind === 'vortex') castVortex(i, sk.el, spot, hs);
   else if (sk.kind === 'ult') castUlt(i, spot, hs);
+  else if (sk.kind === 'fuse') castFuse(i, sk, spot, hs);
+  else if (sk.kind === 'cannon') castCannon(i, sk, spot);
 }
 // 偵測一幀更新一次（手勢、連招、推、握拳）
 function tickFire(dt, hands) {
@@ -1420,7 +1450,7 @@ function tickFire(dt, hands) {
     if (c.st === 'none') {
       if (!canCast(i, hands)) { c.seq.length = 0; c.hint = []; c.lastPs = 'none'; continue; }
       // 連招裡的握拳也要維持 0.5 秒才算：還沒滿之前當作「沒有手勢」（不會中斷連招）
-      // 張開也要停 0.15 秒才算收尾（換手勢途中閃過的張開不會把紀錄清掉）
+      // 張開也要停 0.3 秒才算收尾（換手勢途中閃過的張開不會把紀錄清掉）
       // 等待期間算「沒有手勢」（不能算進上一個手勢，否則一閃而過的過渡手勢會被拉長成正式的一步）
       const eps = !on ? 'none' : (g.ps === 'fist' && c.fistLab < FIST_HOLD) || (g.ps === 'open' && c.openLab < OPEN_HOLD) ? 'none' : g.ps;
       const sk = comboStep(c, eps);
@@ -1444,7 +1474,7 @@ function tickFire(dt, hands) {
         const side = new V3().crossVectors(pv.dir, Math.abs(pv.dir.y) > 0.9 ? new V3(1, 0, 0) : WUP).normalize();
         const dirs = c.multi > 1 ? [0, -1, 1].map(s2 => pv.dir.clone().applyAxisAngle(new V3().crossVectors(side, pv.dir).normalize(), s2 * 12 * Math.PI / 180)) : [pv.dir.clone()];
         for (const [di, d] of dirs.entries()) {
-          const el0 = c.mix ? [0, 1, 2][di] : c.el, m = makeOrb(el0, 33);
+          const el0 = c.mix ? [c.el, c.el2, c.el][di] : c.el, m = makeOrb(el0, 33);
           if (phoneLike() && h.kz && h.pc) {   // 手機：在鏡頭座標裡飛（有真的深度），畫的時候再投影回畫面
             const kd = k || 1, Z = c.Z;
             shots.push({ m, el: el0, cp: new V3(c.pos.x / kd * Z / FY, c.pos.y / kd * Z / FY, Z), p0: FY * kd / Z, dir: d, speed: clamp(pv.vNow * 1.5, 1.2, 2.5) * (el0 === 1 ? 1.3 : 1), D, age: 0, life: 2.5, pos: c.pos.clone(), em: {} });
@@ -1608,11 +1638,6 @@ function animFire(dt, t) {
 // 火龍捲、龍捲風、雷雲會留在手上：往哪推就往哪移動、握拳＝當場炸開
 // 距離、舉高、搓動都用真實尺寸（MR 是世界座標；手機是鏡頭座標，含估出來的深度）
 const CANNON_T = 1.5, TRI_D = 0.065, MERGE_D = 0.12, APART_D = 0.22, RAISE_D = 0.15, RUB_D = 0.25, MEGA_D = 0.42, SNOW_T = 8, FUSE_T = 0.3;
-const FUSE = {
-  '0,1': { name: '蒸氣爆炸', kind: 'instant' }, '0,2': { name: '電漿爆', kind: 'instant' }, '1,2': { name: '冰晶雷暴', kind: 'instant' },
-  '1,3': { name: '暴風雪', kind: 'instant' },
-  '0,4': { name: '熔岩爆', kind: 'instant' }, '1,4': { name: '冰岩崩', kind: 'instant' }, '2,4': { name: '磁暴岩', kind: 'instant' }, '4,4': { name: '大地震', kind: 'instant' }, '3,4': { name: '沙塵暴', kind: 'tornado', el: 4 }, '0,3': { name: '火龍捲', kind: 'tornado', el: 0 }, '3,3': { name: '龍捲風', kind: 'tornado', el: 3 }, '2,3': { name: '雷雲', kind: 'cloud', el: 2 },
-};
 const duo = { st: 'none', el: -1, key: '', same: false, mT: 0, mergeY: 0, rub: 0, lastRel: null, hist: [], time: 0, age: 0, pos: new V3(), D: 0, m: null, arcT: 0, zapT: 0, lostT: 0, ent: null, t0: 0 };
 let snowT = 0, blizT = 0;
 const ents = [];
@@ -1633,7 +1658,7 @@ function startSnow() {
 function startArcs() { duo.st = 'arcs'; duo.arcT = 0; fireLog.push('duo-arcs'); sfx('zap'); }
 function duoReset() {
   if (duo.m) { duo.m.userData.kill(); duo.m = null; }
-  duo.tri = false; duo.triLost = 0;
+  duo.tri = false; duo.triLost = 0; duo.solo = -1;
   duo.st = 'none'; duo.el = -1; duo.key = ''; duo.same = false; duo.mT = 0; duo.rub = 0; duo.lastRel = null; duo.hist.length = 0; duo.ent = null; for (const l of arcs) l.visible = false;
 }
 const bothHeld = () => C[0].st === 'ball' && C[1].st === 'ball';
@@ -1900,7 +1925,6 @@ function animEnch(dt, t) {
   void L;
 }
 // ---- 融合砲：比三角形不放、集氣 1.5 秒 → 從三角形中間射出一道持續 3 秒的粗光束（兩種元素的光纏繞在一起），手移動光束也跟著轉 ----
-const CANNON = { '0,0': '烈焰砲', '1,1': '寒冰砲', '2,2': '雷光砲', '3,3': '颶風砲', '4,4': '岩石砲', '0,1': '蒸氣砲', '0,2': '電漿砲', '0,3': '炎旋砲', '0,4': '熔岩砲', '1,2': '冰雷砲', '1,3': '冰風砲', '1,4': '冰岩砲', '2,3': '雷風砲', '2,4': '磁暴砲', '3,4': '沙暴砲' };
 function cannonDir(c, up) { if (phoneLike()) return (up && up.lengthSq() > 0.1 ? up.clone() : new V3(0, 1, 0)); const d = c.clone().sub(camLocal()); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 function beamLen(o, d) {   // 手機：光束射到畫面邊緣為止
   if (!phoneLike()) return 9;
@@ -1914,12 +1938,24 @@ function fireCannon(hs) {
   const o = (duo.triC || C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5)).clone(), d = cannonDir(o, duo.triUp);
   for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
   duoReset();
+  beam(a, b, o, d, () => triNow ? { c: triNow.c, d: cannonDir(triNow.c, triNow.up) } : null);
+}
+// 單手融合砲：從手掌射出，方向＝手指指的方向（手機）／往前（MR），手移動光束跟著轉
+function castCannon(i, sk, spot) {
+  fireLog.push('cannon:' + sk.name);
+  const aim = () => { const sp = palmSpot(i); if (!sp) return null; let d;
+    if (phoneLike()) { d = C[i].tip ? C[i].tip.clone().sub(sp) : new V3(0, 1, 0); d.z = 0; if (d.lengthSq() < 1e-8) d.set(0, 1, 0); } else d = cannonDir(sp, null);
+    return { c: sp.clone(), d: d.normalize() }; };
+  const a0 = aim() || { c: spot.clone(), d: new V3(0, 1, 0) };
+  beam(sk.el, sk.el2, a0.c.clone(), a0.d.clone(), aim);
+}
+function beam(a, b, o, d, follow) {
   const u = FXU(), cA = EL[a].glow, cB = EL[b].glow, ph = phoneLike();
   const core = makeBolts(1, 1, cA, space, 38, u * 0.14), spA = makeBolts(1, 40, cA, space, 38, u * 0.04), spB = makeBolts(1, 40, cB, space, 38, u * 0.04);
   const jag = a === 2 || b === 2 ? makeBolts(3, 14, 0x8a6cff, space, 39, u * 0.03) : null;
   shake(1); sfx('mega'); sfx(SND_EL[a]); if (b !== a) sfx(SND_EL[b]); flash(o, u * 1.5, 0.3, 0xffffff);
   addLfx({ name: 'cannon', dur: 3, o, d, upd(f, dt, t) {
-    if (triNow) { f.o.lerp(triNow.c, 0.3); f.d.lerp(cannonDir(triNow.c, triNow.up), 0.15).normalize(); }   // 手移動，光束跟著轉
+    const fw = follow(); if (fw) { f.o.lerp(fw.c, 0.3); f.d.lerp(fw.d, 0.15).normalize(); }   // 手移動，光束跟著轉
     const L = beamLen(f.o, f.d), e = f.o.clone().addScaledVector(f.d, L), w = Math.min(1, f.t / 0.25) * Math.min(1, (f.dur - f.t) / 0.4);
     core.material.uniforms.W.value = u * 0.14 * w * (0.85 + 0.15 * Math.sin(t * 45)); core.material.uniforms.op.value = w; setPaths(core, [[f.o, e]]);
     const s1 = ph ? new V3(-f.d.y, f.d.x, 0) : new V3().crossVectors(f.d, WUP).normalize(), s2 = new V3().crossVectors(f.d, s1).normalize(), pA = [], pB = [];
@@ -2024,11 +2060,11 @@ function quakeBurst(p, S) {   // 土＋土：大地裂谷。地面裂開一道�
 }
 function blizzardStart(p) { blizT = 7; duo.snowAt = p.clone(); sfx('whoosh'); sfx('snow'); }   // 冰＋風：暴風雪 7 秒
 // ---- 融合魔法（會留下來的：龍捲、雷雲） ----
-function spawnEnt(F, mid, hs) {
+function spawnEnt(F, mid, hs, solo = -1) {
   const e = { kind: F.kind, el: F.el, name: F.name, pos: mid.clone(), tgt: mid.clone(), follow: true, age: 0, life: 14, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs, glow: null };
   if (F.kind === 'cloud') { e.glow = new THREE.Sprite(spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
-  ents.push(e); duo.ent = e; duo.st = 'ent'; duo.t0 = duo.time; duo.hist.length = 0; duo.lostT = 0;
-  C[0].st = C[1].st = 'duo'; C[0].hint = C[1].hint = [];
+  ents.push(e); duo.ent = e; duo.st = 'ent'; duo.t0 = duo.time; duo.hist.length = 0; duo.lostT = 0; duo.solo = solo;
+  for (const j of solo >= 0 ? [solo] : [0, 1]) { C[j].st = 'duo'; C[j].hint = []; }
   sfx(F.kind === 'cloud' ? 'zap' : 'whoosh'); return e;
 }
 function killEnt(e) { e.dead = true; if (e.glow) { space.remove(e.glow); e.glow.material.dispose(); e.glow = null; } }
@@ -2043,12 +2079,21 @@ function burstEnt(e) {   // 握拳：龍捲當場炸開；雷雲劈下一道大�
   else { const bot = e.pos.clone().addScaledVector(WUP, -(phoneLike() ? ortho.top * (k || 1) * 0.9 : 1.3)); boltBurst(() => [[e.pos, bot], [e.pos, bot.clone().add(rv3(0.1 * es))], [e.pos, bot.clone().add(rv3(0.1 * es))]], 0.4, 0x9a7cff, 3, 14, 0.07, 0.045); boom(bot, 1.5, 2); }
   killEnt(e); releaseHands(); duo.ent = null; duoReset(); fireLog.push('ent-burst');
 }
+function fuseInstant(name, mid, S) { ({ '蒸氣爆炸': steamBurst, '電漿爆': plasmaBurst, '冰晶雷暴': icestormBurst, '暴風雪': blizzardStart, '熔岩爆': lavaBurst, '冰岩崩': iceRockBurst, '磁暴岩': magnetBurst, '大地震': quakeBurst })[name](mid, S); }
+// 單手融合：在手掌前發動；龍捲、雷雲一樣留在手上（只跟著這隻手：推出去、握拳炸開），另一隻手照常施法
+function castFuse(i, sk, spot, hs) {
+  const F = FUSE[sk.key]; fireLog.push('fuse:' + F.name);
+  const S = fxS() * 1.6, mid = keepIn(spot.clone(), 0.35 * S); shake(1); sfx(SND_EL[sk.el]); sfx(SND_EL[sk.el2]);
+  if (F.kind === 'instant') fuseInstant(F.name, mid, S);
+  else if (duo.st === 'none') { duoReset(); spawnEnt(F, mid, hs, i); }
+  else { boom(mid, 1.6, sk.el); boom(mid, 1.2, sk.el2); }   // 另一個雙手技正在進行：改成兩種元素一起炸開
+}
 function doFusion(mid, hs) {
   const F = FUSE[duo.key]; if (!F) { duoReset(); return; }
   fireLog.push('fuse:' + F.name);
   for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
   const S = fxS() * 1.6; mid = keepIn(mid.clone(), 0.35 * S); shake(1);
-  if (F.kind === 'instant') { ({ '蒸氣爆炸': steamBurst, '電漿爆': plasmaBurst, '冰晶雷暴': icestormBurst, '暴風雪': blizzardStart, '熔岩爆': lavaBurst, '冰岩崩': iceRockBurst, '磁暴岩': magnetBurst, '大地震': quakeBurst })[F.name](mid, S); duoReset(); }
+  if (F.kind === 'instant') { fuseInstant(F.name, mid, S); duoReset(); }
   else { duoReset(); spawnEnt(F, mid, hs); }
 }
 // 雙手比三角形：兩隻拇指指尖碰在一起、兩隻食指指尖碰在一起（兩手不重疊，偵測比較穩）
@@ -2113,24 +2158,26 @@ function tickDuo(dt, hands) {
     }
     if (p0 && p1 && (tri || p0.distanceTo(p1) < MERGE_D * hs)) { duo.st = 'merged'; duo.mT = 0; duo.tri = !!tri; duo.triLost = 0; duo.d0 = p0.distanceTo(p1); for (const l of arcs) l.visible = false; }
   } else if (duo.st === 'mega' || duo.st === 'ent') {
-    const on = vis(hands[0]) || vis(hands[1]);
+    const so = duo.solo ?? -1, mine = j => so < 0 || j === so;   // 單手融合出來的：只看施法的那隻手
+    const on = (mine(0) && vis(hands[0])) || (mine(1) && vis(hands[1]));
     duo.lostT = on ? 0 : duo.lostT + dt;
     const e = duo.ent;
     if (duo.lostT > 0.8) { if (e) releaseEnt(e, null); else { fizzle(duo.pos, 0); endMega(); } return; }
     let tgt = null;
-    if (sp0 && sp1) tgt = sp0.clone().add(sp1).multiplyScalar(0.5); else if (sp0 || sp1) tgt = (sp0 || sp1).clone();
+    if (so >= 0) { const sp = so ? sp1 : sp0; if (sp) tgt = sp.clone(); }
+    else if (sp0 && sp1) tgt = sp0.clone().add(sp1).multiplyScalar(0.5); else if (sp0 || sp1) tgt = (sp0 || sp1).clone();
     if (duo.st === 'mega') {
       duo.age += dt;
       if (tgt) duo.tgt = tgt.addScaledVector(WUP, 0.22 * hs + duo.D * 0.4);
       duo.D = Math.min(MEGA_D * hs, duo.D + dt * MEGA_D * hs / 1.0);   // 1 秒內長到最大
     } else if (tgt) e.tgt = e.kind === 'cloud' ? tgt.addScaledVector(WUP, 0.35 * hs * entScale()) : tgt.addScaledVector(WUP, -0.05 * hs);
     // 握拳：原地引爆
-    if ([0, 1].some(i => (C[i].fistHold || 0) >= FIST_HOLD)) {
+    if ([0, 1].some(i => mine(i) && (C[i].fistHold || 0) >= FIST_HOLD)) {
       if (e) burstEnt(e); else { boom(duo.pos, 3, 0); flash(duo.pos, 1.6 * fxS(), 0.45); fireLog.push('duo-mega-boom'); endMega(); }
       return;
     }
     // 推：兩手中點 1 秒內的移動（往上繼續舉不算，那是在集氣）
-    const pts = [p0, p1].filter(Boolean); if (!pts.length) return;
+    const pts = [p0, p1].filter((p, j) => p && mine(j)); if (!pts.length) return;
     const mp = pts.reduce((a, b) => a.clone().add(b)).multiplyScalar(1 / pts.length);
     duo.hist.push({ t: duo.time, p: mp }); while (duo.hist.length && duo.time - duo.hist[0].t > PUSH_WIN) duo.hist.shift();
     if ((e ? duo.time - duo.t0 : duo.age) < 1.0) return;
@@ -2353,7 +2400,7 @@ function hudText(hands) {
   const l2 = [0, 1].map(i => {
     const c = C[i], side = i ? '右' : '左';
     if (c.st === 'absorb') return `${side}：注入劍身…`;
-    if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
+    if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix && (!c.mix || x.el2 === c.el2)) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
     if (!c.hint.length) return '';
     const k = c.hint[0].k, done = c.seq.slice(-k).map(x => POSE_NAME[x.p]).join('→');
     const more = c.hint.length > 6 ? `／…等 ${c.hint.length} 招` : '';
@@ -2696,7 +2743,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     fx: () => ({ parts: parts.length, kinds: [...new Set(parts.map(q => q.kind))], bolts: boltFx.length, rings: rings.length, booms: booms.length, flashes: flashes.length }),
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
-    tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind })), slotReset() { slotMem[0] = slotMem[1] = null; },
+    tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind, multiEl: !!sk.multiEl })), slotReset() { slotMem[0] = slotMem[1] = null; },
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
@@ -2828,11 +2875,15 @@ const KIND_DESC = { orb: '手上出現元素球：往一個方向大力揮出去
   rain: '3 秒內從天上一顆接一顆落下（流星雨）', ward: '手的周圍出現一圈元素結界，粒子繞著轉，持續 6 秒、跟著手走', pillar: '前方地面噴出一根直衝上天的元素柱，持續 2.6 秒',
   orbit: '三顆小球繞著手轉 6 秒，時間到就往外飛出去', vortex: '前方的元素一圈圈往中心捲、越來越亮，2.8 秒後塌縮爆開', spread: '從食指扇形一次射出 5 發' };
 function oneItem(sk) {
-  const col = EL[sk.el].glow, mix = sk.mix;
+  const col = EL[sk.el].glow, mix = sk.mix, col2 = sk.el2 !== undefined ? EL[sk.el2].glow : col;
   const steps = sk.seq.map(p => ({ label: PN(p), R: { p, x: 40, y: 20 } }));
   const fx = st => {
     const { x2, S, fxU } = st, h = st.hands.R; if (!h) return; const pm = h.palm, a = Math.min(1, fxU * 3);
-    if (sk.kind === 'orb') { const k2 = sk.multi || 1; for (let j = 0; j < k2; j++) glowBall(x2, pm[0] + (j - (k2 - 1) / 2) * 30 * S, pm[1] + 4 * S, 15 * S * a, mix ? ELC()[j] : col); }
+    if (sk.kind === 'orb') { const k2 = sk.multi || 1; for (let j = 0; j < k2; j++) glowBall(x2, pm[0] + (j - (k2 - 1) / 2) * 30 * S, pm[1] + 4 * S, 15 * S * a, mix ? [col, col2, col][j] : col); }
+    else if (sk.kind === 'fuse') { const u = fxU, my = pm[1] - 40 * S; glowBall(x2, pm[0], my, 50 * S * (1 - u * 0.5), col, 1 - u); glowBall(x2, pm[0], my, 34 * S * (1 - u * 0.4), col2, 1 - u); ringFx(x2, pm[0], my, 200 * S * u, col, 1 - u); ringFx(x2, pm[0], my, 150 * S * u, col2, 1 - u); }
+    else if (sk.kind === 'cannon') { const w = Math.min(1, fxU * 5) * Math.min(1, (1 - fxU) * 4), bx = pm[0], by = pm[1] - 20 * S, g = x2.createLinearGradient(bx - 24 * S, 0, bx + 24 * S, 0);
+      g.addColorStop(0, hexCss(col, 0)); g.addColorStop(0.5, `rgba(255,255,255,${w})`); g.addColorStop(1, hexCss(col2, 0)); x2.fillStyle = g; x2.fillRect(bx - 24 * S, 0, 48 * S, by);
+      for (const [c3, ph0] of [[col, 0], [col2, Math.PI]]) { x2.strokeStyle = hexCss(c3, w); x2.lineWidth = 4 * S; x2.beginPath(); for (let y = by; y > 0; y -= 6) { const x = bx + Math.sin(y * 0.06 + st.t * 14 + ph0) * 16 * S; y === by ? x2.moveTo(x, y) : x2.lineTo(x, y); } x2.stroke(); } }
     else if (sk.kind === 'nova') { glowBall(x2, pm[0], pm[1] - 30 * S, 30 * S * (1 - fxU), col, 1 - fxU); ringFx(x2, pm[0], pm[1] - 30 * S, 160 * S * fxU, col, 1 - fxU); }
     else if (sk.kind === 'bolt') { const tp = h.tip, y = tp[1] - fxU * 260 * S; glowBall(x2, tp[0], y, 9 * S, col); for (let j = 1; j < 6; j++) glowBall(x2, tp[0], y + j * 14 * S, 6 * S * (1 - j / 6), col, 0.6); }
     else if (sk.kind === 'spread') { const tp = h.tip; for (let j = -2; j <= 2; j++) { const an = j * 0.28, d = fxU * 260 * S; glowBall(x2, tp[0] + Math.sin(an) * d, tp[1] - Math.cos(an) * d, 8 * S, col); } }
@@ -2844,9 +2895,18 @@ function oneItem(sk) {
     else { const u = Math.min(1, fxU * 1.6), x0 = st.cx - 150 * S, y0 = -20, x1 = st.cx - 40 * S, y1 = st.cy - 40 * S, bx = x0 + (x1 - x0) * u, by = y0 + (y1 - y0) * u;
       if (u < 1) { glowBall(x2, bx, by, 22 * S, col); } else { const v = (fxU * 1.6 - 1) / 0.6; glowBall(x2, x1, y1, 40 * S * (1 - v * 0.5), col, 1 - v); ringFx(x2, x1, y1, 120 * S * v, col, 1 - v); } }
   };
-  return { name: sk.name, steps, fx, desc: (mix ? '火、冰、雷三顆球一起出現（丟出去時三顆一起飛）' : sk.multi ? '三顆球一起出現，丟出去時一次三顆' : KIND_DESC[sk.kind]), fxLabel: sk.kind === 'orb' ? '出現！' : '發動！' };
+  return { name: sk.name, steps, fx, desc: sk.multiEl ? multiDesc(sk) : (mix ? '三顆球一起出現（丟出去時三顆一起飛）' : sk.multi ? '三顆球一起出現，丟出去時一次三顆' : KIND_DESC[sk.kind]), fxLabel: sk.kind === 'orb' ? '出現！' : '發動！' };
 }
-const EL_NAME = ['火', '冰', '雷', '風', '土'], EL_BALL = ['火球', '冰球', '雷球', '風球', '土球'];
+const FDESC = { '火龍捲': '旋轉往上的火焰漏斗，跟著手；推出去會移動、握拳當場炸開', '龍捲風': '白色旋風漏斗，跟著手；推出去會移動、握拳炸開', '沙塵暴': '沙塵龍捲，跟著手；推出去會移動、握拳炸開', '雷雲': '手上方一團烏雲，不斷往下劈雷；推出去會移動、握拳劈下大雷',
+    '蒸氣爆炸': '大量白色蒸氣往外噴，之後持續噴蒸氣 2.5 秒', '電漿爆': '一顆不穩定的電漿球越長越大、四處放電 2.4 秒，最後塌縮爆開', '冰晶雷暴': '六顆冰晶圍成一圈轉 3 秒，閃電在冰晶之間依序跳，最後一起碎裂放電', '暴風雪': '7 秒的斜吹暴風雪',
+    '熔岩爆': '地面持續噴出發紅的岩漿 4 秒，岩漿塊畫著弧線落下', '冰岩崩': '透明冰柱一根根從地面刺出，撐 3 秒後全部碎裂', '磁暴岩': '九塊岩石被電磁力抬起來繞著轉 3.5 秒、互相放電，最後全部射出去', '大地震': '地面裂開一道發光的裂縫往兩邊延伸，4 秒內一陣陣震動、裂縫不斷噴出岩塊',
+    '超大火球': '頭上聚成超大火球；大揮丟出、握拳引爆', '下雪': '開始下雪 8 秒', '電弧': '兩手之間好幾道電弧；握拳放電' };
+function multiDesc(sk) {
+  const A = EL_NAME[sk.el], B = EL_NAME[sk.el2], pre = `${PN(START[sk.el])}（${A}）、${PN(START[sk.el2])}（${B}）先比哪個都可以，`;
+  if (sk.kind === 'fuse') return pre + `張開＝${sk.name}。${FDESC[sk.name] || ''}`;
+  if (sk.kind === 'cannon') return pre + `握拳→張開＝從手掌射出 3 秒的粗光束，手移動光束跟著轉`;
+  return pre + `三→張開＝${A}${B}${A}三顆球一起丟出`;
+}
 function ultItem() {
   const steps = ULT_SEQ.map(p => ({ label: PN(p), R: { p, x: 120, y: 40 } }));
   const fx = st => {
@@ -2860,7 +2920,7 @@ function ultItem() {
       const g = x2.createLinearGradient(cx - 26 * S, 0, cx + 26 * S, 0); g.addColorStop(0, 'rgba(255,170,60,0)'); g.addColorStop(0.5, `rgba(255,255,240,${1 - v})`); g.addColorStop(1, 'rgba(255,170,60,0)'); x2.fillStyle = g; x2.fillRect(cx - 26 * S, 0, 52 * S, Hc);
       for (let j = 0; j < 8; j++) { const ph = (v * 3 + j * 0.37) % 1, x = (j * 53 % 100) / 100 * Wc; glowBall(x2, x - 50 * S + ph * 50 * S, ph * Hc, 9 * S, C5[j % 5]); } }
   };
-  return { name: ULT_NAME, steps, fx, fxT: 5, fxLabel: '發動！', desc: '依序比出五系的起手式（劍指、中指＋無名指、搖滾、無名指＋小指、小指），再比讚、張開。五元素繞成一圈 → 收縮成黑洞 → 塌縮、全畫面白光 → 五元素大爆炸＋衝天光柱 → 天上落下各元素的隕石，約 9 秒' };
+  return { name: ULT_NAME, steps, fx, fxT: 5, fxLabel: '發動！', desc: '依序比出五系的起手式（劍指、OK、搖滾、讚、小指），再張開。五元素繞成一圈 → 收縮成黑洞 → 塌縮、全畫面白光 → 五元素大爆炸＋衝天光柱 → 天上落下各元素的隕石，約 9 秒' };
 }
 function duoItem(a, b, cannon = false) {
   const same = a === b, key = [a, b].sort().join(','), F = FUSE[key];
@@ -2901,10 +2961,6 @@ function duoItem(a, b, cannon = false) {
     }
   };
   steps.push({ label: extra, L: { ...steps[1].L }, R: { ...steps[1].R } });
-  const FDESC = { '火龍捲': '旋轉往上的火焰漏斗，跟著手；推出去會移動、握拳當場炸開', '龍捲風': '白色旋風漏斗，跟著手；推出去會移動、握拳炸開', '沙塵暴': '沙塵龍捲，跟著手；推出去會移動、握拳炸開', '雷雲': '手上方一團烏雲，不斷往下劈雷；推出去會移動、握拳劈下大雷',
-    '蒸氣爆炸': '大量白色蒸氣往外噴，之後持續噴蒸氣 2.5 秒', '電漿爆': '一顆不穩定的電漿球越長越大、四處放電 2.4 秒，最後塌縮爆開', '冰晶雷暴': '六顆冰晶圍成一圈轉 3 秒，閃電在冰晶之間依序跳，最後一起碎裂放電', '暴風雪': '7 秒的斜吹暴風雪',
-    '熔岩爆': '地面持續噴出發紅的岩漿 4 秒，岩漿塊畫著弧線落下', '冰岩崩': '透明冰柱一根根從地面刺出，撐 3 秒後全部碎裂', '磁暴岩': '九塊岩石被電磁力抬起來繞著轉 3.5 秒、互相放電，最後全部射出去', '大地震': '地面裂開一道發光的裂縫往兩邊延伸，4 秒內一陣陣震動、裂縫不斷噴出岩塊',
-    '超大火球': '頭上聚成超大火球；大揮丟出、握拳引爆', '下雪': '開始下雪 8 秒', '電弧': '兩手之間好幾道電弧；握拳放電' };
   return { name, steps, fx, move, tri: 1, fxT: cannon ? 2.4 : 2, desc: cannon ? `兩手都拿著球，比三角形不要放開、集氣 1.5 秒：從三角形中間射出一道持續 3 秒的粗光束（${EL_NAME[a]}和${EL_NAME[b]}的光纏繞在一起），手移動光束也跟著轉` : `兩手都拿著球，比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）再放開。${FDESC[name] || ''}` };
 }
 function swordItem(el) {
@@ -2930,9 +2986,13 @@ function skRender() {
   const add = (title, items) => { const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
   if (skTab === 'one') {
-    add('終極大招（7 個手勢）', [[ULT_NAME, ultItem]]);
-    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.mix && sk.kind !== 'ult').sort((x, y) => SK_NAMES[el].indexOf(x.name) - SK_NAMES[el].indexOf(y.name)).map(sk => [sk.name, () => oneItem(sk)]));
-    add('混合（起手：OK）', SKILLS.filter(sk => sk.mix).map(sk => [sk.name, () => oneItem(sk)]));
+    add('終極大招（6 個手勢）', [[ULT_NAME, ultItem]]);
+    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult').sort((x, y) => SK_NAMES[el].indexOf(x.name) - SK_NAMES[el].indexOf(y.name)).map(sk => [sk.name, () => oneItem(sk)]));
+    const mp = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) mp.push([a, b]);
+    const ms = (a, b, kd) => SKILLS.find(sk => sk.multiEl && sk.el === a && sk.el2 === b && sk.kind === kd);
+    add('單手多重元素：兩個起手式→張開＝融合魔法', mp.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${ms(a, b, 'fuse').name}`, () => oneItem(ms(a, b, 'fuse'))]));
+    add('單手多重元素：兩個起手式→握拳→張開＝融合砲', mp.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${ms(a, b, 'cannon').name}`, () => oneItem(ms(a, b, 'cannon'))]));
+    add('單手多重元素：兩個起手式→三→張開＝雙元素三連', mp.map(([a, b]) => [ms(a, b, 'orb').name, () => oneItem(ms(a, b, 'orb'))]));
   } else if (skTab === 'duo') {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
     const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
