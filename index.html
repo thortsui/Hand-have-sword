@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:syst
 #video.mirror{transform:scaleX(-1)}
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
 #video.mini{object-fit:fill;border-radius:6px;box-shadow:0 0 0 3px #f3c45a,0 0 30px rgba(243,196,90,.55);transition:box-shadow .15s}
+#video.mini.shield{box-shadow:0 0 0 5px #ffd86a,0 0 60px rgba(255,210,90,.95)}
 #video.mini.hurt{box-shadow:0 0 0 5px #ff3b2f,0 0 50px rgba(255,50,30,.9)}
 body.monster{background:radial-gradient(ellipse at 50% 50%,rgba(70,48,22,.55),rgba(0,0,0,0) 70%),repeating-linear-gradient(0deg,rgba(243,196,90,.05) 0 2px,transparent 2px 64px),repeating-linear-gradient(90deg,rgba(243,196,90,.05) 0 2px,transparent 2px 64px),#120d07}
 #monHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:3;background:rgba(30,18,6,.75);color:#ffd7a0;padding:6px 12px;border-radius:14px;font-size:15px;font-weight:700;white-space:pre}
@@ -98,6 +99,7 @@ button:disabled{opacity:.55}
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・放開＝融合（同元素：超大火球、下雪、電弧、龍捲風、大地震；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
+    <li>雙手架式（不用元素球）：左右手同時比、一起停 0.5 秒　手槍＋手槍＝雙槍連射　四＋四＝光之盾　三＋三＝時間停止　倒讚＋倒讚＝重力井（還有隱藏彩蛋）</li>
     <li>・完整列表與示範動畫請看「技能表」</li>
   </ol>
   <div class="btns">
@@ -1514,7 +1516,7 @@ function tickFire(dt, hands) {
       }
     }
   }
-  tickDuo(dt, hands); tickEnch(dt);
+  tickStance(dt, hands); tickDuo(dt, hands); tickEnch(dt);
 }
 // 每個畫面都更新（球的位置、飛行、粒子），動畫才順
 const tmpV2 = new THREE.Vector2(), fd = new V3();
@@ -2411,6 +2413,10 @@ function sfx(name) {
   else if (name === 'throw') noiseFx(0.35, 'bandpass', 2500, 500, 0.3);
   else if (name === 'frost') { noiseFx(0.5, 'highpass', 3000, 8000, 0.18); tone(1760, 0.04, 0.5); }
   else if (name === 'shatter') { noiseFx(0.6, 'highpass', 6000, 2500, 0.4); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.05, 0.4, i * 0.03)); }
+  else if (name === 'pew') { tone(1800, 0.04, 0.05); tone(900, 0.03, 0.08); }
+  else if (name === 'tick') tone(2400, 0.05, 0.03);
+  else if (name === 'six') tone(523, 0.09, 0.13);
+  else if (name === 'seven') tone(659, 0.09, 0.13);
   else if (name === 'zap') { noiseFx(0.4, 'bandpass', 5000, 900, 0.45); tone(110, 0.08, 0.3); tone(55, 0.12, 0.4); }
   else if (name === 'whoosh') noiseFx(0.6, 'bandpass', 400, 1800, 0.35);
   else if (name === 'rumble') { noiseFx(1.0, 'lowpass', 400, 60, 0.7); tone(45, 0.3, 0.9); tone(70, 0.15, 0.5, 0.05); }
@@ -2450,7 +2456,7 @@ function hudText(hands) {
     : duo.st === 'ent' && e ? `${e.name}（推＝送出去、握拳＝${e.kind === 'cloud' ? '落雷' : '炸開'}）`
     : bothHeld() ? (C[0].el === C[1].el && C[0].el < 3 ? `雙手都有${EN[C[0].el]}：雙手比三角形（拇指碰拇指、食指碰食指）` : `雙手：${EN[C[0].el]}＋${EN[C[1].el]} → 比三角形＝${(FUSE[[C[0].el, C[1].el].sort().join(',')] || { name: '?' }).name}`) : '';
   const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '') + (ench.el >= 0 ? `　⚔ ${['火', '冰', '雷', '風', '土'][ench.el]}之劍（用力揮＝劍氣，剩 ${Math.ceil(ench.t)} 秒）` : '');
-  const l2x = dl ? dl + wx : (l2 + wx).trim();
+  const l2x = stance.key && !stance.lock ? `雙手架式：${stanceName()}…` + wx : dl ? dl + wx : (l2 + wx).trim();
   return `左手：${w(0)}　｜　右手：${w(1)}` + (sw ? ' · ' + sw : '') + (l2x ? '\n' + l2x : '');
 }
 const hudCanvas = document.createElement('canvas'); hudCanvas.width = 1024; hudCanvas.height = 192;
@@ -2685,6 +2691,154 @@ addEventListener('keydown', e => {
 });
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 
+// ---------- 雙手架式（非元素）：左右手「同時」比指定的手勢、一起停 0.45 秒就發動 ----------
+// 不用先做元素球。發動後兩手的連招紀錄清掉，而且這個手勢要先換掉才會再被記錄 → 不會接著變成單手元素招式（例如六＝土的起手式）
+const STANCE_HOLD = 0.45;
+const STANCES = [
+  { key: 'gun+gun', L: 'gun', R: 'gun', name: '雙槍連射', desc: '左右手同時比手槍、停 0.5 秒：3 秒內兩支食指連續射出金色子彈，往食指指的方向飛（怪物模式：每發 1 點傷害）', fn: castTwinGuns },
+  { key: 'four+four', L: 'four', R: 'four', name: '光之盾', desc: '左右手同時比四、停 0.5 秒：兩手之間張開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
+  { key: 'three+three', L: 'three', R: 'three', name: '時間停止', desc: '左右手同時比三、停 0.5 秒：畫面變成灰藍色、時鐘指針倒轉，4 秒內時間靜止（怪物模式：怪物全部定住，可以盡情攻擊）', fn: castTimeStop },
+  { key: 'thumbdown+thumbdown', L: 'thumbdown', R: 'thumbdown', name: '重力井', desc: '左右手同時比倒讚、停 0.5 秒：兩手上方出現黑洞，3 秒內把四周的東西吸進去，最後塌縮炸開（怪物模式：把怪物吸過來壓碎）', fn: castGravity },
+  { key: 'call+gun', L: 'call', R: 'gun', name: '六七衝鋒', hidden: true, desc: '隱藏彩蛋', fn: castSixSeven },
+];
+const stance = { key: '', t: 0, cd: 0, lock: '' };
+function stanceAt(hands) {
+  if (!vis(hands[0]) || !vis(hands[1])) return null;
+  const a = G[0].ps, b = G[1].ps;
+  return STANCES.find(s => (a === s.L && b === s.R) || (a === s.R && b === s.L)) || null;
+}
+const stanceName = () => { const s = STANCES.find(x => x.key === stance.key); return s ? (s.hidden ? '？？？' : s.name) : ''; };
+function tickStance(dt, hands) {
+  stance.cd = Math.max(0, stance.cd - dt);
+  // 發動過的架式：那隻手換成別的手勢之前，一直清掉連招紀錄
+  for (let i = 0; i < 2; i++) { const c = C[i]; if (c.muteP) { if (G[i].ps === c.muteP || !vis(hands[i])) { c.seq.length = 0; c.hint = []; } else c.muteP = null; } }
+  const free = st === 'idle' && duo.st === 'none' && C[0].st === 'none' && C[1].st === 'none';
+  const s = free ? stanceAt(hands) : null;
+  if (!s || s.key !== stance.lock) stance.lock = '';
+  if (!s) { stance.key = ''; stance.t = 0; return; }
+  if (stance.lock) return;   // 同一個架式要先放開才能再發動
+  if (s.key !== stance.key) { stance.key = s.key; stance.t = 0; }
+  stance.t += dt;
+  if (stance.t < STANCE_HOLD || stance.cd > 0) return;
+  stance.lock = s.key; stance.key = ''; stance.t = 0; stance.cd = 1.5;
+  for (let i = 0; i < 2; i++) { const c = C[i]; c.seq.length = 0; c.hint = []; c.muteP = G[i].ps; }
+  fireLog.push('stance:' + s.name); monBanner(s.hidden ? '６　７　！' : s.name);
+  s.fn(hands);
+}
+const stanceMid = () => { const a = palmSpot(0), b = palmSpot(1); return a && b ? a.clone().add(b).multiplyScalar(0.5) : (a || b || new V3()).clone(); };
+const inScreen = p => !phoneLike() || (Math.abs(p.x) < hwK() * 1.05 && Math.abs(p.y) < hhK() * 1.05);
+// ① 雙槍連射：兩支食指輪流射出金色子彈
+function castTwinGuns(hands) {
+  const bullets = [], ph = phoneLike(), sp = ph ? 3.2 : 14, D = FB_D * 0.45;
+  sfx('arm');
+  const aim = i => { const h = hands[i] && vis(hands[i]) ? hands[i] : null; const a0 = h && h.get('index-finger-phalanx-proximal'), a1 = h && h.get('index-finger-tip'); if (!a0 || !a1) return null;
+    const d = a1.clone().sub(a0); if (ph) d.z = 0; if (d.lengthSq() < 1e-8) d.set(0, 1, 0); return { p: a1.clone(), d: d.normalize() }; };
+  addLfx({ name: 'twinguns', dur: 3.6, acc: 0, side: 0, upd(f, dt) {
+    if (f.t < 3) { f.acc -= dt; while (f.acc <= 0) { f.acc += 0.09; f.side = 1 - f.side; const a = aim(f.side); if (!a) continue;
+      const m = new THREE.Sprite(spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(a.p); space.add(m);
+      bullets.push({ m, v: a.d.multiplyScalar(sp), age: 0 }); flash(a.p, D * 3, 0.06, 0xfff0b0); sfx('pew'); } }
+    for (let n = bullets.length - 1; n >= 0; n--) { const b = bullets[n]; b.age += dt; b.m.position.addScaledVector(b.v, dt);
+      rate(b, 'e', 60, dt, () => emit(b.m.position, b.v.clone().multiplyScalar(-0.05), 0.15, D * 0.5, 'spark', 0, 0, { col: [1, 0.85, 0.4] }));
+      const hit = MON.on && monTouch(b.m.position, D);
+      if (hit || b.age > 1.2 || !inScreen(b.m.position)) {
+        if (hit) { monBlast(b.m.position, D * 2, 1, -1); flash(b.m.position, D * 5, 0.12, 0xffe080); for (let k = 0; k < 8; k++) emit(b.m.position, rv3(D * 12), 0.2, D * 0.4, 'spark', 2, 0, { col: [1, 0.9, 0.5] }); }
+        space.remove(b.m); b.m.material.dispose(); bullets.splice(n, 1); }
+    }
+  }, kill() { for (const b of bullets) { space.remove(b.m); b.m.material.dispose(); } bullets.length = 0; } });
+}
+// ② 光之盾：金色六角護盾跟著兩手中間
+function castShield() {
+  const u = FXU(), R = u * 0.55, ph = phoneLike(), col = 0xffcc55;
+  const glow = new THREE.Sprite(spriteMat(col, 0)); glow.renderOrder = 31; space.add(glow);
+  const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(col); rm.material.uniforms.W.value = 0.05; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; space.add(rm);
+  const hex = makeBolts(2, 6, 0xffe9a0, space, 36, u * 0.02);
+  sfx('arm'); sfx('done'); if (MON.on) { MON.shieldT = 6; video.classList.add('shield'); }
+  addLfx({ name: 'shield', dur: 6, pos: stanceMid(), upd(f, dt, t) {
+    f.pos.lerp(stanceMid(), 1 - Math.exp(-dt / 0.08)); if (!ph) rm.lookAt(camLocal());
+    const fade = Math.min(1, f.t / 0.3, (f.dur - f.t) / 0.6);
+    glow.position.copy(f.pos); glow.scale.setScalar(R * 3.2); glow.material.opacity = 0.28 * fade;
+    rm.position.copy(f.pos); rm.scale.setScalar(2 * R / 0.62); rm.material.uniforms.op.value = fade * (0.8 + 0.2 * Math.sin(t * 7));
+    const H = (r, a0) => Array.from({ length: 7 }, (_, j) => { const a = a0 + j * Math.PI / 3; return f.pos.clone().add(ph ? new V3(Math.cos(a) * r, Math.sin(a) * r, 0) : new V3(Math.cos(a) * r, Math.sin(a) * r, 0)); });
+    setPaths(hex, [H(R * 0.95, t * 0.8), H(R * 0.6, -t * 1.2)]); hex.material.uniforms.op.value = fade;
+    rate(f.em, 's', 80 * fade, dt, () => { const a = rf() * 6.283; emit(f.pos.clone().add(new V3(Math.cos(a) * R, Math.sin(a) * R, 0)), new V3(-Math.sin(a), Math.cos(a), 0).multiplyScalar(R * 1.5), 0.4, u * 0.025, 'spark', 0, 0, { col: [1, 0.85, 0.45] }); });
+  }, kill() { space.remove(glow); glow.material.dispose(); space.remove(rm); rm.material.dispose(); space.remove(hex); hex.geometry.dispose(); hex.material.dispose(); video.classList.remove('shield'); } });
+}
+// ③ 時間停止：畫面變灰藍、時鐘指針倒轉
+function castTimeStop() {
+  const u = FXU(), ph = phoneLike(), c0 = ph ? new V3(0, hhK() * 0.25, 0) : frontPoint(0, stanceMid(), 1.0), R = u * 0.6;
+  const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(0xcfe6ff); rm.material.uniforms.W.value = 0.04; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; rm.position.copy(c0); rm.scale.setScalar(2 * R / 0.62); space.add(rm);
+  const hands2 = makeBolts(2, 1, 0xe8f2ff, space, 36, u * 0.03), ticks = makeBolts(12, 1, 0xcfe6ff, space, 36, u * 0.012);
+  if (!ph) rm.lookAt(camLocal());
+  video.style.filter = 'grayscale(1) sepia(.35) hue-rotate(175deg) brightness(.85)'; ultOverlay(0.25, 0);
+  if (MON.on) MON.freezeT = 4; sfx('whoosh');
+  addLfx({ name: 'timestop', dur: 4, upd(f, dt, t) {
+    const fade = Math.min(1, f.t / 0.25, (f.dur - f.t) / 0.4), spin = f.t < 1 ? -f.t * 12 : -12 - (f.t - 1) * 0.3;
+    rm.material.uniforms.op.value = fade;
+    const P = (a, r) => c0.clone().add(new V3(Math.sin(a) * r, Math.cos(a) * r, 0));
+    setPaths(hands2, [[c0, P(spin, R * 0.8)], [c0, P(spin / 12, R * 0.5)]]); hands2.material.uniforms.op.value = fade;
+    setPaths(ticks, Array.from({ length: 12 }, (_, j) => [P(j * 0.5236, R * 0.85), P(j * 0.5236, R * 0.97)])); ticks.material.uniforms.op.value = fade * 0.8;
+    if ((f.tk = (f.tk || 0) - dt) <= 0) { f.tk = f.t < 1 ? 0.12 : 0.5; sfx('tick'); }
+  }, kill() { space.remove(rm); rm.material.dispose(); for (const l of [hands2, ticks]) { space.remove(l); l.geometry.dispose(); l.material.dispose(); } video.style.filter = ''; ultOverlay(0, 0); if (MON.on) MON.freezeT = 0; sfx('whoosh'); } });
+}
+// ④ 重力井：黑洞把四周吸進去，最後塌縮炸開
+function castGravity() {
+  const u = FXU(), ph = phoneLike(), c0 = ph ? keepIn(stanceMid().add(new V3(0, hhK() * 0.35, 0)), u * 0.5) : frontPoint(0, stanceMid(), 1.0), R = u * 0.7;
+  const hole = new THREE.Mesh(fireGeo, holeMat0.clone()); hole.frustumCulled = false; hole.renderOrder = 39; hole.position.copy(c0); space.add(hole); if (!ph) hole.lookAt(camLocal());
+  sfx('rumble'); sfx('whoosh');
+  addLfx({ name: 'gravity', dur: 3.2, upd(f, dt, t) {
+    const g = f.t / f.dur, s = Math.min(1, f.t / 0.5) * (g > 0.9 ? Math.max(0.05, (1 - g) / 0.1) : 1);
+    hole.scale.setScalar(R * 1.6 * s); hole.material.uniforms.time.value = t; hole.material.uniforms.op.value = Math.min(1, s * 1.5); shake(0.1 + 0.25 * g);
+    rate(f.em, 'p', 220, dt, () => { const a = rf() * 6.283, r = R * (1.4 + rf()), d = ph ? new V3(Math.cos(a), Math.sin(a), 0) : rv3(1).normalize();
+      emit(c0.clone().addScaledVector(d, r), d.clone().multiplyScalar(-r * 1.6).add(new V3(-d.y, d.x, 0).multiplyScalar(r * 0.8)), 0.6, u * 0.03, 'spark', 0, 2, { col: rf() < 0.5 ? [0.7, 0.5, 1] : [1, 1, 1] }); });
+    if (MON.on) { const kd = monKd(), x = c0.x / kd, y = c0.y / kd, Rs = R * 3.5 / kd;
+      for (const m of MON.list) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < Rs && d > 1e-4) { const pull = Math.min(d, Rs * 0.6 * dt); m.x += dx / d * pull; m.y += dy / d * pull; if (d < R / kd) monHurt(m, 3 * dt, -1, false); } } }
+  }, end() { flash(c0, R * 3, 0.35, 0xffffff); ring(c0, R * 2.5, 0.6, 0xb89cff, 0.06); shake(1); sfx('mega'); for (let k = 0; k < 120; k++) emit(c0, rv3(R * 4), 0.4 + rf() * 0.3, u * 0.035, 'spark', 2, 2, { col: [0.8, 0.6, 1] }); if (MON.on) monBlast(c0, R * 1.6, 8, -1); },
+  kill() { space.remove(hole); hole.material.dispose(); } });
+}
+// ⑤ 隱藏彩蛋「六七衝鋒」：一個黑色的人，兩手掌心朝上一上一下搖擺，往鏡頭衝過來
+function castSixSeven() {
+  const ph = phoneLike(), g = new THREE.Group(), mats = [];
+  const M = () => { const m = new THREE.MeshBasicMaterial({ color: 0x0b0b0e, transparent: true, depthTest: false }); mats.push(m); return m; };
+  const box = (w, h, d, x, y, parent = g) => { const m = new THREE.Mesh(MBOX, M()); m.scale.set(w, h, d); m.position.set(x, y, 0); m.renderOrder = 41; parent.add(m); return m; };
+  const pivot = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
+  const head = new THREE.Mesh(MSPH, M()); head.scale.set(0.13, 0.15, 0.13); head.position.set(0, 1.58, 0); head.renderOrder = 41; g.add(head);
+  box(0.4, 0.58, 0.2, 0, 1.13); box(0.12, 0.1, 0.1, 0, 1.45);
+  const armL = pivot(-0.24, 1.38), armR = pivot(0.24, 1.38), legL = pivot(-0.1, 0.85), legR = pivot(0.1, 0.85);
+  const upper = p => box(0.1, 0.32, 0.1, 0, -0.16, p), fore = p => { const e = new THREE.Group(); e.position.set(0, -0.32, 0); p.add(e); box(0.09, 0.3, 0.09, 0, -0.15, e); box(0.13, 0.04, 0.12, 0, -0.31, e); return e; };
+  upper(armL); upper(armR); const foreL = fore(armL), foreR = fore(armR);
+  for (const p of [legL, legR]) box(0.13, 0.85, 0.13, 0, -0.42, p);
+  const glow = new THREE.Sprite(spriteMat(0xffffff, 0.22)); glow.renderOrder = 40; glow.position.set(0, 1.0, -0.1); glow.scale.set(1.5, 2.2, 1); g.add(glow);
+  space.add(g);
+  sfx('whoosh'); let hitDone = false;
+  addLfx({ name: 'sixseven', dur: 2.8, upd(f, dt, t) {
+    const T = f.t, w = T * 13;
+    // 兩手掌心朝上、手肘彎著，一上一下交替搖擺（六、七）
+    armL.rotation.z = -0.25 + 0.15 * Math.sin(w); armR.rotation.z = 0.25 - 0.15 * Math.sin(w + Math.PI);
+    foreL.rotation.z = -1.35 + 0.55 * Math.sin(w); foreR.rotation.z = 1.35 + 0.55 * Math.sin(w + Math.PI);
+    legL.rotation.x = 0.7 * Math.sin(w * 0.8); legR.rotation.x = -0.7 * Math.sin(w * 0.8); legL.rotation.z = 0.12 * Math.sin(w * 0.8); legR.rotation.z = 0.12 * Math.sin(w * 0.8);
+    if ((f.bt = (f.bt || 0) - dt) <= 0) { f.bt = Math.PI / 13; sfx(f.alt ? 'seven' : 'six'); f.alt = !f.alt; }
+    const u2 = Math.pow(Math.min(1, T / 2.4), 2.2), bob = Math.abs(Math.sin(w * 0.8)) * 0.06, fade = T > 2.4 ? Math.max(0, 1 - (T - 2.4) / 0.4) : 1;
+    for (const m of mats) m.opacity = fade; glow.material.opacity = 0.22 * fade;
+    if (ph) { const u = FXU(), s = u * (0.22 + 2.6 * u2) / 1.7; g.scale.setScalar(s); g.position.set(Math.sin(T * 2.2) * u * 0.15 * (1 - u2), -hhK() * (0.85 - 0.25 * u2) + bob * s * 1.7 - s * 0.3, 0); }
+    else { const cam = camLocal(), fw = new V3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); const dist = 5 - 4.6 * u2; g.position.copy(cam).addScaledVector(fw, dist); g.position.y = cam.y - 1.55 + bob; g.lookAt(cam.x, g.position.y, cam.z); }
+    if (!hitDone && T > 1.8) { hitDone = true; shake(1); sfx('boom');
+      if (MON.on) for (const m of MON.list.slice()) { const d = Math.hypot(m.x, m.y) || 1, U = monU(); m.kx += m.x / d * U * 14; m.ky += m.y / d * U * 14; monHurt(m, 3, -1, true); } }
+  }, kill() { space.remove(g); for (const m of mats) m.dispose(); glow.material.dispose(); } });
+}
+// 技能表示範
+function stanceItem(s) {
+  const L = { p: s.L, x: -120, y: 5 }, R = { p: s.R, x: 120, y: 5 };
+  const fx = st => {
+    const { x2, S, fxU, cx, Wc } = st, A = st.hands.L, B = st.hands.R; if (!A || !B || fxU < 0) return;
+    const mx = (A.palm[0] + B.palm[0]) / 2, my = Math.min(A.palm[1], B.palm[1]) - 60 * S;
+    if (s.key === 'gun+gun') for (const H of [A, B]) for (let j = 0; j < 5; j++) { const q = (fxU * 4 + j / 5) % 1; glowBall(x2, H.tip[0], H.tip[1] - q * 180 * S, 4 * S, 0xffd860, 1 - q); }
+    else if (s.key === 'four+four') { ringFx(x2, mx, my + 30 * S, 70 * S, 0xffcc55, 0.9); x2.strokeStyle = hexCss(0xffe9a0, 0.9); x2.lineWidth = 3; x2.beginPath(); for (let j = 0; j <= 6; j++) { const a = fxU * 3 + j * Math.PI / 3; x2[j ? 'lineTo' : 'moveTo'](mx + Math.cos(a) * 66 * S, my + 30 * S + Math.sin(a) * 66 * S); } x2.stroke(); }
+    else if (s.key === 'three+three') { x2.fillStyle = 'rgba(120,140,170,.35)'; x2.fillRect(0, 0, Wc, st.Hc); ringFx(x2, mx, my, 50 * S, 0xcfe6ff, 1); const a = -fxU * 14; x2.strokeStyle = '#e8f2ff'; x2.lineWidth = 3; x2.beginPath(); x2.moveTo(mx, my); x2.lineTo(mx + Math.sin(a) * 42 * S, my - Math.cos(a) * 42 * S); x2.stroke(); }
+    else { const r = 40 * S * (fxU < 0.9 ? Math.min(1, fxU * 3) : (1 - fxU) * 10); x2.fillStyle = '#000'; x2.beginPath(); x2.arc(mx, my, Math.max(0, r), 0, 7); x2.fill(); ringFx(x2, mx, my, r * 1.3 + 4, 0xb89cff, 0.9); for (let j = 0; j < 10; j++) { const a = j * 0.628 + fxU * 5, q = (fxU * 3 + j / 10) % 1; glowBall(x2, mx + Math.cos(a) * 110 * S * (1 - q), my + Math.sin(a) * 110 * S * (1 - q), 3 * S, 0xb89cff, q); } }
+  };
+  return { name: s.name, steps: [{ label: `左手${POSE_NAME[s.L]}＋右手${POSE_NAME[s.R]}`, L, R }, { label: '同時停 0.5 秒', L: { ...L }, R: { ...R } }], fx, move: null, fxT: 2.2, desc: s.desc };
+}
+
 // ---------- 怪物模式：玩家畫面縮小放在正中間，怪物從四周慢慢走過來，用魔法打倒它們 ----------
 // 座標：怪物用「畫面單位」（跟 ortho 相機一樣，1 = 玩家畫面的高度），特效在 space 裡（公尺）→ 比對時除以 k 換算
 const MZ = 0.5;   // 玩家畫面縮成原本的一半，四周空出來給怪物
@@ -2803,7 +2957,7 @@ function monWaveStart() {
 function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 function monClear() { for (const m of MON.list) monFree(m); MON.list.length = 0; }
 function monReset() {
-  monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '' });
+  monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '', freezeT: 0, shieldT: 0 });
   $('monOver').hidden = true; video.classList.remove('hurt'); monBanner('怪物要來了！用魔法守住中間的畫面');
 }
 function monSetup(on) {
@@ -2819,6 +2973,7 @@ function tickMon(dt) {
   if (!MON.on) return;
   if (MON.over || !$('skills').hidden) return;   // 結束、或開著技能表：暫停
   const U = monU(), R = monRect(), kd = monKd();
+  MON.freezeT = Math.max(0, MON.freezeT - dt); MON.shieldT = Math.max(0, MON.shieldT - dt); const frz = MON.freezeT > 0;
   // 波次：休息 → 一隻隻出場 → 全部打倒 → 休息
   if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
   else if (MON.queue.length) { if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8); } }
@@ -2835,7 +2990,8 @@ function tickMon(dt) {
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
     if (m.burn > 0) { m.burn -= dt; monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; if (rf() < dt * 20) emit(monLocal(m).add(rv3(m.r * kd * 0.6)), new V3(0, m.r * kd * 2, 0), 0.4, m.r * kd * 0.35, 'fire', 1, 0); }
-    m.slow -= dt; m.stun -= dt; m.flashT -= dt; m.age += dt;
+    m.flashT -= dt; if (frz) { m.body.emissive.setRGB(Math.max(m.flashT > 0 ? 1 : 0, 0.1), Math.max(m.flashT > 0 ? 1 : 0, 0.15), Math.max(m.flashT > 0 ? 1 : 0, 0.3)); if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); } continue; }   // 時間停止：定住
+    m.slow -= dt; m.stun -= dt; m.age += dt;
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
     const d = Math.hypot(m.x, m.y) || 1, ux = -m.x / d, uy = -m.y / d;
     let sp = m.sp * U * (m.slow > 0 ? 0.4 : 1) * (m.stun > 0 ? 0 : 1), hop = 0;
@@ -2845,6 +3001,7 @@ function tickMon(dt) {
     m.x += (vx + m.kx) * dt; m.y += (vy + m.ky) * dt; const kdmp = Math.exp(-dt / 0.15); m.kx *= kdmp; m.ky *= kdmp;
     // 碰到玩家畫面：扣血、怪物消失
     if (Math.abs(m.x) < R.x + m.r * 0.55 && Math.abs(m.y) < R.y + m.r * 0.55) {
+      if (MON.shieldT > 0) { const d2 = Math.hypot(m.x, m.y) || 1; m.x += m.x / d2 * U * 0.8; m.y += m.y / d2 * U * 0.8; m.kx += m.x / d2 * U * 10; m.ky += m.y / d2 * U * 10; flash(monLocal(m), m.r * kd * 3, 0.15, 0xffd86a); monHurt(m, 1, -1, true); continue; }   // 光之盾：彈開
       MON.hp = Math.max(0, MON.hp - m.T.dmg); MON.hurtT = 0.45; shake(0.7); sfx('boom'); monKill(m, false); fireLog.push('mon-hit');
       video.classList.add('hurt'); if (MON.hp <= 0) { monOver(); break; } continue;
     }
@@ -2970,6 +3127,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
+    stance: () => ({ ...stance, mute: C.map(c => c.muteP || '') }),
+    stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
     monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
@@ -3226,6 +3385,7 @@ function skRender() {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
     const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
     add('融合（不同元素）', pairs.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
+    add('雙手架式（不用元素球：左右手同時比、一起停 0.5 秒）', STANCES.filter(x => !x.hidden).map(x => [`${POSE_NAME[x.L]}＋${POSE_NAME[x.R]}＝${x.name}`, () => stanceItem(x)]));
   } else add('劍＋魔法（一手握劍、另一手做出元素球）', [0, 1, 2, 3, 4].map(el => [`${EL_NAME[el]}之劍`, () => swordItem(el)]));
   const first = box.querySelector('button'); if (first) first.click();
 }
