@@ -98,7 +98,6 @@ button:disabled{opacity:.55}
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・放開＝融合（同元素：超大火球、下雪、電弧、龍捲風、大地震；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
-    <li>・比著不放、集氣 1.5 秒＝融合砲（15 種組合各有一種）</li>
     <li>・完整列表與示範動畫請看「技能表」</li>
   </ol>
   <div class="btns">
@@ -1471,7 +1470,7 @@ function tickFire(dt, hands) {
     if (on) c.lostT = 0; else { c.lostT += dt; if (c.lostT > 0.4) c.Z = 0; if (c.lostT > 0.5) c.lastPs = 'none'; }   // 手暫時離開畫面：連招紀錄保留（只有張開手掌才清掉）
     c.tip = on ? h.get('index-finger-tip') : null;
     const hp = on ? handPt(i, h) : null; c.hp = hp;
-    if (hp && c.hpPrev) c.spd = (c.spd || 0) * 0.6 + hp.distanceTo(c.hpPrev) / dt * 0.4; else if (!hp) c.spd = 0;
+    if (hp && c.hpPrev) c.spd = (c.spd || 0) * 0.6 + duoDist(hp, c.hpPrev) / dt * 0.4;   // 手機：深度雜訊不算速度（不然手不動也被當成在揮，握拳引爆不會成立） else if (!hp) c.spd = 0;
     c.hpPrev = hp ? hp.clone() : null;
     c.fistLab = on && g.ps === 'fist' ? (c.fistLab || 0) + dt : 0;
     c.openLab = on && g.ps === 'open' ? (c.openLab || 0) + dt : 0;   // 連招用：握拳標籤連續維持多久
@@ -1491,6 +1490,7 @@ function tickFire(dt, hands) {
       if (c.lostT > 0.6) { fizzle(c.pos, c.el); c.st = 'none'; continue; }
       if (!on) continue;
       // 握拳：原地引爆（要穩定握拳 0.5 秒，避免揮動、換手勢時誤觸）
+      if (duo.st === 'arcs') continue;   // 電弧進行中：握拳＝整條電弧放電（在 tickDuo 處理），不會各自引爆、也不會丟出去
       if (c.fistHold >= FIST_HOLD) { boom(c.pos, 1, c.el); c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
       if (c.age < FIRE_HOLD_MIN) continue;   // 剛出現時手還在張開的動作中，先不判斷推
       const hs = g.scale || 1;
@@ -1686,7 +1686,18 @@ function startSnow() {
   for (let k2 = 0; k2 < 40; k2++) emit(m2, rv3(0.6 * fxS()), 0.5 + rf() * 0.5, 0.03 * fxS(), 'shard', 2, 1, { rs: rnd(8) });
   C[0].st = C[1].st = 'none'; C[0].hint = C[1].hint = []; fireLog.push('duo-snow'); sfx('snow'); duoReset();
 }
-function startArcs() { duo.st = 'arcs'; duo.arcT = 0; fireLog.push('duo-arcs'); sfx('zap'); }
+function startArcs() { duo.st = 'arcs'; duo.arcT = 0; duo.arcAge = 0; duo.arcTri = 0; for (const c of C) { c.fistHold = 0; c.fistLab = 0; } fireLog.push('duo-arcs'); sfx('zap'); }
+// 電弧放電：整條電弧炸開，兩顆球和中間都爆，四周劈出閃電（怪物模式：連鎖電擊附近的怪物）
+function arcDischarge() {
+  const A = C[0].pos.clone(), B = C[1].pos.clone(), mid = A.clone().add(B).multiplyScalar(0.5), S = fxS(), u = FXU();
+  for (const pts of arcPts) for (const p of pts) if (rf() < 0.6) emit(p, rv3(1.8 * S), 0.2 + rf() * 0.3, 0.016 * S, 'spark', 2, 2);
+  boltBurst(() => [[A, B], [A, B], [A, mid.clone().add(rv3(u * 0.3))], [B, mid.clone().add(rv3(u * 0.3))]], 0.4, 0xe8dcff, 4, 14, 0.18, 0.03);
+  boltBurst(() => Array.from({ length: 6 }, () => { const d = rv3(1); d.z = 0; return [mid, mid.clone().addScaledVector(d.normalize(), u * (0.8 + rf() * 0.6))]; }), 0.35, 0x8a6cff, 6, 10, 0.2, 0.02);
+  boom(A, 1.2, 2); boom(B, 1.2, 2); boom(mid, 1.8, 2); flash(mid, u * 2, 0.3, 0xe8dcff); shake(1); sfx('zap'); sfx('mega');
+  if (MON.on) monChain(mid, 6, 5);
+  for (const c of C) { c.st = 'none'; c.lastPs = 'none'; c.seq.length = 0; c.hint = []; }
+  fireLog.push('duo-discharge'); duoReset();
+}
 function duoReset() {
   if (duo.m) { duo.m.userData.kill(); duo.m = null; }
   duo.tri = false; duo.triLost = 0; duo.solo = -1;
@@ -1955,7 +1966,7 @@ function animEnch(dt, t) {
   if (el === 1) rate(ench.em, 'm', 12 * fade, dt, () => emit(b0.clone().lerp(b1, rf()), new V3(0, -0.05, 0), 1, 0.05 * S, 'smoke', 0.5, 1));
   void L;
 }
-// ---- 融合砲：比三角形不放、集氣 1.5 秒 → 從三角形中間射出一道持續 3 秒的粗光束（兩種元素的光纏繞在一起），手移動光束也跟著轉 ----
+// ---- 融合砲光束（單手多重元素：兩個起手式→握拳→張開；雙手比三角形不放已經不會射雷射）----
 function cannonDir(c, up) { if (phoneLike()) return (up && up.lengthSq() > 0.1 ? up.clone() : new V3(0, 1, 0)); const d = c.clone().sub(camLocal()); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 function beamLen(o, d) {   // 手機：光束射到畫面邊緣為止
   if (!phoneLike()) return 9;
@@ -1963,13 +1974,6 @@ function beamLen(o, d) {   // 手機：光束射到畫面邊緣為止
   if (Math.abs(d.x) > 1e-4) L = Math.min(L, ((d.x > 0 ? hw : -hw) - o.x) / d.x);
   if (Math.abs(d.y) > 1e-4) L = Math.min(L, ((d.y > 0 ? hh : -hh) - o.y) / d.y);
   return Math.max(0.05, L);
-}
-function fireCannon(hs) {
-  const key = duo.key, [a, b] = key.split(',').map(Number), name = CANNON[key]; fireLog.push('cannon:' + name);
-  const o = (duo.triC || C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5)).clone(), d = cannonDir(o, duo.triUp);
-  for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
-  duoReset();
-  beam(a, b, o, d, () => triNow ? { c: triNow.c, d: cannonDir(triNow.c, triNow.up) } : null);
 }
 // 單手融合砲：從手掌射出，方向＝手指指的方向（手機）／往前（MR），手移動光束跟著轉
 function castCannon(i, sk, spot) {
@@ -2141,6 +2145,12 @@ function triangleAt(hands, hs) {
   return { c: tc.clone().add(ic).multiplyScalar(0.5), up: up.normalize() };
 }
 let triNow = null;
+// 兩手距離：手機的深度是每隻手自己從手的大小估的（手一轉、一模糊就差好幾公分），兩手之間不能直接比 →
+// 用畫面上的位置（x/z、y/z）乘上兩手的平均深度，只算畫面平面上的距離
+function duoDist(a, b) {
+  if (!phoneLike() || !(a.z > 0.05) || !(b.z > 0.05)) return a.distanceTo(b);
+  const zm = (a.z + b.z) / 2; return Math.hypot(a.x / a.z - b.x / b.z, a.y / a.z - b.y / b.z) * zm;
+}
 function tickDuo(dt, hands) {
   duo.time += dt;
   if (snowT > 0) snowT -= dt;
@@ -2148,8 +2158,8 @@ function tickDuo(dt, hands) {
   const p0 = C[0].hp, p1 = C[1].hp, hs = ((G[0].scale || 1) + (G[1].scale || 1)) / 2;
   const sp0 = palmSpot(0), sp1 = palmSpot(1), tri = triNow = triangleAt(hands, hs);
   if (duo.st === 'none') {
-    if (bothHeld() && p0 && p1 && (tri || p0.distanceTo(p1) < MERGE_D * hs)) {
-      duo.tri = !!tri; duo.triLost = 0; duo.d0 = p0.distanceTo(p1);
+    if (bothHeld() && p0 && p1 && (tri || duoDist(p0, p1) < MERGE_D * hs)) {
+      duo.tri = !!tri; duo.triLost = 0; duo.d0 = duoDist(p0, p1);
       const els = [C[0].el, C[1].el].sort();
       duo.st = 'merged'; duo.key = els.join(','); duo.same = els[0] === els[1]; duo.el = duo.same ? els[0] : -1; duo.mT = 0;
       duo.mergeY = (p0.y + p1.y) / 2; duo.rub = 0; duo.lastRel = null; fireLog.push('duo-merge'); sfx('arm');
@@ -2157,7 +2167,7 @@ function tickDuo(dt, hands) {
   } else if (duo.st === 'merged') {
     if (!bothHeld()) { duoReset(); return; }
     if (!p0 || !p1) return;
-    const dist = p0.distanceTo(p1), midY = (p0.y + p1.y) / 2;
+    const dist = duoDist(p0, p1), midY = (p0.y + p1.y) / 2;
     if (tri) { duo.triLost = 0; duo.tri = true; duo.triC = tri.c.clone(); duo.triUp = tri.up.clone(); } else duo.triLost += dt;
     // 三角形：放開超過 0.35 秒才算放開；手掌貼在一起（舊方式）：兩手分開超過 30 公分才算
     const broken = duo.tri ? duo.triLost > 0.35 && dist > MERGE_D * hs : dist > 0.3 * hs;
@@ -2165,7 +2175,6 @@ function tickDuo(dt, hands) {
     if (tri || !duo.tri) { C[0].tgt.copy(mid); C[1].tgt.copy(mid); }   // 兩顆球往三角形中間（或兩手中間）靠
     if (!broken) duo.mT += dt;
     const relMid = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5);
-    if (!broken && duo.mT >= CANNON_T) { fireCannon(hs); return; }                                   // 集氣滿：融合砲
     if (duo.same && duo.el === 0 && !broken && midY - duo.mergeY > RAISE_D * hs) { startMega(hs); return; }   // 火：一起舉高 → 超大火球
     if (duo.same && duo.el === 2 && dist > Math.max(APART_D, duo.d0 / hs + 0.1) * hs) { startArcs(); return; }   // 雷：拉開 → 電弧
     if (duo.same && duo.el === 1) {   // 冰：拍手搓一搓 → 下雪
@@ -2173,22 +2182,17 @@ function tickDuo(dt, hands) {
       if (duo.rub > RUB_D * hs) { startSnow(); return; }
     }
     if (broken) {   // 放開：集氣超過 0.3 秒就發動（同元素：超大火球／下雪／電弧／龍捲風／大地震；不同元素：融合魔法）
+      if (duo.same && duo.el === 2) { startArcs(); return; }   // 雷＋雷：合起來再拉開＝電弧（不管合體多久）
       if (duo.mT < FUSE_T) { duoReset(); return; }
       if (duo.same && duo.el === 0) startMega(hs); else if (duo.same && duo.el === 1) startSnow(); else if (duo.same && duo.el === 2) startArcs();
       else doFusion(relMid, hs);
     }
   } else if (duo.st === 'arcs') {
-    if (!bothBalls()) {
-      // 有一隻手握拳把球引爆了 → 整條電弧一起放電，另一顆也炸開
-      const fistNow = [0, 1].some(i => G[i].raw && G[i].raw.fist);
-      if (fistNow) {
-        for (const pts of arcPts) for (const p of pts) if (rf() < 0.5) emit(p, rv3(1.5 * fxS()), 0.2 + rf() * 0.3, 0.014 * fxS(), 'spark', 2, 2);
-        for (let i = 0; i < 2; i++) if (C[i].st === 'ball') { boom(C[i].pos, 1, 2); C[i].st = 'none'; C[i].lastPs = G[i].ps; }
-        fireLog.push('duo-discharge');
-      }
-      duoReset(); return;
-    }
-    if (p0 && p1 && (tri || p0.distanceTo(p1) < MERGE_D * hs)) { duo.st = 'merged'; duo.mT = 0; duo.tri = !!tri; duo.triLost = 0; duo.d0 = p0.distanceTo(p1); for (const l of arcs) l.visible = false; }
+    if (!bothBalls()) { duoReset(); return; }   // 有一顆球不見了（手離開畫面太久）
+    duo.arcAge = (duo.arcAge || 0) + dt;
+    if (duo.arcAge > 0.3 && [0, 1].some(i => (C[i].fistLab || 0) >= 0.35 || (C[i].fistHold || 0) >= 0.3)) { arcDischarge(); return; }   // 任一手握拳＝放電
+    if (tri) { duo.arcTri = (duo.arcTri || 0) + dt; if (duo.arcTri > 0.3) { duo.st = 'merged'; duo.mT = 0; duo.tri = true; duo.triLost = 0; duo.d0 = p0 && p1 ? duoDist(p0, p1) : 0; for (const l of arcs) l.visible = false; } } else duo.arcTri = 0;
+    if (MON.on) monSeg(C[0].pos, C[1].pos, FXU() * 0.08, 6, 2, dt);   // 怪物模式：碰到電弧會被電
   } else if (duo.st === 'mega' || duo.st === 'ent') {
     const so = duo.solo ?? -1, mine = j => so < 0 || j === so;   // 單手融合出來的：只看施法的那隻手
     const on = (mine(0) && vis(hands[0])) || (mine(1) && vis(hands[1]));
@@ -2249,11 +2253,10 @@ function drawArcs(A, B, dt) {
 }
 function animDuo(dt, t) {
   const S = fxS();
-  if (duo.st === 'merged' && duo.mT > FUSE_T) {   // 集氣：光往中間收、越來越亮，滿了就是融合砲
-    const ch = Math.min(1, (duo.mT - FUSE_T) / (CANNON_T - FUSE_T)), mid = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5), els = duo.key.split(',').map(Number), u = FXU();
+  if (duo.st === 'merged' && duo.mT > FUSE_T) {   // 合體中：光往中間收
+    const ch = 0.25, mid = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5), els = duo.key.split(',').map(Number), u = FXU();
     rate(duo, 'cg', 60 + 200 * ch, dt, () => { const el = els[Math.floor(rf() * 2)], d = rv3(1).normalize(); if (phoneLike()) { d.z = 0; d.normalize(); } emit(mid.clone().addScaledVector(d, u * (0.4 + 0.3 * ch)), d.clone().multiplyScalar(-u * (1.2 + ch)), 0.3, u * (0.02 + 0.03 * ch), el === 3 ? 'streak' : 'spark', 0, el, PKC(el)); });
     if ((duo.cr = (duo.cr || 0) - dt) <= 0) { duo.cr = 0.35 - 0.2 * ch; ring(mid, u * (0.6 - 0.3 * ch), 0.3, EL[els[Math.floor(rf() * 2)]].glow, 0.05); }
-    shake(0.15 * ch);
   }
   if (duo.st === 'merged') {
     const mid = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5), D = FB_D * (G[0].scale || 1);
@@ -2442,8 +2445,8 @@ function hudText(hands) {
   const EN = ['火球', '冰球', '雷球', '風球', '土球'];
   const e = duo.ent;
   const relName = duo.same ? ['超大火球（或一起舉高）', '下雪', '電弧（或拉開）', '龍捲風', '大地震'][duo.el] : (FUSE[duo.key] || { name: '?' }).name;
-  const dl = duo.st === 'merged' ? `雙手合體：放開＝${relName}　比著不放＝${CANNON[duo.key]}（集氣 ${Math.min(100, Math.round(duo.mT / CANNON_T * 100))}%）`
-    : duo.st === 'arcs' ? '雙手：電弧（握拳＝放電）' : duo.st === 'mega' ? '超大火球（大揮＝丟出、握拳＝引爆）'
+  const dl = duo.st === 'merged' ? `雙手合體：放開＝${relName}`
+    : duo.st === 'arcs' ? '雙手：電弧（任一手握拳＝放電）' : duo.st === 'mega' ? '超大火球（大揮＝丟出、握拳＝引爆）'
     : duo.st === 'ent' && e ? `${e.name}（推＝送出去、握拳＝${e.kind === 'cloud' ? '落雷' : '炸開'}）`
     : bothHeld() ? (C[0].el === C[1].el && C[0].el < 3 ? `雙手都有${EN[C[0].el]}：雙手比三角形（拇指碰拇指、食指碰食指）` : `雙手：${EN[C[0].el]}＋${EN[C[1].el]} → 比三角形＝${(FUSE[[C[0].el, C[1].el].sort().join(',')] || { name: '?' }).name}`) : '';
   const wx = (snowT > 0 ? '　❄ 下雪中' : '') + (blizT > 0 ? '　🌨 暴風雪' : '') + (ench.el >= 0 ? `　⚔ ${['火', '冰', '雷', '風', '土'][ench.el]}之劍（用力揮＝劍氣，剩 ${Math.ceil(ench.t)} 秒）` : '');
@@ -2552,8 +2555,10 @@ async function startCam() {
   if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
   fitOrtho(); lastVT = -1;
 }
+let fitKey = '';
 function fitOrtho() {
   const W = innerWidth, H = innerHeight, asp = (video.videoWidth / video.videoHeight) || 4 / 3;
+  fitKey = [W, H, video.videoWidth, video.videoHeight, MON.on].join();
   vhPx = Math.min(H, W / asp) * (MON.on ? MZ : 1);
   if (MON.on) { const vw = vhPx * asp; Object.assign(video.style, { width: vw + 'px', height: vhPx + 'px', left: (W - vw) / 2 + 'px', top: (H - vhPx) / 2 + 'px' }); }
   else Object.assign(video.style, { width: '', height: '', left: '', top: '' });
@@ -2563,6 +2568,8 @@ function fitOrtho() {
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 function detectPhone() {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return null;
+  // 鏡頭畫面的長寬比可能在開始後才變（手機轉向、鏡頭先給橫的再給直的）：沒重新換算的話，骨架、特效會比手大或小很多
+  if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on].join() !== fitKey) fitOrtho();
   lastVT = video.currentTime;
   const r = recognizer ? landmarker.recognizeForVideo(video, performance.now()) : landmarker.detectForVideo(video, performance.now());
   const list = handsFromResult(r, video.videoWidth / video.videoHeight, facing === 'user');
@@ -2773,6 +2780,11 @@ function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持�
   }
 }
 const PDMG = { fire: 1, spark: 0.6, shard: 1, rock: 1, streak: 0.7, orbit: 1, ember: 0.3, steam: 0.4, snow: 0.3, sand: 0.7 };   // 碰到特效粒子也會受傷（每種粒子的威力）
+function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的 n 隻怪物
+  const kd = monKd(), x = from.x / kd, y = from.y / kd;
+  const ts = MON.list.filter(m => m.hp > 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
+  for (const m of ts) { const p = monLocal(m); boltBurst(() => [[from, p], [from, p]], 0.3, 0xb89cff, 2, 12, 0.12, 0.02); monHurt(m, dmg, 2, true); }
+}
 function monKill(m, byPlayer) {
   m.hp = 0; const i = MON.list.indexOf(m); if (i >= 0) MON.list.splice(i, 1);
   const p = monLocal(m), R = m.r * monKd(), el = m.lastEl, c = new THREE.Color(m.T.col);
@@ -3214,8 +3226,6 @@ function skRender() {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
     const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
     add('融合（不同元素）', pairs.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
-    const all = []; for (let a = 0; a < 5; a++) for (let b = a; b < 5; b++) all.push([a, b]);
-    add('融合砲（比三角形不放、集氣 1.5 秒）', all.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${CANNON[a + ',' + b]}`, () => duoItem(a, b, true)]));
   } else add('劍＋魔法（一手握劍、另一手做出元素球）', [0, 1, 2, 3, 4].map(el => [`${EL_NAME[el]}之劍`, () => swordItem(el)]));
   const first = box.querySelector('button'); if (first) first.click();
 }
