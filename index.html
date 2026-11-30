@@ -573,6 +573,8 @@ function classify(h, prev = {}) {
   const fourG = isOut(0) && isOut(1) && isOut(2) && isOut(3) && thumbTuck;
   const callG = isIn(0) && isIn(1) && isIn(2) && isOut(3) && thumbExt;
   const fistLike = fistE > 0.5 && thumbOut;
+  // 讚：四指都收起來、拇指明顯伸出去（離食指根 > 0.6 倍手長）、不是朝下。以前只靠模型的 Thumb_Up 或「握拳分數高＋拇指翹很遠」，手橫著、拇指沒翹很開就不算
+  const thumbG = !!(tt && im) && [0, 1, 2, 3].every(j => trO[j] < 0.72) && thumbExt && tt.distanceTo(im) / hsz > 0.6 && !thumbDown && !tdLow;   // 拇指要在食指外側伸出去（握拳的拇指是往小指那邊包）
   const ringG = POSE_ON.has('ring') && isIn(0) && isIn(1) && trO[2] > 0.72 && trO[3] > 0.72;   // 伸無名指＋小指（食指、中指收起）
   // MediaPipe 對單獨伸出的小指常估得偏彎（實測 0.62~0.7）→ 其他三指都明顯握住時，小指 > 0.62 就算
   const pinkyG = POSE_ON.has('pinky') && !thumbExt && ((isIn(0) && isIn(1) && isIn(2) && isOut(3)) || (trO[3] > 0.62 && trO[0] < 0.5 && trO[1] < 0.5 && trO[2] < 0.5 && trO[3] > Math.max(trO[0], trO[1], trO[2]) + 0.2));
@@ -584,19 +586,22 @@ function classify(h, prev = {}) {
   // MediaPipe 的盲點（3D 手部模型實測）：食指收起、中指＋無名指伸出時，模型常把「中指」當成食指、「無名指」當成中指，
   // 骨架看起來像劍指，但無名指、小指是「半彎」（0.5~0.85）—— 真的劍指無名指、小指都握緊（< 0.47）
   const mrAlt = !mrG && !thumbExt && !openL && trO[0] > 0.85 && trO[1] > 0.95 && trO[2] >= 0.5 && trO[2] <= 0.8 && trO[3] >= 0.55 && trO[3] <= 0.85 && trO[2] + trO[3] < 1.55;   // 張開、放鬆的手（拇指在外面）不算
-  const mrE = !mrOn ? 0 : mrG ? 0.92 : mrAlt ? 0.9 : 0;   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
+  // 跟「三」的分別看小指：三＝拇指壓住小指（3D 手實測 0.31~0.56）；中指＋無名指時小指被肌腱帶出來一半（0.55~0.99）。
+  // 食指半彎時 MediaPipe 會把它估成伸直（實測 1.0 左右），所以食指不能拿來分。拇指伸出去的是放鬆的張開手，不算
+  const mrF = isOut(1) && isOut(2) && trO[3] >= 0.55 && trO[3] < 0.8 && Math.min(trO[1], trO[2]) - trO[3] >= 0.3 && !thumbExt && !okG;   // 放鬆半張的手：四指伸出差不多，小指沒有明顯比較短 → 不算
+  const mrE = !mrOn ? 0 : mrG ? 0.92 : mrF ? 0.9 : mrAlt ? 0.9 : 0;   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
   const rockL = trO[3] >= 0.45 && trO[1] < 0.4 && trO[2] < 0.4 && trO[3] >= Math.max(trO[1], trO[2]) + 0.25;   // 小指半伸、中指無名指握緊（搖滾用）
   const pe = {
     open: openE * (okG || threeG || fourG || mrE ? 0.45 : 1),
     // 食指或小指明顯伸直（指尖離手掌 > 0.95 倍手長）就不可能是握拳（3D 手實測：搖滾常被 MediaPipe 的握拳分數搶走）
-    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (callG || ringG || pinkyG || mrE ? 0.3 : 1) * (Math.max(trO[0], trO[3]) > 0.95 ? 0.3 : 1),
-    thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0),
+    fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (thumbG ? 0.5 : 1) * (callG || ringG || pinkyG || mrE ? 0.3 : 1) * (Math.max(trO[0], trO[3]) > 0.95 ? 0.3 : 1),
+    thumb: thumbDown ? 0 : Math.max(gm2('Thumb_Up'), fistLike ? fistE : 0, thumbG ? 0.9 : 0),
     thumbdown: Math.max(gm2('Thumb_Down'), fistLike && thumbDown ? Math.max(fistE, 0.8) : 0, fistE > 0.5 && tdLow ? 0.85 : 0),
     sword: swordE * (spread ? 0.4 : 1) * (mrE ? 0.4 : 1),
     point: pointG && !thumbExt && !rockL ? 0.85 : (!midOut2 && !thumbExt ? gm2('Pointing_Up') : 0),
     gun: POSE_ON.has('point') ? (pointG && thumbExt ? 0.88 : 0) : (pointG && !rockL ? 0.88 : (!midOut2 ? gm2('Pointing_Up') : 0)),   // 比一沒有招式用到時，比一＝手槍
     v: Math.max(isOut(0) && isOut(1) && isIn(2) && isIn(3) && spread ? 0.85 : 0, spread ? gm2('Victory') : 0),
-    three: threeG && !mrAlt ? 0.88 : 0,
+    three: threeG && !mrAlt && !mrE ? 0.88 : 0,   // 小指半伸的「三」＝中指＋無名指（見 mrF）
     four: fourG ? 0.9 : 0,
     // 搖滾：MediaPipe 常把伸出的小指估得偏彎（3D 手實測 0.25~0.55，跟只比小指一樣）→ 中指、無名指都握緊時，小指明顯比它們伸出就算
     rock: Math.max(isOut(0) && isIn(1) && isIn(2) && (isOut(3) || rockL) ? 0.85 : 0, gm2('ILoveYou')),
@@ -1356,6 +1361,18 @@ function handPt(i, h) {
 }
 // 1 秒內的移動：找出離現在最遠的那一點（= 這一推的起點），距離夠遠、而且手現在還在動，就是「推」；方向 = 起點 → 現在
 // kk：門檻加倍數（雙手融合時更難誤丟）
+// 丟出去（新）：手的周圍有一個半透明的圈，圈的中心慢慢跟上手（時間常數 TETHER_TAU）。
+// 平常慢慢移動，圈會跟上、不會丟；手一下子衝出圈外＝丟出去，方向＝圈中心 → 手。
+// 用手掌在畫面上的位置（palmSpot），手機不受每隻手各自估的深度雜訊影響
+const TETHER_R = 0.16, TETHER_TAU = 0.22;
+function tether(o, p, hs, dt, kk = 1) {
+  o.tR = TETHER_R * hs * kk;
+  if (!o.anc) { o.anc = p.clone(); o.tU = 0; return null; }
+  const d = p.clone().sub(o.anc); if (phoneLike()) d.z = 0;
+  const L = d.length(); o.tU = L / o.tR;
+  if (L > o.tR) { o.anc = null; o.tU = 0; return { dir: d.normalize(), dist: L, vNow: L / TETHER_TAU }; }
+  o.anc.lerp(p, 1 - Math.exp(-dt / TETHER_TAU)); return null;
+}
 function pushVec(c, hs, kk = 1) {
   const h = c.hist, n = h.length; if (n < 3) return null;
   const now = h[n - 1]; let k0 = n - 1;
@@ -1426,7 +1443,7 @@ function castSkill(i, c, sk, hands) {
   const spot = palmSpot(i); if (!spot) return;
   const hs = G[i].scale || 1; fireLog.push('cast:' + sk.name);
   if (sk.kind === 'orb') {
-    c.st = 'ball'; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
+    c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
     for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), PK_EL[sk.el], 3, sk.el);
   } else if (sk.kind === 'nova') {   // 爆炎：手掌原地炸開，加一圈往外擴散的火環
@@ -1494,12 +1511,12 @@ function tickFire(dt, hands) {
       // 握拳：原地引爆（要穩定握拳 0.5 秒，避免揮動、換手勢時誤觸）
       if (duo.st === 'arcs') continue;   // 電弧進行中：握拳＝整條電弧放電（在 tickDuo 處理），不會各自引爆、也不會丟出去
       if (c.fistHold >= FIST_HOLD) { boom(c.pos, 1, c.el); c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
-      if (c.age < FIRE_HOLD_MIN) continue;   // 剛出現時手還在張開的動作中，先不判斷推
+      if (c.age < FIRE_HOLD_MIN) { c.anc = null; continue; }   // 剛出現時手還在張開的動作中，先不判斷丟（圈從這之後才開始）
       const hs = g.scale || 1;
-      if (duo.st === 'merged') continue;
+      if (duo.st === 'merged') { c.anc = null; continue; }
       // 另一隻手也拿著球、或兩手靠得很近（正在準備融合）：門檻再提高
       const near = C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs);
-      let pv = pushVec(c, hs, near ? DUO_PUSH_K : 1); if (pv && duoAxisBlock(i, pv.dir)) pv = null;
+      let pv = spot ? tether(c, spot, hs, dt, near ? 1.4 : 1) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && duoAxisBlock(i, pv.dir)) pv = null;
       if (pv) {
         const D = FB_D * hs;
         // 三連火球：主方向左右各偏 12°
@@ -1541,6 +1558,14 @@ function trail(o, pos, D, el, dt, S, mv, fast) {
     rate(o, 'd', fast ? 30 : 6, dt, () => emit(pos.clone().add(rv3(D * 0.5)), rv3(0.2 * S).add(back), 0.6 + rf() * 0.4, D * 0.35, 'dust', 1, 3));
   }
 }
+const tRings = [];
+function tetherRing(i, o, col) {
+  let m = tRings[i];
+  if (!o) { if (m) m.visible = false; return; }
+  if (!m) { m = tRings[i] = new THREE.Mesh(fireGeo, ringMat0.clone()); m.material.uniforms.R.value = 0.62; m.material.uniforms.W.value = 0.035; m.frustumCulled = false; m.renderOrder = 34; space.add(m); }
+  m.visible = true; m.position.copy(o.anc); m.scale.setScalar(2 * o.tR / 0.62); if (!phoneLike()) m.lookAt(camLocal());
+  m.material.uniforms.col.value.setHex(col); m.material.uniforms.op.value = 0.18 + 0.6 * Math.min(1, o.tU || 0) ** 2;
+}
 function animFire(dt, t) {
   { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = on && !MON.on ? 1 : 0; iceU.ortho.value = phoneLike() ? 1 : 0;
     if (on) { iceU.asp.value = v.videoWidth / v.videoHeight; iceU.mir.value = facing === 'user' ? 1 : 0; } }
@@ -1554,9 +1579,10 @@ function animFire(dt, t) {
       c.pos.lerp(c.tgt, 1 - Math.exp(-dt / (ab ? 0.07 : 0.03)));
       const D = FB_D * (G[i].scale || 1) * Math.min(1, c.age / 0.25) * (ab ? Math.max(0.2, 1 - c.absT / 0.3) : 1);
       ballOrb(i, c.el).userData.upd(c.pos, D, t + i * 7, WUP, dt, 1 + 0.08 * Math.sin(t * 13));
+      tetherRing(i, c.st === 'ball' && c.anc && duo.st === 'none' ? c : null, EL[c.el].glow);
       trail(c.em, c.pos, D, c.el, dt, S, null, false);
     } else {
-      if (balls[i]) balls[i].visible = false;
+      if (balls[i]) balls[i].visible = false; tetherRing(i, null);
       if (c.hint.length && c.tip) {   // 連招進行中：指尖冒出下一招元素的光點
         const el = c.hint[0].sk.el;
         rate(c.em, 'f', 30, dt, () => emit(c.tip, new V3(rnd(0.04), 0.15 + rf() * 0.1, rnd(0.04)).multiplyScalar(S), 0.2 + rf() * 0.2, (el === 0 ? 0.02 : 0.012) * S, ['fire', 'spark', 'spark', 'streak', 'rock'][el], 1, el));
@@ -2218,8 +2244,9 @@ function tickDuo(dt, hands) {
     const pts = [p0, p1].filter((p, j) => p && mine(j)); if (!pts.length) return;
     const mp = pts.reduce((a, b) => a.clone().add(b)).multiplyScalar(1 / pts.length);
     duo.hist.push({ t: duo.time, p: mp }); while (duo.hist.length && duo.time - duo.hist[0].t > PUSH_WIN) duo.hist.shift();
-    if ((e ? duo.time - duo.t0 : duo.age) < 1.0) return;
-    const pv = pushVec(duo, hs, DUO_PUSH_K);
+    if ((e ? duo.time - duo.t0 : duo.age) < 1.0) { duo.anc = null; return; }
+    const sps = [sp0, sp1].filter((p, j) => p && mine(j)), msp = sps.length ? sps.reduce((a, b) => a.clone().add(b)).multiplyScalar(1 / sps.length) : null;
+    const pv = msp ? tether(duo, msp, hs, dt, 1.4) : null;
     if (!pv || pv.dir.y >= 0.8) return;
     if (e) { releaseEnt(e, pv); return; }
     const m = duo.m; duo.m = null;
@@ -3128,6 +3155,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
     stance: () => ({ ...stance, mute: C.map(c => c.muteP || '') }),
+    raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top } : null),
     stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
