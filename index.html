@@ -93,8 +93,9 @@ button:disabled{opacity:.55}
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；<b>每一招都用「張開手掌」收尾</b>：張開才發動、也才清掉這次的紀錄，沒張開之前比的全部算同一段連續動作。拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
     <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝讚　土＝六（拇指＋小指）</li>
-    <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍（比一也可以）→張開＝射擊　手槍→三→張開＝散射　手槍→握拳→張開＝環繞球　倒讚→張開＝天降　倒讚→握拳→張開＝漩渦　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱</li>
+    <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍→三→張開＝散射　手槍→握拳→張開＝環繞球　倒讚→張開＝天降　倒讚→握拳→張開＝漩渦　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱</li>
     <li>・單手多重元素：連著比兩個不同元素的起手式（順序不拘），再接 張開＝融合魔法（蒸氣爆炸、火龍捲…，跟雙手融合同一招）　握拳→張開＝融合砲　三→張開＝雙元素三連球</li>
+    <li>・手槍連發：任何手勢→手槍＝裝一顆子彈（起手式決定元素，其他手勢是金色子彈，最多 6 顆）；比著手槍往上一甩＝開一槍，可以連開 6 槍</li>
     <li>・終極大招：劍指→中指＋無名指→搖滾→讚→六→張開＝元素崩壞・終焉</li>
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
@@ -989,7 +990,6 @@ const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
     { name: nm[1], seq: [S0, 'fist', 'open'], kind: 'nova', el },
-    { name: nm[2], seq: [S0, 'gun', 'open'], kind: 'bolt', el },   // 手槍（比一也算）→張開＝開槍
     { name: nm[3], seq: [S0, 'thumbdown', 'open'], kind: 'meteor', el },
     { name: nm[4], seq: [S0, 'three', 'open'], kind: 'orb', el, multi: 3 },
     { name: nm[5], seq: [S0, 'three', 'fist', 'open'], kind: 'rain', el },
@@ -1316,6 +1316,7 @@ function boom(pos, big = 1, el = 0) {
 }
 function fizzle(pos, el = 0) { const S = fxS(); for (let i = 0; i < 16; i++) emit(pos, rv3(0.3 * S).addScaledVector(WUP, 0.2 * S), 0.8 + rf() * 0.6, 0.05 * S, el === 3 ? 'dust' : 'smoke', 1.5, el); fireLog.push('fizzle'); }
 function clearFire() {
+  for (const c of C) if (c.magS) for (const x of c.magS) { space.remove(x); x.material.dispose(); }
   C = Array.from({ length: MAXH }, newC); parts.length = 0;
   for (let i = 0; i < MAXH; i++) if (balls[i]) { balls[i].userData.kill(); balls[i] = null; }
   if (typeof duoReset === 'function') { duoReset(); snowT = 0; blizT = 0; for (const e of ents) killEnt(e); ents.length = 0; }
@@ -1505,6 +1506,7 @@ function tickFire(dt, hands) {
       const eps = !on ? 'none' : (g.ps === 'fist' && c.fistLab < FIST_HOLD) || (g.ps === 'open' && c.openLab < OPEN_HOLD) ? 'none' : g.ps;
       const sk = comboStep(c, eps);
       if (sk) castSkill(i, c, sk, hands);
+      magTick(i, c, g, eps, h, dt);
     } else if (c.st === 'ball') {
       c.age += dt;
       const spot = palmSpot(i); if (spot && on) c.tgt.copy(spot);
@@ -1591,6 +1593,7 @@ function animFire(dt, t) {
       }
     }
   }
+  for (let i = 0; i < MAXH; i++) magDraw(i, t);
   animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t); animLfx(dt, t);
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
@@ -2443,6 +2446,7 @@ function sfx(name) {
   else if (name === 'throw') noiseFx(0.35, 'bandpass', 2500, 500, 0.3);
   else if (name === 'frost') { noiseFx(0.5, 'highpass', 3000, 8000, 0.18); tone(1760, 0.04, 0.5); }
   else if (name === 'shatter') { noiseFx(0.6, 'highpass', 6000, 2500, 0.4); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.05, 0.4, i * 0.03)); }
+  else if (name === 'load') { tone(1200, 0.05, 0.04); tone(700, 0.05, 0.06, 0.05); }
   else if (name === 'pew') { tone(1800, 0.04, 0.05); tone(900, 0.03, 0.08); }
   else if (name === 'tick') tone(2400, 0.05, 0.03);
   else if (name === 'six') tone(523, 0.09, 0.13);
@@ -2472,7 +2476,8 @@ function hudText(hands) {
     const c = C[i], side = i ? '右' : '左';
     if (c.st === 'absorb') return `${side}：注入劍身…`;
     if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix && (!c.mix || x.el2 === c.el2)) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
-    if (!c.hint.length) return '';
+    const mg = (c.mag || []).length ? `🔫${c.mag.map(e => (e < 0 ? '金' : EL[e].name)).join('')}` : '';
+    if (!c.hint.length) return mg ? `${side}：${mg}（比手槍往上一甩＝開槍）` : '';
     const k = c.hint[0].k, done = c.seq.slice(-k).map(x => POSE_NAME[x.p]).join('→');
     const more = c.hint.length > 6 ? `／…等 ${c.hint.length} 招` : '';
     const nx = c.hint.slice(0, 6).map(hn => POSE_NAME[hn.next] + (hn.k + 1 === hn.sk.seq.length ? '＝' : '…') + hn.sk.name).join('／') + more;
@@ -2826,6 +2831,61 @@ addEventListener('keydown', e => {
 });
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 
+// ---------- 手槍連發：任何手勢 → 手槍＝裝一顆子彈（起手式決定元素：火焰彈、冰錐…；其他手勢是金色子彈），最多 6 顆 ----------
+// 比著手槍、手往上（任何方向）一甩＝開一槍，往食指指的方向射；可以連開 6 槍。手掌周圍轉著的小光點＝彈匣裡的子彈
+const MAG_MAX = 6, START_EL = Object.fromEntries(Object.entries(START).map(([e, p]) => [p, +e]));
+function magTick(i, c, g, eps, h, dt) {
+  if (!c.mag) c.mag = [];
+  const ps = vis(h) ? g.ps : 'none';   // 裝子彈看當下的手勢（張開、握拳不用等 0.4、0.5 秒）
+  if (ps !== 'none' && ps !== 'gun') { if (ps !== c.realP) { c.realP = ps; c.realT = 0; } c.realT += dt; c.gunOn = false; }
+  else if (ps === 'gun' && !c.gunOn) {   // 從別的手勢換成手槍＝裝一顆
+    c.gunOn = true; c.gunT = 0; c.gt = null;
+    if (c.realP && c.realT >= 0.2) {
+      const el = START_EL[c.realP] ?? -1, tip = vis(h) && h.get('index-finger-tip');
+      if (c.mag.length < MAG_MAX) { c.mag.push(el); sfx('load'); fireLog.push('load:' + el); if (tip) flash(tip, FB_D * 1.2, 0.15, el < 0 ? 0xffd860 : EL[el].glow); }
+      else fireLog.push('mag-full');
+    }
+    c.realP = null;
+  }
+  c.gcd = Math.max(0, (c.gcd || 0) - dt);
+  if (g.ps !== 'gun' || !vis(h)) { c.gt = null; c.gunT = 0; return; }
+  c.gunT = (c.gunT || 0) + dt;
+  const sp = palmSpot(i); if (!sp || !c.mag.length || c.gunT < 0.25) { c.gt = null; return; }   // 剛換成手槍時手指還在動，先不判斷開槍
+  if (!c.gt) c.gt = {};
+  const pv = tether(c.gt, sp, g.scale || 1, dt, 0.4);   // 手一甩（衝出約 6 公分的圈）＝開槍
+  if (pv && c.gcd <= 0) { fireBullet(i, c.mag.shift(), h); c.gcd = 0.12; }
+}
+function fireBullet(i, el, h) {
+  const a0 = h.get('index-finger-phalanx-proximal'), a1 = h.get('index-finger-tip'); if (!a0 || !a1) return;
+  const d = a1.clone().sub(a0).normalize(), hs = G[i].scale || 1;
+  if (el < 0) goldShot(a1, d);
+  else {
+    const sp = [1, 1.2, 1.6, 1.4, 1.1][el], D = FB_D * hs * 0.5, m = makeOrb(el, 33);
+    if (phoneLike() && h.kz && h.pc && C[i].Z) { const kd = k || 1, Z = C[i].Z, cd = new V3(d.x, d.y, -d.z).normalize(); shots.push({ m, el, cp: new V3(a1.x / kd * Z / FY, a1.y / kd * Z / FY, Z), p0: FY * kd / Z, dir: cd, speed: 3.4 * sp, D, age: 0, life: 1.5, pos: a1.clone(), em: {} }); }
+    else { const dd = d.clone(); if (phoneLike()) { dd.z = 0; dd.normalize(); } shots.push({ m, el, pos: a1.clone(), dir: dd, speed: (phoneLike() ? 3.4 : 13) * sp, D, age: 0, life: 1.2, em: {} }); }
+  }
+  flash(a1, FB_D * 1.6, 0.08, el < 0 ? 0xfff0b0 : EL[el].glow); sfx(el === 2 ? 'zap' : 'pew'); shake(0.15);
+  fireLog.push('shot:' + el); lastThrow = { dir: d.toArray(), n: 1, bolt: el < 0 ? '金色子彈' : SK_NAMES[el][2] };
+}
+function goldShot(p, d) {   // 金色子彈（沒有元素）
+  const ph = phoneLike(), D = FB_D * 0.45, m = new THREE.Sprite(spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(p); space.add(m);
+  const v = d.clone(); if (ph) { v.z = 0; v.normalize(); } v.multiplyScalar(ph ? 3.4 : 14);
+  addLfx({ name: 'goldshot', dur: 1.2, upd(f, dt) {
+    if (f.done) return; m.position.addScaledVector(v, dt);
+    rate(f.em, 'e', 60, dt, () => emit(m.position, v.clone().multiplyScalar(-0.05), 0.15, D * 0.5, 'spark', 0, 0, { col: [1, 0.85, 0.4] }));
+    const hit = MON.on && monTouch(m.position, D);
+    if (hit || !inScreen(m.position)) { if (hit) { monBlast(m.position, D * 2, 1.5, -1); flash(m.position, D * 5, 0.12, 0xffe080); } f.done = true; m.visible = false; }
+  }, kill() { space.remove(m); m.material.dispose(); } });
+}
+function magDraw(i, t) {   // 彈匣：手掌周圍轉著的小光點（下一顆比較大）
+  const c = C[i], mag = c.mag || [], S = c.magS || (c.magS = []);
+  while (S.length > mag.length) { const x = S.pop(); space.remove(x); x.material.dispose(); }
+  while (S.length < mag.length) { const x = new THREE.Sprite(spriteMat(0xffffff, 0.95)); x.renderOrder = 33; space.add(x); S.push(x); }
+  if (!S.length) return;
+  const sp = palmSpot(i), hs = G[i].scale || 1;
+  S.forEach((x, j) => { if (!sp) { x.visible = false; return; } x.visible = true; x.material.color.setHex(mag[j] < 0 ? 0xffd860 : EL[mag[j]].glow);
+    const a = t * 1.5 + j * Math.PI / 3, r = 0.06 * hs; x.position.copy(sp).add(new V3(Math.cos(a) * r, Math.sin(a) * r, 0)); x.scale.setScalar(0.022 * hs * (j === 0 ? 1.5 : 1)); });
+}
 // ---------- 雙手架式（非元素）：左右手「同時」比指定的手勢、一起停 0.45 秒就發動 ----------
 // 不用先做元素球。發動後兩手的連招紀錄清掉，而且這個手勢要先換掉才會再被記錄 → 不會接著變成單手元素招式（例如六＝土的起手式）
 const STANCE_HOLD = 0.45;
@@ -3260,6 +3320,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     fx: () => ({ parts: parts.length, kinds: [...new Set(parts.map(q => q.kind))], bolts: boltFx.length, rings: rings.length, booms: booms.length, flashes: flashes.length }),
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
+    mag: () => C.slice(0, 2).map(c => (c.mag || []).slice()),
     tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind, multiEl: !!sk.multiEl })), slotReset() { slotMem.fill(null); },
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
@@ -3513,6 +3574,7 @@ function skRender() {
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
   if (skTab === 'one') {
     add('終極大招（6 個手勢）', [[ULT_NAME, ultItem]]);
+    add('手槍連發（任何手勢→手槍＝裝一顆子彈，最多 6 顆；比著手槍一甩＝開一槍）', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `${PN(START[el])}→手槍＝裝一顆${SK_NAMES[el][2]}（其他手勢→手槍是金色子彈）。可以連續裝不同的子彈，最多 6 顆；比著手槍、手往上一甩就開一槍，往食指指的方向射，連開 6 槍`; return it; }]));
     for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult').sort((x, y) => SK_NAMES[el].indexOf(x.name) - SK_NAMES[el].indexOf(y.name)).map(sk => [sk.name, () => oneItem(sk)]));
     const mp = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) mp.push([a, b]);
     const ms = (a, b, kd) => SKILLS.find(sk => sk.multiEl && sk.el === a && sk.el2 === b && sk.kind === kd);
