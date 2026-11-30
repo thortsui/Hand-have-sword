@@ -2552,7 +2552,7 @@ xrBtn.onclick = async () => {
 
 // ---------- 手機鏡頭模式 ----------
 const video = $('video');
-let camDev = null, landmarker = null, recognizer = false, facing = 'user', stream = null, lastVT = -1, k = 0, vhPx = innerHeight, lastDet = 0;
+let roiRec = null, roiIsRec = false, camDev = null, landmarker = null, recognizer = false, facing = 'user', stream = null, lastVT = -1, k = 0, vhPx = innerHeight, lastDet = 0;
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const GMODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
@@ -2577,6 +2577,8 @@ async function ensureLandmarker() {
   const vision = await import(MP);
   const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
   [landmarker, recognizer] = await createDetector(vision, fs, 'VIDEO');
+  // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）
+  try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE'); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; }
 }
 function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
 async function startCam() {
@@ -2605,7 +2607,8 @@ function fitOrtho() {
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 // 手套：模型是用膚色的手訓練的，藍、綠手套幾乎偵測不到。偵測不到手時輪流換色調（藍→色相 150°、綠→240°…），偵測到就固定用那一種
 // 3D 手實測：藍手套 0 → 30／40、綠手套 0 → 32／40、深藍 27 → 32／40
-const GLOVE_F = [null, 'hue-rotate(150deg) brightness(1.3)', 'hue-rotate(240deg)', 'hue-rotate(120deg)', 'invert(1) grayscale(1) sepia(1) saturate(1.8)'];
+// 黑、灰手套（3D 手實測，看背景）：深色背景 黑 5 → 20、灰 1 → 26（色相 150°＋提亮）；亮背景 淺灰 1 → 20（對比＋復古）、灰 0 → 16；亮背景＋純黑最難（約 1/3）
+const GLOVE_F = [null, 'hue-rotate(150deg) brightness(1.3)', 'contrast(1.8) sepia(1) saturate(2.2)', 'invert(1) sepia(1) saturate(1.6)', 'hue-rotate(240deg)', 'hue-rotate(120deg)', 'brightness(2.6) sepia(1) saturate(1.6)'];
 let gF = 0, gMiss = 0, gCv = null, gX = null;
 function detSource(src) {
   if (!GLOVE_F[gF]) return src;
@@ -2618,17 +2621,60 @@ function gloveStep(r) {
   if ((r.landmarks || []).length) { gMiss = 0; return; }
   if (++gMiss >= (gF ? 6 : 12)) { gMiss = 0; gF = (gF + 1) % GLOVE_F.length; }
 }
+// 遠方的手：整張畫面縮小給模型時，遠處的手只剩幾十個像素，常偵測不到或關節不準。
+// ① 偵測到但非常小的手（< 畫面短邊 10%）：把手附近那一塊裁下來放大成 256×256 再辨識一次
+// ② 已經在追的遠方手（整張畫面這幀沒偵測到）：照上一幀的位置裁切放大繼續追
+// ③ 每 6 幀掃描畫面的一格（3×3 重疊的格子，放大約 2 倍），找整張畫面漏掉的手
+const ROI_N = 256, ROI_SMALL = 0.3, ROI_TINY = 0.1;   // ROI_SMALL：要持續追蹤的小手；ROI_TINY：小到整張畫面的結果不可靠，才裁切重新辨識（中距離的手重認反而比較不準：3D 手實測 10 → 7／11）
+let roiCv = null, roiX = null, roiTracks = [], roiFrame = 0, roiScan = 0;
+function roiCrop(src, W, H, cx, cy, S) {
+  if (!roiCv) { roiCv = document.createElement('canvas'); roiCv.width = roiCv.height = ROI_N; roiX = roiCv.getContext('2d'); }
+  roiX.filter = 'none'; roiX.fillStyle = '#000'; roiX.fillRect(0, 0, ROI_N, ROI_N);
+  roiX.filter = GLOVE_F[gF] || 'none'; roiX.drawImage(src, cx - S / 2, cy - S / 2, S, S, 0, 0, ROI_N, ROI_N);
+  const rr = roiIsRec ? roiRec.recognize(roiCv) : roiRec.detect(roiCv);
+  return (rr.landmarks || []).map((lm, k) => ({ lm: lm.map(p => ({ x: (cx - S / 2 + p.x * S) / W, y: (cy - S / 2 + p.y * S) / H, z: p.z })), wl: (rr.worldLandmarks || [])[k], g: (rr.gestures || [])[k] || [] })).filter(h => h.wl && h.wl.length === 21);
+}
+function roiBox(lm, W, H) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of lm) { x0 = Math.min(x0, p.x * W); x1 = Math.max(x1, p.x * W); y0 = Math.min(y0, p.y * H); y1 = Math.max(y1, p.y * H); } return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: Math.max(x1 - x0, y1 - y0, 1) }; }
+function roiPass(r, src) {
+  const W = src.videoWidth, H = src.videoHeight, M = Math.min(W, H); if (!W) return;
+  r.landmarks = r.landmarks || []; r.worldLandmarks = r.worldLandmarks || []; r.gestures = r.gestures || [];
+  const now = performance.now(); let budget = 4;
+  const nearest = (got, cx, cy, lim) => { let b = null, bd = lim; for (const h of got) { const q = roiBox(h.lm, W, H), d = Math.hypot(q.cx - cx, q.cy - cy); if (d < bd) { bd = d; b = h; } } return b; };
+  const boxes = r.landmarks.map(lm => roiBox(lm, W, H));
+  // ① 小的手：裁切放大重新辨識
+  boxes.forEach((b, k) => {
+    if (budget <= 0 || b.s > ROI_TINY * M) return;
+    const S = Math.max(b.s * 2.2, 0.15 * M), h = nearest(roiCrop(src, W, H, b.cx, b.cy, S), b.cx, b.cy, S * 0.4); budget--;
+    if (h) { r.landmarks[k] = h.lm; r.worldLandmarks[k] = h.wl; if (h.g.length) r.gestures[k] = h.g; boxes[k] = roiBox(h.lm, W, H); }
+  });
+  // ② 追蹤中的遠方手
+  const add = h => { r.landmarks.push(h.lm); r.worldLandmarks.push(h.wl); r.gestures.push(h.g); const q = roiBox(h.lm, W, H); boxes.push(q); return q; };
+  for (const t of roiTracks) {
+    const m = boxes.find(b => Math.hypot(b.cx - t.cx, b.cy - t.cy) < Math.max(b.s, t.s));
+    if (m) { Object.assign(t, { cx: m.cx, cy: m.cy, s: m.s, seen: now }); continue; }
+    if (budget <= 0) continue;
+    const S = Math.max(t.s * 2.4, 0.15 * M), h = nearest(roiCrop(src, W, H, t.cx, t.cy, S), t.cx, t.cy, S * 0.5); budget--;
+    if (h) { const q = add(h); Object.assign(t, { cx: q.cx, cy: q.cy, s: q.s, seen: now }); }
+  }
+  roiTracks = roiTracks.filter(t => now - t.seen < 600);
+  for (const b of boxes) if (b.s <= ROI_SMALL * M && !roiTracks.some(t => Math.hypot(b.cx - t.cx, b.cy - t.cy) < Math.max(b.s, t.s))) roiTracks.push({ ...b, seen: now });
+  // ③ 掃描一格
+  if (budget > 0 && roiFrame++ % 6 === 0 && r.landmarks.length < MAXH) {
+    const ti = roiScan++ % 9, S = 0.55 * M, cx = W * (0.25 + 0.25 * (ti % 3)), cy = H * (0.25 + 0.25 * Math.floor(ti / 3));
+    for (const h of roiCrop(src, W, H, cx, cy, S)) { const q = roiBox(h.lm, W, H); if (!boxes.some(b => Math.hypot(b.cx - q.cx, b.cy - q.cy) < Math.max(b.s, q.s))) { add(h); roiTracks.push({ ...q, seen: now }); } }
+  }
+}
 function detectPhone() {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return null;
   // 鏡頭畫面的長寬比可能在開始後才變（手機轉向、鏡頭先給橫的再給直的）：沒重新換算的話，骨架、特效會比手大或小很多
   if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on].join() !== fitKey) fitOrtho();
   lastVT = video.currentTime;
   const src = detSource(video), r = recognizer ? landmarker.recognizeForVideo(src, performance.now()) : landmarker.detectForVideo(src, performance.now());
-  gloveStep(r);
+  gloveStep(r); if (roiRec) roiPass(r, video);
   const list = handsFromResult(r, video.videoWidth / video.videoHeight, facing === 'user');
   space.scale.setScalar(1 / (k || 1));
   pMat.size = 0.012 / (k || 1) * vhPx;
-  return assignSlots(list, performance.now() / 1000);
+  const out = assignSlots(list, performance.now() / 1000); promotePair(out); return out;
 }
 // MediaPipe 結果 → 手的介面（關節位置、3D 骨架、模型手勢分數）
 const toMl = cats => (cats && cats.length ? Object.fromEntries(cats.map(c => [c.categoryName, c.score])) : null);
@@ -2684,6 +2730,30 @@ function assignMany(list, now) {
   }
   for (let i = 0; i < MAXH; i++) if (out[i]) slotMem[i] = { x: out[i].sx, y: out[i].sy, t: now };
   return out;
+}
+// 任意兩隻手都能發動雙手技：偵測到「某兩隻手正在做雙手動作」時，把這兩隻手換到主要的槽 0、1（連同各自的狀態一起換，手上的球、連招紀錄都跟著走）
+// 雙手動作：兩手一起比某個架式、兩手都拿著球而且靠近（準備合體）、一手握拳一手劍指而且靠近（拔劍）。好幾對都符合時，選兩手最近的（通常是同一個人）
+function swapSlots(a, b, list) {
+  if (a === b) return;
+  for (const arr of [list, C, G, filt, gateN, lastRaw, slotMem, balls, tRings]) { const x = arr[a]; arr[a] = arr[b]; arr[b] = x; }
+}
+function pairWants(i, j, list) {
+  if (!vis(list[i]) || !vis(list[j])) return null;
+  const a = palmSpot(i), b = palmSpot(j); if (!a || !b) return null;
+  const d = phoneLike() ? Math.hypot(a.x - b.x, a.y - b.y) : a.distanceTo(b), gi = G[i], gj = G[j];
+  const stc = STANCES.some(x => (gi.ps === x.L && gj.ps === x.R) || (gi.ps === x.R && gj.ps === x.L));
+  const bl = C[i].st === 'ball' && C[j].st === 'ball' && d < 0.28;
+  const sw = ((gi.fist && gj.sword) || (gj.fist && gi.sword)) && d < 0.35;
+  return stc || bl || sw ? d : null;
+}
+function promotePair(list) {
+  if (!list || list.length < 3 || st !== 'idle' || duo.st !== 'none' || stance.key || stance.lock) return;   // 主要的一對手正在做雙手動作：不換
+  let best = null;   // 所有組合（包含目前的 0、1）裡兩手最近的那一對
+  for (let i = 0; i < MAXH; i++) for (let j = i + 1; j < MAXH; j++) { const d = pairWants(i, j, list); if (d !== null && (!best || d < best.d - 0.02)) best = { i, j, d }; }
+  if (!best || (best.i === 0 && best.j === 1)) return;
+  let { i, j } = best; if (list[i].sx > list[j].sx) [i, j] = [j, i];   // 畫面左邊的放槽 0
+  swapSlots(i, 0, list); if (j === 0) j = i; swapSlots(j, 1, list);
+  fireLog.push('pair:' + best.i + ',' + best.j);
 }
 function assignSlots(list, now) {
   if (list.length > 2 || slotMem.some((m, i) => i >= 2 && m && now - m.t < SLOT_KEEP)) return assignMany(list, now);
@@ -3178,7 +3248,9 @@ if (new URLSearchParams(location.search).has('sim')) {
     set(hands) { simHands = Array.from({ length: Math.max(2, hands.length) }, (_, i) => toIface(hands[i])); },
     step(dt = 1 / 60) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
-      simT += dt; const hs = simSmooth ? smoothHands(simHands, dt) : simHands;
+      simT += dt; let sh = simHands;
+      if (simHands.length > 2) { const list = simHands.filter(vis).map(h => { const w = h.get('wrist'); h.sx = w.x; h.sy = w.y; return h; }); sh = assignSlots(list, simT); promotePair(sh); }   // 很多隻手：跟手機一樣分配槽位、配對
+      const hs = simSmooth ? smoothHands(sh, dt) : sh;
       tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); tickMon(dt); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
     },
     smooth(on) { simSmooth = !!on; },
@@ -3219,7 +3291,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     mpFrame(r, asp, dt = 1 / 30, front = true) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
       simPhone = true; simT += dt;
-      const det = assignSlots(handsFromResult(r, asp, front), simT), hs = smoothHands(det, dt);
+      const det = assignSlots(handsFromResult(r, asp, front), simT); promotePair(det); const hs = smoothHands(det, dt);
       tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT);
       return { ps: G.map(g => g.ps), log: fireLog.slice(), seq: C.map(c => c.seq.map(x => x.p)), st: C.map(c => c.st) };
     },
