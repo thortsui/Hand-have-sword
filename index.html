@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:syst
 [hidden]{display:none!important}
 #video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;background:#000}
 #video.mirror{transform:scaleX(-1)}
-#c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;transform:translateZ(0);will-change:transform}
 #video.mini{object-fit:fill;border-radius:6px;box-shadow:0 0 0 3px #f3c45a,0 0 30px rgba(243,196,90,.55);transition:box-shadow .15s}
 #video.mini.shield{box-shadow:0 0 0 5px #ffd86a,0 0 60px rgba(255,210,90,.95)}
 #video.mini.hurt{box-shadow:0 0 0 5px #ff3b2f,0 0 50px rgba(255,50,30,.9)}
@@ -95,7 +95,7 @@ button:disabled{opacity:.55}
     <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝讚　土＝六（拇指＋小指）</li>
     <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍→三→張開＝散射　手槍→握拳→張開＝環繞球　倒讚→張開＝天降　倒讚→握拳→張開＝漩渦　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱</li>
     <li>・單手多重元素：連著比兩個不同元素的起手式（順序不拘），再接 張開＝融合魔法（蒸氣爆炸、火龍捲…，跟雙手融合同一招）　握拳→張開＝融合砲　三→張開＝雙元素三連球</li>
-    <li>・手槍連發：任何手勢→手槍＝裝一顆子彈（起手式決定元素，其他手勢是金色子彈，最多 6 顆）；比著手槍往上一甩＝開一槍，可以連開 6 槍</li>
+    <li>・手槍連發：任何手勢→手槍＝裝一顆子彈（起手式決定元素，其他手勢是金色子彈，最多 6 顆）；手槍→比一（拇指收下去）＝開一槍，拇指翹起來再收下去＝下一槍，可以連開 6 槍</li>
     <li>・終極大招：劍指→中指＋無名指→搖滾→讚→六→張開＝元素崩壞・終焉</li>
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
@@ -593,7 +593,30 @@ function classify(h, prev = {}) {
   const mrF = isOut(1) && isOut(2) && trO[3] >= 0.55 && trO[3] < 0.8 && Math.min(trO[1], trO[2]) - trO[3] >= 0.3 && !thumbExt && !okG;   // 放鬆半張的手：四指伸出差不多，小指沒有明顯比較短 → 不算
   const mrE = !mrOn ? 0 : mrG ? 0.92 : mrF ? 0.9 : mrAlt ? 0.9 : 0;   // 「OK」也是中、無名、小指伸出：食指彎成圈（指尖沒收進掌心）＋拇指碰食指尖＝OK，不是冰      // 只伸小指（拇指也伸出去就是「六」）
   const rockL = trO[3] >= 0.45 && trO[1] < 0.4 && trO[2] < 0.4 && trO[3] >= Math.max(trO[1], trO[2]) + 0.25;   // 小指半伸、中指無名指握緊（搖滾用）
-  const pe = {
+  // ---- 手勢＝每根手指「伸／收」的組合（拇指、食、中、無名、小）----
+  // 先把每根手指換成 0（收）～1（伸）的程度，再跟組合表比，差最少的就是這個手勢。門檻來自 3D 手部模型實測（16 種手勢 × 14 種角度）：
+  //   食指 收 ≤0.65／伸 ≥0.88、中指 收 ≤0.5／伸 ≥0.9、無名指 收 ≤0.45／伸 ≥0.78、小指 收 ≤0.45／伸 ≥0.75（指尖離手掌多遠 ÷ 手長）
+  //   拇指看拇指尖在手掌橫向的位置 latT：伸出去 ≤ -0.3（在食指外側）、收起來 ≥ 0.1（在中指、無名指那邊）
+  // 比以前「每個手勢各寫一條規則」準：同一批資料 87% → 94%，比一 0% → 93%（以前比一、手槍分不出來）
+  const fs = (v, lo, hi) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+  const F5 = [fs(-latT, -0.1, 0.4), fs(trO[0], 0.65, 0.88), fs(trO[1], 0.5, 0.9), fs(trO[2], 0.45, 0.78), fs(trO[3], 0.45, 0.75)];
+  if (trO[3] > Math.max(trO[1], trO[2]) + 0.3) F5[4] = Math.max(F5[4], 0.8);   // 小指明顯比中指、無名指長（MediaPipe 常把搖滾的小指估得偏彎）
+  const FW = [1, 1, 1, 1, 0.8], HINT = { rock: 'ILoveYou', thumb: 'Thumb_Up', thumbdown: 'Thumb_Down', point: 'Pointing_Up', fist: 'Closed_Fist', open: 'Open_Palm', sword: 'Victory' };
+  const pe = {}, cost = {};
+  const idxShort = Math.min(trO[1], trO[2] + 0.15) - trO[0];   // 食指比中指短多少：中指＋無名指約 0.36、四和三只有約 0.13
+  for (let [p, bits] of FINGER_TABLE) {
+    if ((p === 'thumb' && thumbDown) || (p === 'thumbdown' && !thumbDown)) continue;   // 讚、倒讚：手指組合一樣，看拇指朝上還朝下
+    let c = 0; bits.forEach((bt, j) => { if (bt !== 0.5) c += FW[j] * Math.abs(F5[j] - bt); });
+    if (p === 'mrX') { c += Math.max(0, 0.2 - idxShort) * 4; p = 'mr'; }
+    if ((p === 'thumb' || p === 'thumbdown') && tt && im) c += Math.max(0, 0.62 - tt.distanceTo(im) / hsz) * 3;   // 讚：拇指尖要離食指根夠遠（實測 0.68 以上；拇指貼在食指旁的握拳只有 0.42～0.55）
+    if (HINT[p]) c -= 0.6 * gm2(HINT[p]);   // MediaPipe 內建手勢（用真實照片訓練）當作加分
+    cost[p] = Math.min(cost[p] ?? 1e9, c);
+  }
+  // 最接近的組合要比第二接近的明顯好（差 0.3 以上）才算數；手勢轉換途中手指半開半合、分不出來 → 當作「沒有手勢」（已經是這個手勢的話繼續維持）
+  const cs = Object.entries(cost).filter(([p]) => POSE_ON.has(p)).sort((x, y) => x[1] - y[1]), clear = cs.length < 2 || cs[1][1] - cs[0][1] >= 0.3;
+  for (const [p, c] of cs) pe[p] = Math.max(0, 0.95 - 0.25 * c) * (p === cs[0][0] ? (clear ? 1 : 0.55) : 0.55);
+  // 兩種判斷一起用：手指組合（單一手勢準、分得出比一和手槍）＋原本的規則（換手勢途中比較穩），各占一半；比一、手槍只看手指組合
+  const peR = {
     open: openE * (okG || threeG || fourG || mrE ? 0.45 : 1),
     // 食指或小指明顯伸直（指尖離手掌 > 0.95 倍手長）就不可能是握拳（3D 手實測：搖滾常被 MediaPipe 的握拳分數搶走）
     fist: fistE * (thumbOut && !openL ? 0.55 : 1) * (thumbG ? 0.5 : 1) * (callG || ringG || pinkyG || mrE ? 0.3 : 1) * (Math.max(trO[0], trO[3]) > 0.95 ? 0.3 : 1),
@@ -613,8 +636,9 @@ function classify(h, prev = {}) {
     pinky: pinkyG ? 0.92 : 0,
     mr: mrE,
   };
+  for (const p of Object.keys({ ...pe, ...peR })) if (p !== 'point' && p !== 'gun') pe[p] = 0.5 * (pe[p] || 0) + 0.5 * (peR[p] || 0);
   for (const k in pe) if (!POSE_ON.has(k)) pe[k] = 0;   // 沒有招式用到的手勢不判斷
-  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
@@ -953,6 +977,13 @@ function tickState(dt, hands) {
 // 張開手掌＝收尾：比對這段紀錄、然後清空；沒張開之前（不管停多久、手有沒有暫時離開畫面）都算同一段連續動作。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
 const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky', 'mr'];
+// 手勢組合表：[拇指, 食指, 中指, 無名指, 小指]，1＝伸、0＝收、0.5＝不管
+const FINGER_TABLE = [
+  ['open', [1, 1, 1, 1, 1]], ['four', [0, 1, 1, 1, 1]], ['fist', [0, 0, 0, 0, 0]], ['sword', [0, 1, 1, 0, 0]], ['point', [0, 1, 0, 0, 0]], ['gun', [1, 1, 0, 0, 0]],
+  ['thumb', [1, 0, 0, 0, 0]], ['thumbdown', [1, 0, 0, 0, 0]], ['rock', [0.5, 1, 0, 0, 1]], ['three', [0, 1, 1, 1, 0]], ['call', [1, 0, 0, 0, 1]],
+  ['mr', [0, 0, 1, 1, 0.5]], ['mrX', [0, 0.5, 1, 1, 0.5]],   // 中指＋無名指；mrX：MediaPipe 的盲點（收起來的食指常被量成伸直），食指不管、改看食指有沒有比中指明顯短（見 classify）
+  ['v', [0, 1, 1, 0, 0]], ['ok', [0.5, 0.5, 1, 1, 1]], ['pinky', [0, 0, 0, 0, 1]], ['ring', [0, 0, 0, 1, 1]],
+];
 const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', mr: '中指＋無名指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 // 同一系的魔法都用同一個起手式：火＝劍指、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝讚、土＝六（拇指＋小指）
@@ -1003,7 +1034,7 @@ const SKILLS = [
   ...MULTI,
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
 // 沒有任何招式用到的手勢不判斷（不然會把相近的手勢搶走、打斷連招）
-const POSE_ON = new Set(SKILLS.flatMap(sk => sk.seq));
+const POSE_ON = new Set(['point', ...SKILLS.flatMap(sk => sk.seq)]);
 const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
 const EL = [
   { name: '火', sh: [[0.3, 0.02, 0], [0.95, 0.26, 0.02], [1, 0.62, 0.15], [1, 0.93, 0.7]], pt: [[1, 0.92, 0.65], [1, 0.5, 0.1], [0.7, 0.12, 0.02], [0.2, 0.02, 0]], em: [1, 0.7, 0.3], glow: 0xff5a10, smoke: [0.07, 0.06, 0.055], sA: 0.5, sO: 1 },
@@ -1573,8 +1604,8 @@ function tetherRing(i, o, col) {
 function animFire(dt, t) {
   { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = on && !MON.on ? 1 : 0; iceU.ortho.value = phoneLike() ? 1 : 0;
     if (on) { iceU.asp.value = v.videoWidth / v.videoHeight; iceU.mir.value = facing === 'user' ? 1 : 0; } }
-  if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px)`; shakeA *= Math.exp(-dt / 0.12); }
-  else if (shakeA > 0) { shakeA = 0; canvas.style.transform = ''; }
+  if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate3d(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px,0)`; shakeA *= Math.exp(-dt / 0.12); }
+  else if (shakeA > 0) { shakeA = 0; canvas.style.transform = 'translateZ(0)'; }   // 不要清成空的：保留合成圖層，特效才不會掉到影片後面
   const S = fxS();
   for (let i = 0; i < MAXH; i++) {
     const c = C[i];
@@ -1848,7 +1879,7 @@ function castVortex(i, el, spot, hs) {
 // ---- 終極大招：元素崩壞・終焉（約 9 秒）----
 // ① 五顆元素球一顆顆出現、繞著中心越轉越快，畫面變暗　② 五球收縮成黑洞，四周的光被吸進去、閃電亂竄
 // ③ 黑洞塌縮成一點 → 全畫面白光　④ 大爆炸：五元素同時炸開、衝天光柱、好幾圈衝擊波　⑤ 餘波：天上落下各元素的隕石、地面持續爆炸、紅色餘光慢慢退去
-const ultDiv = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:transparent'; document.body.appendChild(d); return d; })();
+const ultDiv = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;background:transparent'; $('video').after(d); return d; })();
 function ultOverlay(dark, white, red = 0) {
   ultDiv.style.background = white > 0.01 ? `rgba(255,248,230,${Math.min(1, white)})` : red > 0.01 ? `rgba(120,20,0,${red})` : dark > 0.01 ? `rgba(0,0,0,${dark})` : 'transparent';
 }
@@ -2446,6 +2477,7 @@ function sfx(name) {
   else if (name === 'throw') noiseFx(0.35, 'bandpass', 2500, 500, 0.3);
   else if (name === 'frost') { noiseFx(0.5, 'highpass', 3000, 8000, 0.18); tone(1760, 0.04, 0.5); }
   else if (name === 'shatter') { noiseFx(0.6, 'highpass', 6000, 2500, 0.4); [2093, 2637, 3136].forEach((f, i) => tone(f, 0.05, 0.4, i * 0.03)); }
+  else if (name === 'click') tone(2600, 0.04, 0.02);
   else if (name === 'load') { tone(1200, 0.05, 0.04); tone(700, 0.05, 0.06, 0.05); }
   else if (name === 'pew') { tone(1800, 0.04, 0.05); tone(900, 0.03, 0.08); }
   else if (name === 'tick') tone(2400, 0.05, 0.03);
@@ -2477,7 +2509,7 @@ function hudText(hands) {
     if (c.st === 'absorb') return `${side}：注入劍身…`;
     if (c.st === 'ball') return `${side}：${(SKILLS.find(x => x.kind === 'orb' && x.el === c.el && (x.multi || 1) === c.multi && !!x.mix === !!c.mix && (!c.mix || x.el2 === c.el2)) || { name: '元素球' }).name}（大揮＝丟出、握拳＝引爆）`;
     const mg = (c.mag || []).length ? `🔫${c.mag.map(e => (e < 0 ? '金' : EL[e].name)).join('')}` : '';
-    if (!c.hint.length) return mg ? `${side}：${mg}（比手槍往上一甩＝開槍）` : '';
+    if (!c.hint.length) return mg ? `${side}：${mg}（手槍→比一＝開槍）` : '';
     const k = c.hint[0].k, done = c.seq.slice(-k).map(x => POSE_NAME[x.p]).join('→');
     const more = c.hint.length > 6 ? `／…等 ${c.hint.length} 招` : '';
     const nx = c.hint.slice(0, 6).map(hn => POSE_NAME[hn.next] + (hn.k + 1 === hn.sk.seq.length ? '＝' : '…') + hn.sk.name).join('／') + more;
@@ -2586,10 +2618,13 @@ async function ensureLandmarker() {
   try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE'); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; }
 }
 function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+let camPort = null, rotT = 0;
 async function startCam() {
   stopCam();
   // 電腦：沒有前後鏡頭之分，用裝置 ID 指定網路攝影機（有多支就能切換）；解析度高一點，大螢幕背景才不會糊
-  const v = MOBILE ? { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }
+  // 手機：依螢幕方向要直的或橫的畫面（以前固定要 640×480，有些手機直拿也給橫的畫面，或轉向後畫面變橫）
+  const port = innerHeight > innerWidth; camPort = port;
+  const v = MOBILE ? { facingMode: facing, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 }, aspectRatio: { ideal: port ? 3 / 4 : 4 / 3 } }
     : { ...(camDev ? { deviceId: { exact: camDev } } : {}), width: { ideal: 1280 }, height: { ideal: 720 } };
   stream = await navigator.mediaDevices.getUserMedia({ video: v });
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
@@ -2832,15 +2867,15 @@ addEventListener('keydown', e => {
 $('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
 
 // ---------- 手槍連發：任何手勢 → 手槍＝裝一顆子彈（起手式決定元素：火焰彈、冰錐…；其他手勢是金色子彈），最多 6 顆 ----------
-// 比著手槍、手往上（任何方向）一甩＝開一槍，往食指指的方向射；可以連開 6 槍。手掌周圍轉著的小光點＝彈匣裡的子彈
+// 開槍＝手槍 → 比一（拇指收下去＝扣扳機），往食指指的方向射；拇指再翹起來、再收下去＝下一槍，可以連開 6 槍。手掌周圍轉著的小光點＝彈匣裡的子彈
 const MAG_MAX = 6, START_EL = Object.fromEntries(Object.entries(START).map(([e, p]) => [p, +e]));
 function magTick(i, c, g, eps, h, dt) {
   if (!c.mag) c.mag = [];
   const ps = vis(h) ? g.ps : 'none';   // 裝子彈看當下的手勢（張開、握拳不用等 0.4、0.5 秒）
   if (ps !== 'none' && ps !== 'gun') { if (ps !== c.realP) { c.realP = ps; c.realT = 0; } c.realT += dt; c.gunOn = false; }
   else if (ps === 'gun' && !c.gunOn) {   // 從別的手勢換成手槍＝裝一顆
-    c.gunOn = true; c.gunT = 0; c.gt = null;
-    if (c.realP && c.realT >= 0.2) {
+    c.gunOn = true;
+    if (c.realP && c.realP !== 'point' && c.realT >= 0.2) {   // 比一→手槍是把扳機放回去，不是裝子彈
       const el = START_EL[c.realP] ?? -1, tip = vis(h) && h.get('index-finger-tip');
       if (c.mag.length < MAG_MAX) { c.mag.push(el); sfx('load'); fireLog.push('load:' + el); if (tip) flash(tip, FB_D * 1.2, 0.15, el < 0 ? 0xffd860 : EL[el].glow); }
       else fireLog.push('mag-full');
@@ -2848,12 +2883,11 @@ function magTick(i, c, g, eps, h, dt) {
     c.realP = null;
   }
   c.gcd = Math.max(0, (c.gcd || 0) - dt);
-  if (g.ps !== 'gun' || !vis(h)) { c.gt = null; c.gunT = 0; return; }
-  c.gunT = (c.gunT || 0) + dt;
-  const sp = palmSpot(i); if (!sp || !c.mag.length || c.gunT < 0.25) { c.gt = null; return; }   // 剛換成手槍時手指還在動，先不判斷開槍
-  if (!c.gt) c.gt = {};
-  const pv = tether(c.gt, sp, g.scale || 1, dt, 0.4);   // 手一甩（衝出約 6 公分的圈）＝開槍
-  if (pv && c.gcd <= 0) { fireBullet(i, c.mag.shift(), h); c.gcd = 0.12; }
+  // 開槍＝手槍 → 比一（拇指收下去＝扣扳機）：先比手槍（上膛），再連續 3 幀比一就開一槍；拇指翹回手槍＝再上膛
+  const ps2 = vis(h) ? g.ps : 'none';
+  if (ps2 === 'gun') { c.cock = true; c.foldN = 0; }
+  else if (ps2 === 'point' && c.cock) { if (++c.foldN >= 3) { c.cock = false; c.foldN = 0; if (c.mag.length && c.gcd <= 0) { fireBullet(i, c.mag.shift(), h); c.gcd = 0.1; } else if (!c.mag.length) { sfx('click'); fireLog.push('dry'); } } }
+  else if (ps2 !== 'point') { c.cock = false; c.foldN = 0; }
 }
 function fireBullet(i, el, h) {
   const a0 = h.get('index-finger-phalanx-proximal'), a1 = h.get('index-finger-tip'); if (!a0 || !a1) return;
@@ -2924,6 +2958,7 @@ const stanceMid = () => { const a = palmSpot(0), b = palmSpot(1); return a && b 
 const inScreen = p => !phoneLike() || (Math.abs(p.x) < hwK() * 1.05 && Math.abs(p.y) < hhK() * 1.05);
 // ① 雙槍連射：兩支食指輪流射出金色子彈
 function castTwinGuns(hands) {
+  for (const c of [C[0], C[1]]) c.mag = [];   // 兩手彈匣裡的子彈一起在這波連射裡打出去
   const bullets = [], ph = phoneLike(), sp = ph ? 3.2 : 14, D = FB_D * 0.45;
   sfx('arm');
   const aim = i => { const h = hands[i] && vis(hands[i]) ? hands[i] : null; const a0 = h && h.get('index-finger-phalanx-proximal'), a1 = h && h.get('index-finger-tip'); if (!a0 || !a1) return null;
@@ -3289,6 +3324,10 @@ ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : 
     preview(t, mode === 'armory'); updateSwordVisual(t); renderer.render(scene, camera);
   }
 });
+// 手機轉向（直↔橫）：等畫面轉完再依新方向重開鏡頭，畫面不會變成橫躺的
+addEventListener('resize', () => {
+  if (MOBILE && mode === 'phone' && stream && camPort !== null && (innerHeight > innerWidth) !== camPort) { clearTimeout(rotT); rotT = setTimeout(() => { if (mode === 'phone' && (innerHeight > innerWidth) !== camPort) startCam().catch(() => {}); }, 400); }
+});
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -3321,12 +3360,13 @@ if (new URLSearchParams(location.search).has('sim')) {
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
     mag: () => C.slice(0, 2).map(c => (c.mag || []).slice()),
+    magSet: arr => { for (const c of C) c.mag = arr.slice(); },
     tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind, multiEl: !!sk.multiEl })), slotReset() { slotMem.fill(null); },
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
     summonOn(on) { SUMMON_ON = !!on; },
     stance: () => ({ ...stance, mute: C.map(c => c.muteP || '') }),
-    raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top } : null),
+    raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top, thumbX: g.raw.m.thumbX, latT: g.raw.m.latT, tDown: g.raw.m.thumbDown, tU: g.raw.m.tUp } : null),
     stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
@@ -3574,7 +3614,7 @@ function skRender() {
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
   if (skTab === 'one') {
     add('終極大招（6 個手勢）', [[ULT_NAME, ultItem]]);
-    add('手槍連發（任何手勢→手槍＝裝一顆子彈，最多 6 顆；比著手槍一甩＝開一槍）', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `${PN(START[el])}→手槍＝裝一顆${SK_NAMES[el][2]}（其他手勢→手槍是金色子彈）。可以連續裝不同的子彈，最多 6 顆；比著手槍、手往上一甩就開一槍，往食指指的方向射，連開 6 槍`; return it; }]));
+    add('手槍連發（任何手勢→手槍＝裝一顆子彈，最多 6 顆；手槍→比一＝開一槍）', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `${PN(START[el])}→手槍＝裝一顆${SK_NAMES[el][2]}（其他手勢→手槍是金色子彈）。可以連續裝不同的子彈，最多 6 顆；手槍→比一（拇指收下去）就開一槍，往食指指的方向射；拇指翹起來再收下去＝下一槍，連開 6 槍`; return it; }]));
     for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult').sort((x, y) => SK_NAMES[el].indexOf(x.name) - SK_NAMES[el].indexOf(y.name)).map(sk => [sk.name, () => oneItem(sk)]));
     const mp = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) mp.push([a, b]);
     const ms = (a, b, kd) => SKILLS.find(sk => sk.multiEl && sk.el === a && sk.el2 === b && sk.kind === kd);
