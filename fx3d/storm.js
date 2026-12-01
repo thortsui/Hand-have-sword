@@ -1,0 +1,842 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+// 元素風暴／雙手砲／終極大招 3D 特效模組
+// 匯出：createFireTornado、createThunderCloud、createSandstorm、createTornado（持續型，跟著手移動）、
+//       createBurst(kind)（風暴被握拳引爆）、createCannonBeam(a, b)（雙手砲光束）、createUltimate（元素崩壞・終焉）
+// 共通：工廠回傳 { obj, update(t, dt, state) → false＝播完可移除, dispose() }；t＝出生後經過秒數。
+// state：風暴 { pos: 手的位置（會被推著走、下段落後傾斜）, fade: 0..1 出現／消失（不給＝0.7 秒自動出現；給 0 → 回傳 false）, camera（選用，雷雲排序用） }
+//        光束 { dir: 世界方向（單位向量，光束跟著轉）, pos: 兩手中間 }；終極大招 { pos }。原點：風暴＝漏斗中段（高 2.5）、光束＝起點、大招＝核心。
+// 做法：所有形體都是 GPU 參數化的 3D 曲線（頂點著色器展開成朝鏡頭的細帶）、程序 shader 的網格殼（漏斗／球）、
+//       instanced 小石塊（真的立體）與小光點；前後層用「比軸心近／遠」切半＋renderOrder 疊出正確遮擋。
+//       材質一律 premultiplied（rgb＝發光＋本色、a＝遮擋），亮背景靠遮擋讀得出來。動畫全由（時間＋種子）決定。
+
+const V3 = THREE.Vector3;
+const U = (v) => ({ value: v });
+const PREMUL = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+function rng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const clamp01 = (x) => clamp(x, 0, 1);
+const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---------------------------------------------------------------- 共用 GLSL
+const NZ = /* glsl */`
+float h1(float n){ return fract(sin(n*127.1+.31)*43758.5453); }
+float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float rid(float n){ return 1.-abs(n*2.-1.); }
+float fbm(vec3 p){ float s=0.,a=.5; for(int i=0;i<OCT;i++){ s+=a*vn(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s; }
+float wisps(vec3 q,float t){ vec3 w=q+.7*vec3(vn(q*1.6+t*.25),vn(q*1.6+5.2-t*.25),vn(q*1.6+9.1+t*.2)); float s=0.,a=.6;
+  for(int i=0;i<WOCT;i++){ s+=a*pow(rid(vn(w)),7.); w=w*2.15+vec3(1.3,7.1,4.2); a*=.7; } return s; }
+vec3 rotAx(vec3 v,vec3 k,float a){ float c=cos(a),s=sin(a); return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); }
+vec3 fireRamp(float x){ vec3 a=mix(vec3(.30,.03,.005),vec3(.92,.30,.035),smoothstep(0.,.42,x));
+  vec3 b=mix(vec3(1.,.60,.14),vec3(1.,.95,.78),smoothstep(.78,1.2,x)); return mix(a,b,smoothstep(.38,.85,x)); }
+vec3 hue(float h){ return clamp(abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.); }
+`;
+// 元素配色：0 火 1 冰 2 雷 3 風 4 土（c1 主色、c2 亮芯、dk 亮背景上的遮擋色）
+const EL = [
+  { c1: [1.0, 0.40, 0.05], c2: [1.0, 0.86, 0.5], dk: [0.42, 0.07, 0.01] },
+  { c1: [0.42, 0.80, 1.0], c2: [0.9, 0.98, 1.0], dk: [0.06, 0.26, 0.5] },
+  { c1: [0.62, 0.36, 1.0], c2: [0.96, 0.9, 1.0], dk: [0.2, 0.06, 0.46] },
+  { c1: [0.55, 0.96, 0.80], c2: [0.93, 1.0, 0.97], dk: [0.12, 0.38, 0.32] },
+  { c1: [0.86, 0.60, 0.24], c2: [1.0, 0.9, 0.6], dk: [0.34, 0.2, 0.07] },
+];
+const elU = () => ({ uE1: U(EL.map((e) => new V3(...e.c1))), uE2: U(EL.map((e) => new V3(...e.c2))), uEd: U(EL.map((e) => new V3(...e.dk))) });
+// 元素帶狀能量的質感（x＝離帶中心 0..1，u＝沿帶座標（已含流動），id＝種子）→ premultiplied
+const ELEM = /* glsl */`
+uniform vec3 uE1[5]; uniform vec3 uE2[5]; uniform vec3 uEd[5];
+vec4 elemShade(int e,float x,float u,float id,float t){
+  float edge=1.-x; vec3 c1=uE1[e], c2=uE2[e], dk=uEd[e];
+  if(e==0){ // 火：邊緣破碎的火舌，芯白黃
+    float n=vn(vec3(u*1.1,x*1.5,id*7.3)), n2=vn(vec3(u*2.8,x*3.,id*3.1+t*2.));
+    float fil=pow(rid(vn(vec3(u*.7,x*4.,id*1.7))),5.)+pow(rid(vn(vec3(u*1.6,x*7.,id*2.9+3.))),7.)*.7;
+    float body=smoothstep(0.,.55,edge-(n-.5)*1.1-(n2-.5)*.5);
+    vec3 c=fireRamp(body*.45+fil*body*.6+.05)*(.9+fil*.7); float a=body*.72; return vec4(c*a,a);
+  } else if(e==1){ // 冰：俐落的晶亮刃，細的冷光紋
+    float n=vn(vec3(u*.8,id*5.1,1.)); float body=smoothstep(0.,.2,edge-.45*(n-.5));
+    float st=pow(rid(vn(vec3(u*1.3,x*5.,id*9.1))),6.)+pow(rid(vn(vec3(u*3.,x*9.,id*4.3))),9.)*.8; float core=pow(edge,5.);
+    vec3 c=mix(dk,c1,.4+.6*edge)*(.7+.5*n)+c2*(st*1.1+core*.9); float a=body*(.45+.3*edge+st*.2); return vec4(c*a,a);
+  } else if(e==2){ // 雷：細白電芯＋紫色光暈，會閃
+    float fl=.75+.5*vn(vec3(t*24.,id*3.,0.)); float n=vn(vec3(u*2.5,id*4.,t*6.));
+    float core=smoothstep(.22,0.,abs(x-(n-.5)*.9)); float halo=pow(edge,2.)*(.6+.4*n);
+    float fil=pow(rid(vn(vec3(u*4.,x*3.,id*2.+t*5.))),9.);
+    vec3 c=c2*core*1.6*fl+c1*halo*1.1+c2*fil*.8; float a=clamp(core*.9+halo*.55+fil*.3,0.,1.); return vec4(c,a);
+  } else if(e==3){ // 風：好幾條細氣流絲
+    float s1=pow(rid(vn(vec3(u*.9,x*5.5,id*3.3))),5.), s2=pow(rid(vn(vec3(u*1.7,x*9.,id*7.7+3.))),8.);
+    float m=pow(edge,.7); float f=(s1*.8+s2*.7)*m+pow(edge,4.)*.3;
+    vec3 c=mix(dk,c1,.35+.4*s1)*f*.9+c2*s2*m*.8; float a=clamp(f*.85,0.,.9); return vec4(c,a);
+  }
+  // 土：金砂色、帶細顆粒與暗紋
+  float n=vn(vec3(u*1.2,x*2.,id*5.3)); float g=h3(floor(vec3(u*30.,x*9.,id*13.)));
+  float s1=pow(rid(vn(vec3(u*.8,x*5.,id*3.3))),3.), s2=pow(rid(vn(vec3(u*1.9,x*9.,id*7.1))),5.);
+  float body=smoothstep(0.,.45,edge-(n-.5)*.9)*(.45+.55*max(s1,s2*.8));
+  vec3 c=mix(dk,c1,.35+.65*s1)*(.7+.45*g)+c2*s2*.5; float a=body*.85; return vec4(c*a,a);
+}`;
+const defs = (mob) => ({ OCT: mob ? 3 : 4, WOCT: mob ? 3 : 4 });
+
+function smat(vs, fs, uniforms, mob, o = {}) {
+  return new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms, transparent: true, depthWrite: false, defines: defs(mob) }, PREMUL, o));
+}
+function addMesh(parent, geo, material, ro) { const m = new THREE.Mesh(geo, material); m.renderOrder = ro; m.frustumCulled = false; parent.add(m); return m; }
+function disposeAll(obj) { obj.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+
+// ---------------------------------------------------------------- GPU 曲線帶
+// curve GLSL：vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col)；可設 gC＝這一點對應的軸心（切前後半用）
+// frag GLSL：vec4 shade()（可用 vS 橫向 -1..1、vU 沿線 0..1、vI、vR、vA、vW、vC、vP、uT）
+function ribbons(parent, o) {
+  const { n, seg = 24, seed = 1, curve, frag, uniforms = {}, mob = false, ro = 4, split = false, roFront = 8 } = o;
+  const nv = n * (seg + 1) * 2, aS = new Float32Array(nv * 2), aR = new Float32Array(nv * 4), aI = new Float32Array(nv), idx = [];
+  const R = rng(seed); let v = 0;
+  for (let i = 0; i < n; i++) {
+    const r = [R(), R(), R(), R()];
+    for (let k = 0; k <= seg; k++) for (const sd of [-1, 1]) { aS[v * 2] = k / seg; aS[v * 2 + 1] = sd; aR.set(r, v * 4); aI[v] = i; v++; }
+    const b = i * (seg + 1) * 2; for (let k = 0; k < seg; k++) { const q = b + k * 2; idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(aS, 2)); g.setAttribute('aR', new THREE.BufferAttribute(aR, 4)); g.setAttribute('aI', new THREE.BufferAttribute(aI, 1));
+  g.setIndex(idx);
+  const base = Object.assign({ uT: U(0) }, uniforms);
+  const VAR = `varying float vS; varying float vU; varying float vI; varying float vA; varying float vW; varying vec4 vR; varying vec3 vC; varying vec3 vP; varying float vZ; varying float vZc;`;
+  const vs = /* glsl */`${NZ}
+uniform float uT; attribute vec2 aS; attribute vec4 aR; attribute float aI; ${VAR}
+vec3 gC=vec3(0.);
+${curve}
+void main(){ float s=aS.x,w,a,w2,a2; vec3 col,c2;
+  vec3 p=curve(s,aI,aR,w,a,col); vec3 cc=gC; float e=.6/float(SEG);
+  vec3 pa=curve(max(s-e,0.),aI,aR,w2,a2,c2), pb=curve(min(s+e,1.),aI,aR,w2,a2,c2);
+  vec4 mv=modelViewMatrix*vec4(p,1.); vec3 tv=mat3(modelViewMatrix)*(pb-pa);
+  vec3 ev=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz);
+  vec3 sd=cross(tv,ev); float l=length(sd); sd=l>1e-9?sd/l:vec3(1.,0.,0.);
+  float sc=length(modelViewMatrix[0].xyz); if(a<=.001) w=0.;
+  mv.xyz+=sd*aS.y*w*sc; gl_Position=projectionMatrix*mv;
+  vS=aS.y; vU=s; vI=aI; vR=aR; vA=a; vW=w; vC=col; vP=p; vZ=mv.z; vZc=(modelViewMatrix*vec4(cc,1.)).z; }`;
+  const fs = /* glsl */`${NZ}
+uniform float uT; uniform float uHalf; ${VAR}
+${frag}
+void main(){ if(uHalf*(vZ-vZc)<0.||vA<=.001) discard; vec4 c=shade(); if(c.a<.003&&c.r+c.g+c.b<.003) discard; gl_FragColor=c; }`;
+  const mk = (h) => smat(vs, fs, Object.assign({}, base, { uHalf: U(h) }), mob, { side: THREE.DoubleSide, defines: Object.assign(defs(mob), { SEG: seg + '.' }) });
+  const meshes = split ? [addMesh(parent, g, mk(-1), ro), addMesh(parent, g, mk(1), roFront)] : [addMesh(parent, g, mk(0), ro)];
+  return { u: base, meshes, geo: g, tris: n * seg * 2 };
+}
+
+// ---------------------------------------------------------------- 小光點／塵煙（instanced 朝鏡頭方片）
+// part GLSL：void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col)；stretch>0 依速度拉長成細條
+// frag GLSL：vec4 shadeP()（vUv -1..1、vA、vC、vR、vI）
+const QUAD = new THREE.PlaneGeometry(2, 2); QUAD.userData.shared = true;
+function particles(parent, o) {
+  const { n, seed = 3, part, frag, uniforms = {}, mob = false, ro = 6, split = false, roFront = 9, stretch = 0 } = o;
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = QUAD.index; g.setAttribute('position', QUAD.getAttribute('position'));
+  const R = rng(seed), ar = new Float32Array(n * 4), id = new Float32Array(n);
+  for (let i = 0; i < n; i++) { ar.set([R(), R(), R(), R()], i * 4); id[i] = i; }
+  g.setAttribute('iR', new THREE.InstancedBufferAttribute(ar, 4)); g.setAttribute('iI', new THREE.InstancedBufferAttribute(id, 1));
+  g.instanceCount = n;
+  const base = Object.assign({ uT: U(0), uStr: U(stretch) }, uniforms);
+  const VAR = `varying vec2 vUv; varying float vA; varying vec3 vC; varying vec4 vR; varying float vI; varying float vZ; varying float vZc;`;
+  const vs = /* glsl */`${NZ}
+uniform float uT; uniform float uStr; attribute vec4 iR; attribute float iI; ${VAR}
+vec3 gC=vec3(0.);
+${part}
+void main(){ vec3 p,col,c0; float sz,a,s0,a0; part(iI,iR,uT,p,sz,a,col); vec3 cc=gC;
+  vec4 mv=modelViewMatrix*vec4(p,1.); float sc=length(modelViewMatrix[0].xyz); float S=sz*sc;
+  vec2 off=position.xy*S;
+  if(uStr>0.){ vec3 p0; part(iI,iR,uT-.035,p0,s0,a0,c0); vec2 v=(mv.xy-(modelViewMatrix*vec4(p0,1.)).xy)*uStr; float L=length(v);
+    if(L>S){ vec2 d=v/L; off=vec2(-d.y,d.x)*position.x*S+d*position.y*(L*.5+S); mv.xy-=v*.5; } }
+  if(a<=.001) off*=0.;
+  mv.xy+=off; gl_Position=projectionMatrix*mv; vUv=position.xy; vA=a; vC=col; vR=iR; vI=iI; vZ=mv.z; vZc=(modelViewMatrix*vec4(cc,1.)).z; }`;
+  const fs = /* glsl */`${NZ}
+uniform float uT; uniform float uHalf; ${VAR}
+${frag}
+void main(){ if(uHalf*(vZ-vZc)<0.||vA<=.001) discard; vec4 c=shadeP(); if(c.a<.003&&c.r+c.g+c.b<.003) discard; gl_FragColor=c; }`;
+  const mk = (h) => smat(vs, fs, Object.assign({}, base, { uHalf: U(h) }), mob);
+  const meshes = split ? [addMesh(parent, g, mk(-1), ro), addMesh(parent, g, mk(1), roFront)] : [addMesh(parent, g, mk(0), ro)];
+  return { u: base, meshes, geo: g, tris: n * 2 };
+}
+const P_GLOW = /* glsl */`vec4 shadeP(){ float d=dot(vUv,vUv); float g=max(0.,1.-d); float c=g*g*g*g; g*=g; return vec4((vC*g+vec3(1.)*c*.6)*vA*1.6,g*vA*.45); }`;
+const P_SPARK = /* glsl */`vec4 shadeP(){ float d=dot(vUv,vUv); float g=max(0.,1.-d); g*=g; return vec4(vC*g*vA*2.,g*vA*.8); }`;
+// 塵煙：程序雜訊邊緣的軟團；vC＝本色，vR.w 決定雜訊
+const P_PUFF = /* glsl */`vec4 shadeP(){ float l=length(vUv); float n=vn(vec3(vUv*1.8+vR.xy*20.,uT*.35+vR.z*9.)), n2=vn(vec3(vUv*4.2+vR.yz*13.,uT*.5));
+  float m=smoothstep(1.,.25,l+(n-.5)*.55+(n2-.5)*.25); float sh=.78+.3*(vUv.y*.5+.5)*n; return vec4(vC*sh*m*vA,m*vA); }`;
+const P_GRAIN = /* glsl */`vec4 shadeP(){ float l=length(vUv); float m=smoothstep(1.,.45,l); return vec4(vC*m*vA,m*vA); }`;
+
+// ---------------------------------------------------------------- 立體小石塊（instanced 低多邊形，真的 3D，自己寫深度）
+// rock GLSL：void rock(float id,vec4 r,float t,out vec3 pos,out float sz,out vec3 tint,out float hot)
+function rockGeo() {
+  const g0 = new THREE.IcosahedronGeometry(1, 0); const p = g0.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = 0.72 + 0.5 * (Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 0.5 + 0.5); p.setXYZ(i, x * k, y * k * 0.8, z * k); }
+  const g = g0.index ? g0.toNonIndexed() : g0; g.computeVertexNormals(); return g;
+}
+const ROCK = rockGeo(); ROCK.userData.shared = true;
+function rocks(parent, o) {
+  const { n, seed = 7, rock, uniforms = {}, mob = false, ro = 7 } = o;
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', ROCK.getAttribute('position')); g.setAttribute('normal', ROCK.getAttribute('normal'));
+  const R = rng(seed), ar = new Float32Array(n * 4), id = new Float32Array(n);
+  for (let i = 0; i < n; i++) { ar.set([R(), R(), R(), R()], i * 4); id[i] = i; }
+  g.setAttribute('iR', new THREE.InstancedBufferAttribute(ar, 4)); g.setAttribute('iI', new THREE.InstancedBufferAttribute(id, 1));
+  g.instanceCount = n;
+  const base = Object.assign({ uT: U(0) }, uniforms);
+  const vs = /* glsl */`${NZ}
+uniform float uT; attribute vec4 iR; attribute float iI; varying vec3 vN; varying vec3 vT; varying float vH; varying float vK;
+${rock}
+void main(){ vec3 pos,tint; float sz,hot; rock(iI,iR,uT,pos,sz,tint,hot);
+  vec3 ax=normalize(iR.xyz-.5+.001); float ang=uT*(1.5+5.*iR.w)+iI*1.7; vec3 sh=vec3(1.,.6+.5*iR.y,.75+.4*iR.z);
+  vec3 lp=rotAx(position*sh,ax,ang)*sz+pos; vec3 ln=rotAx(normal/sh,ax,ang);
+  vec4 mv=modelViewMatrix*vec4(lp,1.); vN=normalize(normalMatrix*ln); vT=tint; vH=hot; vK=sz; gl_Position=projectionMatrix*mv; }`;
+  const fs = /* glsl */`varying vec3 vN; varying vec3 vT; varying float vH; varying float vK;
+void main(){ if(vK<=.0005) discard; vec3 n=normalize(vN); float l=clamp(dot(n,normalize(vec3(-.35,.8,.5))),0.,1.);
+  vec3 c=vT*(.32+.85*l)+vec3(1.,.9,.75)*pow(1.-abs(n.z),3.)*.18; c+=vec3(1.,.45,.08)*vH*pow(1.-abs(n.z),1.5)*1.2;
+  gl_FragColor=vec4(c,1.); }`;
+  const m = smat(vs, fs, base, mob, { depthWrite: true, depthTest: true });
+  return { u: base, meshes: [addMesh(parent, g, m, ro)], geo: g, tris: n * 20 };
+}
+
+// ---------------------------------------------------------------- CPU 閃電（3D 折線＋分岔，寬度朝鏡頭）
+function jag(r, a, b, levels, rough) {
+  let P = [a[0], a[1], a[2], b[0], b[1], b[2]], ro = rough;
+  for (let L = 0; L < levels; L++) {
+    const Q = [], n = P.length / 3;
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = P[i * 3], y0 = P[i * 3 + 1], z0 = P[i * 3 + 2], x1 = P[i * 3 + 3], y1 = P[i * 3 + 4], z1 = P[i * 3 + 5];
+      let dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; const len = Math.hypot(dx, dy, dz) || 1e-6; dx /= len; dy /= len; dz /= len;
+      let rx = r() * 2 - 1, ry = r() * 2 - 1, rz = r() * 2 - 1; const d = rx * dx + ry * dy + rz * dz; rx -= d * dx; ry -= d * dy; rz -= d * dz;
+      const s = len * ro; Q.push(x0, y0, z0, (x0 + x1) / 2 + rx * s, (y0 + y1) / 2 + ry * s, (z0 + z1) / 2 + rz * s);
+    }
+    Q.push(P[P.length - 3], P[P.length - 2], P[P.length - 1]); P = Q; ro *= 0.55;
+  }
+  return P;
+}
+const BOLT_VS = /* glsl */`attribute vec3 tang; attribute vec3 aw; varying float vS; varying float vB;
+void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vec3 tv=mat3(modelViewMatrix)*tang;
+ vec3 e=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz); vec3 sd=cross(tv,e); float l=length(sd); sd=l>1e-9?sd/l:vec3(1.,0.,0.);
+ float sc=length(modelViewMatrix[0].xyz); vec4 c0=projectionMatrix*mv; float px=2.*c0.w/(projectionMatrix[1][1]*720.);
+ float hw=max(aw.y*sc,px*2.); mv.xyz+=sd*aw.x*hw; gl_Position=projectionMatrix*mv; vS=aw.x; vB=aw.z; }`;
+const BOLT_FS = /* glsl */`uniform vec3 uCore; uniform vec3 uHalo; uniform float uHaloA; varying float vS; varying float vB;
+void main(){ float d=abs(vS); float core=smoothstep(.34,.08,d); float h=exp(-d*d*4.)*(1.-d*d); float b=clamp(vB,0.,3.);
+ vec3 c=(uHalo*h+uCore*core*1.2)*b; float a=clamp((core*.95+h*uHaloA)*min(b,1.),0.,1.); gl_FragColor=vec4(c,a); }`;
+class Bolts {
+  constructor(parent, maxV, o = {}) {
+    this.maxV = maxV; const g = this.geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(maxV * 3); this.tan = new Float32Array(maxV * 3); this.aw = new Float32Array(maxV * 3); this.idx = new Uint16Array(maxV * 3);
+    const D = THREE.DynamicDrawUsage;
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(D)); g.setAttribute('tang', new THREE.BufferAttribute(this.tan, 3).setUsage(D));
+    g.setAttribute('aw', new THREE.BufferAttribute(this.aw, 3).setUsage(D)); g.setIndex(new THREE.BufferAttribute(this.idx, 1).setUsage(D));
+    const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCore: U(new THREE.Color(...(o.core || [1, 0.97, 1]))), uHalo: U(new THREE.Color(...(o.halo || [0.6, 0.35, 1]))), uHaloA: U(o.haloA ?? 0.6) },
+      vertexShader: BOLT_VS, fragmentShader: BOLT_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }, PREMUL));
+    this.mesh = addMesh(parent, g, m, o.ro ?? 8); this.n = 0; this.ni = 0;
+  }
+  begin() { this.n = 0; this.ni = 0; }
+  line(P, w0, w1, b0, b1) {
+    const np = P.length / 3; if (np < 2 || this.n + np * 2 > this.maxV) return;
+    const { pos, tan, aw, idx } = this; let v = this.n;
+    for (let i = 0; i < np; i++) {
+      const u = i / (np - 1), a = Math.max(0, i - 1), c = Math.min(np - 1, i + 1);
+      const tx = P[c * 3] - P[a * 3], ty = P[c * 3 + 1] - P[a * 3 + 1], tz = P[c * 3 + 2] - P[a * 3 + 2];
+      for (let s = 0; s < 2; s++) {
+        pos[v * 3] = P[i * 3]; pos[v * 3 + 1] = P[i * 3 + 1]; pos[v * 3 + 2] = P[i * 3 + 2]; tan[v * 3] = tx; tan[v * 3 + 1] = ty; tan[v * 3 + 2] = tz;
+        aw[v * 3] = s ? 1 : -1; aw[v * 3 + 1] = lerp(w0, w1, u); aw[v * 3 + 2] = lerp(b0, b1, u); v++;
+      }
+      if (i < np - 1) { const q = v - 2; idx.set([q, q + 1, q + 2, q + 2, q + 1, q + 3], this.ni); this.ni += 6; }
+    }
+    this.n = v;
+  }
+  // 一道會分岔的閃電
+  strike(r, a, b, lv, rough, w, br, bright, depth = 2, grow = 1) {
+    const P = jag(r, a, b, lv, rough); const n = P.length / 3; const cut = Math.max(2, Math.floor((n - 1) * clamp01(grow)) + 1);
+    this.line(cut < n ? P.slice(0, cut * 3) : P, w, w * 0.45, bright, bright * 0.7);
+    if (depth <= 0) return;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    for (let k = 0; k < br; k++) {
+      const f = 0.15 + 0.65 * r(), i = Math.floor(f * (n - 1)); if (i >= cut - 1) { r(); r(); r(); r(); continue; }
+      const s = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; const dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, dz = (b[2] - a[2]) / L;
+      const z = r() * 2 - 1, an = r() * 6.2832, q = Math.sqrt(1 - z * z); let ex = dx + Math.cos(an) * q * 0.9, ey = dy + z * 0.9, ez = dz + Math.sin(an) * q * 0.9;
+      const bl = L * (0.18 + 0.25 * r()) / (Math.hypot(ex, ey, ez) || 1);
+      this.strike(r, s, [s[0] + ex * bl, s[1] + ey * bl, s[2] + ez * bl], Math.max(2, lv - 1), 0.32, w * 0.55, Math.max(0, br - 2), bright * 0.8, depth - 1, grow >= 1 ? 1 : clamp01((grow - f) / (1 - f) * 1.5));
+    }
+  }
+  end() { this.geo.setDrawRange(0, this.ni); for (const k of ['position', 'tang', 'aw']) this.geo.attributes[k].needsUpdate = true; this.geo.index.needsUpdate = true; }
+}
+
+// ---------------------------------------------------------------- 漏斗（龍捲）共用
+// y01：0＝底、1＝頂；物件原點在漏斗中段，高 uH
+const FUN = /* glsl */`
+uniform float uH; uniform float uR0; uniform float uR1; uniform float uRp; uniform vec3 uLean; uniform float uFade; uniform float uWob;
+float frad(float y){ return uR0+(uR1-uR0)*pow(max(y,0.),uRp); }
+vec3 fax(float y){ float k=(1.-y)*(1.-y)*.9+y*y*.4-.325;
+  return vec3(sin(y*4.1+uT*1.7)*uWob*(.3+y)+uLean.x*k,(y-.5)*uH,cos(y*3.3+uT*1.3)*uWob*(.3+y)+uLean.z*k); }
+float fvis(float y){ return smoothstep(0.,.22,uFade*1.25-y)*min(1.,uFade*2.5); }`;
+function funnelU(o) {
+  return { uH: U(o.H ?? 2.5), uR0: U(o.R0), uR1: U(o.R1), uRp: U(o.Rp), uLean: U(new V3()), uFade: U(0), uWob: U(o.wob ?? 0.07) };
+}
+// 漏斗網格殼：頂點著色器把圓柱捲成漏斗；ang 由 uv 算（避免接縫）
+const SHELL_VS = /* glsl */`${NZ} uniform float uT; ${FUN} uniform float uRm; uniform float uBulge; uniform float uTw; uniform float uSp;
+varying float vY; varying float vAng; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+void main(){ float y=position.y+.5; float ang=uv.x*6.2832; float u=ang-y*uTw+uT*uSp;
+  float r=frad(y)*uRm*(1.+uBulge*(vn(vec3(cos(u)*1.7,y*4.-uT*.8,sin(u)*1.7))-.5));
+  vec3 p=fax(y)+vec3(sin(ang)*r,0.,cos(ang)*r);
+  float dr=(frad(min(y+.03,1.))-frad(max(y-.03,0.)))/.06*uRm/uH;
+  vec3 nrm=normalize(vec3(sin(ang),-dr,cos(ang)));
+  vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*nrm); vV=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz);
+  vY=y; vAng=ang; vP=p; gl_Position=projectionMatrix*mv; }`;
+function funnelShell(parent, fu, mob, fsBody, o) {
+  const g = new THREE.CylinderGeometry(1, 1, 1, mob ? 14 : o.rad ?? 20, mob ? 9 : o.hs ?? 11, true);
+  const base = Object.assign({}, fu, { uRm: U(o.rm ?? 1), uBulge: U(o.bulge ?? 0.15), uTw: U(o.tw ?? 5), uSp: U(o.sp ?? 2.2) }, o.uniforms || {});
+  const fs = /* glsl */`${NZ} uniform float uT; ${FUN} uniform float uRm; uniform float uTw; uniform float uSp; uniform float uFront;
+varying float vY; varying float vAng; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+${fsBody}`;
+  const mk = (front) => smat(SHELL_VS, fs, Object.assign({}, base, { uT: fu.uT, uFront: U(front) }), mob, { side: front ? THREE.FrontSide : THREE.BackSide });
+  const ms = [];
+  if (o.back !== false) ms.push(addMesh(parent, g, mk(0), o.roBack ?? 2));
+  if (o.front !== false) ms.push(addMesh(parent, g, mk(1), o.roFront ?? 7));
+  return { meshes: ms, geo: g, u: base, tris: g.index.count / 3 };
+}
+
+// 跟著手：pos＋速度 → 漏斗下段落後的傾斜；fade 0..1（沒給就 0.7 秒自動出現）
+function stormDriver(obj, fu, all) {
+  let last = null; const vel = new V3(), lean = new V3(), tmp = new V3(); let fade = 0, had = false;
+  return (t, dt, st = {}) => {
+    dt = Math.max(dt || 0.016, 1e-3);
+    if (st.pos) {
+      if (last) { tmp.subVectors(st.pos, last).divideScalar(dt); vel.lerp(tmp, 1 - Math.exp(-dt * 6)); }
+      last = (last || new V3()).copy(st.pos); obj.position.copy(st.pos);
+    }
+    tmp.copy(vel).multiplyScalar(-0.5 / (obj.scale.x || 1)); if (tmp.length() > 0.8) tmp.setLength(0.8);
+    lean.lerp(tmp, 1 - Math.exp(-dt * 4)); fu.uLean.value.copy(lean);
+    if (st.fade !== undefined) { fade = st.fade; had = true; } else fade = Math.min(1, t / 0.7);
+    fu.uFade.value = fade; fu.uT.value = t; for (const s of all) if (s.u.uT !== fu.uT) s.u.uT.value = t;
+    return !(had && fade <= 0 && t > 0.2);
+  };
+}
+
+// ============================================================== 1. 火龍捲
+export function createFireTornado(opts = {}) {
+  const mob = !!opts.mobile, obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const fu = Object.assign({ uT: U(0) }, funnelU({ R0: 0.1, R1: 0.74, Rp: 1.35, wob: 0.07 }));
+  // 外殼：一絲一絲往上螺旋的火焰
+  const FIRE_SHELL = /* glsl */`uniform float uHot;
+void main(){ float y=vY; float fr=abs(dot(normalize(vN),vV)); float u=vAng-y*uTw+uT*uSp;
+  vec3 q=vec3(cos(u)*1.25,y*2.6-uT*1.0,sin(u)*1.25);
+  float f=fbm(q*1.25+vec3(0.,-uT*.4,0.)); float w=wisps(q*1.9+vec3(3.,-uT*.7,0.),uT);
+  float th=mix(2.3,1.,fr);
+  float dens=((f-.36)*2.6+w*1.05+uHot*.5)*th;
+  float vis=fvis(y)*smoothstep(0.,.06,y)*smoothstep(1.,.7,y+(f-.5)*.4+w*.1);
+  float heat=clamp(dens*.55+(1.-y)*.2+uHot*.3,0.,1.3);
+  vec3 c=fireRamp(heat)*(.85+w*.9);
+  float sm=smoothstep(.62,1.,y); c=mix(c,vec3(.07,.05,.045)*(1.+f),sm*.85);
+  float al=clamp(dens*.5,0.,.93)*vis*(uFront>.5?1.:.85); if(uHot>.5) al*=.9;
+  gl_FragColor=vec4(c*al,al); }`;
+  const back = funnelShell(obj, fu, mob, FIRE_SHELL, { rm: 1.0, tw: 5.5, sp: 2.4, roBack: 2, front: false, bulge: 0.4, uniforms: { uHot: U(0) } });
+  const core = funnelShell(obj, fu, mob, FIRE_SHELL, { rm: 0.5, tw: 6.5, sp: 3.4, back: false, roFront: 4, bulge: 0.25, uniforms: { uHot: U(1) } });
+  const front = funnelShell(obj, fu, mob, FIRE_SHELL, { rm: 1.0, tw: 5.5, sp: 2.4, back: false, roFront: 6, bulge: 0.4, uniforms: { uHot: U(0) } });
+  front.meshes[0].geometry.dispose(); front.meshes[0].geometry = back.geo;
+  // 火舌：沿漏斗螺旋往上竄
+  const tongues = ribbons(obj, { n: mob ? 12 : 22, seg: mob ? 12 : 18, seed: 11, mob, split: true, ro: 3, roFront: 7, uniforms: fu,
+    curve: /* glsl */`${FUN}
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float ph=fract(uT*(.32+.22*r.y)+r.x); float L=.2+.28*r.z; float y=-.12+ph*1.2+(s-.5)*L; float yc=clamp(y,0.,1.);
+  float th=r.w*6.2832-uT*(2.4+.8*r.y)+y*5.5; float rr=frad(yc)*(.9+.5*r.z*r.z)+s*.06*r.z;
+  vec3 c=fax(yc); gC=c; w=(.04+.08*r.y)*(.55+.9*frad(yc))*pow(1.-s,.7)*smoothstep(0.,.2,s);
+  a=sin(3.1416*s)*smoothstep(0.,.15,ph)*smoothstep(1.,.75,ph)*fvis(yc)*step(0.,y)*step(y,1.)*(1.-smoothstep(.7,1.,yc)*.6); col=vec3(0.);
+  return c+vec3(cos(th)*rr,0.,sin(th)*rr); }`,
+    frag: /* glsl */`vec4 shade(){ float x=abs(vS); float n=vn(vec3(vU*4.-uT*3.,vS*1.2,vI*7.3)), n2=vn(vec3(vU*10.-uT*5.,vS*2.5,vI*3.1));
+  float fil=pow(rid(vn(vec3(vU*2.5-uT*2.,vS*3.2,vI*1.7))),5.)+pow(rid(vn(vec3(vU*5.-uT*3.,vS*6.,vI*2.9))),7.)*.7;
+  float edge=1.-x; float body=smoothstep(0.,.5,edge-(n-.5)*1.1-(n2-.5)*.45-vU*.3);
+  float heat=body*.5+fil*body*.55+(1.-vU)*.12; vec3 c=fireRamp(heat)*(.9+fil*.7); float al=body*vA*.8; return vec4(c*al,al); }` });
+  // 底部地面火焰：短火舌往上舔
+  const base = ribbons(obj, { n: mob ? 6 : 12, seg: 8, seed: 13, mob, split: true, ro: 3, roFront: 7, uniforms: fu,
+    curve: /* glsl */`${FUN}
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float ph=fract(uT*(.9+.5*r.y)+r.x); float an=r.w*6.2832+uT*.6; float rr=.08+.22*r.z;
+  vec3 c=fax(0.); gC=c; vec3 p=c+vec3(cos(an)*rr*(1.+s*.2),s*(.25+.35*r.y)*(1.-ph*.4),sin(an)*rr*(1.+s*.2));
+  p.x+=sin(s*4.+uT*6.+r.x*9.)*.04; w=(.05+.05*r.z)*pow(1.-s,.6)*(.4+.6*smoothstep(0.,.15,s)); a=sin(3.1416*(1.-pow(1.-ph,2.)))*smoothstep(1.,.6,s)*fvis(0.); col=vec3(0.); return p; }`,
+    frag: /* glsl */`vec4 shade(){ float x=abs(vS); float n=vn(vec3(vU*3.-uT*6.,vS*1.5,vI*5.)), n2=vn(vec3(vU*7.-uT*9.,vS*3.,vI*2.)); float edge=1.-x;
+  float fil=pow(rid(vn(vec3(vU*2.-uT*3.,vS*3.,vI*1.3))),5.);
+  float body=smoothstep(0.,.5,edge-(n-.5)*1.2-(n2-.5)*.5-vU*.35); vec3 c=fireRamp(body*(1.-vU*.55)*.85+fil*.3+.08)*(1.+fil*.5); float al=body*vA*.75; return vec4(c*al,al); }` });
+  // 火星：螺旋往上、往外甩
+  const embers = particles(obj, { n: mob ? 60 : 140, seed: 17, mob, ro: 9, stretch: 1.2, uniforms: fu,
+    part: /* glsl */`${FUN}
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float ph=fract(t*(.25+.25*r.y)+r.x); float y=r.z*.75+ph*.45; float th=r.w*6.2832-t*(2.+r.y)+y*5.;
+  float rr=frad(y)*(1.05+ph*1.3); pos=fax(clamp(y,0.,1.))+vec3(cos(th)*rr,(y-clamp(y,0.,1.))*uH,sin(th)*rr);
+  sz=.008+.014*r.y; a=smoothstep(0.,.1,ph)*smoothstep(1.,.6,ph)*fvis(min(y,1.)); col=mix(vec3(1.,.45,.08),vec3(1.,.85,.45),r.y); }`,
+    frag: P_SPARK });
+  // 頂端黑煙
+  const smoke = particles(obj, { n: mob ? 10 : 20, seed: 19, mob, ro: 1, uniforms: fu,
+    part: /* glsl */`${FUN}
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float ph=fract(t*.18+r.x); float y=.86+ph*.22; float th=r.w*6.2832-t*1.1; float rr=frad(1.)*(.55+.6*r.z+ph*.3);
+  pos=fax(1.)+vec3(cos(th)*rr,(y-1.)*uH+.05,sin(th)*rr); sz=(.16+.14*r.y)*(.7+ph*.6); a=smoothstep(0.,.25,ph)*smoothstep(1.,.55,ph)*.24*fvis(1.);
+  col=vec3(.22,.18,.16)+vec3(.3,.1,.02)*(1.-ph)*.7; }`,
+    frag: P_PUFF });
+  const all = [tongues, base, embers, smoke, core];
+  const drive = stormDriver(obj, fu, all);
+  return { obj, update: (t, dt, st) => drive(t, dt, st), dispose() { disposeAll(obj); } };
+}
+
+// ============================================================== 2. 雷雲
+export function createThunderCloud(opts = {}) {
+  const mob = !!opts.mobile, obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const fu = Object.assign({ uT: U(0) }, funnelU({ R0: 0.15, R1: 1.0, Rp: 1 }));
+  const NP = mob ? 28 : 46, R = rng(29);
+  const P = []; for (let i = 0; i < NP; i++) {
+    const a = R() * 6.2832, rr = Math.sqrt(R()) * 1.0, big = R();
+    P.push({ a, rr, y: 0.7 + (R() - 0.5) * 0.24 + (1 - rr) * 0.2, rad: (0.2 + 0.2 * big * big) * (1 - rr * 0.15) * (mob ? 1.15 : 1), sp: 0.22 + 0.15 * (1 - rr), ph: R() });
+  }
+  // 雲團：instanced 球形 impostor（法線由球面重建，雜訊取 3D 球面座標 → 從任何角度看都一致），CPU 每次畫前依深度排序
+  const g = new THREE.InstancedBufferGeometry(); g.index = QUAD.index; g.setAttribute('position', QUAD.getAttribute('position'));
+  const iC = new Float32Array(NP * 4), iS = new Float32Array(NP);
+  g.setAttribute('iC', new THREE.InstancedBufferAttribute(iC, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('iS', new THREE.InstancedBufferAttribute(iS, 1).setUsage(THREE.DynamicDrawUsage));
+  g.instanceCount = NP;
+  const flashes = [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()];
+  const cu = { uT: fu.uT, uFade: fu.uFade, uFl: U(flashes) };
+  const cvs = /* glsl */`attribute vec4 iC; attribute float iS; varying vec2 vUv; varying vec3 vCtr; varying float vRad; varying float vS;
+void main(){ vec4 mv=modelViewMatrix*vec4(iC.xyz,1.); float sc=length(modelViewMatrix[0].xyz); mv.xy+=position.xy*iC.w*1.25*sc;
+  gl_Position=projectionMatrix*mv; vUv=position.xy*1.25; vCtr=iC.xyz; vRad=iC.w; vS=iS; }`;
+  const cfs = /* glsl */`${NZ} uniform float uT; uniform float uFade; uniform vec4 uFl[3]; varying vec2 vUv; varying vec3 vCtr; varying float vRad; varying float vS;
+void main(){ float d2=dot(vUv,vUv); if(d2>1.5625) discard;
+  vec3 nv=vec3(vUv,sqrt(max(0.,1.-d2))); vec3 nw=normalize((vec4(nv,0.)*viewMatrix).xyz);   // 世界＝物件（雲不旋轉物件本身）
+  vec3 P=vCtr+nw*vRad; float n=fbm(P*2.3+vec3(uT*.12,-uT*.05,vS*7.)); float n2=vn(P*6.5+vec3(0.,uT*.25,vS));
+  float edge=1.-sqrt(d2); float m=smoothstep(.02,.3,edge*1.1+(n-.5)*1.0+(n2-.5)*.4); if(m<.005) discard;
+  float up=nw.y*.5+.5; float bot=smoothstep(.72,.5,P.y);
+  float n3=vn(P*13.+vec3(vS*3.,0.,uT*.3));
+  float ao=.25+.85*smoothstep(.3,.75,n)+.2*n2+.15*n3;
+  vec3 c=mix(vec3(.08,.065,.13),vec3(.46,.42,.6),up*.75+n*.25)*ao*(1.-bot*.35);
+  c+=vec3(.5,.44,.75)*pow(1.-nv.z,2.5)*.45*up*smoothstep(.4,.8,n2+.3);  // 邊緣透光
+  c+=vec3(.16,.08,.32)*(1.-up)*.6;              // 雲底紫色自發光
+  for(int k=0;k<3;k++){ float I=uFl[k].w; if(I>0.){ float dl=length(P-uFl[k].xyz); c+=vec3(.75,.6,1.)*I*exp(-dl*2.4)*(.4+.9*n)*1.8; } }
+  float al=m*min(1.,uFade*1.6)*.96; gl_FragColor=vec4(c*al,al); }`;
+  const cm = smat(cvs, cfs, cu, mob);
+  const cloud = addMesh(obj, g, cm, 4);
+  // 排序：畫之前用這台相機算遠→近的順序（three 在 onBeforeRender 之前已上傳屬性，所以順序在下一次 update 套用；鏡頭一幀的落差看不出來）
+  const order = []; for (let i = 0; i < NP; i++) order.push(i);
+  let perm = order.slice(); let lastCam = null;
+  const _v = new V3(), _m = new THREE.Matrix4();
+  const pw = new Float32Array(NP * 4);
+  const sortBy = (cam) => {
+    _m.multiplyMatrices(cam.matrixWorldInverse, obj.matrixWorld);
+    perm = order.map((i) => { _v.set(pw[i * 4], pw[i * 4 + 1], pw[i * 4 + 2]).applyMatrix4(_m); return [_v.z, i]; }).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  };
+  const writeInst = () => { perm.forEach((i, k) => { iC.set(pw.subarray(i * 4, i * 4 + 4), k * 4); iS[k] = i * 0.37; }); g.attributes.iC.needsUpdate = true; g.attributes.iS.needsUpdate = true; };
+  cloud.onBeforeRender = (r, s, cam) => { lastCam = cam; sortBy(cam); writeInst(); };
+  // 雲下繞著轉的氣流（風）
+  const winds = ribbons(obj, { n: mob ? 10 : 20, seg: mob ? 16 : 22, seed: 31, mob, split: true, ro: 2, roFront: 6, uniforms: fu,
+    curve: /* glsl */`${FUN}
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float th=r.x*6.2832+uT*(1.4+.6*r.y)+s*(2.+1.5*r.z); float y=.5+.25*r.z-s*(.25+.3*r.w); float rr=(1.05+.3*r.w)*(1.-s*.35);
+  w=.006+.012*r.y; a=sin(3.1416*s)*fvis(1.)*.85; col=vec3(0.); return vec3(cos(th)*rr,y,sin(th)*rr); }`,
+    frag: /* glsl */`vec4 shade(){ float x=abs(vS); float st=smoothstep(.35,.75,vn(vec3(vU*7.-uT*3.,vI*3.,0.))); float m=pow(1.-x,1.5)*st*vA;
+  return vec4(vec3(.78,.72,1.)*m,m*.5); }` });
+  // 閃電
+  const bolts = new Bolts(obj, mob ? 1200 : 3000, { ro: 5, core: [1, 0.97, 1], halo: [0.55, 0.38, 1], haloA: 0.75 });
+  const impact = particles(obj, { n: 3, seed: 37, mob, ro: 6, uniforms: { uG: U([new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]) },
+    part: /* glsl */`uniform vec4 uG[3]; void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  vec4 g=uG[int(id)]; pos=g.xyz; sz=.1; a=g.w*.6; col=vec3(.75,.6,1.); }`, frag: P_GLOW });
+  const PER = 0.62;
+  const drive = stormDriver(obj, fu, [winds, impact]);
+  const flick = (tl) => tl < 0.05 ? 1.5 : tl < 0.085 ? 0.25 : tl < 0.17 ? 1.15 : tl < 0.3 ? (1 - (tl - 0.17) / 0.13) * 0.8 : 0;
+  return {
+    obj,
+    update(t, dt, st = {}) {
+      const alive = drive(t, dt, st); const fade = fu.uFade.value;
+      for (let i = 0; i < NP; i++) {
+        const p = P[i]; const a = p.a + t * p.sp; const bob = Math.sin(t * 0.9 + p.ph * 6.28) * 0.025;
+        pw.set([Math.cos(a) * p.rr * 1.05, p.y + bob, Math.sin(a) * p.rr * 1.05, p.rad * (0.55 + 0.45 * Math.min(1, fade * 1.5))], i * 4);
+      }
+      if (st.camera) sortBy(st.camera); else if (lastCam) { obj.updateMatrixWorld(); sortBy(lastCam); }
+      writeInst();
+      bolts.begin(); const G = impact.u.uG.value; for (const g4 of G) g4.w = 0; for (const f of flashes) f.w = 0;
+      // 主閃電：每 PER 秒劈一次（偶爾兩道）
+      for (let j = 0; j < 3; j++) {
+        const k = Math.floor((t - j * 0.21) / PER), tl = t - j * 0.21 - k * PER, r = rng(k * 7919 + j * 131 + 5);
+        if (k < 0 || t < 0.35 || (j > 0 && r() < 0.35) || (mob && j === 2)) continue;
+        const b = flick(tl) * fade; if (b <= 0.01) continue;
+        const an = r() * 6.28, rr = 0.15 + 0.5 * r(); const a = [Math.cos(an) * rr, 0.55, Math.sin(an) * rr];
+        const e = [a[0] + (r() - 0.5) * 0.9, -1.25, a[2] + (r() - 0.5) * 0.9];
+        const rs = rng(k * 31 + j * 7 + Math.floor(t * 20) * (tl > 0.17 ? 1 : 0));
+        bolts.strike(rs, a, e, mob ? 5 : 6, 0.22, 0.042, mob ? 3 : 5, b * 1.4, 2, clamp01(tl / 0.05));
+        flashes[j].set(a[0], a[1] + 0.12, a[2], b); G[j].set(e[0], e[1], e[2], tl > 0.05 ? b * 0.9 : 0);
+      }
+      // 雲裡的小閃光＋短電弧
+      const k2 = Math.floor(t / 0.37), tl2 = t - k2 * 0.37, r2 = rng(k2 * 613 + 3); const b2 = (tl2 < 0.06 ? 1 : tl2 < 0.1 ? 0.2 : tl2 < 0.16 ? 0.8 : 0) * fade;
+      if (b2 > 0) {
+        const an = r2() * 6.28, rr = r2() * 0.8, c = [Math.cos(an) * rr, 0.62 + r2() * 0.15, Math.sin(an) * rr];
+        flashes[2].set(c[0], c[1], c[2], b2 * 0.8);
+        const an2 = an + 0.8 + r2() * 1.2; bolts.strike(rng(k2 * 17 + Math.floor(t * 25)), c, [Math.cos(an2) * (rr + 0.3), c[1] - 0.1, Math.sin(an2) * (rr + 0.3)], 4, 0.3, 0.012, 2, b2 * 0.7, 1);
+      }
+      bolts.end();
+      return alive;
+    },
+    dispose() { disposeAll(obj); },
+  };
+}
+
+// ============================================================== 3. 沙塵暴 / 4. 龍捲風（共用氣流漏斗）
+function airFunnel(opts, k) {
+  const mob = !!opts.mobile, obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const sand = k === 'sand';
+  const fu = Object.assign({ uT: U(0) }, funnelU(sand ? { R0: 0.16, R1: 0.82, Rp: 1.25, wob: 0.08 } : { R0: 0.08, R1: 0.95, Rp: 1.7, wob: 0.06 }));
+  const col = sand ? { lo: '.50,.38,.22', hi: '.95,.83,.60', dk: '.36,.26,.14' } : { lo: '.62,.66,.72', hi: '.98,.99,1.', dk: '.4,.45,.53' };
+  // 殼：沿螺旋拉長的細條紋（乾淨的流線，不是一團霧）
+  const SH = /* glsl */`
+void main(){ float y=vY; float fr=abs(dot(normalize(vN),vV)); float u=vAng-y*uTw+uT*uSp;
+  vec3 q=vec3(cos(u)*3.2,y*1.6-uT*.25,sin(u)*3.2);
+  float s1=fbm(q); float s2=pow(rid(vn(q*vec3(2.2,.6,2.2)+vec3(0.,-uT*.6,0.))),4.); float s3=pow(rid(vn(q*vec3(4.5,1.,4.5)+5.)),6.);
+  float th=mix(2.4,1.,fr);
+  float dens=((s1-.33)*2.6+s2*.65+s3*.5)*th;
+  float vis=fvis(y)*smoothstep(0.,.05,y)*smoothstep(1.,.72,y+(s1-.5)*.35+(s2-.3)*.12);
+  vec3 lv=normalize(vec3(-.4,.7,.6)); float li=.55+.45*dot(normalize(vN),lv);
+  vec3 c=mix(vec3(${col.lo}),vec3(${col.hi}),clamp(s1*.8+s2*.45+s3*.4,0.,1.))*li*(.78+.3*s2);
+  float al=clamp(dens*.6,0.,${sand ? '.86' : '.8'})*vis*(uFront>.5?1.:.8);
+  gl_FragColor=vec4(c*al,al); }`;
+  const back = funnelShell(obj, fu, mob, SH, { rm: 1, tw: sand ? 4.5 : 5.5, sp: sand ? 2.8 : 3.4, bulge: 0.12, roBack: 2, roFront: 7 });
+  const inner = funnelShell(obj, fu, mob, SH, { rm: 0.55, tw: 6.5, sp: 4.2, bulge: 0.2, back: false, roFront: 4 });
+  // 氣流絲 / 沙流
+  const fil = ribbons(obj, { n: mob ? 16 : (sand ? 30 : 36), seg: mob ? 14 : 20, seed: sand ? 41 : 43, mob, split: true, ro: 3, roFront: 8, uniforms: fu,
+    curve: /* glsl */`${FUN}
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float ph=fract(uT*(.12+.1*r.y)+r.x); float L=.3+.4*r.z; float y=-.1+ph*1.15+(s-.5)*L*.5; float yc=clamp(y,0.,1.);
+  float th=r.w*6.2832-uT*(3.+1.5*r.y)-s*L*4.5+y*1.5; float rr=frad(max(y,0.))*(.88+.3*r.z);
+  vec3 c=fax(yc); gC=c; w=(r.y>.7?.03+.05*r.z:.006+.016*r.y)*(.5+.8*frad(yc));
+  a=sin(3.1416*s)*smoothstep(0.,.12,ph)*smoothstep(1.,.8,ph)*fvis(yc)*step(0.,y)*smoothstep(1.15,.9,y); col=vec3(0.);
+  float ye=y-yc; return c+vec3(cos(th)*rr,ye*uH,sin(th)*rr); }`,
+    frag: /* glsl */`vec4 shade(){ float x=abs(vS); float wide=step(.7,vR.y); float st=.25+.75*smoothstep(.25,.75,vn(vec3(vU*6.+uT*2.,vI*3.7,vS*wide*2.)));
+  float sk=wide>.5?.55+.45*pow(rid(vn(vec3(vU*3.,vS*4.,vI))),3.):1.;
+  float core=pow(1.-x,wide>.5?1.:1.6)*sk; float m=vA*st*(wide>.5?.6:.85);
+  vec3 c=mix(vec3(${col.dk}),vec3(${col.hi}),.35+.65*core)*core;
+  return vec4(c*m,min(core*m*${sand ? '.85' : '.75'},.9)); }` });
+  // 細沙粒 / 細碎屑：繞著漏斗高速飛
+  const grains = particles(obj, { n: mob ? 80 : (sand ? 180 : 120), seed: 47, mob, ro: 9, stretch: 0.6, uniforms: fu,
+    part: /* glsl */`${FUN}
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float y=fract(r.z+t*(.05+.08*r.y)); float th=r.w*6.2832-t*(3.2+2.*r.x)+y*2.; float rr=frad(y)*(.7+.75*r.x);
+  pos=fax(y)+vec3(cos(th)*rr,0.,sin(th)*rr); gC=fax(y); sz=${sand ? '.006+.01*r.y' : '.005+.008*r.y'}; a=smoothstep(0.,.08,y)*smoothstep(1.,.9,y)*fvis(y);
+  col=${sand ? 'mix(vec3(.55,.4,.22),vec3(1.,.9,.66),r.y)' : 'mix(vec3(.25,.25,.27),vec3(.55,.55,.58),r.y)'}; }`,
+    frag: P_GRAIN });
+  // 碎石：真的立體小石塊
+  const rk = rocks(obj, { n: mob ? 8 : (sand ? 22 : 14), seed: 53, mob, ro: 5, uniforms: fu,
+    rock: /* glsl */`${FUN}
+void rock(float id,vec4 r,float t,out vec3 pos,out float sz,out vec3 tint,out float hot){
+  float y=fract(r.z+t*(.04+.05*r.y)); float th=r.w*6.2832-t*(2.2+1.2*r.x)+y*2.; float rr=frad(y)*(.95+.5*r.x);
+  pos=fax(y)+vec3(cos(th)*rr,0.,sin(th)*rr); sz=(.018+.04*r.y*r.y)*smoothstep(0.,.1,y)*smoothstep(1.,.85,y)*fvis(y);
+  tint=${sand ? 'mix(vec3(.42,.32,.2),vec3(.68,.55,.38),r.x)' : 'mix(vec3(.3,.28,.26),vec3(.5,.48,.45),r.x)'}; hot=0.; }` });
+  // 底部捲起的塵煙
+  const dust = particles(obj, { n: mob ? 16 : 34, seed: 59, mob, split: true, ro: 1, roFront: 9, uniforms: fu,
+    part: /* glsl */`${FUN}
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float ph=fract(t*(.35+.2*r.y)+r.x); float th=r.w*6.2832-t*2.2-ph*2.; float rr=frad(0.)*.6+ph*(.45+.4*r.z);
+  pos=fax(0.)+vec3(cos(th)*rr,.02+ph*(.1+.2*r.y)*(1.-ph*.5),sin(th)*rr); gC=fax(0.); sz=(.07+.08*r.z)*(.5+ph*.9); a=smoothstep(0.,.15,ph)*smoothstep(1.,.45,ph)*${sand ? '.5' : '.5'}*fvis(0.);
+  col=${sand ? 'vec3(.86,.73,.52)' : 'vec3(.9,.92,.95)'}; }`,
+    frag: P_PUFF });
+  const all = [inner, fil, grains, rk, dust];
+  const drive = stormDriver(obj, fu, all);
+  return { obj, update: (t, dt, st) => drive(t, dt, st), dispose() { disposeAll(obj); } };
+}
+export function createSandstorm(opts = {}) { return airFunnel(opts, 'sand'); }
+export function createTornado(opts = {}) { return airFunnel(opts, 'wind'); }
+
+// ============================================================== 5. 引爆
+const KIND = { fire: 0, firetornado: 0, thunder: 1, cloud: 1, thundercloud: 1, sand: 2, sandstorm: 2, earth: 2, wind: 3, tornado: 3 };
+export function createBurst(kind = 'fire', opts = {}) {
+  if (typeof kind === 'object') { opts = kind; kind = opts.kind; }
+  const K = typeof kind === 'number' ? kind : (KIND[String(kind).toLowerCase()] ?? 0);
+  const mob = !!opts.mobile, obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const D = 1.5;
+  const PAL = [
+    { a: '1.,.42,.06', b: '1.,.9,.6', dk: '.3,.06,.01' },
+    { a: '.62,.38,1.', b: '.95,.9,1.', dk: '.16,.08,.35' },
+    { a: '.86,.66,.38', b: '1.,.92,.7', dk: '.42,.3,.16' },
+    { a: '.72,.86,.98', b: '1.,1.,1.', dk: '.36,.42,.52' },
+  ][K];
+  const bu = { uT: U(0), uP: U(0), uR: U(0) };
+  // 球形衝擊殼
+  const sg = new THREE.SphereGeometry(1, mob ? 18 : 24, mob ? 12 : 16);
+  const SVS = /* glsl */`${NZ} uniform float uR; uniform float uT; uniform float uP; varying vec3 vO; varying vec3 vN; varying vec3 vV;
+void main(){ vO=position; float d=fbm(position*1.8+vec3(0.,-uT*.6,uT*.3)); vec3 p=position*uR*(1.+(d-.45)*.38);
+  vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*normal); vV=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
+  const SFS = /* glsl */`${NZ} uniform float uT; uniform float uP; uniform float uR; uniform float uFront; varying vec3 vO; varying vec3 vN; varying vec3 vV;
+void main(){ float fr=abs(dot(normalize(vN),vV)); float rim=pow(1.-fr,1.5)${K >= 2 ? '*.55' : ''};
+  vec3 q=vO*2.4; float f=fbm(q+vec3(0.,-uT*.9,0.)); float w=wisps(q*1.2+vec3(uT*.3),uT);
+  float early=smoothstep(.45,.0,uP);                         // 一開始是實心火球，之後變成空心的殼
+  float life=smoothstep(1.,.15,uP); float holes=smoothstep(uP*1.15-.2,uP*1.15+.12,f+w*.25);
+  float sil=${K >= 2 ? 'smoothstep(.05,.6,fr+(f-.5)*.9)' : 'smoothstep(0.,.28,fr+(f-.5)*.5)'};                  // 輪廓被雜訊打散，不是乾淨的圓
+  float dens=(rim*1.1+.1+early*(1.-rim)*${['1.2', '.6', '.25', '0.'][K]})*(.5+f*.9+w*.7)*holes*life*sil;
+  ${K === 0 ? 'vec3 c=fireRamp(min(dens*.55+w*.4+early*.12,1.08))*(.95+w*.45); c=mix(c,vec3(.2,.12,.08),smoothstep(.5,.95,uP)*(1.-w)*.5);'
+    : K === 1 ? 'vec3 c=mix(vec3(' + PAL.dk + '),vec3(' + PAL.a + '),clamp(dens*1.5,0.,1.))+vec3(' + PAL.b + ')*w*1.2*life;'
+    : 'vec3 c=mix(vec3(' + PAL.dk + '),vec3(' + PAL.b + '),clamp(f*1.1+w*.3,0.,1.))*(.8+.3*fr);'}
+  float al=clamp(dens*${K === 1 ? '.55' : K === 3 ? '.6' : K === 2 ? '1.' : '.8'},0.,.93)*(uFront>.5?1.:.75); gl_FragColor=vec4(c*al,al); }`;
+  const smk = (front) => smat(SVS, SFS, Object.assign({}, bu, { uFront: U(front) }), mob, { side: front ? THREE.FrontSide : THREE.BackSide });
+  const shY = [1, 1, 0.62, 0.42][K];
+  addMesh(obj, sg, smk(0), 2).scale.y = shY; addMesh(obj, sg, smk(1), 7).scale.y = shY;
+  // 往外甩的條紋（火＝火舌、雷＝電光、沙＝沙流、風＝螺旋氣流）：頭亮、尾巴細長淡出
+  const radial = ribbons(obj, { n: mob ? 14 : (K === 3 ? 40 : 28), seg: mob ? 10 : 16, seed: 61 + K, mob, split: true, ro: 3, roFront: 8, uniforms: bu,
+    curve: /* glsl */`uniform float uP; uniform float uR;
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float z=r.x*2.-1.; z*=${K === 3 ? '.4' : K === 2 ? '.55' : '.9'}; float an=r.y*6.2832; float q=sqrt(1.-z*z); vec3 d=vec3(cos(an)*q,z,sin(an)*q);
+  float head=uR*(1.+.4*r.z); float L=(.35+.45*r.w)*uR*${K === 3 ? '1.6' : '1.'}; float rr=max(0.,head-L*(1.-s));
+  ${K === 3 ? 'd=rotAx(d,vec3(0.,1.,0.),-(1.-s)*2.2-uP*1.5); rr*=1.15;' : ''}
+  w=${K === 0 ? '(.05+.06*r.z)' : K === 1 ? '(.015+.025*r.z)' : '(.02+.035*r.z)'}*pow(sin(3.1416*(.12+.86*s)),.6)*(.5+.5*uR); a=pow(s,1.3)*smoothstep(1.,.88,s)*smoothstep(1.,.4,uP)*smoothstep(0.,.03,uP); col=vec3(0.); return d*rr; }`,
+    frag: K === 1 ? /* glsl */`vec4 shade(){ float x=abs(vS); float n=vn(vec3(vU*6.-uT*9.,vI*3.,uT*10.)); float core=smoothstep(.3,0.,abs(x-(n-.5)*.8)); float h=pow(1.-x,2.);
+  float m=vA; return vec4((vec3(${PAL.b})*core*1.5+vec3(${PAL.a})*h)*m,clamp(core*.9+h*.5,0.,1.)*m); }`
+      : /* glsl */`vec4 shade(){ float x=abs(vS); float n=vn(vec3(vU*4.-uT*4.,vS*1.4,vI*5.1)); float edge=1.-x;
+  float body=${K === 0 ? 'smoothstep(0.,.5,edge-(n-.5)*1.1)' : 'pow(edge,1.6)*(.5+.6*n)'};
+  ${K === 0 ? 'vec3 c=fireRamp(body*.7+.15)*(1.+pow(edge,4.)*.5);' : 'vec3 c=mix(vec3(' + PAL.dk + '),vec3(' + PAL.b + '),.35+.65*pow(edge,2.));'}
+  float al=body*vA*${K === 3 ? '.7' : '.85'}; return vec4(c*al,al); }` });
+  // 火星／碎沙／氣流點
+  const sparks = particles(obj, { n: mob ? 70 : 170, seed: 67 + K, mob, ro: 9, stretch: 1, uniforms: bu,
+    part: /* glsl */`uniform float uP;
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float z=r.x*2.-1.; float an=r.y*6.2832; float q=sqrt(1.-z*z); vec3 d=vec3(cos(an)*q,z,sin(an)*q);
+  float sp=1.6+2.6*r.z; float tt=max(0.,t-.02*r.w); float dist=sp*(1.-exp(-tt*2.6))/2.6*1.6;
+  pos=d*dist+vec3(0.,${K === 2 ? '-tt*tt*1.4' : K === 0 ? 'tt*tt*.4' : '0.'},0.);
+  sz=${K === 2 ? '.009+.012*r.w' : '.007+.012*r.w'}; a=smoothstep(1.,.35,uP+r.w*.15)*step(.001,t);
+  col=${K === 0 ? 'mix(vec3(1.,.4,.06),vec3(1.,.85,.4),r.w)' : K === 1 ? 'mix(vec3(.6,.4,1.),vec3(.95,.9,1.),r.w)' : K === 2 ? 'mix(vec3(.55,.4,.22),vec3(.95,.85,.6),r.w)' : 'vec3(.8,.9,1.)'}; }`,
+    frag: K === 2 ? P_GRAIN : P_SPARK });
+  const extra = [];
+  let bolts = null;
+  if (K === 1) bolts = new Bolts(obj, mob ? 800 : 1800, { ro: 9, core: [1, 0.97, 1], halo: [0.6, 0.35, 1], haloA: 0.7 });
+  if (K === 2 || K === 3) extra.push(rocks(obj, { n: mob ? 12 : (K === 2 ? 34 : 18), seed: 71 + K, mob, ro: 5, uniforms: { uP: bu.uP },
+    rock: /* glsl */`uniform float uP;
+void rock(float id,vec4 r,float t,out vec3 pos,out float sz,out vec3 tint,out float hot){
+  float z=r.x*1.2-.35; float an=r.y*6.2832; float q=sqrt(max(0.,1.-z*z)); vec3 d=vec3(cos(an)*q,z,sin(an)*q);
+  float sp=1.5+2.2*r.z; pos=d*sp*(1.-exp(-t*2.))/2.*1.5+vec3(0.,-t*t*1.8,0.);
+  sz=(.03+.06*r.w*r.w)*${K === 3 ? '.6' : '1.'}*smoothstep(1.,.75,uP)*step(.001,t); tint=${K === 2 ? 'mix(vec3(.42,.32,.2),vec3(.7,.56,.38),r.x)' : 'mix(vec3(.3,.29,.28),vec3(.52,.5,.48),r.x)'}; hot=0.; }` }));
+  // 中心閃光＋殘煙
+  const flash = particles(obj, { n: 1, seed: 73, mob, ro: 10, uniforms: bu,
+    part: /* glsl */`uniform float uP; void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  pos=vec3(0.); sz=(.6+t*1.5)*${K >= 2 ? '.6' : '1.'}; a=exp(-t*7.)*${K >= 2 ? '.8' : '1.2'}; col=vec3(${PAL.b}); }`, frag: P_GLOW });
+  const smoke = particles(obj, { n: mob ? 10 : 18, seed: 79, mob, ro: 1, uniforms: bu,
+    part: /* glsl */`uniform float uP; uniform float uR; void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float z=r.x*1.4-.5; float an=r.y*6.2832; float q=sqrt(max(0.,1.-z*z)); vec3 d=vec3(cos(an)*q,z,sin(an)*q);
+  pos=d*uR*(.55+.35*r.z)+vec3(0.,t*.25,0.); sz=(.25+.2*r.w)*(.5+uP); a=smoothstep(.05,.3,uP)*smoothstep(1.,.5,uP)*${K === 3 ? '.16' : K === 1 ? '.0' : K === 0 ? '.22' : '.32'};
+  col=${K === 0 ? 'vec3(.3,.25,.22)' : K === 1 ? 'vec3(.2,.17,.3)' : K === 2 ? 'vec3(.8,.67,.47)' : 'vec3(.9,.92,.95)'}; }`, frag: P_PUFF });
+  const all = [radial, sparks, flash, smoke, ...extra];
+  return {
+    obj,
+    update(t, dt) {
+      const p = clamp01(t / D); bu.uT.value = t; bu.uP.value = p; bu.uR.value = 0.3 + 1.7 * (1 - Math.pow(1 - p, 3));
+      for (const s of all) { s.u.uT.value = t; if (s.u.uP) s.u.uP.value = p; if (s.u.uR) s.u.uR.value = bu.uR.value; }
+      if (bolts) {
+        bolts.begin(); const b = clamp01(1 - p * 1.4) * (0.7 + 0.5 * Math.sin(t * 60)); const r0 = rng(Math.floor(t * 18) + 9);
+        const n = mob ? 6 : 10; const R1 = bu.uR.value * 1.15;
+        for (let i = 0; i < n && b > 0.02; i++) {
+          const z = rng(i * 13 + 1)() * 1.6 - 0.8, an = i / n * 6.2832 + 0.3 * r0(), q = Math.sqrt(1 - z * z);
+          bolts.strike(r0, [0, 0, 0], [Math.cos(an) * q * R1, z * R1, Math.sin(an) * q * R1], mob ? 4 : 5, 0.26, 0.02, 2, b * 1.2, 1, clamp01(t / 0.08));
+        }
+        bolts.end();
+      }
+      return t < D + 0.05;
+    },
+    dispose() { disposeAll(obj); },
+  };
+}
+
+// ============================================================== 6. 雙手砲光束
+export function createCannonBeam(a = 0, b = 2, opts = {}) {
+  if (typeof a === 'object') { opts = a; a = opts.a ?? 0; b = opts.b ?? 2; }
+  const mob = !!opts.mobile, obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const LEN = opts.length ?? 6, DUR = opts.duration ?? 3;
+  const pivot = new THREE.Group(); obj.add(pivot);   // 本地 +Z＝光束方向
+  const ca = EL[a], cb = EL[b];
+  const bu = Object.assign({ uT: U(0), uLen: U(0), uA: U(0), uW: U(1), uEa: U(a), uEb: U(b) }, elU());
+  // 中心能量柱：真的圓柱網格（從迎面看也是實心的）
+  const cg = new THREE.CylinderGeometry(1, 1, 1, mob ? 10 : 14, mob ? 14 : 20, true); cg.rotateX(Math.PI / 2); cg.translate(0, 0, 0.5);
+  const CVS = /* glsl */`${NZ} uniform float uT; uniform float uLen; uniform float uW; varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vZ;
+void main(){ float z=position.z*uLen; float r=.2*uW*(.55+.45*smoothstep(0.,.5,z))*(1.+.12*sin(z*6.-uT*30.));
+  vec3 p=vec3(position.xy*r,z); vec4 mv=modelViewMatrix*vec4(p,1.); vN=normalize(normalMatrix*vec3(position.xy,0.)); vV=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz);
+  vO=vec3(position.xy,z); vZ=position.z; gl_Position=projectionMatrix*mv; }`;
+  const CFS = /* glsl */`${NZ} uniform float uT; uniform float uA; uniform float uLen; uniform vec3 uE1[5]; uniform vec3 uE2[5]; uniform int uEa; uniform int uEb; varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vZ;
+void main(){ float fr=abs(dot(normalize(vN),vV)); float an=atan(vO.y,vO.x);
+  float n=vn(vec3(cos(an)*2.,sin(an)*2.,vO.z*3.-uT*14.)); float st=pow(rid(vn(vec3(cos(an)*3.,sin(an)*3.,vO.z*1.2-uT*9.))),5.);
+  float side=smoothstep(-.4,.4,sin(an*1.+vO.z*5.-uT*12.)); vec3 ec=mix(uE1[uEa],uE1[uEb],side);
+  vec3 c=mix(ec,vec3(1.),pow(fr,1.3)*.85)*(1.1+st*.6)+ec*n*.4;
+  float al=(.5+.45*pow(fr,.6))*uA*smoothstep(1.,.96,vZ); gl_FragColor=vec4(c*al*1.25,al); }`;
+  const coreMesh = addMesh(pivot, cg, smat(CVS, CFS, bu, mob, { side: THREE.FrontSide }), 5);
+  // 兩種元素的能量螺旋纏繞往前流：每個元素 1 條粗主流＋幾條細流
+  const NS = mob ? 3 : 5;
+  const strands = ribbons(pivot, { n: NS * 2, seg: mob ? 40 : 64, seed: 83, mob, split: true, ro: 3, roFront: 7, uniforms: bu,
+    curve: /* glsl */`uniform float uLen; uniform float uA; uniform float uW;
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float el=floor(id/${NS}.); float k=mod(id,${NS}.); float z=s*uLen;
+  float R=.4*uW*(.3+.7*smoothstep(0.,1.2,z))*(k<.5?1.:(.7+.7*r.z))*(1.+.12*sin(z*3.+uT*5.+r.x*6.));
+  float th=el*3.1416+(k<.5?0.:(r.x-.5)*1.6)-uT*7.+z*2.1;
+  gC=vec3(0.,0.,z); w=(k<.5?.15:.04+.06*r.w)*uW*(.4+.6*smoothstep(0.,.8,z));
+  a=uA*smoothstep(1.,.95,s)*smoothstep(0.,.03,s); col=vec3(el,k,0.); return vec3(cos(th)*R,sin(th)*R,z); }`,
+    frag: /* glsl */`${ELEM} uniform int uEa; uniform int uEb; uniform float uLen;
+vec4 shade(){ int e=vC.x<.5?uEa:uEb; float x=abs(vS); vec4 c=elemShade(e,x,vU*uLen*2.2-uT*16.,vI,uT); return c*vA*(vC.y<.5?1.:.85); }` });
+  // 光束外圍的柔光（兩色沿著流動）
+  const halo = ribbons(pivot, { n: 1, seg: 32, seed: 87, mob, ro: 2, uniforms: bu,
+    curve: /* glsl */`uniform float uLen; uniform float uA; uniform float uW;
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){ float z=s*uLen; w=.75*uW*(.35+.65*smoothstep(0.,1.,z)); a=uA*smoothstep(1.,.92,s); col=vec3(0.); return vec3(0.,0.,z); }`,
+    frag: /* glsl */`uniform vec3 uE1[5]; uniform int uEa; uniform int uEb; uniform float uLen;
+vec4 shade(){ float x=abs(vS); float n=vn(vec3(vU*uLen*1.5-uT*10.,vS*2.,1.)); vec3 c=mix(uE1[uEa],uE1[uEb],smoothstep(.3,.7,n));
+  float g=exp(-x*x*4.)*(1.-x*x)*(.7+.5*n); return vec4(c*g*vA*1.2,g*vA*.4); }` });
+  // 元素碎屑（各元素的特徵粒子）沿光束飛
+  const bits = particles(pivot, { n: mob ? 80 : 200, seed: 89, mob, ro: 8, stretch: 0.5, uniforms: bu,
+    part: /* glsl */`uniform float uLen; uniform float uA; uniform float uW; uniform vec3 uE1[5]; uniform vec3 uE2[5]; uniform int uEa; uniform int uEb;
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float ph=fract(t*(.5+.4*r.y)+r.x); float z=ph*6.; float th=r.z*6.2832-t*4.+z*2.; float R=(.25+.55*r.w)*uW*smoothstep(0.,1.,z);
+  pos=vec3(cos(th)*R,sin(th)*R,z); sz=.014+.022*r.y; a=uA*step(z,uLen)*smoothstep(0.,.1,ph)*smoothstep(1.,.85,z/6.);
+  int e=r.y<.5?uEa:uEb; col=mix(uE1[e],uE2[e],r.w); }`, frag: P_SPARK });
+  const rockBits = (a === 4 || b === 4) ? rocks(pivot, { n: mob ? 6 : 14, seed: 97, mob, ro: 6, uniforms: bu,
+    rock: /* glsl */`uniform float uLen; uniform float uA; uniform float uW;
+void rock(float id,vec4 r,float t,out vec3 pos,out float sz,out vec3 tint,out float hot){
+  float ph=fract(t*(.35+.25*r.y)+r.x); float z=ph*6.; float th=r.z*6.2832-t*3.+z*2.4; float R=(.3+.25*r.w)*uW*smoothstep(0.,1.,z);
+  pos=vec3(cos(th)*R,sin(th)*R,z); sz=(.03+.05*r.w)*uA*step(z,uLen)*smoothstep(1.,.85,z/6.); tint=mix(vec3(.4,.3,.18),vec3(.66,.5,.3),r.y); hot=0.; }` }) : null;
+  // 起點集氣光＋尾端衝擊（光暈＋往回噴的火花＋衝擊環）
+  const glows = particles(pivot, { n: 4, seed: 101, mob, ro: 10, uniforms: bu,
+    part: /* glsl */`uniform float uLen; uniform float uA; uniform float uW; uniform vec3 uE1[5]; uniform vec3 uE2[5]; uniform int uEa; uniform int uEb;
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float pul=1.+.12*sin(t*40.+id); if(id<.5){ pos=vec3(0.,0.,.02); sz=.6*uW*pul; a=uA*.8; col=mix(uE1[uEa],uE1[uEb],.5); }
+  else if(id<1.5){ pos=vec3(0.,0.,.05); sz=.26*uW; a=uA*1.1; col=vec3(1.); }
+  else if(id<2.5){ pos=vec3(0.,0.,uLen); sz=.6*uW*pul; a=uA*smoothstep(5.,6.,uLen)*.7; col=mix(uE1[uEa],uE1[uEb],.5); }
+  else { pos=vec3(0.,0.,uLen); sz=.26*uW; a=uA*smoothstep(5.,6.,uLen)*.9; col=vec3(1.); } }`, frag: P_GLOW });
+  const impact = particles(pivot, { n: mob ? 50 : 120, seed: 103, mob, ro: 9, stretch: 1, uniforms: bu,
+    part: /* glsl */`uniform float uLen; uniform float uA; uniform vec3 uE1[5]; uniform vec3 uE2[5]; uniform int uEa; uniform int uEb;
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float ph=fract(t*(1.6+r.y)+r.x); float an=r.z*6.2832; float sp=(.6+r.w)*1.6; vec3 d=normalize(vec3(cos(an)*1.3,sin(an)*1.3,-(.2+r.y*.9)));
+  pos=vec3(0.,0.,uLen)+d*ph*sp; sz=.016+.016*r.w; a=uA*smoothstep(5.,6.,uLen)*(1.-ph); int e=r.x<.5?uEa:uEb; col=mix(uE1[e],uE2[e],.5); }`, frag: P_SPARK });
+  const rings = ribbons(pivot, { n: mob ? 4 : 6, seg: 28, seed: 107, mob, ro: 9, uniforms: bu,
+    curve: /* glsl */`uniform float uLen; uniform float uA; uniform float uW;
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  bool st=id<2.; float ph=fract(uT*(st?2.2:1.6)+id*.37); float an=s*6.2832+r.x*6.;
+  float rad=st?(.75-.55*ph)*uW:(.15+.95*ph)*uW; float z=st?.05+ph*.08:uLen-.05-ph*.35;
+  w=st?.03:.05*(1.-ph); a=uA*(st?smoothstep(0.,.3,ph):1.)*(1.-ph)*(st?1.:smoothstep(5.,6.,uLen)); col=vec3(st?1.:0.,mod(id,2.),0.);
+  return vec3(cos(an)*rad,sin(an)*rad,z); }`,
+    frag: /* glsl */`${ELEM} uniform int uEa; uniform int uEb;
+vec4 shade(){ int e=vC.y<.5?uEa:uEb; float x=abs(vS); float m=pow(1.-x,1.5)*vA; vec3 c=mix(uE1[e],uE2[e],pow(1.-x,3.)); return vec4(c*m*1.3,m*.7); }` });
+  // 雷元素：沿光束纏繞的真閃電
+  const bolts = (a === 2 || b === 2) ? new Bolts(pivot, mob ? 700 : 1500, { ro: 8, core: [1, 0.97, 1], halo: [0.62, 0.36, 1], haloA: 0.6 }) : null;
+  const all = [strands, halo, bits, glows, impact, rings, rockBits].filter(Boolean);
+  const _z = new V3(0, 0, 1), _d = new V3(0, 0, 1);
+  return {
+    obj,
+    update(t, dt, st = {}) {
+      if (st.dir) { _d.copy(st.dir).normalize(); pivot.quaternion.setFromUnitVectors(_z, _d); }
+      if (st.pos) obj.position.copy(st.pos);
+      const len = LEN * sstep(0, 0.28, t) * (t > DUR - 0.25 ? 1 : 1);
+      const A = sstep(0, 0.12, t) * (1 - sstep(DUR - 0.3, DUR, t));
+      const W = (0.6 + 0.4 * sstep(0, 0.3, t)) * (1 - 0.7 * sstep(DUR - 0.3, DUR, t));
+      bu.uT.value = t; bu.uLen.value = len; bu.uA.value = A; bu.uW.value = W;
+      for (const s of all) s.u.uT.value = t;
+      if (bolts) {
+        bolts.begin(); const r0 = rng(Math.floor(t * 22) * 3 + 1); const nb = mob ? 2 : 3;
+        for (let i = 0; i < nb && A > 0.02; i++) {
+          const pts = []; const ph = (a === 2 ? 0 : Math.PI) + i * 2.1, seg = 18;
+          for (let k = 0; k <= seg; k++) { const z = k / seg * len, th = ph - t * 7 + z * 2.1 + (r0() - 0.5) * 0.7, R = (0.42 + 0.2 * r0()) * W * (0.3 + 0.7 * sstep(0, 1.2, z)); pts.push(Math.cos(th) * R, Math.sin(th) * R, z); }
+          const P = []; for (let k = 0; k < seg; k++) { const s = jag(r0, pts.slice(k * 3, k * 3 + 3), pts.slice(k * 3 + 3, k * 3 + 6), 2, 0.35); for (let j = k ? 3 : 0; j < s.length; j++) P.push(s[j]); }
+          bolts.line(P, 0.024 * W, 0.016 * W, A * 1.3, A * 1.0);
+        }
+        bolts.end();
+      }
+      return t < DUR + 0.02;
+    },
+    dispose() { disposeAll(obj); },
+  };
+}
+
+// ============================================================== 7. 元素崩壞・終焉
+export function createUltimate(opts = {}) {
+  const mob = !!opts.mobile, obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const TB = 2.3, DUR = 4.0;   // TB：爆開時間
+  // 五個方向（立體分布：上、左前、右後、左下後、右下前）
+  const DIRS = [[0.0, 1, 0.15], [-0.95, 0.3, 0.45], [0.95, 0.3, -0.45], [-0.6, -0.8, -0.4], [0.6, -0.8, 0.4]].map((d) => new V3(...d).normalize());
+  const uu = Object.assign({ uT: U(0), uC: U(0), uB: U(0), uS: U(0), uR: U(0), uD: U(DIRS) }, elU());
+  // 匯聚流：每個元素一束（好幾條帶在一根細管裡纏繞），從遠處螺旋流進中心
+  const NPE = mob ? 5 : 9;
+  const streams = ribbons(obj, { n: NPE * 5, seg: mob ? 12 : 16, seed: 113, mob, ro: 3, uniforms: uu,
+    curve: /* glsl */`uniform float uC; uniform vec3 uD[5];
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float e=floor(id/${NPE}.); vec3 D=uD[int(e)]; vec3 B1=normalize(cross(D,abs(D.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))); vec3 B2=cross(D,B1);
+  float ph=fract(uT*(.45+.2*r.y)+r.x); float L=.6+.4*r.z; float q=clamp(ph*(1.+L)-L+s*L,0.,1.);   // q：0 遠 → 1 中心
+  float rad=3.*pow(1.-q,1.1)+.03; float sw=q*q*2.4; vec3 d=D*cos(sw)+B1*sin(sw); vec3 b1=B1*cos(sw)-D*sin(sw);
+  float tube=.3*(1.-q)+.04; float ang=r.w*6.2832+q*7.+uT*2.;
+  vec3 p=d*rad+(b1*cos(ang)+B2*sin(ang))*tube*(.35+.65*r.z);
+  w=(.07+.12*r.y)*(.3+.7*(1.-q)); a=uC*sin(3.1416*s)*smoothstep(0.,.12,ph)*smoothstep(.97,.8,q); col=vec3(e,0.,0.); return p; }`,
+    frag: /* glsl */`${ELEM} vec4 shade(){ int e=int(vC.x+.5); return elemShade(e,abs(vS),vU*3.-uT*7.,vI,uT)*vA; }` });
+  // 能量核心：彩色漩渦球（真的球網格，頂點被雜訊推動）
+  const sg = new THREE.IcosahedronGeometry(1, mob ? 2 : 3);
+  const KVS = /* glsl */`${NZ} uniform float uS; uniform float uT; varying vec3 vO; varying vec3 vN; varying vec3 vV;
+void main(){ vO=position; float d=vn(position*2.5+vec3(uT*1.5)); vec4 mv=modelViewMatrix*vec4(position*uS*(.9+.25*d),1.); vN=normalize(normalMatrix*normal); vV=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
+  const KFS = /* glsl */`${NZ} uniform float uT; uniform float uS; uniform float uC; varying vec3 vO; varying vec3 vN; varying vec3 vV;
+void main(){ if(uS<.001) discard; float fr=abs(dot(normalize(vN),vV)); vec3 p=rotAx(vO,vec3(0.,1.,0.),uT*2.5);
+  float n=fbm(p*2.+vec3(0.,uT*.6,0.)); float w=wisps(p*2.4,uT*2.);
+  float h=atan(p.z,p.x)/6.2832+p.y*.35+n*.6+uT*.15; vec3 c=mix(hue(h),vec3(1.),.25)*1.15;
+  c=mix(c,vec3(1.),pow(fr,3.)*.35)+vec3(1.)*w*.6; float al=(.55+.4*fr)*min(1.,uC*1.5+step(.001,uS)*.5); gl_FragColor=vec4(c*al*1.1,al); }`;
+  addMesh(obj, sg, smat(KVS, KFS, uu, mob, { side: THREE.FrontSide }), 5);
+  // 核心外的元素環（立體傾斜旋轉）
+  const orbit = ribbons(obj, { n: 5, seg: mob ? 24 : 32, seed: 127, mob, split: true, ro: 4, roFront: 9, uniforms: uu,
+    curve: /* glsl */`uniform float uS; uniform float uC; uniform vec3 uD[5];
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  vec3 D=uD[int(id)]; vec3 B1=normalize(cross(D,vec3(.3,.9,.2))); vec3 B2=cross(D,B1);
+  float an=s*6.2832*.8+uT*(3.+id*.5)+id; float rad=uS*(1.4+.12*id); w=.05*uS*(.3+.7*sin(3.1416*s)); a=uC*sin(3.1416*s); col=vec3(id,0.,0.);
+  return (B1*cos(an)+B2*sin(an))*rad; }`,
+    frag: /* glsl */`${ELEM} vec4 shade(){ int e=int(vC.x+.5); float x=abs(vS); float m=pow(1.-x,1.4)*vA; return vec4((uE1[e]+uE2[e]*pow(1.-x,4.))*m*1.3,m*.65); }` });
+  // 衝擊波球殼：被雜訊推得不規則、邊緣是彩色能量絲，會越來越破
+  const wg = sg;
+  const WVS = /* glsl */`${NZ} uniform float uR; uniform float uT; varying vec3 vO; varying vec3 vN; varying vec3 vV;
+void main(){ vO=position; float d=fbm(position*1.6+vec3(0.,uT*.4,0.)); vec4 mv=modelViewMatrix*vec4(position*uR*(.92+.16*d),1.); vN=normalize(normalMatrix*normal); vV=isOrthographic?vec3(0.,0.,1.):normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
+  const WFS = /* glsl */`${NZ} uniform float uT; uniform float uB; uniform float uFront; varying vec3 vO; varying vec3 vN; varying vec3 vV;
+void main(){ if(uB<=0.||uB>=1.) discard; float fr=abs(dot(normalize(vN),vV)); float rim=pow(1.-fr,2.6);
+  float n=fbm(vO*2.5+vec3(uT*.3)); float w=wisps(vO*2.2+vec3(0.,uT*.5,0.),uT);
+  vec3 c=mix(hue(atan(vO.z,vO.x)/6.2832+vO.y*.3+n*.9),vec3(1.),.3+w*.4)*1.25;
+  float life=1.-smoothstep(.3,1.,uB); float holes=smoothstep(uB*.9-.1,uB*.9+.25,n+w*.3);
+  float al=clamp((rim*1.2+.04+w*.35*(.3+rim))*(.5+.8*n),0.,.85)*life*holes*(uFront>.5?1.:.6);
+  gl_FragColor=vec4(c*al*1.2,al); }`;
+  for (const f of [0, 1]) addMesh(obj, wg, smat(WVS, WFS, Object.assign({}, uu, { uFront: U(f) }), mob, { side: f ? THREE.FrontSide : THREE.BackSide }), f ? 7 : 2);
+  // 五色光柱（每元素一條粗光柱＋兩條細光）
+  const NPIL = mob ? 10 : 15;
+  const pillars = ribbons(obj, { n: NPIL, seg: 12, seed: 131, mob, ro: 6, uniforms: uu,
+    curve: /* glsl */`uniform float uB; uniform vec3 uD[5];
+vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
+  float e=mod(id,5.); vec3 D=uD[int(e)]; float mn=id<5.?1.:0.;
+  vec3 j=normalize(vec3(r.x,r.y,r.z)-.5); vec3 d=normalize(D+j*(mn>.5?0.:.5+.5*r.w));
+  float g=smoothstep(0.,.18,uB); float L=(mn>.5?5.2:3.2+1.6*r.w)*g; w=(mn>.5?.34:.08+.06*r.w)*(1.-s*.55)*(1.-smoothstep(.5,1.,uB)*.5);
+  a=(uB>0.&&uB<1.?1.:0.)*smoothstep(1.,.7,s)*(1.-smoothstep(.5,.95,uB)); col=vec3(e,mn,0.); return d*s*L; }`,
+    frag: /* glsl */`${ELEM} vec4 shade(){ int e=int(vC.x+.5); float x=abs(vS); vec4 c=elemShade(e,x,vU*4.-uT*10.,vI,uT); float core=pow(1.-x,6.)*(.4+.6*vC.y);
+  float glow=exp(-x*x*3.)*.5; return (c*.85+vec4(uE1[e]*glow*.7+vec3(1.)*core,glow*.25+core*.5))*vA; }` });
+  // 爆開的五色碎片／火花
+  const sparks = particles(obj, { n: mob ? 90 : 170, seed: 137, mob, ro: 10, stretch: 1, uniforms: uu,
+    part: /* glsl */`uniform float uB; uniform vec3 uE1[5]; uniform vec3 uE2[5];
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float z=r.x*2.-1.; float an=r.y*6.2832; float q=sqrt(1.-z*z); vec3 d=vec3(cos(an)*q,z,sin(an)*q);
+  float tb=uB*1.7; float sp=2.+4.*r.z; pos=d*sp*(1.-exp(-tb*2.2))/2.2*1.3; sz=.014+.022*r.w; a=(uB>0.?1.:0.)*smoothstep(1.,.5,uB+r.w*.2);
+  int e=int(mod(id,5.)); col=mix(uE1[e],uE2[e],r.w); }`, frag: P_SPARK });
+  // 匯聚中被吸進來的元素小粒子
+  const motes = particles(obj, { n: mob ? 40 : 80, seed: 139, mob, ro: 6, stretch: 0.8, uniforms: uu,
+    part: /* glsl */`uniform float uC; uniform vec3 uD[5]; uniform vec3 uE1[5]; uniform vec3 uE2[5];
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  int e=int(mod(id,5.)); vec3 D=uD[e]; vec3 j=normalize(vec3(r.x,r.y,r.z)-.5);
+  float ph=fract(t*(.5+.4*r.w)+r.x); float rad=3.2*(1.-ph); vec3 d=normalize(D+j*.45); d=rotAx(d,D,ph*ph*3.);
+  pos=d*rad; sz=.014+.018*r.w; a=uC*smoothstep(0.,.15,ph)*smoothstep(1.,.85,ph); col=mix(uE1[e],uE2[e],r.y); }`, frag: P_SPARK });
+  // 中心光暈（集氣＋爆閃）
+  const glow = particles(obj, { n: 2, seed: 149, mob, ro: 11, uniforms: uu,
+    part: /* glsl */`uniform float uC; uniform float uB; uniform float uS;
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  pos=vec3(0.); if(id<.5){ sz=uS*1.8+.15; a=uC*(.32+.1*sin(t*30.))*(uB>0.?0.:1.); col=vec3(.95,.85,1.); }
+  else { float k=max(0.,t-${TB.toFixed(2)}); sz=1.2+k*3.5; a=(uB>0.?1.:0.)*exp(-k*6.)*1.1; col=vec3(1.,.95,1.); } }`, frag: P_GLOW });
+  const smoke = particles(obj, { n: mob ? 10 : 18, seed: 151, mob, ro: 1, uniforms: uu,
+    part: /* glsl */`uniform float uB; uniform float uR;
+void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col){
+  float z=r.x*2.-1.; float an=r.y*6.2832; float q=sqrt(1.-z*z); vec3 d=vec3(cos(an)*q,z,sin(an)*q);
+  pos=d*uR*(.6+.3*r.z); sz=(.4+.3*r.w)*(.5+uB); a=(uB>0.?1.:0.)*smoothstep(0.,.2,uB)*smoothstep(1.,.5,uB)*.3; col=vec3(.42,.38,.5); }`, frag: P_PUFF });
+  const all = [streams, orbit, pillars, sparks, motes, glow, smoke];
+  return {
+    obj,
+    update(t, dt, st = {}) {
+      if (st.pos) obj.position.copy(st.pos);
+      const C = sstep(0, 0.4, t) * (1 - sstep(TB - 0.15, TB, t));
+      const S = t < TB ? 0.12 + 0.5 * sstep(0.2, TB - 0.1, t) + 0.04 * Math.sin(t * 25) * sstep(1.4, TB, t) - 0.25 * sstep(TB - 0.18, TB, t) : 0.4 * (1 - sstep(TB, TB + 0.35, t));
+      const B = t < TB ? 0 : clamp((t - TB) / (DUR - TB), 0.0001, 1);
+      uu.uT.value = t; uu.uC.value = C; uu.uS.value = Math.max(0, S); uu.uB.value = B; uu.uR.value = 0.5 + 2.7 * (1 - Math.pow(1 - B, 3));
+      for (const s of all) s.u.uT.value = t;
+      return t < DUR + 0.05;
+    },
+    dispose() { disposeAll(obj); },
+  };
+}
+
+// 三角形計數（測試用）
+export function countTris(obj) { let n = 0; const seen = new Set(); obj.traverse((o) => { if (o.isMesh && o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); const g = o.geometry; const c = Math.min(g.index ? g.index.count : g.attributes.position.count, g.drawRange.count); n += (c / 3) * (g.isInstancedBufferGeometry ? g.instanceCount : 1); } }); return n; }

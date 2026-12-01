@@ -31,6 +31,14 @@ async function cacheFirst(req) {
   if (net && (net.ok || net.type === 'opaque')) c.put(req, net.clone()).catch(() => {});
   return net;
 }
+async function netFirst(req) {
+  const c = await caches.open(VER);
+  try {
+    const net = await Promise.race([fetch(req), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 3000))]);
+    if (net && net.ok) c.put(req, net.clone()).catch(() => {});
+    return net;
+  } catch (e) { return (await c.match(req, { ignoreSearch: true })) || Response.error(); }
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
@@ -38,4 +46,5 @@ self.addEventListener('fetch', e => {
   if (isPage(req, url)) { e.respondWith(pageFirst(req)); return; }
   if (url.hostname === 'cdn.jsdelivr.net' && /@\d/.test(url.pathname)) { e.respondWith(cacheFirst(req)); return; }
   if (url.origin === location.origin && /\.(png|webmanifest)$/.test(url.pathname)) { e.respondWith(cacheFirst(req)); return; }
+  if (url.origin === location.origin && /\/fx3d\/[\w-]+\.js$/.test(url.pathname)) { e.respondWith(netFirst(req)); return; }   // 3D 特效模組：有網路抓新版，沒網路用存的
 });
