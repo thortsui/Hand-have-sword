@@ -69,13 +69,28 @@ button:disabled{opacity:.55}
 #skList button.on{background:rgba(243,196,90,.35)}
 #skClose{margin-top:8px;width:min(80vw,300px);flex:none}
 </style>
+<script>
+// 載入檢查（一般 script，主程式壞掉也會跑）：把錯誤直接顯示在畫面上，方便截圖回報
+(function () {
+  var errs = [], NL = String.fromCharCode(10);
+  function show(t) {
+    var b = document.getElementById('loadErr');
+    if (!b) { b = document.createElement('div'); b.id = 'loadErr'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:rgba(120,0,0,.92);color:#fff;font:13px/1.5 sans-serif;padding:10px 12px;border-radius:8px;white-space:pre-wrap;word-break:break-all;max-height:45vh;overflow:auto'; (document.body || document.documentElement).appendChild(b); b.onclick = function () { b.remove(); }; }
+    b.textContent = t + NL + NL + '瀏覽器：' + navigator.userAgent + NL + '（截圖這個框回報；點一下可關閉）';
+  }
+  window.__runeErr = function (t) { errs.push(t); show('程式出錯：' + NL + errs.slice(-4).join(NL)); };
+  addEventListener('error', function (e) { if (e.message) window.__runeErr(e.message + (e.filename ? '（' + e.filename.split('/').pop() + ':' + e.lineno + '）' : '')); else if (e.target && e.target.tagName === 'SCRIPT') window.__runeErr('檔案載入失敗：' + e.target.src); }, true);
+  addEventListener('unhandledrejection', function (e) { var r = e.reason; window.__runeErr('未處理的錯誤：' + (r && (r.message || r.name) || r)); });
+  setTimeout(function () { if (!window.__runeOK) show('主程式沒有載入成功（等了 15 秒）。可能是網路擋到 cdn.jsdelivr.net，或瀏覽器太舊（iPhone 需要 iOS 16.4 以上）。' + (errs.length ? NL + errs.join(NL) : '')); }, 15000);
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.1 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.2 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -142,7 +157,7 @@ button:disabled{opacity:.55}
 <div id="phoneCtl" hidden><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
 
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const V3 = THREE.Vector3;
 
 // ---------- 常數 ----------
@@ -429,7 +444,7 @@ const BONES = [['wrist', 'thumb-metacarpal'], ['thumb-metacarpal', 'thumb-phalan
 for (const f of FINGERS) BONES.push(['wrist', f + '-phalanx-proximal'], [f + '-phalanx-proximal', f + '-phalanx-intermediate'], [f + '-phalanx-intermediate', f + '-phalanx-distal'], [f + '-phalanx-distal', f + '-tip']);
 BONES.push(['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal'], ['middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal'], ['ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal']);
 const NSEG = BONES.length + 1;
-const MAXH = 10;   // 同一個畫面最多追蹤 10 隻手（槽 0、1＝主要的一對手：雙手技、架式、拔劍；其他槽只做單手招式）
+const MAXH = MOBILE ? 4 : 10;   // 同一個畫面最多追蹤 10 隻手（槽 0、1＝主要的一對手：雙手技、架式、拔劍；其他槽只做單手招式）
 const dots = [], skel = [];
 for (let i = 0; i < MAXH; i++) {
   const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }), 25);
@@ -457,6 +472,7 @@ function showHands(on) { dots.forEach(d => (d.visible = on)); skel.forEach(l => 
 
 // ---------- 骨架式手勢判定 ----------
 const DEG = 180 / Math.PI, HAND_REF = 0.09;
+let PURE_FINGER = false;   // true：只看每根手指伸／收的組合（不混原本的規則）
 let HS_MODE = 'len', HS_WK = 1.25;   // 距離的基準：手長（手腕～中指根，整隻手）。整隻手寬度當基準實測較差：MediaPipe 量到的手掌寬度隨手轉動變化大（寬÷長 0.41～0.75），手背 153→139、側斜 178→152
 const ang = (a, b) => Math.acos(clamp(a.dot(b), -1, 1)) * DEG;
 function fingerInfo(cg, f) {
@@ -655,9 +671,9 @@ function classify(h, prev = {}) {
     pinky: pinkyG ? 0.92 : 0,
     mr: mrE,
   };
-  for (const p of Object.keys({ ...pe, ...peR })) if (p !== 'point' && p !== 'gun') { const wF = dorsal ? 0.9 : 0.5; pe[p] = wF * (pe[p] || 0) + (1 - wF) * (peR[p] || 0); }
+  for (const p of Object.keys({ ...pe, ...peR })) if (p !== 'point' && p !== 'gun') { const wF = PURE_FINGER ? 1 : dorsal ? 0.9 : 0.5; pe[p] = wF * (pe[p] || 0) + (1 - wF) * (peR[p] || 0); }
   for (const k in pe) if (!POSE_ON.has(k)) pe[k] = 0;   // 沒有招式用到的手勢不判斷
-  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, hsr: +(a.fi[0].M.distanceTo(a.fi[3].M) / a.w.distanceTo(a.fi[1].M)).toFixed(3), thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, f5: F5.map(v => +v.toFixed(2)), hsr: +(a.fi[0].M.distanceTo(a.fi[3].M) / a.w.distanceTo(a.fi[1].M)).toFixed(3), thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
@@ -2649,13 +2665,14 @@ async function createDetector(vision, fs, mode) {
   for (const t of tries) { try { return await t(); } catch (e) { err = e; } }
   throw err;
 }
+const withTimeout = (p, ms, m) => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error(m)), ms))]);
 async function ensureLandmarker() {
   if (landmarker) return;
-  const vision = await import(MP);
+  const vision = await withTimeout(import(MP), 30000, '辨識程式下載逾時（cdn.jsdelivr.net），請確認網路後再試');
   const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
-  [landmarker, recognizer] = await createDetector(vision, fs, 'VIDEO');
-  // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）
-  try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE'); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; }
+  [landmarker, recognizer] = await withTimeout(createDetector(vision, fs, 'VIDEO'), 60000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試');
+  // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）。開始後才在背景載入，手機記憶體不夠也不會整個載不起來
+  setTimeout(async () => { try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE'); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; } }, MOBILE ? 4000 : 500);
 }
 function stopCam() { for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
 // 對外模式（手機）：同時開後鏡頭（全螢幕背景，怪物從畫面深處走過來）和前鏡頭（右上角小窗，偵測自己的手）
@@ -3434,6 +3451,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     lastThrow: () => lastThrow,
     mag: () => C.slice(0, 2).map(c => (c.mag || []).slice()),
     hsMode: (m, kk) => { HS_MODE = m; if (kk) HS_WK = kk; },
+    pureFinger: on => { PURE_FINGER = !!on; },
+    f5: () => G.map(g => g.raw && g.raw.m ? g.raw.m.f5 : null).filter(Boolean),
     hsRatio: () => G.map(g => g.raw && g.raw.m ? g.raw.m.hsr : null).filter(Boolean),
     magSet: arr => { for (const c of C) c.mag = arr.slice(); },
     tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind, multiEl: !!sk.multiEl })), slotReset() { slotMem.fill(null); },
@@ -3714,7 +3733,7 @@ $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(d
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x === b); skRender(); };
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------
-const APP_VER = 'V0.0.1';
+const APP_VER = 'V0.0.2';
 function hardReload() {
   const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36)); location.replace(u.toString());
 }
@@ -3730,6 +3749,7 @@ if (location.protocol.startsWith('http') && !new URLSearchParams(location.search
 
 toPreview();
 checkXR();
+window.__runeOK = true;
 </script>
 </body>
 </html>
