@@ -9,16 +9,28 @@ html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:syst
 [hidden]{display:none!important}
 #video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;background:#000}
 #video.mirror{transform:scaleX(-1)}
+#video2{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#000}
+#video.pip{inset:auto;top:calc(8px + env(safe-area-inset-top));right:8px;width:min(30vw,200px);height:min(40vw,266px);object-fit:cover;z-index:3;border-radius:10px;box-shadow:0 0 0 2px #f3c45a,0 0 14px rgba(0,0,0,.6)}
+
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;transform:translateZ(0);will-change:transform}
-#video.mini{object-fit:fill;border-radius:6px;box-shadow:0 0 0 3px #f3c45a,0 0 30px rgba(243,196,90,.55);transition:box-shadow .15s}
-#video.mini.shield{box-shadow:0 0 0 5px #ffd86a,0 0 60px rgba(255,210,90,.95)}
-#video.mini.hurt{box-shadow:0 0 0 5px #ff3b2f,0 0 50px rgba(255,50,30,.9)}
+#video.mini{object-fit:fill}
+#monFrame{position:fixed;z-index:1;pointer-events:none;border-radius:6px;box-shadow:0 0 0 3px #f3c45a,0 0 30px rgba(243,196,90,.55);transition:box-shadow .15s}
+#monFrame.shield{box-shadow:0 0 0 5px #ffd86a,0 0 60px rgba(255,210,90,.95)}
+#monFrame.hurt{box-shadow:0 0 0 5px #ff3b2f,0 0 50px rgba(255,50,30,.9)}
 body.monster{background:radial-gradient(ellipse at 50% 50%,rgba(70,48,22,.55),rgba(0,0,0,0) 70%),repeating-linear-gradient(0deg,rgba(243,196,90,.05) 0 2px,transparent 2px 64px),repeating-linear-gradient(90deg,rgba(243,196,90,.05) 0 2px,transparent 2px 64px),#120d07}
 #monHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:3;background:rgba(30,18,6,.75);color:#ffd7a0;padding:6px 12px;border-radius:14px;font-size:15px;font-weight:700;white-space:pre}
 #monBanner{position:fixed;left:0;right:0;top:26%;z-index:3;text-align:center;font-size:30px;font-weight:800;color:#ffe39a;text-shadow:0 0 14px rgba(243,140,40,.9),0 2px 0 #3a2208;pointer-events:none;opacity:0}
 #monBanner.go{animation:monB 2.4s ease-out forwards}
 @keyframes monB{0%{opacity:0;transform:scale(1.4)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
 @media (max-width:640px){#monHud{top:auto;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom))}}
+/* 怪物模式：玩家畫面貼著下緣 → 按鈕、血量移到上面，不要蓋住手 */
+body.monster #phoneCtl{bottom:auto;top:calc(94px + env(safe-area-inset-top))}
+body.monster #phoneCtl button{height:40px;padding:0 16px;font-size:14px}
+@media (max-width:640px){body.monster #monHud{bottom:auto;top:calc(142px + env(safe-area-inset-top))}#monBanner{font-size:22px;padding:0 12px}}
+/* 對外模式：按鈕放下面（上面有手勢提示和前鏡頭小窗），前鏡頭小窗在手勢提示下面 */
+body.monster.ar #phoneCtl{top:auto;bottom:calc(16px + env(safe-area-inset-bottom))}
+body.ar #video.pip{top:calc(96px + env(safe-area-inset-top))}
+@media (max-width:640px){body.monster.ar #monHud{left:10px;transform:none;top:calc(96px + env(safe-area-inset-top))}}
 #monOver{z-index:4}
 #monRes{font-size:16px;margin:4px 0 14px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:56px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(18,13,7,.97) 60%,rgba(18,13,7,0));text-align:center}
@@ -61,6 +73,7 @@ button:disabled{opacity:.55}
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
+<video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
 <div id="ver" title="點一下重新整理，載入最新版本">V0.0.1 ⟳</div>
 <div id="panel" class="sheet">
@@ -75,6 +88,7 @@ button:disabled{opacity:.55}
     <button id="xrBtn" class="primary" disabled>檢查裝置中…</button>
     <button id="camBtn">手機鏡頭模式</button>
     <button id="monBtn">怪物模式</button>
+    <button id="arBtn">對外模式</button>
     <button id="armBtn">萬劍閣</button>
     <button id="skBtn">技能表</button>
   </div>
@@ -93,14 +107,14 @@ button:disabled{opacity:.55}
     <li>劍附魔：一手握劍、另一手做出元素球 → 球飛進劍身（20 秒），用力揮劍會砍出該元素的劍氣</li>
     <li>施法連招（每個手勢停一下再換下一個；<b>每一招都用「張開手掌」收尾</b>：張開才發動、也才清掉這次的紀錄，沒張開之前比的全部算同一段連續動作。拿到球後往哪個方向大力揮出去就往哪飛（小動作不會丟）、握拳引爆）</li>
     <li>・起手式（決定元素）：火＝劍指　冰＝中指＋無名指　雷＝搖滾（食指＋小指）　風＝讚　土＝六（拇指＋小指）</li>
-    <li>・起手式之後（每系 11 招，最後都要張開）：張開＝球　握拳→張開＝原地爆　手槍→三→張開＝散射　手槍→握拳→張開＝環繞球　倒讚→張開＝天降　倒讚→握拳→張開＝漩渦　三→張開＝三連球　三→握拳→張開＝流星雨　四→張開＝結界　四→握拳→張開＝元素柱</li>
-    <li>・單手多重元素：連著比兩個不同元素的起手式（順序不拘），再接 張開＝融合魔法（蒸氣爆炸、火龍捲…，跟雙手融合同一招）　握拳→張開＝融合砲　三→張開＝雙元素三連球</li>
+    <li>・起手式之後接數字（1＝比一、3＝三、4＝四，最多 5 個，相鄰的數字要不同），最後張開：1＝射擊　3＝三連球　4＝結界　1→3＝散射　1→4＝天降　3→1＝環繞球　3→4＝流星雨　4→1＝元素柱　4→3＝漩渦；第 3～5 個數字是奧義（升一階：破→極→神；1＝威 3＝連 4＝廣）。另外：張開＝球　握拳→張開＝原地爆</li>
+    <li>・單手多重元素：連著比兩個不同元素的起手式（順序不拘），再接 張開＝融合魔法　握拳→張開＝融合砲　數字→張開＝雙屬性招式（兩種元素輪流）</li>
     <li>・手槍連發：任何手勢→手槍＝裝一顆子彈（起手式決定元素，其他手勢是金色子彈，最多 6 顆）；手槍→比一（拇指收下去）＝開一槍，拇指翹起來再收下去＝下一槍，可以連開 6 槍</li>
     <li>・終極大招：劍指→中指＋無名指→搖滾→讚→六→張開＝元素崩壞・終焉</li>
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・放開＝融合（同元素：超大火球、下雪、電弧、龍捲風、大地震；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
-    <li>雙手架式（不用元素球）：左右手同時比、一起停 0.5 秒　手槍＋手槍＝雙槍連射　四＋四＝光之盾　三＋三＝時間停止　倒讚＋倒讚＝重力井（還有隱藏彩蛋）</li>
+    <li>雙手架式（不用元素球）：左右手同時比、一起停 0.5 秒　手槍＋三＝雙槍連射　四＋搖滾＝光之盾　三＋六＝時間停止　四＋六＝重力井（兩手比不同的手勢）（還有隱藏彩蛋）</li>
     <li>・完整列表與示範動畫請看「技能表」</li>
   </ol>
   <div class="btns">
@@ -110,6 +124,7 @@ button:disabled{opacity:.55}
 </div>
 <div id="phoneHud" hidden></div>
 <div id="monHud" hidden></div>
+<div id="monFrame" hidden></div>
 <div id="monBanner" hidden></div>
 <div id="monOver" class="sheet" hidden>
   <h1>畫面被攻破了！</h1>
@@ -442,6 +457,7 @@ function showHands(on) { dots.forEach(d => (d.visible = on)); skel.forEach(l => 
 
 // ---------- 骨架式手勢判定 ----------
 const DEG = 180 / Math.PI, HAND_REF = 0.09;
+let HS_MODE = 'len', HS_WK = 1.25;   // 距離的基準：手長（手腕～中指根，整隻手）。整隻手寬度當基準實測較差：MediaPipe 量到的手掌寬度隨手轉動變化大（寬÷長 0.41～0.75），手背 153→139、側斜 178→152
 const ang = (a, b) => Math.acos(clamp(a.dot(b), -1, 1)) * DEG;
 function fingerInfo(cg, f) {
   const meta = cg(f + '-metacarpal') || cg('wrist'), M = cg(f + '-phalanx-proximal'), P = cg(f + '-phalanx-intermediate'), D = cg(f + '-phalanx-distal'), T = cg(f + '-tip');
@@ -458,7 +474,8 @@ function analyze(cg) {
   if (fi.some(x => !x)) return null;
   const w = cg('wrist'), mm = cg('middle-finger-phalanx-proximal');
   if (!w || !mm) return null;
-  const hs = w.distanceTo(mm) || HAND_REF;
+  // 基準：整隻手的寬度（食指根～小指根 × 1.25，跟手長差不多大）。不用每根手指自己的指節長度，手指粗細、比例不同的人比較不受影響
+  const hs = (HS_MODE === 'width' ? fi[0].M.distanceTo(fi[3].M) * HS_WK : w.distanceTo(mm)) || HAND_REF;
   const axis = new V3(); let mag = 0;
   for (const x of fi) { axis.add(x.curl); mag += x.curl.length(); }
   const R = mag > 1e-6 ? axis.length() / mag : 0;
@@ -540,12 +557,12 @@ function classify(h, prev = {}) {
     if (w2 && mm.every(Boolean)) {
       const d2 = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
       const cx = (w2.x + mm.reduce((t, p1) => t + p1.x, 0)) / 5, cy = (w2.y + mm.reduce((t, p1) => t + p1.y, 0)) / 5;
-      const hs2 = Math.max(d2(w2, mm[1]), d2(mm[0], mm[3]) * 1.25);
+      const hs2 = HS_MODE === 'width' ? d2(mm[0], mm[3]) * HS_WK : Math.max(d2(w2, mm[1]), d2(mm[0], mm[3]) * 1.25);
       if (hs2 > 0.7 * a.hs) for (let j = 0; j < 4; j++) { const t2 = q(FINGERS[j] + '-tip'); if (t2) tr2[j] = Math.hypot(t2.x - cx, t2.y - cy) / hs2; }
     }
   }
   const trO = tr.map((v, j) => Math.max(v, tr2[j]));
-  const isOut = j => trO[j] > 0.85 || (fi[j].reach > 0.9 && trO[j] > 0.7);   // 這根手指伸出去
+  const isOut = j => trO[j] > 0.85 || (HS_MODE === 'len' && fi[j].reach > 0.9 && trO[j] > 0.7);   // 這根手指伸出去（只看整隻手為基準的距離）
   const isIn = j => trO[j] < 0.68;                                          // 這根手指收起來
   const nOut = [0, 1, 2, 3].filter(isOut).length;
   // 寬鬆的張開：四指至少三根伸出去、沒有任何一根握起來就算（拇指不管；手指併攏、微彎、手背朝鏡頭都算）
@@ -599,7 +616,9 @@ function classify(h, prev = {}) {
   //   拇指看拇指尖在手掌橫向的位置 latT：伸出去 ≤ -0.3（在食指外側）、收起來 ≥ 0.1（在中指、無名指那邊）
   // 比以前「每個手勢各寫一條規則」準：同一批資料 87% → 94%，比一 0% → 93%（以前比一、手槍分不出來）
   const fs = (v, lo, hi) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-  const F5 = [fs(-latT, -0.1, 0.4), fs(trO[0], 0.65, 0.88), fs(trO[1], 0.5, 0.9), fs(trO[2], 0.45, 0.78), fs(trO[3], 0.45, 0.75)];
+  const dorsal = (prev.dors || 0) > 0.5;   // 手背朝鏡頭
+  const F5 = dorsal ? [fs(-latT, 0.2, 0.6), fs(trO[0], 0.75, 1.0), fs(trO[1], 0.85, 1.1), fs(trO[2], 0.82, 1.0), fs(trO[3], 0.55, 0.75)]
+    : [fs(-latT, -0.1, 0.4), fs(trO[0], 0.65, 0.88), fs(trO[1], 0.5, 0.9), fs(trO[2], 0.45, 0.78), fs(trO[3], 0.45, 0.75)];
   if (trO[3] > Math.max(trO[1], trO[2]) + 0.3) F5[4] = Math.max(F5[4], 0.8);   // 小指明顯比中指、無名指長（MediaPipe 常把搖滾的小指估得偏彎）
   const FW = [1, 1, 1, 1, 0.8], HINT = { rock: 'ILoveYou', thumb: 'Thumb_Up', thumbdown: 'Thumb_Down', point: 'Pointing_Up', fist: 'Closed_Fist', open: 'Open_Palm', sword: 'Victory' };
   const pe = {}, cost = {};
@@ -636,9 +655,9 @@ function classify(h, prev = {}) {
     pinky: pinkyG ? 0.92 : 0,
     mr: mrE,
   };
-  for (const p of Object.keys({ ...pe, ...peR })) if (p !== 'point' && p !== 'gun') pe[p] = 0.5 * (pe[p] || 0) + 0.5 * (peR[p] || 0);
+  for (const p of Object.keys({ ...pe, ...peR })) if (p !== 'point' && p !== 'gun') { const wF = dorsal ? 0.9 : 0.5; pe[p] = wF * (pe[p] || 0) + (1 - wF) * (peR[p] || 0); }
   for (const k in pe) if (!POSE_ON.has(k)) pe[k] = 0;   // 沒有招式用到的手勢不判斷
-  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, hsr: +(a.fi[0].M.distanceTo(a.fi[3].M) / a.w.distanceTo(a.fi[1].M)).toFixed(3), thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
@@ -715,6 +734,7 @@ function updG(g, h, dt) {
   g.lostT = 0;
   const c = classify(h, g) || { fist: false, sword: false, open: false, fistE: 0, swordE: 0, openE: 0 };
   g.raw = c;
+  if (h.dorsal != null) g.dors = (g.dors || 0) * 0.7 + (h.dorsal ? 0.3 : 0);   // 手背朝鏡頭的程度（平滑，側面時會在中間）
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
   let best = 'none', bv = 0;
   for (const k2 of POSES) { const v = (g.pe[k2] || 0) + (((c.pe && c.pe[k2]) || 0) - (g.pe[k2] || 0)) * a; g.pe[k2] = v; if (v > bv) { bv = v; best = k2; } }
@@ -987,9 +1007,9 @@ const FINGER_TABLE = [
 const POSE_NAME = { open: '張開', fist: '握拳', sword: '劍指', point: '比一', v: 'YA', thumb: '讚', rock: '搖滾', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '六', ok: 'OK', pinky: '小指', ring: '無名指＋小指', mr: '中指＋無名指', none: '—' };
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 // 同一系的魔法都用同一個起手式：火＝劍指、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝讚、土＝六（拇指＋小指）
-// （原本冰＝中指＋無名指、風＝無名指＋小指、土＝只比小指：3D 手部模型實測 MediaPipe 常把這三個認成劍指、握拳、比一，2026-11-30 換成認得準的手勢）
+// （原本冰＝中指＋無名指、風＝讚、土＝只比小指：3D 手部模型實測 MediaPipe 常把這三個認成劍指、握拳、比一，2026-11-30 換成認得準的手勢）
 // 起手式之後接的動作每一系都一樣（每一招最後都是張開）：張開＝球、握拳→張開＝原地爆、手槍→張開＝射擊、倒讚→張開＝從天上砸下、三→張開＝三連球
-const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'thumb', 4: 'call' };
+const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'thumb', 4: 'call' };   // 風＝讚（無名指＋小指會被 MediaPipe 認反成劍指，風系只成功 33%）
 // 起手式之後的 11 種接法（每一系都一樣）：
 // 張開＝球　握拳＝原地爆　手槍＝射擊　手槍→三＝散射　手槍→握拳＝環繞球　倒讚＝天降　倒讚→握拳＝漩渦
 // 三→張開＝三連球　三→握拳＝流星雨　四→張開＝結界　四→握拳＝元素柱（每個手勢都是「→張開」「→握拳→張開」兩種）
@@ -1015,26 +1035,37 @@ const FKEY = (a, b) => Math.min(a, b) + ',' + Math.max(a, b);
 const MULTI = [0, 1, 2, 3, 4].flatMap(a => [0, 1, 2, 3, 4].filter(b => b !== a).flatMap(b => { const key = FKEY(a, b), S2 = [START[a], START[b]]; return [
   { name: FUSE[key].name, seq: [...S2, 'open'], kind: 'fuse', el: a, el2: b, key, multiEl: true },
   { name: CANNON[key], seq: [...S2, 'fist', 'open'], kind: 'cannon', el: a, el2: b, key, multiEl: true },
-  { name: EL_NAME[Math.min(a, b)] + EL_NAME[Math.max(a, b)] + '三連', seq: [...S2, 'three', 'open'], kind: 'orb', el: a, el2: b, multi: 3, mix: true, key, multiEl: true },
 ]; }));
+// ---- 數字招式：屬性（起手式）→ 數字（1＝比一、3＝三、4＝四，最多 5 個，相鄰的數字要不同）→ 張開 ----
+// 前兩個數字決定招式（每種組合一招固定的），第 3～5 個數字是奧義：每多一個數字升一階（破→極→神），而且依數字加強：1＝威（變大變強）、3＝連（多發一次）、4＝廣（範圍更大）
+// 兩個不同屬性的起手式後面接數字＝雙屬性：兩種元素輪流發動（最多 3 個數字）
+const NUMG = { 1: 'point', 3: 'three', 4: 'four' };
+const NUM_BASE = { '1': ['bolt', 2, '射擊'], '3': ['orb', 4, '三連'], '4': ['ward', 6, '結界'], '13': ['spread', 10, '散射'], '14': ['meteor', 3, '天降'], '31': ['orbit', 8, '環繞'], '34': ['rain', 5, '流星雨'], '41': ['pillar', 7, '元素柱'], '43': ['vortex', 9, '漩渦'] };
+const NUM_TIER = ['', '', '', '破', '極', '神'], NUM_MOD = { 1: '威', 3: '連', 4: '廣' };
+const NUM_SEQS = (() => { const out = [], go = q => { if (q.length) out.push(q.slice()); if (q.length === 5) return; for (const d of [1, 3, 4]) if (q[q.length - 1] !== d) { q.push(d); go(q); q.pop(); } }; go([]); return out; })();
+function numSkill(digits, el, el2) {
+  const b = NUM_BASE[digits.slice(0, 2).join('')], ex = digits.slice(2), cnt = d => ex.filter(x => x === d).length, dual = el2 !== undefined;
+  const base = dual ? EL_NAME[el] + EL_NAME[el2] + b[2] : SK_NAMES[el][b[1]];
+  const sk = { name: base + (ex.length ? '・' + NUM_TIER[digits.length] + '【' + ex.map(d => NUM_MOD[d]).join('') + '】' : ''), seq: [START[el], ...(dual ? [START[el2]] : []), ...digits.map(d => NUMG[d]), 'open'],
+    kind: b[0], el, num: digits.join(''), size: 1 + 0.25 * cnt(1) + 0.2 * cnt(4), rep: 1 + cnt(3) + (dual ? 1 : 0), numSk: true };
+  if (sk.kind === 'orb') { sk.multi = 3 + 2 * cnt(3); sk.rep = 1; if (dual) sk.mix = true; }   // 拿在手上的球：「連」＝多兩顆
+  if (['ward', 'orbit', 'vortex', 'pillar'].includes(sk.kind)) { sk.size += 0.2 * cnt(3); sk.rep = dual ? 2 : 1; }   // 跟著手的招式不重複放，「連」改成更大
+  if (dual) { sk.el2 = el2; sk.multiEl = true; }
+  sk.desc = `${sk.seq.slice(0, -1).map(p => POSE_NAME[p]).join('→')}→張開：${b[2]}` + (ex.length ? `（奧義第 ${digits.length - 2} 階${cnt(1) ? '、威×' + cnt(1) : ''}${cnt(3) ? '、連×' + cnt(3) : ''}${cnt(4) ? '、廣×' + cnt(4) : ''}）` : '') + (dual ? `，${EL_NAME[el]}、${EL_NAME[el2]}兩種元素輪流` : '');
+  return sk;
+}
 const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
     { name: nm[1], seq: [S0, 'fist', 'open'], kind: 'nova', el },
-    { name: nm[3], seq: [S0, 'thumbdown', 'open'], kind: 'meteor', el },
-    { name: nm[4], seq: [S0, 'three', 'open'], kind: 'orb', el, multi: 3 },
-    { name: nm[5], seq: [S0, 'three', 'fist', 'open'], kind: 'rain', el },
-    { name: nm[6], seq: [S0, 'four', 'open'], kind: 'ward', el },
-    { name: nm[7], seq: [S0, 'four', 'fist', 'open'], kind: 'pillar', el },
-    { name: nm[8], seq: [S0, 'gun', 'fist', 'open'], kind: 'orbit', el },     // 六改當土的起手式，環繞球、漩渦改用 手槍／倒讚＋握拳
-    { name: nm[9], seq: [S0, 'thumbdown', 'fist', 'open'], kind: 'vortex', el },
-    { name: nm[10], seq: [S0, 'gun', 'three', 'open'], kind: 'spread', el },   // 手槍→三＝三根手指像扇形散開
+    ...NUM_SEQS.map(d => numSkill(d, el)),
   ]; }),
+  ...[0, 1, 2, 3, 4].flatMap(a => [0, 1, 2, 3, 4].filter(b => b !== a).flatMap(b => NUM_SEQS.filter(d => d.length <= 3).map(d => numSkill(d, a, b)))),
   { name: ULT_NAME, seq: ULT_SEQ, kind: 'ult', el: 0 },
   ...MULTI,
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
 // 沒有任何招式用到的手勢不判斷（不然會把相近的手勢搶走、打斷連招）
-const POSE_ON = new Set(['point', ...SKILLS.flatMap(sk => sk.seq)]);
+const POSE_ON = new Set(['point', 'gun', ...SKILLS.flatMap(sk => sk.seq)]);
 const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
 const EL = [
   { name: '火', sh: [[0.3, 0.02, 0], [0.95, 0.26, 0.02], [1, 0.62, 0.15], [1, 0.93, 0.7]], pt: [[1, 0.92, 0.65], [1, 0.5, 0.1], [0.7, 0.12, 0.02], [0.2, 0.02, 0]], em: [1, 0.7, 0.3], glow: 0xff5a10, smoke: [0.07, 0.06, 0.055], sA: 0.5, sO: 1 },
@@ -1055,8 +1086,8 @@ const FX_K = 1.5;   // 爆炸整體放大（更浮誇）
 // 手機：特效的中心拉回畫面內（離邊緣至少 m），爆炸、龍捲、雷雲才不會跑到畫面外看不到
 function keepIn(p, m = 0) {
   if (!phoneLike()) return p;
-  const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd, mx = Math.min(m, hw * 0.55), my = Math.min(m, hh * 0.55);
-  p.x = clamp(p.x, -hw + mx, hw - mx); p.y = clamp(p.y, -hh + my, hh - my); return p;
+  const kd = k || 1, hw = ortho.right * kd, hh = (ortho.top - ortho.bottom) / 2 * kd, mx = Math.min(m, hw * 0.55), my = Math.min(m, hh * 0.55);
+  p.x = clamp(p.x, -hw + mx, hw - mx); p.y = clamp(p.y, ortho.bottom * kd + my, ortho.top * kd - my); return p;
 }
 // 畫面震動（手機）
 let shakeA = 0;
@@ -1096,7 +1127,7 @@ const FIRE_FS = `uniform float time, seed, life, heat, op; uniform vec2 flow; un
     float a = smoothstep(0.0, 0.18, t) * op;
     gl_FragColor = vec4(col * a * 1.35, a * 0.4);
   }`;
-const PREMUL = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+const PREMUL = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 const fireGeo = new THREE.PlaneGeometry(1, 1);
 const fireMat0 = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, seed: { value: 0 }, life: { value: 0 }, heat: { value: 1 }, op: { value: 1 }, flow: { value: new THREE.Vector2(0, 1) },
   c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, c3: { value: new THREE.Color() } }, vertexShader: FIRE_VS, fragmentShader: FIRE_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4 }, ...PREMUL });
@@ -1167,7 +1198,7 @@ function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
 }
 function partCol(t, out, o, el) { const P = EL[el].pt, x = clamp(t, 0, 0.999) * 3, i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[o + k] = P[i][k] + (P[i + 1][k] - P[i][k]) * f; }
 function rate(obj, key, r, dt, fn) { obj[key] = (obj[key] || 0) + r * dt; while (obj[key] >= 1) { obj[key]--; fn(); } }
-const spriteMat = (col, op) => new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+const spriteMat = (col, op) => new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
 const flashes = [];
 function flash(pos, size, dur, col = 0xffa040) { const sp = new THREE.Sprite(spriteMat(col, 1)); sp.renderOrder = 35; sp.position.copy(pos); space.add(sp); flashes.push({ sp, age: 0, dur, size }); }
 // ---- 每個元素長得不一樣 ----
@@ -1195,7 +1226,7 @@ const rockGeo = (() => { const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.
   for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); const h = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5; v.multiplyScalar(0.85 + 0.3 * (h - Math.floor(h))); p.setXYZ(j, v.x, v.y, v.z); }
   g.computeVertexNormals(); return g; })();
 const rockEdges = new THREE.EdgesGeometry(rockGeo, 20), pebbleGeo = new THREE.DodecahedronGeometry(0.5, 0);
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x2a1204, transparent: true });   // 放進透明那一輪 → 排在清深度之後，不會被手遮住
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x2a1204, transparent: true, depthWrite: false, depthTest: false });   // 放進透明那一輪 → 排在清深度之後，不會被手遮住
 const crackMat = new THREE.LineBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
 const crystalGeo = new THREE.IcosahedronGeometry(0.5, 0), shardGeo = new THREE.OctahedronGeometry(0.5, 0), crystalEdges = new THREE.EdgesGeometry(crystalGeo);
 const windRingGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, (_, j) => { const a = j / 39 * Math.PI * 1.6, r = 0.75 + 0.3 * j / 39; return new V3(Math.cos(a) * r, (j / 39 - 0.5) * 0.25, Math.sin(a) * r); }));
@@ -1473,9 +1504,16 @@ function comboStep(c, ps) {
   c.hint = c.seq.length ? comboHint(cleanSeq(c.seq, now)) : [];
   return null;
 }
+let lastHands = [];
 function castSkill(i, c, sk, hands) {
+  if ((sk.rep || 1) > 1 && !sk.sub) {   // 連：同一招再放幾次（每 0.35 秒一次）；雙屬性兩種元素輪流
+    fireLog.push('cast:' + sk.name); const n = sk.rep;
+    castSkill(i, c, { ...sk, sub: true, quiet: true }, hands);
+    addLfx({ name: 'rep', dur: 0.35 * n + 0.1, k: 1, upd(f) { while (f.k < n && f.t >= f.k * 0.35) { const e = sk.el2 !== undefined && f.k % 2 ? sk.el2 : sk.el; castSkill(i, c, { ...sk, el: e, sub: true, quiet: true }, lastHands); f.k++; } } });
+    return;
+  }
   const spot = palmSpot(i); if (!spot) return;
-  const hs = G[i].scale || 1; fireLog.push('cast:' + sk.name);
+  const hs = (G[i].scale || 1) * (sk.size || 1); if (!sk.quiet) fireLog.push('cast:' + sk.name);
   if (sk.kind === 'orb') {
     c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
@@ -1516,6 +1554,7 @@ function castSkill(i, c, sk, hands) {
 }
 // 偵測一幀更新一次（手勢、連招、推、握拳）
 function tickFire(dt, hands) {
+  lastHands = hands;
   if (dt <= 0) return;
   for (let i = 0; i < MAXH; i++) {
     const c = C[i], g = G[i], h = hands[i], r = g.raw, on = vis(h) && r;
@@ -1556,9 +1595,9 @@ function tickFire(dt, hands) {
         const D = FB_D * hs;
         // 三連火球：主方向左右各偏 12°
         const side = new V3().crossVectors(pv.dir, Math.abs(pv.dir.y) > 0.9 ? new V3(1, 0, 0) : WUP).normalize();
-        const dirs = c.multi > 1 ? [0, -1, 1].map(s2 => pv.dir.clone().applyAxisAngle(new V3().crossVectors(side, pv.dir).normalize(), s2 * 12 * Math.PI / 180)) : [pv.dir.clone()];
+        const dirs = c.multi > 1 ? Array.from({ length: c.multi }, (_, j) => (j % 2 ? -1 : 1) * Math.ceil(j / 2)).map(s2 => pv.dir.clone().applyAxisAngle(new V3().crossVectors(side, pv.dir).normalize(), s2 * 12 * Math.PI / 180)) : [pv.dir.clone()];
         for (const [di, d] of dirs.entries()) {
-          const el0 = c.mix ? [c.el, c.el2, c.el][di] : c.el, m = makeOrb(el0, 33);
+          const el0 = c.mix ? (di % 2 ? c.el2 : c.el) : c.el, m = makeOrb(el0, 33);
           if (phoneLike() && h.kz && h.pc) {   // 手機：在鏡頭座標裡飛（有真的深度），畫的時候再投影回畫面
             const kd = k || 1, Z = c.Z;
             shots.push({ m, el: el0, cp: new V3(c.pos.x / kd * Z / FY, c.pos.y / kd * Z / FY, Z), p0: FY * kd / Z, dir: d, speed: clamp(pv.vNow * 1.5, 1.2, 2.5) * (el0 === 1 ? 1.3 : 1), D, age: 0, life: 2.5, pos: c.pos.clone(), em: {} });
@@ -1602,7 +1641,7 @@ function tetherRing(i, o, col) {
   m.material.uniforms.col.value.setHex(col); m.material.uniforms.op.value = 0.18 + 0.6 * Math.min(1, o.tU || 0) ** 2;
 }
 function animFire(dt, t) {
-  { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = on && !MON.on ? 1 : 0; iceU.ortho.value = phoneLike() ? 1 : 0;
+  { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = 0; void on; iceU.ortho.value = phoneLike() ? 1 : 0;
     if (on) { iceU.asp.value = v.videoWidth / v.videoHeight; iceU.mir.value = facing === 'user' ? 1 : 0; } }
   if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate3d(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px,0)`; shakeA *= Math.exp(-dt / 0.12); }
   else if (shakeA > 0) { shakeA = 0; canvas.style.transform = 'translateZ(0)'; }   // 不要清成空的：保留合成圖層，特效才不會掉到影片後面
@@ -1637,12 +1676,12 @@ function animFire(dt, t) {
       const pr = FY * kd / Math.max(Z, 0.12);
       f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); D = f.D * pr / f.p0;
       if (Z > 6 || pr / f.p0 < 0.4) end = true;   // 飛遠變太小之前就爆，爆炸才看得到
-      const hw = ortho.right * kd, hh = ortho.top * kd;
-      if (Math.abs(f.pos.x) > hw * 0.9 || Math.abs(f.pos.y) > hh * 0.9) { f.pos.x = clamp(f.pos.x, -hw * 0.9, hw * 0.9); f.pos.y = clamp(f.pos.y, -hh * 0.9, hh * 0.9); end = true; }
+      const hw = ortho.right * kd, yT = ortho.top * kd, yB = ortho.bottom * kd;
+      if (Math.abs(f.pos.x) > hw * 0.9 || f.pos.y > yT * 0.9 || f.pos.y < yB * 0.9) { f.pos.x = clamp(f.pos.x, -hw * 0.9, hw * 0.9); f.pos.y = clamp(f.pos.y, yB * 0.9, yT * 0.9); end = true; }
       fd.set(f.dir.x, f.dir.y, 0);
     } else {
       f.pos.addScaledVector(f.dir, f.speed * dt); fd.copy(f.dir);
-      if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; if (Math.abs(f.pos.x) > hw * 0.9 || Math.abs(f.pos.y) > hh * 0.9) end = true; }
+      if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd; if (Math.abs(f.pos.x) > hw * 0.9 || f.pos.y > ortho.top * kd * 0.9 || f.pos.y < ortho.bottom * kd * 0.9) end = true; }
       if (!phoneLike() && !f.meteor && f.age * f.speed > 6) end = true;   // MR：飛 6 公尺就爆，太遠就看不到了
     }
     if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
@@ -1788,7 +1827,8 @@ function animLfx(dt, t) {
   }
 }
 function clearLfx() { for (const f of lfx) if (f.kill) f.kill(f); lfx.length = 0; ultOverlay(0, 0); }
-const hhK = () => ortho.top * (k || 1), hwK = () => ortho.right * (k || 1);
+const hhK = () => (ortho.top - ortho.bottom) / 2 * (k || 1), hwK = () => ortho.right * (k || 1);
+const scrT = () => ortho.top * (k || 1), scrB = () => ortho.bottom * (k || 1);   // 畫面上緣、下緣（space 座標）
 const FXU = () => (phoneLike() ? hhK() * 0.5 : 0.6);   // 大範圍特效的基本尺寸（手機：半個畫面高）
 function camLocal() { const v = new V3(); (renderer.xr.isPresenting ? renderer.xr.getCamera() : camera).getWorldPosition(v); return space.worldToLocal(v); }
 function fwdDir(p) { const d = p.clone().sub(camLocal()); d.y = 0; return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
@@ -1797,7 +1837,7 @@ function frontPoint(i, spot, dist = 1) {
   if (phoneLike()) { const hh = hhK(); return keepIn(spot.clone().add(new V3(0, 0.3 * hh, 0)), 0.3 * hh); }
   return spot.clone().addScaledVector(fwdDir(spot), dist);
 }
-const groundY = p => (phoneLike() ? -hhK() * 0.95 : Math.max(0, p.y - 1.0));
+const groundY = p => (phoneLike() ? scrB() + hhK() * 0.05 : Math.max(0, p.y - 1.0));
 function dropMeteor(el, start, tgt, speed, D, mk) {
   const sp = speed * (el === 2 ? 2.5 : 1), dist = start.distanceTo(tgt);
   shots.push({ m: makeOrb(el, 33), pos: start.clone(), dir: tgt.clone().sub(start).divideScalar(dist), speed: sp, D, age: 0, life: dist / sp, el, meteor: true, mk, em: {} });
@@ -1810,7 +1850,7 @@ function castRain(i, el, spot, hs) {
     f.acc -= dt;
     while (f.acc <= 0) {
       f.acc += el === 2 ? 0.08 : 0.12; let st0, tg;
-      if (phoneLike()) { const hh = hhK(), x = rnd(hwK() * 0.85); tg = new V3(x, -hh * (0.1 + rf() * 0.7), 0); st0 = new V3(x - 0.35 * hh, hh * 1.15, 0); }
+      if (phoneLike()) { const hh = hhK(), x = rnd(hwK() * 0.85); tg = new V3(x, scrB() * (0.1 + rf() * 0.7), 0); st0 = new V3(x - 0.35 * hh, scrT() * 1.15, 0); }
       else { tg = new V3(c0.x + rnd(1.4), gy, c0.z + rnd(1.4)); st0 = tg.clone().add(new V3(-0.8, 3.2, -0.5)); }
       dropMeteor(el, st0, tg, phoneLike() ? 2.4 : 6, FB_D * hs * (phoneLike() ? 0.9 : 1.3), 0.9);
       if (el === 2) boltBurst(() => [[st0, tg]], 0.12, 0x8a6cff, 1, 10, 0.12, 0.02);
@@ -1986,7 +2026,7 @@ function animWaves(dt, t) {
     const w = waves[n]; w.age += dt; const u = w.age / w.life;
     w.m.position.addScaledVector(w.vel, dt); w.m.scale.setScalar(w.half * (1 + 0.8 * u));
     let end = u >= 1;
-    if (phoneLike()) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; if (Math.abs(w.m.position.x) > hw * 0.95 || Math.abs(w.m.position.y) > hh * 0.95) end = true; }
+    if (phoneLike()) { const kd = k || 1, hw = ortho.right * kd; if (Math.abs(w.m.position.x) > hw * 0.95 || w.m.position.y > ortho.top * kd * 0.95 || w.m.position.y < ortho.bottom * kd * 0.95) end = true; }
     if (end) {
       space.remove(w.m); w.m.material.dispose(); if (w.bolt) { space.remove(w.bolt); w.bolt.geometry.dispose(); w.bolt.material.dispose(); }
       boom(edgePt(w, 0), 0.7, w.el); waves.splice(n, 1); continue;
@@ -2034,9 +2074,9 @@ function animEnch(dt, t) {
 function cannonDir(c, up) { if (phoneLike()) return (up && up.lengthSq() > 0.1 ? up.clone() : new V3(0, 1, 0)); const d = c.clone().sub(camLocal()); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 function beamLen(o, d) {   // 手機：光束射到畫面邊緣為止
   if (!phoneLike()) return 9;
-  const hw = hwK(), hh = hhK(); let L = 99;
+  const hw = hwK(); let L = 99;
   if (Math.abs(d.x) > 1e-4) L = Math.min(L, ((d.x > 0 ? hw : -hw) - o.x) / d.x);
-  if (Math.abs(d.y) > 1e-4) L = Math.min(L, ((d.y > 0 ? hh : -hh) - o.y) / d.y);
+  if (Math.abs(d.y) > 1e-4) L = Math.min(L, ((d.y > 0 ? scrT() : scrB()) - o.y) / d.y);
   return Math.max(0.05, L);
 }
 // 單手融合砲：從手掌射出，方向＝手指指的方向（手機）／往前（MR），手移動光束跟著轉
@@ -2366,9 +2406,9 @@ function animEnts(dt, t) {
   for (let n = ents.length - 1; n >= 0; n--) {
     const e = ents[n]; e.age += dt;
     if (e.follow) e.pos.lerp(e.tgt, 1 - Math.exp(-dt / 0.1)); else e.pos.addScaledVector(e.vel, dt);
-    if (phoneLike()) { const kd = k || 1, hh = ortho.top * kd, hw = ortho.right * kd;   // 雲要整團看得到；龍捲是從底部往上長
-      if (e.kind === 'cloud') { e.pos.x = clamp(e.pos.x, -hw + 0.4 * es, hw - 0.4 * es); e.pos.y = clamp(e.pos.y, -hh * 0.2, hh - 0.15 * es); }
-      else { e.pos.x = clamp(e.pos.x, -hw + 0.5 * es, hw - 0.5 * es); e.pos.y = clamp(e.pos.y, -hh + 0.05, hh - 1.15 * es); } }
+    if (phoneLike()) { const kd = k || 1, hh = (ortho.top - ortho.bottom) / 2 * kd, hw = ortho.right * kd, yT = ortho.top * kd, yB = ortho.bottom * kd;   // 雲要整團看得到；龍捲是從底部往上長
+      if (e.kind === 'cloud') { e.pos.x = clamp(e.pos.x, -hw + 0.4 * es, hw - 0.4 * es); e.pos.y = clamp(e.pos.y, yT - hh * 1.2, yT - 0.15 * es); }
+      else { e.pos.x = clamp(e.pos.x, -hw + 0.5 * es, hw - 0.5 * es); e.pos.y = clamp(e.pos.y, yB + 0.05, yT - 1.15 * es); } }
     const ending = !e.follow && e.age > e.life;
     e.fade = ending ? Math.max(0, e.fade - dt / 0.8) : Math.min(1, e.fade + dt / 0.5);
     if (e.dead || (ending && e.fade <= 0)) { killEnt(e); ents.splice(n, 1); continue; }
@@ -2600,7 +2640,7 @@ const JMAP = { wrist: 0, 'thumb-metacarpal': 1, 'thumb-phalanx-proximal': 2, 'th
 // 偵測器：優先用 MediaPipe 手勢辨識模型（GestureRecognizer，用大量真實照片訓練，直接給出握拳／比 YA／伸食指／張開手掌）
 // 載入失敗才退回只有關節點的 HandLandmarker。追蹤門檻調低，手比較不會一下有一下沒有
 // 門檻調低：戴手套時模型的信心分數低，以前 0.5 直接判定「沒有手」（3D 手實測：黑、紅手套 20 → 28、19 → 30／40）
-const TRACK = { numHands: MAXH, minHandDetectionConfidence: 0.25, minHandPresenceConfidence: 0.2, minTrackingConfidence: 0.2 };
+const TRACK = { numHands: MAXH, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 };   // 0.25 會把臉、物體誤認成手（使用者回報誤判多），改回原本的標準；手套靠輪流換色調
 async function createDetector(vision, fs, mode) {
   const tries = [];
   for (const d of ['GPU', 'CPU']) tries.push(() => vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: mode, ...TRACK, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }).then(x => [x, true]));
@@ -2617,10 +2657,29 @@ async function ensureLandmarker() {
   // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）
   try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE'); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; }
 }
-function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
-let camPort = null, rotT = 0;
+function stopCam() { for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
+// 對外模式（手機）：同時開後鏡頭（全螢幕背景，怪物從畫面深處走過來）和前鏡頭（右上角小窗，偵測自己的手）
+// 手機不能同時開兩個鏡頭時：只用後鏡頭，手伸到後鏡頭前面比
+async function startCamAR() {
+  const port = innerHeight > innerWidth; camPort = port;
+  const cons = f => ({ video: { facingMode: f, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 } } });
+  let back = null, front = null;
+  try { back = await navigator.mediaDevices.getUserMedia(cons({ exact: 'environment' })); } catch (e) { back = null; }
+  try { front = await navigator.mediaDevices.getUserMedia(cons('user')); } catch (e) { front = null; }
+  if (front && back && front.getVideoTracks()[0]?.readyState === 'ended') front = null;
+  if (!front && !back) throw new Error('找不到鏡頭');
+  const v2 = $('video2');
+  if (front && back) { stream = front; stream2 = back; v2.srcObject = back; v2.hidden = false; await v2.play().catch(() => {}); video.classList.add('pip'); facing = 'user'; }
+  else { stream = front || back; facing = front ? 'user' : 'environment'; if (!front) msg('這支手機不能同時開前後鏡頭：改用後鏡頭，把手伸到後鏡頭前面比'); }
+  video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+  fitOrtho(); lastVT = -1;
+}
+let camPort = null, rotT = 0, stream2 = null;
 async function startCam() {
   stopCam();
+  if (MON.ar && MOBILE) return startCamAR();
   // 電腦：沒有前後鏡頭之分，用裝置 ID 指定網路攝影機（有多支就能切換）；解析度高一點，大螢幕背景才不會糊
   // 手機：依螢幕方向要直的或橫的畫面（以前固定要 640×480，有些手機直拿也給橫的畫面，或轉向後畫面變橫）
   const port = innerHeight > innerWidth; camPort = port;
@@ -2637,11 +2696,15 @@ async function startCam() {
 let fitKey = '';
 function fitOrtho() {
   const W = innerWidth, H = innerHeight, asp = (video.videoWidth / video.videoHeight) || 4 / 3;
-  fitKey = [W, H, video.videoWidth, video.videoHeight, MON.on].join();
-  vhPx = Math.min(H, W / asp) * (MON.on ? MZ : 1);
-  if (MON.on) { const vw = vhPx * asp; Object.assign(video.style, { width: vw + 'px', height: vhPx + 'px', left: (W - vw) / 2 + 'px', top: (H - vhPx) / 2 + 'px' }); }
-  else Object.assign(video.style, { width: '', height: '', left: '', top: '' });
-  ortho.left = -W / vhPx / 2; ortho.right = W / vhPx / 2; ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2;
+  fitKey = [W, H, video.videoWidth, video.videoHeight, MON.on, MON.ar].join();
+  const monBox = MON.on && !MON.ar;
+  vhPx = Math.min(H, W / asp) * (monBox ? MZ : 1);
+  // 怪物模式：玩家畫面貼著螢幕下緣，怪物從上方 270 度過來（座標原點＝玩家畫面中心，所以上下邊界不對稱）
+  if (monBox) { const vw = vhPx * asp, c = MON_CLIP * 100; Object.assign(video.style, { width: vw + 'px', height: vhPx + 'px', left: (W - vw) / 2 + 'px', top: (H - vhPx) + 'px', clipPath: `inset(${c}% ${c}% 0 ${c}% round 6px)` });
+    Object.assign($('monFrame').style, { width: vw * (1 - 2 * MON_CLIP) + 'px', height: vhPx * (1 - MON_CLIP) + 'px', left: (W - vw) / 2 + vw * MON_CLIP + 'px', top: (H - vhPx) + vhPx * MON_CLIP + 'px' }); }
+  else Object.assign(video.style, { width: '', height: '', left: '', top: '', clipPath: '' });
+  ortho.left = -W / vhPx / 2; ortho.right = W / vhPx / 2;
+  if (monBox) { ortho.bottom = -0.5; ortho.top = H / vhPx - 0.5; } else { ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2; }
   ortho.updateProjectionMatrix();
 }
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
@@ -2672,7 +2735,7 @@ function roiCrop(src, W, H, cx, cy, S) {
   roiX.filter = 'none'; roiX.fillStyle = '#000'; roiX.fillRect(0, 0, ROI_N, ROI_N);
   roiX.filter = GLOVE_F[gF] || 'none'; roiX.drawImage(src, cx - S / 2, cy - S / 2, S, S, 0, 0, ROI_N, ROI_N);
   const rr = roiIsRec ? roiRec.recognize(roiCv) : roiRec.detect(roiCv);
-  return (rr.landmarks || []).map((lm, k) => ({ lm: lm.map(p => ({ x: (cx - S / 2 + p.x * S) / W, y: (cy - S / 2 + p.y * S) / H, z: p.z })), wl: (rr.worldLandmarks || [])[k], g: (rr.gestures || [])[k] || [] })).filter(h => h.wl && h.wl.length === 21);
+  return (rr.landmarks || []).map((lm, k) => ({ lm: lm.map(p => ({ x: (cx - S / 2 + p.x * S) / W, y: (cy - S / 2 + p.y * S) / H, z: p.z })), wl: (rr.worldLandmarks || [])[k], g: (rr.gestures || [])[k] || [], hd: (rr.handedness || rr.handednesses || [])[k] || [] })).filter(h => h.wl && h.wl.length === 21);
 }
 function roiBox(lm, W, H) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of lm) { x0 = Math.min(x0, p.x * W); x1 = Math.max(x1, p.x * W); y0 = Math.min(y0, p.y * H); y1 = Math.max(y1, p.y * H); } return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: Math.max(x1 - x0, y1 - y0, 1) }; }
 function roiPass(r, src) {
@@ -2688,7 +2751,7 @@ function roiPass(r, src) {
     if (h) { r.landmarks[k] = h.lm; r.worldLandmarks[k] = h.wl; if (h.g.length) r.gestures[k] = h.g; boxes[k] = roiBox(h.lm, W, H); }
   });
   // ② 追蹤中的遠方手
-  const add = h => { r.landmarks.push(h.lm); r.worldLandmarks.push(h.wl); r.gestures.push(h.g); const q = roiBox(h.lm, W, H); boxes.push(q); return q; };
+  const add = h => { (r.handedness || (r.handedness = [])).push(h.hd || []); r.landmarks.push(h.lm); r.worldLandmarks.push(h.wl); r.gestures.push(h.g); const q = roiBox(h.lm, W, H); boxes.push(q); return q; };
   for (const t of roiTracks) {
     const m = boxes.find(b => Math.hypot(b.cx - t.cx, b.cy - t.cy) < Math.max(b.s, t.s));
     if (m) { Object.assign(t, { cx: m.cx, cy: m.cy, s: m.s, seen: now }); continue; }
@@ -2707,7 +2770,7 @@ function roiPass(r, src) {
 function detectPhone() {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return null;
   // 鏡頭畫面的長寬比可能在開始後才變（手機轉向、鏡頭先給橫的再給直的）：沒重新換算的話，骨架、特效會比手大或小很多
-  if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on].join() !== fitKey) fitOrtho();
+  if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on, MON.ar].join() !== fitKey) fitOrtho();
   lastVT = video.currentTime;
   const src = detSource(video), r = recognizer ? landmarker.recognizeForVideo(src, performance.now()) : landmarker.detectForVideo(src, performance.now());
   gloveStep(r); if (roiRec) roiPass(r, video);
@@ -2723,6 +2786,8 @@ function handsFromResult(r, asp, front) {
     pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
     wl: ((r.worldLandmarks || [])[i] || []).map(p => new V3(front ? -p.x : p.x, -p.y, -p.z)),
     ml: toMl((r.gestures || [])[i]),
+    // 手背朝鏡頭：左右手標籤（看外觀判斷，翻面也對）跟指根左右順序一起看；畫面鏡像時兩個會一起反過來，判斷不變。3D 手實測：手心 108/108、手背 101/108
+    dors: (() => { const hd = (((r.handedness || r.handednesses || [])[i] || [])[0] || {}).categoryName; if (!hd) return null; const cs = (lm[5].x - lm[0].x) * (lm[17].y - lm[0].y) - (lm[5].y - lm[0].y) * (lm[17].x - lm[0].x); return (hd === 'Right') === (cs > 0); })(),
   })).filter(h => h.wl.length === 21);
   // 同一隻手被偵測兩次（手腕、中指根幾乎重疊，或兩個手掌中心距離 < 0.6 個手長）時只留一個
   const palmC = h => [0, 5, 9, 13, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.2);
@@ -2745,7 +2810,7 @@ function handsFromResult(r, asp, front) {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => new V3(p.x * kk, p.y * kk, h.wl[j].z));
     return {
-      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, kz: h.kh, pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
+      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
@@ -2820,13 +2885,13 @@ function assignSlots(list, now) {
   for (let i = 0; i < 2; i++) if (out[i]) slotMem[i] = { x: out[i].sx, y: out[i].sy, t: now };
   return out;
 }
-async function startCamMode(mon) {
+async function startCamMode(mon, ar = false) {
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  const btn = mon ? $('monBtn') : camBtn;
+  const btn = ar ? $('arBtn') : mon ? $('monBtn') : camBtn;
   btn.disabled = true; const label = btn.textContent; btn.textContent = '載入中…';
   try {
-    await ensureLandmarker(); MON.on = mon; await startCam(); monSetup(mon);
+    await ensureLandmarker(); MON.on = mon; MON.ar = ar; await startCam(); monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
@@ -2843,6 +2908,7 @@ async function startCamMode(mon) {
 }
 camBtn.onclick = () => startCamMode(false);
 $('monBtn').onclick = () => startCamMode(true);
+$('arBtn').onclick = () => startCamMode(true, true);
 // 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
 let cams = [];
 async function listCams() {
@@ -2924,10 +2990,10 @@ function magDraw(i, t) {   // 彈匣：手掌周圍轉著的小光點（下一�
 // 不用先做元素球。發動後兩手的連招紀錄清掉，而且這個手勢要先換掉才會再被記錄 → 不會接著變成單手元素招式（例如六＝土的起手式）
 const STANCE_HOLD = 0.45;
 const STANCES = [
-  { key: 'gun+gun', L: 'gun', R: 'gun', name: '雙槍連射', desc: '左右手同時比手槍、停 0.5 秒：3 秒內兩支食指連續射出金色子彈，往食指指的方向飛（怪物模式：每發 1 點傷害）', fn: castTwinGuns },
-  { key: 'four+four', L: 'four', R: 'four', name: '光之盾', desc: '左右手同時比四、停 0.5 秒：兩手之間張開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
-  { key: 'three+three', L: 'three', R: 'three', name: '時間停止', desc: '左右手同時比三、停 0.5 秒：畫面變成灰藍色、時鐘指針倒轉，4 秒內時間靜止（怪物模式：怪物全部定住，可以盡情攻擊）', fn: castTimeStop },
-  { key: 'thumbdown+thumbdown', L: 'thumbdown', R: 'thumbdown', name: '重力井', desc: '左右手同時比倒讚、停 0.5 秒：兩手上方出現黑洞，3 秒內把四周的東西吸進去，最後塌縮炸開（怪物模式：把怪物吸過來壓碎）', fn: castGravity },
+  { key: 'gun+three', L: 'gun', R: 'three', name: '雙槍連射', desc: '一手比手槍、另一手比三，同時停 0.5 秒：3 秒內兩支食指連續射出金色子彈，往食指指的方向飛（怪物模式：每發 1 點傷害）', fn: castTwinGuns },
+  { key: 'four+rock', L: 'four', R: 'rock', name: '光之盾', desc: '一手比四、另一手比搖滾，同時停 0.5 秒：兩手之間張開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
+  { key: 'three+call', L: 'three', R: 'call', name: '時間停止', desc: '一手比三、另一手比六，同時停 0.5 秒：畫面變成灰藍色、時鐘指針倒轉，4 秒內時間靜止（怪物模式：怪物全部定住，可以盡情攻擊）', fn: castTimeStop },
+  { key: 'four+call', L: 'four', R: 'call', name: '重力井', desc: '一手比四、另一手比六，同時停 0.5 秒：兩手上方出現黑洞，3 秒內把四周的東西吸進去，最後塌縮炸開（怪物模式：把怪物吸過來壓碎）', fn: castGravity },
   { key: 'call+gun', L: 'call', R: 'gun', name: '六七衝鋒', hidden: true, desc: '隱藏彩蛋', fn: castSixSeven },
 ];
 const stance = { key: '', t: 0, cd: 0, lock: '' };
@@ -2955,7 +3021,7 @@ function tickStance(dt, hands) {
   s.fn(hands);
 }
 const stanceMid = () => { const a = palmSpot(0), b = palmSpot(1); return a && b ? a.clone().add(b).multiplyScalar(0.5) : (a || b || new V3()).clone(); };
-const inScreen = p => !phoneLike() || (Math.abs(p.x) < hwK() * 1.05 && Math.abs(p.y) < hhK() * 1.05);
+const inScreen = p => !phoneLike() || (Math.abs(p.x) < hwK() * 1.05 && p.y < scrT() * 1.05 && p.y > scrB() * 1.05);
 // ① 雙槍連射：兩支食指輪流射出金色子彈
 function castTwinGuns(hands) {
   for (const c of [C[0], C[1]]) c.mag = [];   // 兩手彈匣裡的子彈一起在這波連射裡打出去
@@ -2982,7 +3048,7 @@ function castShield() {
   const glow = new THREE.Sprite(spriteMat(col, 0)); glow.renderOrder = 31; space.add(glow);
   const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(col); rm.material.uniforms.W.value = 0.05; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; space.add(rm);
   const hex = makeBolts(2, 6, 0xffe9a0, space, 36, u * 0.02);
-  sfx('arm'); sfx('done'); if (MON.on) { MON.shieldT = 6; video.classList.add('shield'); }
+  sfx('arm'); sfx('done'); if (MON.on) { MON.shieldT = 6; $('monFrame').classList.add('shield'); }
   addLfx({ name: 'shield', dur: 6, pos: stanceMid(), upd(f, dt, t) {
     f.pos.lerp(stanceMid(), 1 - Math.exp(-dt / 0.08)); if (!ph) rm.lookAt(camLocal());
     const fade = Math.min(1, f.t / 0.3, (f.dur - f.t) / 0.6);
@@ -2991,7 +3057,7 @@ function castShield() {
     const H = (r, a0) => Array.from({ length: 7 }, (_, j) => { const a = a0 + j * Math.PI / 3; return f.pos.clone().add(ph ? new V3(Math.cos(a) * r, Math.sin(a) * r, 0) : new V3(Math.cos(a) * r, Math.sin(a) * r, 0)); });
     setPaths(hex, [H(R * 0.95, t * 0.8), H(R * 0.6, -t * 1.2)]); hex.material.uniforms.op.value = fade;
     rate(f.em, 's', 80 * fade, dt, () => { const a = rf() * 6.283; emit(f.pos.clone().add(new V3(Math.cos(a) * R, Math.sin(a) * R, 0)), new V3(-Math.sin(a), Math.cos(a), 0).multiplyScalar(R * 1.5), 0.4, u * 0.025, 'spark', 0, 0, { col: [1, 0.85, 0.45] }); });
-  }, kill() { space.remove(glow); glow.material.dispose(); space.remove(rm); rm.material.dispose(); space.remove(hex); hex.geometry.dispose(); hex.material.dispose(); video.classList.remove('shield'); } });
+  }, kill() { space.remove(glow); glow.material.dispose(); space.remove(rm); rm.material.dispose(); space.remove(hex); hex.geometry.dispose(); hex.material.dispose(); $('monFrame').classList.remove('shield'); } });
 }
 // ③ 時間停止：畫面變灰藍、時鐘指針倒轉
 function castTimeStop() {
@@ -3049,7 +3115,7 @@ function castSixSeven() {
     if ((f.bt = (f.bt || 0) - dt) <= 0) { f.bt = Math.PI / 13; sfx(f.alt ? 'seven' : 'six'); f.alt = !f.alt; }
     const u2 = Math.pow(Math.min(1, T / 2.4), 2.2), bob = Math.abs(Math.sin(w * 0.8)) * 0.06, fade = T > 2.4 ? Math.max(0, 1 - (T - 2.4) / 0.4) : 1;
     for (const m of mats) m.opacity = fade; glow.material.opacity = 0.22 * fade;
-    if (ph) { const u = FXU(), s = u * (0.22 + 2.6 * u2) / 1.7; g.scale.setScalar(s); g.position.set(Math.sin(T * 2.2) * u * 0.15 * (1 - u2), -hhK() * (0.85 - 0.25 * u2) + bob * s * 1.7 - s * 0.3, 0); }
+    if (ph) { const u = FXU(), s = u * (0.22 + 2.6 * u2) / 1.7; g.scale.setScalar(s); g.position.set(Math.sin(T * 2.2) * u * 0.15 * (1 - u2), (scrB() + hhK() * (0.15 + 0.25 * u2)) + bob * s * 1.7 - s * 0.3, 0); }
     else { const cam = camLocal(), fw = new V3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); const dist = 5 - 4.6 * u2; g.position.copy(cam).addScaledVector(fw, dist); g.position.y = cam.y - 1.55 + bob; g.lookAt(cam.x, g.position.y, cam.z); }
     if (!hitDone && T > 1.8) { hitDone = true; shake(1); sfx('boom');
       if (MON.on) for (const m of MON.list.slice()) { const d = Math.hypot(m.x, m.y) || 1, U = monU(); m.kx += m.x / d * U * 14; m.ky += m.y / d * U * 14; monHurt(m, 3, -1, true); } }
@@ -3061,9 +3127,9 @@ function stanceItem(s) {
   const fx = st => {
     const { x2, S, fxU, cx, Wc } = st, A = st.hands.L, B = st.hands.R; if (!A || !B || fxU < 0) return;
     const mx = (A.palm[0] + B.palm[0]) / 2, my = Math.min(A.palm[1], B.palm[1]) - 60 * S;
-    if (s.key === 'gun+gun') for (const H of [A, B]) for (let j = 0; j < 5; j++) { const q = (fxU * 4 + j / 5) % 1; glowBall(x2, H.tip[0], H.tip[1] - q * 180 * S, 4 * S, 0xffd860, 1 - q); }
-    else if (s.key === 'four+four') { ringFx(x2, mx, my + 30 * S, 70 * S, 0xffcc55, 0.9); x2.strokeStyle = hexCss(0xffe9a0, 0.9); x2.lineWidth = 3; x2.beginPath(); for (let j = 0; j <= 6; j++) { const a = fxU * 3 + j * Math.PI / 3; x2[j ? 'lineTo' : 'moveTo'](mx + Math.cos(a) * 66 * S, my + 30 * S + Math.sin(a) * 66 * S); } x2.stroke(); }
-    else if (s.key === 'three+three') { x2.fillStyle = 'rgba(120,140,170,.35)'; x2.fillRect(0, 0, Wc, st.Hc); ringFx(x2, mx, my, 50 * S, 0xcfe6ff, 1); const a = -fxU * 14; x2.strokeStyle = '#e8f2ff'; x2.lineWidth = 3; x2.beginPath(); x2.moveTo(mx, my); x2.lineTo(mx + Math.sin(a) * 42 * S, my - Math.cos(a) * 42 * S); x2.stroke(); }
+    if (s.key === 'gun+three') for (const H of [A, B]) for (let j = 0; j < 5; j++) { const q = (fxU * 4 + j / 5) % 1; glowBall(x2, H.tip[0], H.tip[1] - q * 180 * S, 4 * S, 0xffd860, 1 - q); }
+    else if (s.key === 'four+rock') { ringFx(x2, mx, my + 30 * S, 70 * S, 0xffcc55, 0.9); x2.strokeStyle = hexCss(0xffe9a0, 0.9); x2.lineWidth = 3; x2.beginPath(); for (let j = 0; j <= 6; j++) { const a = fxU * 3 + j * Math.PI / 3; x2[j ? 'lineTo' : 'moveTo'](mx + Math.cos(a) * 66 * S, my + 30 * S + Math.sin(a) * 66 * S); } x2.stroke(); }
+    else if (s.key === 'three+call') { x2.fillStyle = 'rgba(120,140,170,.35)'; x2.fillRect(0, 0, Wc, st.Hc); ringFx(x2, mx, my, 50 * S, 0xcfe6ff, 1); const a = -fxU * 14; x2.strokeStyle = '#e8f2ff'; x2.lineWidth = 3; x2.beginPath(); x2.moveTo(mx, my); x2.lineTo(mx + Math.sin(a) * 42 * S, my - Math.cos(a) * 42 * S); x2.stroke(); }
     else { const r = 40 * S * (fxU < 0.9 ? Math.min(1, fxU * 3) : (1 - fxU) * 10); x2.fillStyle = '#000'; x2.beginPath(); x2.arc(mx, my, Math.max(0, r), 0, 7); x2.fill(); ringFx(x2, mx, my, r * 1.3 + 4, 0xb89cff, 0.9); for (let j = 0; j < 10; j++) { const a = j * 0.628 + fxU * 5, q = (fxU * 3 + j / 10) % 1; glowBall(x2, mx + Math.cos(a) * 110 * S * (1 - q), my + Math.sin(a) * 110 * S * (1 - q), 3 * S, 0xb89cff, q); } }
   };
   return { name: s.name, steps: [{ label: `左手${POSE_NAME[s.L]}＋右手${POSE_NAME[s.R]}`, L, R }, { label: '同時停 0.5 秒', L: { ...L }, R: { ...R } }], fx, move: null, fxT: 2.2, desc: s.desc };
@@ -3071,8 +3137,8 @@ function stanceItem(s) {
 
 // ---------- 怪物模式：玩家畫面縮小放在正中間，怪物從四周慢慢走過來，用魔法打倒它們 ----------
 // 座標：怪物用「畫面單位」（跟 ortho 相機一樣，1 = 玩家畫面的高度），特效在 space 裡（公尺）→ 比對時除以 k 換算
-const MZ = 0.5;   // 玩家畫面縮成原本的一半，四周空出來給怪物
-const MON = { on: false, list: [], hp: 10, maxHp: 10, score: 0, kills: 0, wave: 0, queue: [], spawnT: 0, breakT: 0, over: false, hurtT: 0, best: 0, hudTx: '' };
+const MZ = 0.72, MON_CLIP = 0.18;   // 偵測範圍＝鏡頭整張（佔畫面 72%）；顯示的玩家框＝左右、上面各裁掉 18%（約佔 46%）   // 玩家畫面縮成原本的一半，四周空出來給怪物
+const MON = { on: false, ar: false, list: [], hp: 10, maxHp: 10, score: 0, kills: 0, wave: 0, queue: [], spawnT: 0, breakT: 0, over: false, hurtT: 0, best: 0, hudTx: '' };
 try { MON.best = +localStorage.getItem('runeMonBest') || 0; } catch (e) {}
 // r：半徑（U 倍）、hp、sp：速度（U／秒）、dmg：碰到玩家扣幾格血、pts：分數
 const MT = {
@@ -3084,8 +3150,9 @@ const MT = {
 const MSPH = new THREE.SphereGeometry(1, 22, 16), MBOX = new THREE.BoxGeometry(1, 1, 1), MPL = new THREE.PlaneGeometry(1, 1), MCONE = new THREE.ConeGeometry(1, 1, 12);
 const MWING = (() => { const s = new THREE.Shape(); s.moveTo(0, 0.25); s.lineTo(0.55, 0.6); s.lineTo(1.6, 0.55); s.lineTo(1.35, 0.05); s.lineTo(1.05, 0.25); s.lineTo(0.8, -0.15); s.lineTo(0.5, 0.1); s.lineTo(0, -0.25); return new THREE.ShapeGeometry(s); })();
 const vAsp = () => (video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 4 / 3);
-const monU = () => Math.min(ortho.top, ortho.right) * 0.12;   // 怪物的基本大小：螢幕短邊的 6%（直式手機也不會太大）
-const monRect = () => ({ x: 0.5 * vAsp(), y: 0.5 });   // 玩家畫面（中間那塊）的半寬、半高
+const monU = () => Math.min((ortho.top - ortho.bottom) / 2, ortho.right) * (MON.ar ? 0.09 : 0.12);   // 怪物的基本大小：螢幕短邊的 6%（直式手機也不會太大）
+const monRect = () => (MON.ar ? { x: ortho.right * 0.6, yt: ortho.bottom + (ortho.top - ortho.bottom) * 0.1, yb: ortho.bottom - 9 }
+  : { x: 0.5 * vAsp() * (1 - 2 * MON_CLIP), yt: 0.5 - MON_CLIP, yb: -0.5 });   // 顯示的玩家框（左右、上緣；下緣貼螢幕底）
 function makeMon(type) {
   const T = MT[type], g = new THREE.Group(), mats = [], P = {};
   const M = (col, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, ...o }); mats.push(m); return m; };
@@ -3123,11 +3190,14 @@ function makeMon(type) {
 }
 function monSpawn(type, x, y) {
   const m = makeMon(type), T = m.T, U = monU(), w = MON.wave;
-  m.r = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1));
-  if (x === undefined) {   // 從畫面四邊外面一點點進場
-    const hw = ortho.right, hh = ortho.top, u = Math.random() * 2 * (hw + hh), s = Math.random() < 0.5 ? -1 : 1;
-    if (u < 2 * hw) { x = -hw + u; y = s * (hh + m.r); } else { y = -hh + (u - 2 * hw); x = s * (hw + m.r); }
+  m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1));
+  if (x === undefined && MON.ar) { x = (Math.random() * 2 - 1) * ortho.right * 0.85; y = ortho.bottom + (ortho.top - ortho.bottom) * 0.62; }   // 對外模式：從地平線（畫面中上）出現
+  if (x === undefined) {   // 從玩家上方 270 度（左、上、右；正下方 90 度沒有）的畫面邊緣外面一點點進場
+    const a = (-45 + Math.random() * 270) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), hw = ortho.right + m.r, yT = ortho.top + m.r, yB = ortho.bottom - m.r;
+    let t = 1e9; if (Math.abs(dx) > 1e-6) t = Math.min(t, (dx > 0 ? hw : -hw) / dx); if (dy > 1e-6) t = Math.min(t, yT / dy); else if (dy < -1e-6) t = Math.min(t, yB / dy);
+    x = dx * t; y = dy * t;
   }
+  if (MON.ar) m.r = m.rBase * 0.35;   // 對外模式：一出現就是遠處的大小
   Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, burn: 0, slow: 0, stun: 0, lastEl: 0, pd: 0 });
   MON.list.push(m); return m;
 }
@@ -3188,11 +3258,11 @@ function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = 
 function monClear() { for (const m of MON.list) monFree(m); MON.list.length = 0; }
 function monReset() {
   monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '', freezeT: 0, shieldT: 0 });
-  $('monOver').hidden = true; video.classList.remove('hurt'); monBanner('怪物要來了！用魔法守住中間的畫面');
+  $('monOver').hidden = true; $('monFrame').classList.remove('hurt'); monBanner('怪物要來了！用魔法守住中間的畫面');
 }
 function monSetup(on) {
-  MON.on = on; document.body.classList.toggle('monster', on); video.classList.toggle('mini', on); $('monHud').hidden = !on;
-  if (on) monReset(); else { monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; video.classList.remove('hurt'); }
+  MON.on = on; if (!on) MON.ar = false; document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
+  if (on) monReset(); else { monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); }
 }
 function monOver() {
   MON.over = true; if (MON.score > MON.best) { MON.best = MON.score; try { localStorage.setItem('runeMonBest', MON.best); } catch (e) {} }
@@ -3223,20 +3293,23 @@ function tickMon(dt) {
     m.flashT -= dt; if (frz) { m.body.emissive.setRGB(Math.max(m.flashT > 0 ? 1 : 0, 0.1), Math.max(m.flashT > 0 ? 1 : 0, 0.15), Math.max(m.flashT > 0 ? 1 : 0, 0.3)); if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); } continue; }   // 時間停止：定住
     m.slow -= dt; m.stun -= dt; m.age += dt;
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
-    const d = Math.hypot(m.x, m.y) || 1, ux = -m.x / d, uy = -m.y / d;
-    let sp = m.sp * U * (m.slow > 0 ? 0.4 : 1) * (m.stun > 0 ? 0 : 1), hop = 0;
+    // 對外模式：往玩家（畫面下方中間）走，越近越大、看起來越快（假的透視）
+    let arP = 1; if (MON.ar) { if (m.ar0 === undefined) m.ar0 = m.y; arP = clamp((m.ar0 - m.y) / Math.max(0.01, m.ar0 - ortho.bottom), 0, 1); m.r = m.rBase * (0.35 + 1.4 * arP); }
+    const tx = MON.ar ? -m.x : -m.x, ty = MON.ar ? ortho.bottom - 0.2 - m.y : -m.y;
+    const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
+    let sp = m.sp * U * (m.slow > 0 ? 0.4 : 1) * (m.stun > 0 ? 0 : 1) * (MON.ar ? 0.5 + arP : 1), hop = 0;
     if (m.type === 'slime' || m.type === 'boss') { const s = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * s; hop = s * m.r * 0.35; }
     let vx = ux * sp, vy = uy * sp;
     if (m.type === 'bat') { const wv = Math.sin(m.age * 3.5 + m.ph) * sp * 1.1; vx += -uy * wv; vy += ux * wv; }
     m.x += (vx + m.kx) * dt; m.y += (vy + m.ky) * dt; const kdmp = Math.exp(-dt / 0.15); m.kx *= kdmp; m.ky *= kdmp;
     // 碰到玩家畫面：扣血、怪物消失
-    if (Math.abs(m.x) < R.x + m.r * 0.55 && Math.abs(m.y) < R.y + m.r * 0.55) {
+    if (Math.abs(m.x) < R.x + m.r * 0.55 && m.y < R.yt + m.r * 0.55 && m.y > R.yb - m.r) {
       if (MON.shieldT > 0) { const d2 = Math.hypot(m.x, m.y) || 1; m.x += m.x / d2 * U * 0.8; m.y += m.y / d2 * U * 0.8; m.kx += m.x / d2 * U * 10; m.ky += m.y / d2 * U * 10; flash(monLocal(m), m.r * kd * 3, 0.15, 0xffd86a); monHurt(m, 1, -1, true); continue; }   // 光之盾：彈開
       MON.hp = Math.max(0, MON.hp - m.T.dmg); MON.hurtT = 0.45; shake(0.7); sfx('boom'); monKill(m, false); fireLog.push('mon-hit');
-      video.classList.add('hurt'); if (MON.hp <= 0) { monOver(); break; } continue;
+      $('monFrame').classList.add('hurt'); if (MON.hp <= 0) { monOver(); break; } continue;
     }
     // 畫面
-    const g = m.g; g.position.set(m.x, m.y + hop, -3 - (m.r % 0.01)); g.scale.setScalar(m.r);
+    const g = m.g; g.position.set(m.x, m.y + hop, -3 - (m.r % 0.01) + (MON.ar ? arP : 0)); g.scale.setScalar(m.r);
     if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
     if (m.type === 'bat') { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
     if (m.type === 'golem') { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
@@ -3244,7 +3317,7 @@ function tickMon(dt) {
     m.body.emissive.setRGB(Math.max(fl, m.burn > 0 ? 0.3 : 0, m.dotT > 0 ? 0.25 : 0, m.stun > 0 ? 0.4 * rf() : 0), Math.max(fl, m.burn > 0 ? 0.15 : 0, m.stun > 0 ? 0.35 * rf() : 0, m.slow > 0 ? 0.2 : 0), Math.max(fl, m.slow > 0 ? 0.45 : 0, m.stun > 0 ? 0.6 * rf() : 0));
     if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); m.hf.material.color.setHex(u > 0.5 ? 0x6cff5a : u > 0.25 ? 0xffd23a : 0xff4a3a); }
   }
-  if (MON.hurtT > 0 && (MON.hurtT -= dt) <= 0) video.classList.remove('hurt');
+  if (MON.hurtT > 0 && (MON.hurtT -= dt) <= 0) $('monFrame').classList.remove('hurt');
   const tx = `❤ ${MON.hp}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}`;
   if (tx !== MON.hudTx) { MON.hudTx = tx; $('monHud').textContent = tx; }
 }
@@ -3360,6 +3433,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     duo: () => ({ st: duo.st, key: duo.key, el: duo.el, rub: +duo.rub.toFixed(3), D: +duo.D.toFixed(3), snowT: +snowT.toFixed(2), snow: parts.filter(q => q.kind === 'snow').length, arcs: arcs.filter(l => l.visible).length }),
     lastThrow: () => lastThrow,
     mag: () => C.slice(0, 2).map(c => (c.mag || []).slice()),
+    hsMode: (m, kk) => { HS_MODE = m; if (kk) HS_WK = kk; },
+    hsRatio: () => G.map(g => g.raw && g.raw.m ? g.raw.m.hsr : null).filter(Boolean),
     magSet: arr => { for (const c of C) c.mag = arr.slice(); },
     tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind, multiEl: !!sk.multiEl })), slotReset() { slotMem.fill(null); },
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
@@ -3368,6 +3443,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     stance: () => ({ ...stance, mute: C.map(c => c.muteP || '') }),
     raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top, thumbX: g.raw.m.thumbX, latT: g.raw.m.latT, tDown: g.raw.m.thumbDown, tU: g.raw.m.tUp } : null),
     stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
+    monAR(on) { MON.ar = !!on; document.body.classList.toggle('ar', !!on); $('monFrame').hidden = !!on; video.classList.toggle('mini', !on); fitOrtho(); },
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
     monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
@@ -3522,7 +3598,7 @@ function oneItem(sk) {
     else { const u = Math.min(1, fxU * 1.6), x0 = st.cx - 150 * S, y0 = -20, x1 = st.cx - 40 * S, y1 = st.cy - 40 * S, bx = x0 + (x1 - x0) * u, by = y0 + (y1 - y0) * u;
       if (u < 1) { glowBall(x2, bx, by, 22 * S, col); } else { const v = (fxU * 1.6 - 1) / 0.6; glowBall(x2, x1, y1, 40 * S * (1 - v * 0.5), col, 1 - v); ringFx(x2, x1, y1, 120 * S * v, col, 1 - v); } }
   };
-  return { name: sk.name, steps, fx, desc: sk.multiEl ? multiDesc(sk) : (mix ? '三顆球一起出現（丟出去時三顆一起飛）' : sk.multi ? '三顆球一起出現，丟出去時一次三顆' : KIND_DESC[sk.kind]), fxLabel: sk.kind === 'orb' ? '出現！' : '發動！' };
+  return { name: sk.name, steps, fx, desc: sk.desc ? sk.desc : sk.multiEl ? multiDesc(sk) : (mix ? '三顆球一起出現（丟出去時三顆一起飛）' : sk.multi ? '三顆球一起出現，丟出去時一次三顆' : KIND_DESC[sk.kind]), fxLabel: sk.kind === 'orb' ? '出現！' : '發動！' };
 }
 const FDESC = { '火龍捲': '旋轉往上的火焰漏斗，跟著手；推出去會移動、握拳當場炸開', '龍捲風': '白色旋風漏斗，跟著手；推出去會移動、握拳炸開', '沙塵暴': '沙塵龍捲，跟著手；推出去會移動、握拳炸開', '雷雲': '手上方一團烏雲，不斷往下劈雷；推出去會移動、握拳劈下大雷',
     '蒸氣爆炸': '大量白色蒸氣往外噴，之後持續噴蒸氣 2.5 秒', '電漿爆': '一顆不穩定的電漿球越長越大、四處放電 2.4 秒，最後塌縮爆開', '冰晶雷暴': '六顆冰晶圍成一圈轉 3 秒，閃電在冰晶之間依序跳，最後一起碎裂放電', '暴風雪': '7 秒的斜吹暴風雪',
@@ -3615,17 +3691,19 @@ function skRender() {
   if (skTab === 'one') {
     add('終極大招（6 個手勢）', [[ULT_NAME, ultItem]]);
     add('手槍連發（任何手勢→手槍＝裝一顆子彈，最多 6 顆；手槍→比一＝開一槍）', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `${PN(START[el])}→手槍＝裝一顆${SK_NAMES[el][2]}（其他手勢→手槍是金色子彈）。可以連續裝不同的子彈，最多 6 顆；手槍→比一（拇指收下去）就開一槍，往食指指的方向射；拇指翹起來再收下去＝下一槍，連開 6 槍`; return it; }]));
-    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult').sort((x, y) => SK_NAMES[el].indexOf(x.name) - SK_NAMES[el].indexOf(y.name)).map(sk => [sk.name, () => oneItem(sk)]));
+    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult' && (!sk.num || sk.num.length <= 2)).sort((x, y) => x.seq.length - y.seq.length).map(sk => [sk.name, () => oneItem(sk)]));
     const mp = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) mp.push([a, b]);
     const ms = (a, b, kd) => SKILLS.find(sk => sk.multiEl && sk.el === a && sk.el2 === b && sk.kind === kd);
     add('單手多重元素：兩個起手式→張開＝融合魔法', mp.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${ms(a, b, 'fuse').name}`, () => oneItem(ms(a, b, 'fuse'))]));
     add('單手多重元素：兩個起手式→握拳→張開＝融合砲', mp.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${ms(a, b, 'cannon').name}`, () => oneItem(ms(a, b, 'cannon'))]));
-    add('單手多重元素：兩個起手式→三→張開＝雙元素三連', mp.map(([a, b]) => [ms(a, b, 'orb').name, () => oneItem(ms(a, b, 'orb'))]));
+    const nsk = (el, num, el2) => SKILLS.find(sk => sk.numSk && sk.el === el && sk.num === num && sk.el2 === el2);
+    add('奧義：數字接到 3～5 個（每多一個升一階；1＝威 3＝連 4＝廣）', [[0, '343'], [1, '1434'], [2, '41313'], [3, '3431'], [4, '13434']].map(([el, nm]) => [nsk(el, nm).name, () => oneItem(nsk(el, nm))]));
+    add('雙屬性：兩個起手式→數字→張開（兩種元素輪流）', mp.map(([a, b]) => [nsk(a, '3', b).name, () => oneItem(nsk(a, '3', b))]));
   } else if (skTab === 'duo') {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
     const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
     add('融合（不同元素）', pairs.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
-    add('雙手架式（不用元素球：左右手同時比、一起停 0.5 秒）', STANCES.filter(x => !x.hidden).map(x => [`${POSE_NAME[x.L]}＋${POSE_NAME[x.R]}＝${x.name}`, () => stanceItem(x)]));
+    add('雙手架式（不用元素球：兩手同時比兩個不同的手勢、一起停 0.5 秒）', STANCES.filter(x => !x.hidden).map(x => [`${POSE_NAME[x.L]}＋${POSE_NAME[x.R]}＝${x.name}`, () => stanceItem(x)]));
   } else add('劍＋魔法（一手握劍、另一手做出元素球）', [0, 1, 2, 3, 4].map(el => [`${EL_NAME[el]}之劍`, () => swordItem(el)]));
   const first = box.querySelector('button'); if (first) first.click();
 }
