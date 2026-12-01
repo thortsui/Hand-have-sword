@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>符文劍</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#140d06"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="符文劍">
 <style>
 html,body{margin:0;height:100%;background:#120d07;color:#f7ecd2;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden}
 [hidden]{display:none!important}
@@ -84,13 +86,14 @@ button:disabled{opacity:.55}
   setTimeout(function () { if (!window.__runeOK) show('主程式沒有載入成功（等了 15 秒）。可能是網路擋到 cdn.jsdelivr.net，或瀏覽器太舊（iPhone 需要 iOS 16.4 以上）。' + (errs.length ? NL + errs.join(NL) : '')); }, 15000);
 })();
 </script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.2 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.3 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -174,7 +177,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 
 const canvas = $('c');
 // 效能：手機關掉反鋸齒、解析度上限 1.5 倍；之後依實際幀率自動調整解析度與特效粒子量
 const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, stencil: true, powerPreference: 'high-performance' });   // stencil：模板圖層（手背朝鏡頭時，火球不畫在手的範圍）
 const DPR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2);
 let dprCur = DPR_MAX, FXQ = MOBILE ? 0.75 : 1, perfEma = 16, perfT = 0;
 renderer.setPixelRatio(dprCur);
@@ -444,7 +447,7 @@ const BONES = [['wrist', 'thumb-metacarpal'], ['thumb-metacarpal', 'thumb-phalan
 for (const f of FINGERS) BONES.push(['wrist', f + '-phalanx-proximal'], [f + '-phalanx-proximal', f + '-phalanx-intermediate'], [f + '-phalanx-intermediate', f + '-phalanx-distal'], [f + '-phalanx-distal', f + '-tip']);
 BONES.push(['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal'], ['middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal'], ['ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal']);
 const NSEG = BONES.length + 1;
-const MAXH = MOBILE ? 4 : 10;   // 同一個畫面最多追蹤 10 隻手（槽 0、1＝主要的一對手：雙手技、架式、拔劍；其他槽只做單手招式）
+const MAXH = MOBILE ? 8 : 10;   // 同一個畫面最多追蹤 10 隻手（手機 8 隻：好幾個人一起玩）（槽 0、1＝主要的一對手：雙手技、架式、拔劍；其他槽只做單手招式）
 const dots = [], skel = [];
 for (let i = 0; i < MAXH; i++) {
   const m = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }), 25);
@@ -751,6 +754,7 @@ function updG(g, h, dt) {
   const c = classify(h, g) || { fist: false, sword: false, open: false, fistE: 0, swordE: 0, openE: 0 };
   g.raw = c;
   if (h.dorsal != null) g.dors = (g.dors || 0) * 0.7 + (h.dorsal ? 0.3 : 0);   // 手背朝鏡頭的程度（平滑，側面時會在中間）
+  if ((g.dors || 0) > 0.65) g.back = true; else if ((g.dors || 0) < 0.35) g.back = false;   // 手背朝鏡頭（有緩衝，側面時不會一直切換）
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
   let best = 'none', bv = 0;
   for (const k2 of POSES) { const v = (g.pe[k2] || 0) + (((c.pe && c.pe[k2]) || 0) - (g.pe[k2] || 0)) * a; g.pe[k2] = v; if (v > bv) { bv = v; best = k2; } }
@@ -762,6 +766,7 @@ function updG(g, h, dt) {
   g.notFistT = c.fist ? 0 : g.notFistT + dt;
   if (c.open) { g.openT += dt; g.sinceOpen = 0; } else { if (g.openT > 0) g.lastOpen = g.openT; g.openT = 0; g.sinceOpen += dt; }
   const s = handScale(h); if (s) g.scale = g.scale ? g.scale * 0.9 + s * 0.1 : s;
+  const v = h.vs || 1; g.vs = g.vs ? g.vs * 0.85 + v * 0.15 : v;   // 這隻手在畫面上比平均大或小多少（好幾個人：遠的人手小，特效也跟著小）
   g.pose = gripPose(h);
 }
 
@@ -1096,7 +1101,7 @@ const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 
 const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
 const newC = () => ({ hp: null, st: 'none', el: 0, multi: 1, seq: [], lastPs: 'none', hint: [], age: 0, time: 0, pos: new V3(), tgt: new V3(), hist: [], fistT: 0, em: {}, tip: null, lostT: 0, Z: 0, cpS: null });
 let C = Array.from({ length: MAXH }, newC);
-const shots = [], booms = [], fireLog = []; let lastThrow = null;
+const shots = [], booms = [], fireLog = []; let lastThrow = null, fxT = 0, shotFrame = 0;
 const fxS = () => (phoneLike() ? 0.6 : 1);   // 手機畫面比較小，特效縮小
 const FX_K = 1.5;   // 爆炸整體放大（更浮誇）
 // 手機：特效的中心拉回畫面內（離邊緣至少 m），爆炸、龍捲、雷雲才不會跑到畫面外看不到
@@ -1151,7 +1156,7 @@ const glowTex = new THREE.CanvasTexture(pc);
 function setEl(m, el) { const u = m.material.uniforms, E = EL[el]; ['c0', 'c1', 'c2', 'c3'].forEach((n, j) => u[n].value.setRGB(...E.sh[j])); m.userData.glow.material.color.setHex(E.glow); m.userData.el = el; }
 function makeFire(order = 32, el = 0) {
   const m = new THREE.Mesh(fireGeo, fireMat0.clone()); m.material.uniforms.seed.value = Math.random() * 50;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff5a10, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff5a10, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   glow.scale.setScalar(0.9); glow.renderOrder = order - 1; m.add(glow); m.userData.glow = glow;
   m.frustumCulled = false; m.renderOrder = order; m.visible = false; space.add(m); setEl(m, el); return m;
 }
@@ -1231,20 +1236,66 @@ const ICE_FS = `uniform sampler2D vid; uniform float useVid, asp, mir, op, ortho
       vec2 uv = vec2(vW.x / asp + 0.5, vW.y + 0.5) + n.xy * 0.035; if (mir > 0.5) uv.x = 1.0 - uv.x;
       vec3 bg = texture2D(vid, clamp(uv, 0.0, 1.0)).rgb;
       c = mix(bg * tint * 1.08, vec3(0.92, 0.97, 1.0), fr * 0.85) + sp; a = 1.0;
-    } else { c = tint * 0.22 + vec3(0.85, 0.95, 1.0) * fr + sp; a = clamp(0.1 + 0.8 * fr + sp, 0.0, 1.0); }
+    } else { float fac = 0.5 + 0.5 * n.y; c = tint * (0.16 + 0.3 * fac * fac) + vec3(0.85, 0.95, 1.0) * fr + sp; a = clamp(0.14 + 0.8 * fr + 0.12 * fac + sp, 0.0, 1.0); }   // 朝上的切面比較亮：看得出一面面的晶面
     gl_FragColor = vec4(c * op, a * op); }`;
 let simVid = false;
 const iceU = { vid: { value: vidTex }, useVid: { value: 0 }, asp: { value: 4 / 3 }, mir: { value: 0 }, ortho: { value: 0 } };
 const mkIceMat = tint => new THREE.ShaderMaterial({ uniforms: { ...iceU, op: { value: 1 }, tint: { value: new THREE.Color(tint) } }, vertexShader: ICE_VS, fragmentShader: ICE_FS, ...PREMUL });
 const iceMatCore = mkIceMat(0xa8dcff), iceMatShard = mkIceMat(0xd8f0ff);
-// 土：凹凸不平的岩石球（頂點用固定的雜訊推進推出），稜線發出熔岩般的橘光，旁邊繞著小石塊
-const rockGeo = (() => { const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position, v = new V3();
-  for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); const h = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * 43758.5; v.multiplyScalar(0.85 + 0.3 * (h - Math.floor(h))); p.setXYZ(j, v.x, v.y, v.z); }
-  g.computeVertexNormals(); return g; })();
-const rockEdges = new THREE.EdgesGeometry(rockGeo, 20), pebbleGeo = new THREE.DodecahedronGeometry(0.5, 0);
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.95, metalness: 0, flatShading: true, emissive: 0x2a1204, transparent: true, depthWrite: false, depthTest: false });   // 放進透明那一輪 → 排在清深度之後，不會被手遮住
-const crackMat = new THREE.LineBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
-const crystalGeo = new THREE.IcosahedronGeometry(0.5, 0), shardGeo = new THREE.OctahedronGeometry(0.5, 0), crystalEdges = new THREE.EdgesGeometry(crystalGeo);
+// ---- 程序建模用的小工具：固定種子的 3D 雜訊、把幾個幾何合成一個 ----
+const hashN = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+function vnoise(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = t => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz), L = (a, b, t) => a + (b - a) * t;
+  const c = (a, b, d) => hashN(ix + a, iy + b, iz + d);
+  return L(L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v), L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v), w); }
+const fbm3 = (x, y, z, o = 4) => { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x, y, z); x = x * 2.03 + 1.7; y = y * 2.03 + 9.2; z = z * 2.03 + 3.1; a *= 0.5; } return s / (1 - Math.pow(0.5, o)); };
+function mergeGeos(list) {   // [{ g, m: Matrix4 }] → 一個沒有索引的幾何（平面法線，切面清楚）
+  const pos = [];
+  for (const { g, m } of list) { const n = g.index ? g.toNonIndexed() : g; const a = n.attributes.position, v = new V3(); for (let j = 0; j < a.count; j++) { v.fromBufferAttribute(a, j).applyMatrix4(m); pos.push(v.x, v.y, v.z); } }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.computeVertexNormals(); return out;
+}
+// 冰：六角柱冰晶（兩頭尖），一根主晶＋幾根斜斜長出去的小晶，像一簇天然水晶
+function hexCrystal(r, h, tip) {   // 沿 +y、中心在原點
+  const body = new THREE.CylinderGeometry(r, r, h, 6, 1, true), top = new THREE.ConeGeometry(r, tip, 6, 1, true), bot = new THREE.ConeGeometry(r, tip * 0.6, 6, 1, true);
+  return mergeGeos([{ g: body, m: new THREE.Matrix4() }, { g: top, m: new THREE.Matrix4().makeTranslation(0, h / 2 + tip / 2, 0) }, { g: bot, m: new THREE.Matrix4().makeRotationX(Math.PI).setPosition(0, -h / 2 - tip * 0.3, 0) }]);
+}
+const crystalGeo = (() => {
+  const parts = [{ g: hexCrystal(0.17, 0.44, 0.24), m: new THREE.Matrix4().makeRotationZ(0.15) }], rnd0 = mulberry32(7);
+  const dirs = [[0.9, 0.5, 0.2], [-0.8, 0.45, 0.4], [0.1, 0.4, -0.95], [-0.3, -0.7, 0.6], [0.6, -0.6, -0.5], [-0.75, -0.2, -0.6], [0.35, 0.85, 0.7]];
+  for (const d of dirs) { const v = new V3(...d).normalize(), L = 0.22 + rnd0() * 0.14, r = 0.07 + rnd0() * 0.04, q = new THREE.Quaternion().setFromUnitVectors(WUP, v);
+    parts.push({ g: hexCrystal(r, L, r * 2.2), m: new THREE.Matrix4().compose(v.clone().multiplyScalar(L * 0.55 + 0.05), q, new V3(1, 1, 1)) }); }
+  return mergeGeos(parts);
+})();
+const shardGeo = hexCrystal(0.16, 0.5, 0.3), crystalEdges = new THREE.EdgesGeometry(crystalGeo, 25);
+// 土：真正的岩塊。多層雜訊推出凹凸、再用幾刀平面削出稜角；岩縫裡是發光的熔岩脈（頂點屬性 heat → 自發光）
+function rockGeometry(detail, seed, cuts = 6) {
+  const g = new THREE.IcosahedronGeometry(0.5, detail), p = g.attributes.position, v = new V3(), r0 = mulberry32(seed), N = p.count;
+  const planes = Array.from({ length: cuts }, () => ({ n: new V3(r0() * 2 - 1, r0() * 2 - 1, r0() * 2 - 1).normalize(), d: 0.33 + r0() * 0.07 }));
+  const heat = new Float32Array(N), col = new Float32Array(N * 3), o = r0() * 50;
+  for (let j = 0; j < N; j++) {
+    v.fromBufferAttribute(p, j); const u = v.clone().normalize();
+    const big = fbm3(u.x * 1.6 + o, u.y * 1.6, u.z * 1.6, 3), fine = fbm3(u.x * 6 + o, u.y * 6, u.z * 6, 3), vein = Math.abs(fbm3(u.x * 2.6 + o + 9, u.y * 2.6, u.z * 2.6, 3) - 0.5);
+    const crack = 1 - Math.min(1, vein / 0.028);
+    let r = 0.5 * (0.82 + 0.38 * big + 0.08 * fine) - 0.03 * crack;
+    v.copy(u).multiplyScalar(r);
+    for (const pl of planes) { const d = v.dot(pl.n); if (d > pl.d) v.addScaledVector(pl.n, pl.d - d); }   // 削平：岩石的平切面
+    p.setXYZ(j, v.x, v.y, v.z); heat[j] = crack * crack;
+    const sh = 0.55 + 0.45 * fine + 0.12 * u.y, band = 0.92 + 0.08 * Math.sin(v.y * 40 + big * 6);   // 明暗斑駁＋一層層的岩紋
+    col[j * 3] = 0.3 * sh * band * (1 - 0.6 * crack); col[j * 3 + 1] = 0.25 * sh * band * (1 - 0.7 * crack); col[j * 3 + 2] = 0.2 * sh * band * (1 - 0.8 * crack);
+  }
+  g.setAttribute('heat', new THREE.BufferAttribute(heat, 1)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+const rockGeo = rockGeometry(MOBILE ? 3 : 4, 11, 8), pebbleGeos = [21, 33, 47].map(s0 => rockGeometry(1, s0, 4)), pebbleGeo = pebbleGeos[0];
+const lavaU = { value: 0 };
+const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, flatShading: true, emissive: 0x120804, transparent: true, depthWrite: false, depthTest: false });   // 放進透明那一輪：照圖層順序疊，不看深度
+rockMat.onBeforeCompile = sh => {
+  sh.uniforms.lavaT = lavaU;
+  sh.vertexShader = `attribute float heat; varying float vHeat;
+` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  vHeat = heat;`);
+  sh.fragmentShader = `uniform float lavaT; varying float vHeat;
+` + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += vec3(1.0, 0.38, 0.06) * vHeat * (1.3 + 0.5 * sin(lavaT * 3.0 + vHeat * 4.0));`);
+};
 const windRingGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 40 }, (_, j) => { const a = j / 39 * Math.PI * 1.6, r = 0.75 + 0.3 * j / 39; return new V3(Math.cos(a) * r, (j / 39 - 0.5) * 0.25, Math.sin(a) * r); }));
 const VORTEX_FS = `uniform float time, op; uniform vec3 col; varying vec2 vUv;
   void main(){ vec2 p = (vUv - 0.5) * 2.0; float r = length(p); if (r > 1.0) discard; float a = atan(p.y, p.x);
@@ -1257,10 +1308,12 @@ const vortexMat0 = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, op
 const RING_FS = `uniform float R, W, op; uniform vec3 col; varying vec2 vUv;
   void main(){ float r = length((vUv - 0.5) * 2.0), d = (r - R) / W; float a = exp(-d * d) * op * smoothstep(1.0, 0.85, r); if (a < 0.003) discard; gl_FragColor = vec4(col * a, a * 0.3); }`;
 const ringMat0 = new THREE.ShaderMaterial({ uniforms: { R: { value: 0.08 }, W: { value: 0.06 }, op: { value: 1 }, col: { value: new THREE.Color() } }, vertexShader: FIRE_VS, fragmentShader: RING_FS, ...PREMUL });
+const ringMat3 = new THREE.ShaderMaterial({ uniforms: { R: { value: 0.08 }, W: { value: 0.06 }, op: { value: 1 }, col: { value: new THREE.Color() } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: RING_FS, side: THREE.DoubleSide, ...PREMUL });   // MR：平躺的 3D 衝擊波
 const rings = [], boltFx = [];
 function ring(pos, size, dur, color, W = 0.08) {
   W *= 0.72;   // 面板放大了 1.35 倍，圈的粗細跟著縮回原本的樣子
-  const m = new THREE.Mesh(fireGeo, ringMat0.clone()); m.material.uniforms.col.value.setHex(color); m.material.uniforms.W.value = W; m.position.copy(pos); m.scale.setScalar(size * 2.7); m.renderOrder = 35; m.frustumCulled = false; space.add(m); rings.push({ m, age: 0, dur }); }
+  const ph = phoneLike(), m = new THREE.Mesh(fireGeo, (ph ? ringMat0 : ringMat3).clone()); if (!ph) m.rotation.x = -Math.PI / 2;   // MR：衝擊波沿著水平面擴散，繞著走也看得到是一圈
+  m.material.uniforms.col.value.setHex(color); m.material.uniforms.W.value = W; m.position.copy(pos); m.scale.setScalar(size * 2.7); m.renderOrder = 35; m.frustumCulled = false; space.add(m); rings.push({ m, age: 0, dur }); }
 // 閃電：一組鋸齒線段（每 0.05 秒重新生成，看起來會跳）
 // 閃電：每一段都是一條面向鏡頭的粗帶子。中心「變白」、外圈是元素顏色的光暈 → 看起來在發光
 // （以前用的線只有 1 像素寬，手機上幾乎看不到）
@@ -1314,9 +1367,9 @@ function makeOrb(el, order = 32) {
   const mats = [glow.material]; ud.geos = [];
   if (el === 1) {   // 冰晶
     const core = new THREE.Mesh(crystalGeo, iceMatCore); core.renderOrder = order; g.add(core);
-    const em = new THREE.LineBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const em = new THREE.LineBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
     const edges = new THREE.LineSegments(crystalEdges, em); edges.renderOrder = order + 1; core.add(edges);
-    const shards = []; for (let j = 0; j < 6; j++) { const s2 = new THREE.Mesh(shardGeo, iceMatShard); s2.scale.set(0.16, 0.5, 0.16); s2.renderOrder = order; g.add(s2); shards.push({ m: s2, a: j / 6 * Math.PI * 2, tilt: rnd(0.6), sp: 1.5 + Math.random() }); }
+    const shards = []; for (let j = 0; j < 6; j++) { const s2 = new THREE.Mesh(shardGeo, iceMatShard); s2.scale.setScalar(0.42); s2.renderOrder = order; g.add(s2); shards.push({ m: s2, a: j / 6 * Math.PI * 2, tilt: rnd(0.6), sp: 1.5 + Math.random() }); }
     mats.push(em);   // 冰的材質是共用的，不用丟掉
     ud.upd = (pos, D, t) => {
       g.position.copy(pos); g.scale.setScalar(D); g.visible = true; core.rotation.set(t * 0.7, t * 0.9, 0);
@@ -1333,17 +1386,16 @@ function makeOrb(el, order = 32) {
     };
   } else if (el === 4) {   // 土
     const core = new THREE.Mesh(rockGeo, rockMat); core.renderOrder = order; g.add(core);
-    const cr = new THREE.LineSegments(rockEdges, crackMat); cr.renderOrder = order + 1; core.add(cr);
-    const pb = []; for (let j = 0; j < 5; j++) { const m2 = new THREE.Mesh(pebbleGeo, rockMat); m2.scale.setScalar(0.12 + 0.08 * Math.random()); m2.renderOrder = order; g.add(m2); pb.push({ m: m2, a: j / 5 * Math.PI * 2, tilt: rnd(0.5), sp: 1.2 + Math.random() }); }
-    glow.material.opacity = 0.3;
+    const pb = []; for (let j = 0; j < 5; j++) { const m2 = new THREE.Mesh(pebbleGeos[j % 3], rockMat); m2.scale.setScalar(0.12 + 0.08 * Math.random()); m2.renderOrder = order; g.add(m2); pb.push({ m: m2, a: j / 5 * Math.PI * 2, tilt: rnd(0.5), sp: 1.2 + Math.random() }); }
+    glow.material.color.setHex(0xff7a28); glow.material.opacity = 0.14;   // 只留一點熔岩的暖光（以前棕色的光暈看起來髒）
     ud.upd = (pos, D, t) => {
       g.position.copy(pos); g.scale.setScalar(D); g.visible = true; core.rotation.set(t * 0.5, t * 0.7, 0);
       for (const q of pb) { const a = q.a + t * q.sp; q.m.position.set(Math.cos(a) * 0.85, Math.sin(a * 1.3) * 0.25 + q.tilt * 0.3, Math.sin(a) * 0.85); q.m.rotation.set(t * 3, a, 0); }
-      glow.material.opacity = 0.25 + 0.08 * Math.sin(t * 4);
+      glow.material.opacity = 0.12 + 0.04 * Math.sin(t * 4);
     };
   } else {   // 風
     const vm = vortexMat0.clone(), vx = new THREE.Mesh(fireGeo, vm); vx.scale.setScalar(2.6); vx.renderOrder = order; vx.frustumCulled = false; g.add(vx); mats.push(vm);
-    const lm = new THREE.LineBasicMaterial({ color: 0xe6fff8, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }); mats.push(lm);
+    const lm = new THREE.LineBasicMaterial({ color: 0xe6fff8, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }); mats.push(lm);
     const rs2 = []; for (let j = 0; j < 3; j++) { const piv = new THREE.Group(); piv.rotation.set(rnd(0.9), 0, rnd(0.9)); const ln = new THREE.Line(windRingGeo, lm); ln.renderOrder = order + 1; ln.frustumCulled = false; ln.scale.setScalar(0.55 + j * 0.18); piv.add(ln); g.add(piv); rs2.push({ ln, sp: (8 + j * 3) * (j % 2 ? -1 : 1) }); }
     ud.upd = (pos, D, t, flow, dt) => { g.position.copy(pos); g.scale.setScalar(D); g.visible = true; vm.uniforms.time.value = t; for (const r2 of rs2) r2.ln.rotation.y += r2.sp * dt; };
   }
@@ -1425,6 +1477,7 @@ function canCast(i, hands) {
 }
 function palmSpot(i) {
   const p = G[i].pose; if (!p) return null; const pf = p.pf, hs = G[i].scale || 1;
+  if (phoneLike() && G[i].back) return pf.o.clone();   // 手背朝鏡頭：火球在手掌正中央（手心那一側、手的後面），畫面上由 handPatch 把手蓋回火球上面
   const o = pf.o.clone().addScaledVector(pf.fwd, 0.025 * hs);
   if (!phoneLike()) o.addScaledVector(pf.nrm, (i === 1 ? 1 : -1) * 0.08 * hs);   // MR：浮在手心上方（右手 nrm 朝掌心、左手相反）
   return o;
@@ -1442,10 +1495,10 @@ function handPt(i, h) {
 }
 // 1 秒內的移動：找出離現在最遠的那一點（= 這一推的起點），距離夠遠、而且手現在還在動，就是「推」；方向 = 起點 → 現在
 // kk：門檻加倍數（雙手融合時更難誤丟）
-// 丟出去（新）：手的周圍有一個半透明的圈，圈的中心慢慢跟上手（時間常數 TETHER_TAU）。
+// 丟出去（新）：手的周圍有一個半透明的範圍（手機是圈；MR 是立體的球），中心慢慢跟上手（時間常數 TETHER_TAU）。
 // 平常慢慢移動，圈會跟上、不會丟；手一下子衝出圈外＝丟出去，方向＝圈中心 → 手。
 // 用手掌在畫面上的位置（palmSpot），手機不受每隻手各自估的深度雜訊影響
-const TETHER_R = 0.16, TETHER_TAU = 0.22;
+const TETHER_R = 0.16, TETHER_TAU = 0.3;   // 範圍的中心跟上手的延遲 0.3 秒；範圍半徑跟著手的大小（手越大／越近，範圍越大）
 function tether(o, p, hs, dt, kk = 1) {
   o.tR = TETHER_R * hs * kk;
   if (!o.anc) { o.anc = p.clone(); o.tU = 0; return null; }
@@ -1529,7 +1582,7 @@ function castSkill(i, c, sk, hands) {
     return;
   }
   const spot = palmSpot(i); if (!spot) return;
-  const hs = (G[i].scale || 1) * (sk.size || 1); if (!sk.quiet) fireLog.push('cast:' + sk.name);
+  const hs = (G[i].scale || 1) * (G[i].vs || 1) * (sk.size || 1); if (!sk.quiet) fireLog.push('cast:' + sk.name);
   if (sk.kind === 'orb') {
     c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
@@ -1606,9 +1659,9 @@ function tickFire(dt, hands) {
       if (i < 2 && duo.st === 'merged') { c.anc = null; continue; }
       // 另一隻手也拿著球、或兩手靠得很近（正在準備融合）：門檻再提高
       const near = i < 2 && (C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs));
-      let pv = spot ? tether(c, spot, hs, dt, near ? 1.4 : 1) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && i < 2 && duoAxisBlock(i, pv.dir)) pv = null;
+      let pv = spot ? tether(c, spot, hs * (g.vs || 1), dt, near ? 1.4 : 1) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && i < 2 && duoAxisBlock(i, pv.dir)) pv = null;
       if (pv) {
-        const D = FB_D * hs;
+        const D = FB_D * hs * (g.vs || 1);   // 丟出去的球跟拿在手上的一樣大
         // 三連火球：主方向左右各偏 12°
         const side = new V3().crossVectors(pv.dir, Math.abs(pv.dir.y) > 0.9 ? new V3(1, 0, 0) : WUP).normalize();
         const dirs = c.multi > 1 ? Array.from({ length: c.multi }, (_, j) => (j % 2 ? -1 : 1) * Math.ceil(j / 2)).map(s2 => pv.dir.clone().applyAxisAngle(new V3().crossVectors(side, pv.dir).normalize(), s2 * 12 * Math.PI / 180)) : [pv.dir.clone()];
@@ -1652,11 +1705,20 @@ const tRings = [];
 function tetherRing(i, o, col) {
   let m = tRings[i];
   if (!o) { if (m) m.visible = false; return; }
-  if (!m) { m = tRings[i] = new THREE.Mesh(fireGeo, ringMat0.clone()); m.material.uniforms.R.value = 0.62; m.material.uniforms.W.value = 0.035; m.frustumCulled = false; m.renderOrder = 34; space.add(m); }
-  m.visible = true; m.position.copy(o.anc); m.scale.setScalar(2 * o.tR / 0.62); if (!phoneLike()) m.lookAt(camLocal());
-  m.material.uniforms.col.value.setHex(col); m.material.uniforms.op.value = 0.18 + 0.6 * Math.min(1, o.tU || 0) ** 2;
+  const ph = phoneLike(), u = Math.min(1, o.tU || 0);
+  if (m && m.userData.ph !== ph) { space.remove(m); m.material.dispose(); m = tRings[i] = null; }
+  if (!m) {
+    if (ph) { m = new THREE.Mesh(fireGeo, ringMat0.clone()); m.material.uniforms.R.value = 0.62; m.material.uniforms.W.value = 0.035; }
+    else m = new THREE.Mesh(bubbleGeo, new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color() }, op: { value: 0 }, time: { value: 0 }, ortho: { value: 0 } }, vertexShader: BUBBLE_VS, fragmentShader: BUBBLE_FS, ...PREMUL }));   // MR：立體的球（手往任何方向衝出球外＝丟出去）
+    m.userData.ph = ph; m.frustumCulled = false; m.renderOrder = 34; space.add(m); tRings[i] = m;
+  }
+  m.visible = true; m.position.copy(o.anc); const U = m.material.uniforms; U.col.value.setHex(col);
+  if (ph) { m.scale.setScalar(2 * o.tR / 0.62); U.op.value = 0.18 + 0.6 * u ** 2; }
+  else { m.scale.setScalar(2 * o.tR); U.op.value = 0.25 + 0.75 * u ** 2; U.time.value = fxT; }
 }
 function animFire(dt, t) {
+  lavaU.value = t; fxT += dt; shotFrame++;
+  if (ultDome.visible) renderer.xr.getCamera().getWorldPosition(ultDome.position);
   { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = 0; void on; iceU.ortho.value = phoneLike() ? 1 : 0;
     if (on) { iceU.asp.value = v.videoWidth / v.videoHeight; iceU.mir.value = facing === 'user' ? 1 : 0; } }
   if (shakeA > 0.01 && phoneLike()) { const px = 14 * shakeA; canvas.style.transform = `translate3d(${rnd(px).toFixed(1)}px,${rnd(px).toFixed(1)}px,0)`; shakeA *= Math.exp(-dt / 0.12); }
@@ -1667,7 +1729,7 @@ function animFire(dt, t) {
     if (c.st === 'ball' || c.st === 'absorb') {
       const ab = c.st === 'absorb';
       c.pos.lerp(c.tgt, 1 - Math.exp(-dt / (ab ? 0.07 : 0.03)));
-      const D = FB_D * (G[i].scale || 1) * Math.min(1, c.age / 0.25) * (ab ? Math.max(0.2, 1 - c.absT / 0.3) : 1);
+      const D = FB_D * (G[i].scale || 1) * (G[i].vs || 1) * Math.min(1, c.age / 0.25) * (ab ? Math.max(0.2, 1 - c.absT / 0.3) : 1);
       ballOrb(i, c.el).userData.upd(c.pos, D, t + i * 7, WUP, dt, 1 + 0.08 * Math.sin(t * 13));
       tetherRing(i, c.st === 'ball' && c.anc && (i >= 2 || duo.st === 'none') ? c : null, EL[c.el].glow);
       trail(c.em, c.pos, D, c.el, dt, S, null, false);
@@ -1684,7 +1746,9 @@ function animFire(dt, t) {
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
     const f = shots[n]; f.age += dt;
+    if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
     let D = f.D, end = f.age >= f.life, hitCam = false;
+    if (HOMING && !f.meteor && f.age > 0.08) homing(f, dt);
     if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
       f.cp.addScaledVector(f.dir, f.speed * dt);
       const kd = k || 1, Z = f.cp.z;
@@ -1702,14 +1766,18 @@ function animFire(dt, t) {
     }
     if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
     f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : WUP, dt, 1.1);
-    trail(f.em, f.pos, D, f.el, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);
+    trail(f.em, f.pos, D, f.el, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); f.curD = D;
+    if (f.imb != null) trail(f.em2 || (f.em2 = {}), f.pos, D * 0.75, f.imb, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);   // 附加的元素也拖出自己的尾巴
     if (end) {
       f.m.userData.kill(); shots.splice(n, 1);
-      if (hitCam) { boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
+      if (hitCam) { if (f.imb != null) react(f.el, f.imb, f.pos.clone()); else boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
+      else if (f.imb != null) react(f.el, f.imb, f.pos.clone());
+      else if (impactReact(f, D)) { /* 落點剛好有別的元素剛爆開 → 融合 */ }
       else if (f.meteor) { boom(f.pos, f.mk || 2.6, f.el); if (!f.mk) flash(f.pos, 1.5 * S, 0.4, EL[f.el].glow); }
       else { boom(f.pos, Math.max(0.7, D / f.D) * (f.big || 1), f.el); if (f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
     }
   }
+  shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
   for (let n = booms.length - 1; n >= 0; n--) {
     const x = booms[n]; x.age += dt; const u = x.age / x.dur;
@@ -1846,6 +1914,11 @@ function clearLfx() { for (const f of lfx) if (f.kill) f.kill(f); lfx.length = 0
 const hhK = () => (ortho.top - ortho.bottom) / 2 * (k || 1), hwK = () => ortho.right * (k || 1);
 const scrT = () => ortho.top * (k || 1), scrB = () => ortho.bottom * (k || 1);   // 畫面上緣、下緣（space 座標）
 const FXU = () => (phoneLike() ? hhK() * 0.5 : 0.6);   // 大範圍特效的基本尺寸（手機：半個畫面高）
+function viewAxes() {   // 畫面的右、上方向（space 座標）：手機固定；MR 跟著頭
+  if (phoneLike()) return [new V3(1, 0, 0), new V3(0, 1, 0)];
+  const q = new THREE.Quaternion(), sq = new THREE.Quaternion(); (renderer.xr.isPresenting ? renderer.xr.getCamera() : camera).getWorldQuaternion(q); space.getWorldQuaternion(sq); q.premultiply(sq.invert());
+  return [new V3(1, 0, 0).applyQuaternion(q), new V3(0, 1, 0).applyQuaternion(q)];
+}
 function camLocal() { const v = new V3(); (renderer.xr.isPresenting ? renderer.xr.getCamera() : camera).getWorldPosition(v); return space.worldToLocal(v); }
 function fwdDir(p) { const d = p.clone().sub(camLocal()); d.y = 0; return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 // 特效發生的位置：手機在手的上方（拉回畫面內）；MR 在手的前方
@@ -1873,21 +1946,92 @@ function castRain(i, el, spot, hs) {
     }
   } });
 }
-// 結界：手的周圍一圈元素光環，粒子繞著轉，持續 6 秒（跟著手走）
+// ---- 結界／護盾：陰陽道風格的守護符陣（原創設計）----
+// 外圈：雙圓框＋刻度＋九字符文環（慢慢轉）　內圈：五芒星（桔梗印）＋星尖小圓＋中心的元素字（反方向轉）　外面再罩一層透明的球形結界（只有邊緣發光）
+// 線條全部畫成乾淨的白線（canvas 預先烘好柔光），再依元素上色：中心白、外圍是元素色 → 不會有一團糊糊的光暈
+// 出現時像用筆畫出來一樣，從上方順時針「寫」一圈；MR 裡是真的立體：符陣貼著手掌的方向、球形結界包住整隻手
+const SEAL_CH = ['火', '冰', '雷', '風', '土', '護'], sealCache = {};
+const SEAL_FONT = '"Noto Serif TC","Noto Serif JP","PMingLiU","MingLiU","Songti TC","Hiragino Mincho ProN",serif';
+function sealTex(layer, ch) {
+  const key = layer + ch; if (sealCache[key]) return sealCache[key];
+  const N = MOBILE ? 512 : 1024, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d'), c = N / 2, U = N / 1024; x.translate(c, c); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
+  const draw = () => {
+    const circ = (r, w) => { x.lineWidth = w * U; x.beginPath(); x.arc(0, 0, r * c, 0, Math.PI * 2); x.stroke(); };
+    if (layer === 'ring') {
+      circ(0.965, 9); circ(0.925, 3); circ(0.745, 3); circ(0.71, 7);
+      x.lineWidth = 2.5 * U; for (let j = 0; j < 72; j++) { const a = j / 72 * Math.PI * 2, r1 = j % 6 ? 0.932 : 0.9; x.beginPath(); x.moveTo(Math.cos(a) * r1 * c, Math.sin(a) * r1 * c); x.lineTo(Math.cos(a) * 0.958 * c, Math.sin(a) * 0.958 * c); x.stroke(); }
+      const T = '臨兵闘者皆陣列在前', n = 18; x.font = `bold ${Math.round(0.1 * c)}px ${SEAL_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (let j = 0; j < n; j++) { x.save(); x.rotate(j / n * Math.PI * 2); x.translate(0, -0.83 * c); x.fillText(T[j % T.length], 0, 0); x.restore(); }
+    } else {
+      const R = 0.64; circ(R, 5); circ(0.27, 3);
+      const P = Array.from({ length: 5 }, (_, j) => { const a = -Math.PI / 2 + j * Math.PI * 2 / 5; return [Math.cos(a) * R * c, Math.sin(a) * R * c]; });
+      x.lineWidth = 7 * U; x.beginPath(); for (let j = 0; j <= 5; j++) { const q = P[(j * 2) % 5]; if (j) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } x.stroke();   // 一筆畫的五芒星
+      for (const q of P) { x.lineWidth = 3 * U; x.beginPath(); x.arc(q[0], q[1], 0.045 * c, 0, Math.PI * 2); x.stroke(); }
+      x.font = `bold ${Math.round(0.3 * c)}px ${SEAL_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 0, 0.02 * c);
+    }
+  };
+  x.shadowColor = 'rgba(255,255,255,0.9)'; x.shadowBlur = 22 * U; x.globalAlpha = 0.55; draw();   // 柔光（只貼著線條一圈）
+  x.shadowBlur = 0; x.globalAlpha = 1; draw();                                                      // 清楚的線條
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return (sealCache[key] = t);
+}
+const SEAL_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const SEAL_FS = `uniform sampler2D map; uniform vec3 col; uniform float op, rev; varying vec2 vUv;
+  void main(){ vec2 p = vUv - 0.5; float m = texture2D(map, vUv).a;   // 用 alpha：canvas 透明的地方顏色值不可靠
+    float ang = fract(atan(p.x, p.y) / 6.2831853 + 1.0);                    // 從正上方開始順時針
+    float show = 1.0 - smoothstep(rev - 0.015, rev, ang), tipGlow = exp(-pow((ang - rev) / 0.02, 2.0)) * step(rev, 1.0);
+    float a = m * op * max(show, tipGlow * 0.8); if (a < 0.004) discard;
+    vec3 c = mix(col, vec3(1.0), smoothstep(0.6, 1.0, m)) + vec3(1.0) * tipGlow * 0.6;
+    gl_FragColor = vec4(c * a * 1.25, a * 0.45); }`;
+const BUBBLE_VS = `varying vec3 vN, vV, vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = mv.xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }`;
+const BUBBLE_FS = `uniform vec3 col; uniform float op, time, ortho; varying vec3 vN, vV, vP;
+  void main(){ vec3 v = ortho > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-vV); float f = pow(1.0 - abs(dot(normalize(vN), v)), 2.6);
+    float band = smoothstep(0.92, 1.0, sin(vP.y * 18.0 - time * 2.5) * 0.5 + 0.5) * 0.35;   // 一道道往上流的光紋
+    float a = (f * 0.85 + band * (0.25 + f)) * op; if (a < 0.004) discard;
+    gl_FragColor = vec4(mix(col, vec3(1.0), f * 0.35) * a, a * 0.25); }`;
+const sealGeo = new THREE.PlaneGeometry(1, 1), bubbleGeo = new THREE.SphereGeometry(0.5, 40, 24), ZAX = new V3(0, 0, 1);
+function makeSeal(el, order = 33, bubble = true) {   // el：0～4 元素；5 = 金色（光之盾）
+  const colHex = el === 5 ? 0xffc850 : EL[el].glow, g = new THREE.Group(), mats = [];
+  const mk = (layer, ro) => { const m = new THREE.ShaderMaterial({ uniforms: { map: { value: sealTex(layer, SEAL_CH[el]) }, col: { value: new THREE.Color(colHex) }, op: { value: 0 }, rev: { value: 0 } }, vertexShader: SEAL_VS, fragmentShader: SEAL_FS, side: THREE.DoubleSide, ...PREMUL });
+    const me = new THREE.Mesh(sealGeo, m); me.renderOrder = ro; me.frustumCulled = false; g.add(me); mats.push(m); return me; };
+  const ring = mk('ring', order), star = mk('star', order + 1);
+  let bub = null;
+  if (bubble) { const bm = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(colHex) }, op: { value: 0 }, time: { value: 0 }, ortho: { value: 0 } }, vertexShader: BUBBLE_VS, fragmentShader: BUBBLE_FS, ...PREMUL });
+    bub = new THREE.Mesh(bubbleGeo, bm); bub.renderOrder = order - 1; bub.frustumCulled = false; space.add(bub); mats.push(bm); }
+  space.add(g);
+  return { g, ring, star, bub, el, col: colHex, q: null,
+    // pos：中心；R：半徑；nrm：符陣的法線（手機傳 null＝面向鏡頭）；age：出現多久（筆畫動畫）；fade：0～1
+    upd(pos, R, nrm, t, age, fade, dt) {
+      g.position.copy(pos); g.scale.setScalar(R * 2);
+      if (nrm) { const q = new THREE.Quaternion().setFromUnitVectors(ZAX, nrm.clone().normalize()); if (!this.q) this.q = q; else this.q.slerp(q, 1 - Math.exp(-dt / 0.08)); g.quaternion.copy(this.q); }
+      else g.quaternion.identity();
+      const op = fade * (0.85 + 0.15 * Math.sin(t * 5));
+      ring.rotation.z = t * 0.35; star.rotation.z = -t * 0.6;
+      ring.material.uniforms.rev.value = Math.min(1.05, age / 0.55); star.material.uniforms.rev.value = Math.min(1.05, Math.max(0, age - 0.15) / 0.55);
+      ring.material.uniforms.op.value = op; star.material.uniforms.op.value = op;
+      if (bub) { const u2 = Math.min(1, Math.max(0, age - 0.35) / 0.3); bub.position.copy(pos); bub.scale.setScalar(R * 2.1 * (0.6 + 0.4 * u2)); const bu = bub.material.uniforms; bu.op.value = fade * u2 * 0.9; bu.time.value = t; bu.ortho.value = phoneLike() ? 1 : 0; }
+    },
+    axes() { return [new V3(1, 0, 0).applyQuaternion(g.quaternion), new V3(0, 1, 0).applyQuaternion(g.quaternion)]; },
+    kill() { space.remove(g); if (bub) space.remove(bub); for (const m of mats) m.dispose(); },
+  };
+}
+// 手掌朝外的方向（MR）：符陣貼著手掌立起來
+function palmNrm(i) { const p = G[i] && G[i].pose; if (!p) return null; const n = p.pf.nrm.clone(); return n.lengthSq() > 1e-6 ? n.normalize() : null; }
+// 結界：手的周圍展開守護符陣，持續 6 秒（跟著手走）。結界還在的時候，丟出去的攻擊都會帶上這個元素（A＋B 照融合表）
 function castWard(i, el, spot, hs) {
-  const R = FB_D * hs * 2.4, col = EL[el].glow, ph = phoneLike();
-  const glow = new THREE.Sprite(spriteMat(col, 0)); glow.renderOrder = 31; space.add(glow);
-  const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(col); rm.material.uniforms.W.value = 0.06; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; space.add(rm);
+  const R = FB_D * hs * 2.6, ph = phoneLike(), seal = makeSeal(el, 33), E = EL[el];
   sfx(SND_EL[el]); sfx('arm');
-  addLfx({ name: 'ward', dur: 6, pos: spot.clone(), fade: 0, upd(f, dt, t) {
+  addLfx({ name: 'ward', el, dur: 6, pos: spot.clone(), fade: 0, upd(f, dt, t) {
     const sp = palmSpot(i); if (sp) f.pos.lerp(sp, 1 - Math.exp(-dt / 0.06));
-    f.fade = Math.min(1, f.t / 0.3, (f.dur - f.t) / 0.5);
-    glow.position.copy(f.pos); glow.scale.setScalar(R * 3.4); glow.material.opacity = 0.35 * f.fade * (0.85 + 0.15 * Math.sin(t * 6));
-    rm.position.copy(f.pos); rm.scale.setScalar(2 * R / 0.62); rm.material.uniforms.op.value = f.fade * (0.75 + 0.25 * Math.sin(t * 9));
-    rate(f.em, 'o', 110 * f.fade, dt, () => emit(f.pos, new V3(), 0.7 + rf() * 0.5, (el === 0 ? 0.05 : el === 4 ? 0.035 : 0.03) * fxS() * (1 + rf()), 'orbit', 0, el,
-      { look: el === 0 ? 'fire' : 'el', col: el === 4 ? [0.55, 0.4, 0.25] : null, orbit: { T: f, a: rf() * 6.283, h: rnd(R * 0.35), vy: 0, w: (3 + rf() * 2) * (rf() < 0.5 ? 1 : -1), r0: R * (0.85 + rf() * 0.3), fun: 0, xy: ph } }));
-    if (el === 2 && rf() < dt * 8) { const a = rf() * 6.283, b = a + 1 + rf(), P = a2 => f.pos.clone().add(ph ? new V3(Math.cos(a2) * R, Math.sin(a2) * R, 0) : new V3(Math.cos(a2) * R, 0, Math.sin(a2) * R)); boltBurst(() => [[P(a), P(b)]], 0.1, 0x8a6cff, 1, 6, 0.25, 0.012); }
-  }, kill() { space.remove(glow); glow.material.dispose(); space.remove(rm); rm.material.dispose(); } });
+    f.fade = Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.5);
+    const nrm = ph ? null : (palmNrm(i) || f.nrm || fwdDir(f.pos).negate()); if (nrm) f.nrm = nrm;
+    seal.upd(f.pos, R, nrm, t, f.t, f.fade, dt);
+    const [ax, ay] = seal.axes(), rim = (a, r) => f.pos.clone().addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r);
+    // 沿著外圈飄起的光點（元素色、乾淨的發光點，不再用灰色的塵土）
+    rate(f.em, 'o', 26 * f.fade, dt, () => { const a = rf() * 6.283, p = rim(a, R * (0.9 + rf() * 0.08)), tan = ax.clone().multiplyScalar(-Math.sin(a)).addScaledVector(ay, Math.cos(a));
+      emit(p, tan.multiplyScalar(R * 0.8).add(rv3(R * 0.15)), 0.5 + rf() * 0.4, R * (0.05 + rf() * 0.04), el === 0 ? 'fire' : 'spark', 1.5, el, { col: el === 4 ? [1, 0.7, 0.35] : el === 3 ? [0.85, 1, 0.95] : E.em }); });
+    if (el === 2 && rf() < dt * 6) { const a = rf() * 6.283, b = a + 0.6 + rf() * 0.8; boltBurst(() => [[rim(a, R * 0.96), rim(b, R * 0.96)]], 0.1, 0x8a6cff, 1, 6, 0.2, 0.01); }
+  }, kill() { seal.kill(); } });
 }
 // 元素柱：從地面往上噴發的一根柱子，持續 2.6 秒
 function castPillar(i, el, spot, hs) {
@@ -1936,7 +2080,11 @@ function castVortex(i, el, spot, hs) {
 // ① 五顆元素球一顆顆出現、繞著中心越轉越快，畫面變暗　② 五球收縮成黑洞，四周的光被吸進去、閃電亂竄
 // ③ 黑洞塌縮成一點 → 全畫面白光　④ 大爆炸：五元素同時炸開、衝天光柱、好幾圈衝擊波　⑤ 餘波：天上落下各元素的隕石、地面持續爆炸、紅色餘光慢慢退去
 const ultDiv = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;background:transparent'; $('video').after(d); return d; })();
-function ultOverlay(dark, white, red = 0) {
+const ultDome = new THREE.Mesh(new THREE.SphereGeometry(2.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false }));
+ultDome.renderOrder = 18; ultDome.visible = false; ultDome.frustumCulled = false; scene.add(ultDome);   // 18：蓋在房間、劍上面，特效（19 以上）還是在最前面
+function ultOverlay(dark, white, red = 0, tint = 0) {
+  { const c = white > 0.01 ? 0xfff8e6 : red > 0.01 ? 0x781400 : tint || 0, a = white > 0.01 ? Math.min(1, white) : red > 0.01 ? red : dark;
+    ultDome.visible = renderer.xr.isPresenting && a > 0.01; ultDome.material.color.setHex(c); ultDome.material.opacity = Math.min(1, a); }
   ultDiv.style.background = white > 0.01 ? `rgba(255,248,230,${Math.min(1, white)})` : red > 0.01 ? `rgba(120,20,0,${red})` : dark > 0.01 ? `rgba(0,0,0,${dark})` : 'transparent';
 }
 const HOLE_FS = `uniform float time, op; varying vec2 vUv;
@@ -2028,12 +2176,14 @@ const WAVE_FS = `uniform vec3 col; uniform float op; varying vec2 vW;
     float a = (body + core) * smoothstep(0.0, 0.25, e) * op; if (a < 0.004) discard;
     vec3 c = mix(col * 1.5, vec3(1.0), core * 0.9); gl_FragColor = vec4(c * a, a * 0.3); }`;
 const waveMat0 = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color() }, op: { value: 1 } }, vertexShader: WAVE_VS, fragmentShader: WAVE_FS, side: THREE.DoubleSide, ...PREMUL });
-function swingWave(el, mid, ax, dir, half) {
+function swingWave(el, mid, ax, dir, half, thrust = false) {
   const m = new THREE.Mesh(waveGeo, waveMat0.clone()); m.material.uniforms.col.value.setHex(ENCH_COL[el]); m.frustumCulled = false; m.renderOrder = 37;
-  const X = ax.clone().addScaledVector(dir, -ax.dot(dir)).normalize(), Z = new V3().crossVectors(X, dir).normalize();
+  let X = ax.clone().addScaledVector(dir, -ax.dot(dir));
+  if (thrust || X.lengthSq() < 1e-6) { X = phoneLike() ? new V3(0, 0, 1).cross(dir) : camLocal().sub(mid).cross(dir); if (X.lengthSq() < 1e-6) X = new V3(1, 0, 0).cross(dir); }   // 突刺：新月橫在劍尖前、正對玩家
+  X.normalize(); const Z = new V3().crossVectors(X, dir).normalize();
   m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, dir, Z)); m.position.copy(mid); m.scale.setScalar(half); space.add(m);
-  const ph = phoneLike(), w = { m, el, X, Y: dir.clone(), half, vel: dir.clone().multiplyScalar(ph ? 1.4 : 7), age: 0, life: ph ? 0.65 : 0.7, em: {}, bolt: el === 2 ? makeBolts(2, 12, ENCH_COL[2], space, 38, 0.02 * fxS()) : null };
-  waves.push(w); sfx(el === 2 ? 'zap' : el === 1 ? 'frost' : 'throw'); shake(0.25); fireLog.push('wave:' + el);
+  const ph = phoneLike(), w = { m, el, X, Y: dir.clone(), half, thrust, vel: dir.clone().multiplyScalar((ph ? 1.4 : 7) * (thrust ? 1.5 : 1)), age: 0, life: (ph ? 0.65 : 0.7) * (thrust ? 0.8 : 1), em: {}, bolt: el === 2 ? makeBolts(2, 12, ENCH_COL[2], space, 38, 0.02 * fxS()) : null };
+  waves.push(w); sfx(el === 2 ? 'zap' : el === 1 ? 'frost' : 'throw'); shake(thrust ? 0.15 : 0.25); fireLog.push((thrust ? 'thrust:' : 'wave:') + el);
 }
 const edgePt = (w, s2) => w.m.position.clone().addScaledVector(w.X, s2 * w.m.scale.x).addScaledVector(w.Y, 0.35 * (1 - s2 * s2) * w.m.scale.x);
 function animWaves(dt, t) {
@@ -2045,11 +2195,13 @@ function animWaves(dt, t) {
     if (phoneLike()) { const kd = k || 1, hw = ortho.right * kd; if (Math.abs(w.m.position.x) > hw * 0.95 || w.m.position.y > ortho.top * kd * 0.95 || w.m.position.y < ortho.bottom * kd * 0.95) end = true; }
     if (end) {
       space.remove(w.m); w.m.material.dispose(); if (w.bolt) { space.remove(w.bolt); w.bolt.geometry.dispose(); w.bolt.material.dispose(); }
-      boom(edgePt(w, 0), 0.7, w.el); waves.splice(n, 1); continue;
+      boom(edgePt(w, 0), w.thrust ? 0.45 : 0.7, w.el); if (MON.on) monBlast(edgePt(w, 0), w.m.scale.x * 0.7, w.thrust ? 2 : 3, w.el);   // 劍氣額外傷害（加上爆炸本身）
+      waves.splice(n, 1); continue;
     }
     w.m.material.uniforms.op.value = Math.min(1, (1 - u) * 1.6);
     const sz = w.m.scale.x, kd2 = PK_EL[w.el];
-    rate(w.em, 'p', 160, dt, () => { const p = edgePt(w, rnd(0.95)); emit(p, w.vel.clone().multiplyScalar(0.15).add(rv3(0.3 * S)), 0.25 + rf() * 0.25, (w.el === 0 ? 0.07 : w.el === 3 ? 0.06 : 0.035) * S, kd2, 2, w.el, w.el === 3 ? { col: [0.8, 1, 0.95] } : null); });
+    if (MON.on && monTouch(edgePt(w, 0), w.m.scale.x * 0.6)) w.age = w.life;   // 怪物模式：劍氣碰到怪物就在那裡爆開（爆炸本身會扣血）
+    rate(w.em, 'p', w.thrust ? 90 : 160, dt, () => { const p = edgePt(w, rnd(0.95)); emit(p, w.vel.clone().multiplyScalar(0.15).add(rv3(0.3 * S)), 0.25 + rf() * 0.25, (w.el === 0 ? 0.07 : w.el === 3 ? 0.06 : 0.035) * S, kd2, 2, w.el, w.el === 3 ? { col: [0.8, 1, 0.95] } : null); });
     if (w.el === 1) rate(w.em, 's', 50, dt, () => emit(edgePt(w, rnd(0.9)), rv3(0.2 * S), 0.6 + rf() * 0.4, 0.025 * S, 'snow', 1, 1));
     if (w.el === 0) rate(w.em, 'e', 60, dt, () => emit(edgePt(w, rnd(0.9)), rv3(0.6 * S), 0.4 + rf() * 0.3, 0.012 * S, 'ember', 1.5, 0));
     if (w.bolt) { const pts = []; for (let j = 0; j <= 12; j++) pts.push(edgePt(w, j / 12 * 1.8 - 0.9).add(rv3(0.04 * sz))); setPaths(w.bolt, [pts, pts.map(p => p.clone().add(rv3(0.05 * sz)))]); w.bolt.material.uniforms.op.value = 1 - u; }
@@ -2068,7 +2220,10 @@ function tickEnch(dt) {
   if ((ench.cd -= dt) > 0 || ench.hist.length < 2) return;
   const h0 = ench.hist[0], h1 = ench.hist[ench.hist.length - 1], du = h1.t - h0.t; if (du < 0.04) return;
   const v = h1.p.clone().sub(h0.p).divideScalar(du); if (phoneLike()) v.z = 0;
-  const vs = v.addScaledVector(ax, -v.dot(ax)).length(), hs = G[F].scale || 1;
+  const hs = G[F].scale || 1, va = v.dot(ax), vs = v.clone().addScaledVector(ax, -va).length();
+  // 突刺：劍尖沿著劍的方向往前衝（1.6 m/s 以上，而且往前比往旁邊快）→ 往前射出一道比較小的劍氣
+  if (va > 1.6 * hs && vs < va * 0.7) { const L = b0.distanceTo(b1); swingWave(ench.el, b1.clone(), ax, ax.clone(), L * 0.28, true); ench.cd = 0.3; ench.hist.length = 0; return; }
+  v.addScaledVector(ax, -va);
   if (vs < 2.0 * hs) return;   // 劍尖橫向速度 2 m/s 以上 = 揮劍
   const dir = v.normalize(), L = b0.distanceTo(b1);
   swingWave(ench.el, b0.clone().lerp(b1, 0.6), ax, dir, L * 0.6); ench.cd = 0.35; ench.hist.length = 0;
@@ -2170,7 +2325,7 @@ function lavaBurst(p, S) {   // 火＋土：熔岩噴泉。從地面持續噴出
     if ((f.rr = (f.rr || 0) - dt) <= 0) { f.rr = 0.5; ring(base, u * 1.3, 0.7, 0xff5010, 0.08); sfx('ignite'); }
   } });
 }
-const spikeGeo = new THREE.ConeGeometry(0.5, 1, 6), spikeEdges = new THREE.EdgesGeometry(spikeGeo), spikeEdgeMat = new THREE.LineBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+const spikeGeo = new THREE.ConeGeometry(0.5, 1, 6), spikeEdges = new THREE.EdgesGeometry(spikeGeo), spikeEdgeMat = new THREE.LineBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
 function iceRockBurst(p, S) {   // 冰＋土：冰河衝擊。一根根透明冰柱接連從地面刺出（手機沿畫面底部往左右；MR 往前一直線），撐 3 秒後全部碎裂
   const u = FXU(), ph = phoneLike(), base = p.clone(); base.y = groundY(p);
   const dirs = ph ? [new V3(1, 0, 0), new V3(-1, 0, 0)] : [fwdDir(p)], spikes = [];
@@ -2188,7 +2343,7 @@ function iceRockBurst(p, S) {   // 冰＋土：冰河衝擊。一根根透明冰
 }
 function magnetBurst(p, S) {   // 雷＋土：電磁浮岩。九塊岩石被電磁力抬起來、繞著中心轉 3.5 秒，岩石之間不斷放電，最後全部往外射出
   const u = FXU(), ph = phoneLike(), rocks = [];
-  for (let j = 0; j < 9; j++) { const m = new THREE.Mesh(pebbleGeo, rockMat); m.renderOrder = 32; m.frustumCulled = false; space.add(m); rocks.push({ m, a: j / 9 * 6.283, r: u * (0.45 + rf() * 0.3), y0: rnd(0.15 * u), sz: u * (0.14 + rf() * 0.1), pos: p.clone() }); }
+  for (let j = 0; j < 9; j++) { const m = new THREE.Mesh(pebbleGeos[j % 3], rockMat); m.renderOrder = 32; m.frustumCulled = false; space.add(m); rocks.push({ m, a: j / 9 * 6.283, r: u * (0.45 + rf() * 0.3), y0: rnd(0.15 * u), sz: u * (0.14 + rf() * 0.1), pos: p.clone() }); }
   const bl = makeBolts(10, 6, 0x8a6cff, space, 37, 0.014 * fxS()); sfx('zap'); sfx('rumble');
   addLfx({ name: 'magnet', dur: 3.6, upd(f, dt, t) {
     const g = Math.min(1, f.t / 1.2), rise = u * 0.5 * g;
@@ -2254,6 +2409,58 @@ function doFusion(mid, hs) {
 }
 // 雙手比三角形：兩隻拇指指尖碰在一起、兩隻食指指尖碰在一起（兩手不重疊，偵測比較穩）
 // 手機的深度是各手自己估的、兩手之間不能比 → 只比畫面上的位置
+// ---- 屬性碰撞：A＋B 一律照融合表（冰＋火＝蒸氣爆炸、火＋雷＝電漿爆、冰＋雷＝冰晶雷暴…）----
+// 不管元素是怎麼碰在一起的，結果都一樣：
+//   ① 單手連比兩個元素起手式（融合魔法）　② 兩手的球合在一起　③ 兩顆丟出去的球在空中相撞
+//   ④ 丟到同一個位置：落點 1.2 秒內剛有別的元素爆開　⑤ 結界還在時丟出去的攻擊（帶著結界的元素）
+const IMPACTS = [], reactLog = [];
+function wardEl() { for (let n = lfx.length - 1; n >= 0; n--) if (lfx[n].name === 'ward' && lfx[n].fade > 0.3) return lfx[n].el; return -1; }
+function freeEnt(F, pos) {   // 撞出來的龍捲、雷雲：不跟著手，原地留 6 秒
+  if (ents.length >= 3) { boom(pos, 1.6, F.el); return; }
+  const e = { kind: F.kind, el: F.el, name: F.name, pos: pos.clone(), tgt: pos.clone(), follow: false, age: 0, life: 6, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs: 1, glow: null };
+  if (F.kind === 'cloud') { e.glow = new THREE.Sprite(spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
+  ents.push(e); sfx(F.kind === 'cloud' ? 'zap' : 'whoosh');
+}
+function react(a, b, pos) {
+  const F = FUSE[FKEY(a, b)];
+  while (reactLog.length && fxT - reactLog[0] > 1.5) reactLog.shift();
+  if (!F) { boom(pos, 1.8, a); fireLog.push('react:' + EL_NAME[a] + EL_NAME[b]); return; }   // 同元素（火火、冰冰、雷雷）：更大的爆炸
+  if (reactLog.length >= 2) { boom(pos, 1.1, a); boom(pos, 0.8, b); fireLog.push('react-lite:' + F.name); return; }   // 1.5 秒內已經融合 2 次（例如流星雨帶屬性）：簡化成兩種元素一起炸，不會卡
+  reactLog.push(fxT); fireLog.push('react:' + F.name);
+  const S = fxS() * 1.6, mid = keepIn(pos.clone(), 0.35 * S); shake(1); sfx(SND_EL[a]); sfx(SND_EL[b]);
+  if (F.kind === 'instant') fuseInstant(F.name, mid, S); else freeEnt(F, mid);
+}
+function impactR(D) { return Math.max(D * 3, phoneLike() ? hhK() * 0.22 : 0.3); }
+function impactReact(f, D) {   // 回傳 true＝跟剛爆開的別的元素融合了；否則記下這個落點
+  for (let n = IMPACTS.length - 1; n >= 0; n--) if (fxT - IMPACTS[n].t > 1.2) IMPACTS.splice(n, 1);
+  const r = impactR(D);
+  for (let n = IMPACTS.length - 1; n >= 0; n--) { const q = IMPACTS[n];
+    if (q.el !== f.el && q.gid !== f.gid && q.pos.distanceTo(f.pos) < Math.max(r, q.r)) { IMPACTS.splice(n, 1); react(f.el, q.el, q.pos.clone().add(f.pos).multiplyScalar(0.5)); return true; } }
+  IMPACTS.push({ pos: f.pos.clone(), el: f.el, t: fxT, r, gid: f.gid }); if (IMPACTS.length > 24) IMPACTS.shift();
+  return false;
+}
+// 一點點追蹤：飛行中的球會慢慢轉向前方 40° 內最近的目標（怪物；或別的元素的球 → 比較容易撞出融合），每秒最多轉 1.2 弧度
+let HOMING = true;
+function homing(f, dt) {
+  const ph = phoneLike(), cur = f.cp ? new V3(f.dir.x, f.dir.y, 0) : f.dir.clone(); if (ph && !f.cp) cur.z = 0;
+  if (cur.lengthSq() < 0.05) return; cur.normalize();
+  const range = ph ? hhK() * 1.4 : 2.5; let best = null, bd = range;
+  const consider = (tp, r0 = 0) => { const d = tp.clone().sub(f.pos); if (ph) d.z = 0; const L = d.length() - r0; if (L < 1e-4 || L > bd) return; if (d.dot(cur) / (L + r0) < 0.77) return; bd = L; best = d.normalize(); };
+  if (MON.on) { const kd = monKd(); for (const m of MON.list) if (m.hp > 0) consider(new V3(m.x * kd, m.y * kd, 0), m.r * kd); }
+  for (const o of shots) if (o !== f && !o.dead && o.gid !== f.gid && o.el !== f.el && o.curD != null) consider(o.pos);
+  if (!best) return;
+  const ang = Math.acos(clamp(cur.dot(best), -1, 1)), turn = Math.min(ang, 1.2 * dt); if (turn < 1e-4) return;
+  const axis = new V3().crossVectors(cur, best); if (axis.lengthSq() < 1e-8) return; axis.normalize();
+  if (f.cp) { const xy = cur.clone().applyAxisAngle(axis, turn), r = Math.hypot(f.dir.x, f.dir.y); f.dir.x = xy.x * r; f.dir.y = xy.y * r; f.dir.normalize(); }
+  else f.dir.applyAxisAngle(axis, turn).normalize();
+}
+function shotCollide() {   // 兩顆飛行中的球撞在一起（同一次丟出的不算）
+  for (let a = 0; a < shots.length; a++) { const A = shots[a]; if (A.dead || A.age < 0.06 || A.curD == null) continue;
+    for (let b = a + 1; b < shots.length; b++) { const B = shots[b]; if (B.dead || B.gid === A.gid || B.age < 0.06 || B.curD == null) continue;
+      const lim = (A.curD + B.curD) * 0.8; if (A.pos.distanceToSquared(B.pos) > lim * lim) continue;
+      A.dead = B.dead = true; react(A.el, B.el, A.pos.clone().add(B.pos).multiplyScalar(0.5)); break; } }
+  for (let n = shots.length - 1; n >= 0; n--) if (shots[n].dead) { shots[n].m.userData.kill(); shots.splice(n, 1); }
+}
 function triangleAt(hands, hs) {
   if (!vis(hands[0]) || !vis(hands[1])) return null;
   const t0 = hands[0].get('thumb-tip'), t1 = hands[1].get('thumb-tip'), i0 = hands[0].get('index-finger-tip'), i1 = hands[1].get('index-finger-tip');
@@ -2463,13 +2670,9 @@ OCC_SEG.push(['wrist', 'index-finger-phalanx-proximal', 0.016], ['wrist', 'pinky
 const OCC_STEPS = 5;
 const occ = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false }), OCC_SEG.length * OCC_STEPS * 2);
 occ.renderOrder = -1; occ.frustumCulled = false; occ.count = 0; space.add(occ);
-// 手的遮擋只給「劍」用（劍柄藏在手指後面）；畫完劍就把深度清掉，之後的所有特效一律畫在玩家畫面（手）的上面，不會被手吃掉
-// 順序：不透明（遮擋 -1 → 劍柄 0）→ 透明（劍身 0 → 這裡 10 清深度 → 特效 19 以上）
-const depthCut = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)),
-  new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false, depthTest: false }));
-depthCut.renderOrder = 10; depthCut.frustumCulled = false;
-depthCut.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
-space.add(depthCut);
+// 手的遮擋只給「劍」用（劍柄藏在手指後面）。特效全部不看深度（depthTest: false），只照圖層順序疊在玩家畫面（手）上面，不會被手吃掉
+// 以前畫完劍會在中途清一次深度；現在特效本來就不看深度，不需要清（不擦除，只靠圖層）
+// 順序：不透明（遮擋 -1 → 劍柄 0）→ 透明（劍身 0 → 特效 19 以上）
 let occOn = false;
 const ov = new V3(), os = new V3();
 function updateOcc(hands) {
@@ -2490,6 +2693,50 @@ function updateOcc(hands) {
   occ.count = n; occ.instanceMatrix.needsUpdate = true;
 }
 
+// ---------- 手背朝鏡頭時，火球在手的後面（模板圖層，不擦除、不重畫鏡頭畫面） ----------
+// 1. 沿著骨架用看不見的圓片在模板圖層標出「這隻手的範圍」（第 i 隻手標成 i+1）
+// 2. 這隻手的火球設定成「模板是 i+1 的地方不畫」→ 手的範圍裡沒有火球，底下的鏡頭畫面（手）直接露出來；火焰、光從手的邊緣透出來
+// 3. 火球的拖尾粒子同樣不畫在這些手上
+const PATCH_SEG = [...OCC_SEG.map(([a, b, r]) => [a, b, r * 0.68]),   // 模板邊緣是硬的：圓片比手指略細，邊緣才不會多出一圈沒有火的地方
+  ['wrist', 'middle-finger-phalanx-proximal', 0.024], ['wrist', 'ring-finger-phalanx-proximal', 0.021], 
+  ['index-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal', 0.014], ['thumb-metacarpal', 'index-finger-phalanx-proximal', 0.013], ['thumb-metacarpal', 'middle-finger-phalanx-proximal', 0.016]];
+const PALM_J = new Set(['wrist', 'thumb-metacarpal', ...FINGERS.flatMap(f => [f + '-metacarpal', f + '-phalanx-proximal'])]);
+const PATCH_N = PATCH_SEG.length * OCC_STEPS, maskGeo = new THREE.CircleGeometry(1, 16);
+const handMask = Array.from({ length: MAXH }, (_, i) => {
+  const m = new THREE.InstancedMesh(maskGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false,
+    stencilWrite: true, stencilRef: i + 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), PATCH_N);
+  m.renderOrder = -2; m.frustumCulled = false; m.count = 0; space.add(m); return m;   // 不透明的一輪，比所有特效先畫
+});
+const setStencil = (m, ref, func) => { m.stencilWrite = ref > 0; m.stencilRef = ref; m.stencilFunc = func; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; };
+function ballStencil(i, key) {   // key：0 = 正常；i+1 = 不畫在第 i 隻手上
+  const b = balls[i]; if (!b || b.userData.stKey === key) return; b.userData.stKey = key;
+  b.traverse(o => { if (o.material) for (const m of [].concat(o.material)) setStencil(m, key, key ? THREE.NotEqualStencilFunc : THREE.AlwaysStencilFunc); });
+}
+let patchOn = 0;
+function updatePatch(hands, raw) {   // raw：還沒平滑的關節（跟這一格鏡頭畫面最貼近），描手的範圍用它；平滑過的會慢半拍，邊緣會多出一塊
+  let any = 0;
+  const on = mode === 'phone' && !MON.ar;
+  for (let i = 0; i < MAXH; i++) {
+    const h = hands[i], c = C[i], m = handMask[i];
+    let n = 0;
+    if (on && vis(h) && G[i].back && (c.st === 'ball' || c.st === 'absorb')) {
+      const vs = G[i].vs || 1, hr = raw && vis(raw[i]) ? raw[i] : h;
+      // 手掌邊上的點（手腕、指根、拇指根）就在手的輪廓上，圓片放在那裡會有一半露到手外面 → 往手掌中心拉進去一點
+      const pc = ['wrist', ...FINGERS.map(f => f + '-phalanx-proximal')].reduce((v, n) => v.add(hr.get(n) || ZERO), new V3()).multiplyScalar(0.2);
+      const at = n => { const q = hr.get(n); return q && PALM_J.has(n) ? q.clone().lerp(pc, 0.22) : q; };
+      for (const [a, b, r] of PATCH_SEG) {
+        const pa = at(a), pb = at(b); if (!pa || !pb) continue;
+        os.setScalar(r * vs);
+        for (let t = 0; t < OCC_STEPS; t++) { ov.lerpVectors(pa, pb, t / (OCC_STEPS - 1)); ov.z = 0; M4.compose(ov, QI, os); m.setMatrixAt(n++, M4); }
+      }
+    }
+    if (m.count || n) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    ballStencil(i, n ? i + 1 : 0); any += n;
+  }
+  if (!!any !== !!patchOn) setStencil(fpMat, any ? 1 : 0, any ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc);   // 拖尾粒子：只畫在模板是 0（不是這些手）的地方
+  if (any) fpMat.stencilRef = 0;
+  patchOn = any;
+}
 // ---------- 音效 ----------
 let actx = null, hum = null;
 function initAudio() {
@@ -2657,22 +2904,51 @@ const JMAP = { wrist: 0, 'thumb-metacarpal': 1, 'thumb-phalanx-proximal': 2, 'th
 // 載入失敗才退回只有關節點的 HandLandmarker。追蹤門檻調低，手比較不會一下有一下沒有
 // 門檻調低：戴手套時模型的信心分數低，以前 0.5 直接判定「沒有手」（3D 手實測：黑、紅手套 20 → 28、19 → 30／40）
 const TRACK = { numHands: MAXH, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 };   // 0.25 會把臉、物體誤認成手（使用者回報誤判多），改回原本的標準；手套靠輪流換色調
-async function createDetector(vision, fs, mode) {
+async function createDetector(vision, fs, mode, buf) {
   const tries = [];
-  for (const d of ['GPU', 'CPU']) tries.push(() => vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: mode, ...TRACK, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }).then(x => [x, true]));
+  // buf：先下載好的模型資料（只下載一次，兩個辨識器共用）；沒有才用網址
+  const gm = () => (buf ? { modelAssetBuffer: buf.slice() } : { modelAssetPath: GMODEL });
+  for (const d of ['GPU', 'CPU']) tries.push(() => vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { ...gm(), delegate: d }, runningMode: mode, ...TRACK, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }).then(x => [x, true]));
   for (const d of ['GPU', 'CPU']) tries.push(() => vision.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: mode, ...TRACK }).then(x => [x, false]));
   let err;
   for (const t of tries) { try { return await t(); } catch (e) { err = e; } }
   throw err;
 }
 const withTimeout = (p, ms, m) => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error(m)), ms))]);
+// 載入加速：一打開網頁就在背景下載辨識程式和手勢模型（8.4 MB）、建好辨識器；按下開始時通常已經好了（以前按下去才開始下載，手機 4G 要等約 11 秒）
+let mpProg = 0, detPrep = null, mpLib = null, roiStarted = false;
+async function fetchModel(url) {
+  // 下載過的模型存在瀏覽器裡（Cache Storage）：模型網址的快取只有 1 小時，第二次開遊戲不用再下載 8.4 MB
+  let cache = null; try { cache = await caches.open('rune-mp-v1'); const hit = await cache.match(url); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); if (b.length > 1e6) { mpProg = 1; return b; } } } catch (e) { cache = null; }
+  const out = await fetchModelNet(url);
+  if (cache) cache.put(url, new Response(out.slice(), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
+  return out;
+}
+async function fetchModelNet(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error('手部辨識模型下載失敗（' + r.status + '）');
+  const tot = +r.headers.get('content-length') || 8.4e6;
+  if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); mpProg = 1; return b; }
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; mpProg = Math.min(0.99, n / tot); }
+  const out = new Uint8Array(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } mpProg = 1; return out;
+}
+function prepDetector() {
+  if (!detPrep) {
+    detPrep = (async () => {
+      const vision = await withTimeout(import(MP), 30000, '辨識程式下載逾時（cdn.jsdelivr.net），請確認網路後再試');
+      const [fs, buf] = await Promise.all([vision.FilesetResolver.forVisionTasks(MP + '/wasm'), withTimeout(fetchModel(GMODEL), 90000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試').catch(() => null)]);
+      mpLib = { vision, fs, buf };
+      [landmarker, recognizer] = await withTimeout(createDetector(vision, fs, 'VIDEO', buf), 60000, '手部辨識模型載入逾時（storage.googleapis.com），請確認網路後再試');
+    })();
+    detPrep.catch(() => { detPrep = null; });   // 失敗：下次按開始再重試（錯誤在按下開始時才顯示）
+  }
+  return detPrep;
+}
 async function ensureLandmarker() {
-  if (landmarker) return;
-  const vision = await withTimeout(import(MP), 30000, '辨識程式下載逾時（cdn.jsdelivr.net），請確認網路後再試');
-  const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
-  [landmarker, recognizer] = await withTimeout(createDetector(vision, fs, 'VIDEO'), 60000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試');
-  // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）。開始後才在背景載入，手機記憶體不夠也不會整個載不起來
-  setTimeout(async () => { try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE'); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; } }, MOBILE ? 4000 : 500);
+  if (!landmarker) await prepDetector();
+  // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）。開始後才在背景建立，共用同一份模型資料；手機記憶體不夠也不會整個載不起來
+  if (!roiStarted && mpLib) { roiStarted = true; const { vision, fs, buf } = mpLib;
+    setTimeout(async () => { try { [roiRec, roiIsRec] = await createDetector(vision, fs, 'IMAGE', buf); roiRec.setOptions({ numHands: 2 }); } catch (e) { roiRec = null; } }, MOBILE ? 4000 : 500); }
 }
 function stopCam() { for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
 // 對外模式（手機）：同時開後鏡頭（全螢幕背景，怪物從畫面深處走過來）和前鏡頭（右上角小窗，偵測自己的手）
@@ -2724,6 +3000,7 @@ function fitOrtho() {
   if (monBox) { ortho.bottom = -0.5; ortho.top = H / vhPx - 0.5; } else { ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2; }
   ortho.updateProjectionMatrix();
 }
+const KH_C = 0.0817;   // 手心朝鏡頭時跟舊方法（3D 骨頭）的平均值對齊，距離、深度的數字維持原本的大小
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 // 手套：模型是用膚色的手訓練的，藍、綠手套幾乎偵測不到。偵測不到手時輪流換色調（藍→色相 150°、綠→240°…），偵測到就固定用那一種
 // 3D 手實測：藍手套 0 → 30／40、綠手套 0 → 32／40、深藍 27 → 32／40
@@ -2812,12 +3089,14 @@ function handsFromResult(r, asp, front) {
     const L = Math.max(raw[i].pts[0].distanceTo(raw[i].pts[9]), raw[j].pts[0].distanceTo(raw[j].pts[9]));
     if ((raw[i].pts[0].distanceTo(raw[j].pts[0]) < 0.04 && raw[i].pts[9].distanceTo(raw[j].pts[9]) < 0.04) || palmC(raw[i]).distanceTo(palmC(raw[j])) < 0.6 * L) { raw.splice(i, 1); break; }
   }
-  // 畫面單位 → 公尺：3D 骨頭實長 ÷ 畫面長度，取最不受透視縮短影響的 5 根骨頭
+  // 畫面單位 → 公尺：看手掌在畫面上多大（手腕～中指根的長度、食指根～小指根的寬度 × 1.6，取大的那個；手轉側面時通常只有一邊變短）
+  // 以前用 MediaPipe 推的 3D 骨頭長度 ÷ 畫面長度：手背朝鏡頭時 3D 手掌寬度會被推成一半（6.8→3.4 公分），比例掉 40%，畫面上的手、劍、特效全部放大 1.6 倍（手變粗）
+  // 3D 手實測（11 種手勢 × 隨機轉手）：舊方法 手心 0.97±0.16、手背 0.86±0.21（最低 0.36）；新方法 手心 1.05±0.14、手背 1.03±0.16
   if (raw.length) {
     let sum = 0;
     for (const h of raw) {
-      const ratios = MP_BONES.map(([a, b]) => h.wl[a].distanceTo(h.wl[b]) / Math.max(1e-6, h.pts[a].distanceTo(h.pts[b]))).sort((x, y) => x - y);
-      h.kh = ratios.slice(0, 5).reduce((x, y) => x + y, 0) / 5; sum += h.kh;
+      const L = h.pts[0].distanceTo(h.pts[9]), W = h.pts[5].distanceTo(h.pts[17]);
+      h.kh = KH_C / Math.max(1e-4, L, W * 1.6); sum += h.kh;
     }
     const kn = sum / raw.length;
     if (!k || st === 'idle') k = k ? 0.85 * k + 0.15 * kn : kn;   // 握劍期間凍結換算比例，劍在畫面上不會忽大忽小
@@ -2827,7 +3106,7 @@ function handsFromResult(r, asp, front) {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => new V3(p.x * kk, p.y * kk, h.wl[j].z));
     return {
-      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
+      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
@@ -2907,8 +3186,12 @@ async function startCamMode(mon, ar = false) {
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
   const btn = ar ? $('arBtn') : mon ? $('monBtn') : camBtn;
   btn.disabled = true; const label = btn.textContent; btn.textContent = '載入中…';
+  const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
-    await ensureLandmarker(); MON.on = mon; MON.ar = ar; await startCam(); monSetup(mon);
+    MON.on = mon; MON.ar = ar;
+    const rs = await Promise.allSettled([startCam(), ensureLandmarker()]);   // 模型和鏡頭同時準備（以前模型全部好了才開鏡頭）；兩邊都結束才處理錯誤，鏡頭才關得掉
+    const bad = rs.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
+    monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
@@ -2921,7 +3204,7 @@ async function startCamMode(mon, ar = false) {
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? (camDev = null, '找不到鏡頭：請接上網路攝影機（或用筆電內建鏡頭）再試一次。')
       : n === 'NotReadableError' ? '鏡頭正被其他程式使用（例如視訊會議），請先關掉那個程式再試。'
       : '無法啟動：' + (e.message || e));
-  } finally { btn.disabled = false; btn.textContent = label; }
+  } finally { clearInterval(progT); btn.disabled = false; btn.textContent = label; }
 }
 camBtn.onclick = () => startCamMode(false);
 $('monBtn').onclick = () => startCamMode(true);
@@ -3059,22 +3342,17 @@ function castTwinGuns(hands) {
     }
   }, kill() { for (const b of bullets) { space.remove(b.m); b.m.material.dispose(); } bullets.length = 0; } });
 }
-// ② 光之盾：金色六角護盾跟著兩手中間
+// ② 光之盾：金色守護符陣（五芒星＋九字環）立在兩手中間，外面罩著球形結界
 function castShield() {
-  const u = FXU(), R = u * 0.55, ph = phoneLike(), col = 0xffcc55;
-  const glow = new THREE.Sprite(spriteMat(col, 0)); glow.renderOrder = 31; space.add(glow);
-  const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(col); rm.material.uniforms.W.value = 0.05; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; space.add(rm);
-  const hex = makeBolts(2, 6, 0xffe9a0, space, 36, u * 0.02);
+  const u = FXU(), R = u * 0.6, ph = phoneLike(), seal = makeSeal(5, 33);
   sfx('arm'); sfx('done'); if (MON.on) { MON.shieldT = 6; $('monFrame').classList.add('shield'); }
   addLfx({ name: 'shield', dur: 6, pos: stanceMid(), upd(f, dt, t) {
-    f.pos.lerp(stanceMid(), 1 - Math.exp(-dt / 0.08)); if (!ph) rm.lookAt(camLocal());
-    const fade = Math.min(1, f.t / 0.3, (f.dur - f.t) / 0.6);
-    glow.position.copy(f.pos); glow.scale.setScalar(R * 3.2); glow.material.opacity = 0.28 * fade;
-    rm.position.copy(f.pos); rm.scale.setScalar(2 * R / 0.62); rm.material.uniforms.op.value = fade * (0.8 + 0.2 * Math.sin(t * 7));
-    const H = (r, a0) => Array.from({ length: 7 }, (_, j) => { const a = a0 + j * Math.PI / 3; return f.pos.clone().add(ph ? new V3(Math.cos(a) * r, Math.sin(a) * r, 0) : new V3(Math.cos(a) * r, Math.sin(a) * r, 0)); });
-    setPaths(hex, [H(R * 0.95, t * 0.8), H(R * 0.6, -t * 1.2)]); hex.material.uniforms.op.value = fade;
-    rate(f.em, 's', 80 * fade, dt, () => { const a = rf() * 6.283; emit(f.pos.clone().add(new V3(Math.cos(a) * R, Math.sin(a) * R, 0)), new V3(-Math.sin(a), Math.cos(a), 0).multiplyScalar(R * 1.5), 0.4, u * 0.025, 'spark', 0, 0, { col: [1, 0.85, 0.45] }); });
-  }, kill() { space.remove(glow); glow.material.dispose(); space.remove(rm); rm.material.dispose(); space.remove(hex); hex.geometry.dispose(); hex.material.dispose(); $('monFrame').classList.remove('shield'); } });
+    f.pos.lerp(stanceMid(), 1 - Math.exp(-dt / 0.08));
+    const fade = Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.6), nrm = ph ? null : camLocal().sub(f.pos);   // MR：符陣正對著玩家
+    seal.upd(f.pos, R, nrm && nrm.lengthSq() > 1e-6 ? nrm : null, t, f.t, fade, dt);
+    const [ax, ay] = seal.axes();
+    rate(f.em, 's', 40 * fade, dt, () => { const a = rf() * 6.283; emit(f.pos.clone().addScaledVector(ax, Math.cos(a) * R * 0.95).addScaledVector(ay, Math.sin(a) * R * 0.95), ax.clone().multiplyScalar(-Math.sin(a)).addScaledVector(ay, Math.cos(a)).multiplyScalar(R * 1.2), 0.45, u * 0.022, 'spark', 0, 0, { col: [1, 0.88, 0.5] }); });
+  }, kill() { seal.kill(); $('monFrame').classList.remove('shield'); } });
 }
 // ③ 時間停止：畫面變灰藍、時鐘指針倒轉
 function castTimeStop() {
@@ -3082,12 +3360,13 @@ function castTimeStop() {
   const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(0xcfe6ff); rm.material.uniforms.W.value = 0.04; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; rm.position.copy(c0); rm.scale.setScalar(2 * R / 0.62); space.add(rm);
   const hands2 = makeBolts(2, 1, 0xe8f2ff, space, 36, u * 0.03), ticks = makeBolts(12, 1, 0xcfe6ff, space, 36, u * 0.012);
   if (!ph) rm.lookAt(camLocal());
-  video.style.filter = 'grayscale(1) sepia(.35) hue-rotate(175deg) brightness(.85)'; ultOverlay(0.25, 0);
+  const [vx, vy] = viewAxes();
+  video.style.filter = 'grayscale(1) sepia(.35) hue-rotate(175deg) brightness(.85)'; ultOverlay(0.25, 0, 0, 0x1c2c4a);   // MR：整個房間蒙上一層灰藍
   if (MON.on) MON.freezeT = 4; sfx('whoosh');
   addLfx({ name: 'timestop', dur: 4, upd(f, dt, t) {
     const fade = Math.min(1, f.t / 0.25, (f.dur - f.t) / 0.4), spin = f.t < 1 ? -f.t * 12 : -12 - (f.t - 1) * 0.3;
     rm.material.uniforms.op.value = fade;
-    const P = (a, r) => c0.clone().add(new V3(Math.sin(a) * r, Math.cos(a) * r, 0));
+    const P = (a, r) => c0.clone().addScaledVector(vx, Math.sin(a) * r).addScaledVector(vy, Math.cos(a) * r);
     setPaths(hands2, [[c0, P(spin, R * 0.8)], [c0, P(spin / 12, R * 0.5)]]); hands2.material.uniforms.op.value = fade;
     setPaths(ticks, Array.from({ length: 12 }, (_, j) => [P(j * 0.5236, R * 0.85), P(j * 0.5236, R * 0.97)])); ticks.material.uniforms.op.value = fade * 0.8;
     if ((f.tk = (f.tk || 0) - dt) <= 0) { f.tk = f.t < 1 ? 0.12 : 0.5; sfx('tick'); }
@@ -3302,7 +3581,7 @@ function tickMon(dt) {
     const x = q.p.x / kd, y = q.p.y / kd;
     for (const m of MON.list) if (Math.abs(m.x - x) < m.r && Math.abs(m.y - y) < m.r && (m.x - x) ** 2 + (m.y - y) ** 2 < m.r * m.r) { m.pd += w; m.pel = q.el; }
   }
-  if (swordReady()) { const { b0, b1 } = bladePts(); monSeg(b0, b1, 0.015, 12, ench.el, dt); }   // 劍砍到也會扣血
+  if (swordReady()) { const { b0, b1 } = bladePts(); monSeg(b0, b1, 0.025, 30, ench.el, dt); }   // 劍砍到也會扣血（每秒 12 → 30，劍身判定 1.5 → 2.5 公分）
   for (const m of MON.list.slice()) {
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
@@ -3401,7 +3680,7 @@ renderer.setAnimationLoop(ms => {
     if (det) {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
       const hands = smoothHands(det, ddt);
-      tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands);
+      tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det);
       let tx = hudText(hands);
       if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
 ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : ''}握 ${r.m.fistE} 劍 ${r.m.swordE} 伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—') + (C[i].Z ? ` 距離 ${Math.round(C[i].Z * 100)}cm` : ''); }).join('');
@@ -3458,6 +3737,9 @@ if (new URLSearchParams(location.search).has('sim')) {
     tri: () => !!triNow, lfx: () => lfx.map(f => f.name), skills: () => SKILLS.map(sk => ({ name: sk.name, seq: sk.seq, kind: sk.kind, multiEl: !!sk.multiEl })), slotReset() { slotMem.fill(null); },
     ench: () => ({ el: ench.el, t: +ench.t.toFixed(2), waves: waves.length, FXQ, dpr: dprCur }), forceEnch: el => startEnch(el), simVid(on) { simVid = !!on; },
     space: () => space,
+    k: () => k, vs: () => G.map(g => +(g.vs || 0).toFixed(2)), homingOn(on) { HOMING = !!on; },
+    ward: (el, x, y, z = 0, i = MAXH - 1) => castWard(i, el, new V3(x, y, z), 1), react: (a, b, x, y, z = 0) => react(a, b, new V3(x, y, z)), wardEl: () => wardEl(), ents2: () => ents.length,
+    shoot3(x, y, z, dx, dy, dz, el = 0, sp = 2.5) { shots.push({ m: makeOrb(el, 33), el, pos: new V3(x, y, z), dir: new V3(dx, dy, dz).normalize(), speed: sp, D: FB_D, age: 0, life: 1.4, em: {} }); },
     summonOn(on) { SUMMON_ON = !!on; },
     stance: () => ({ ...stance, mute: C.map(c => c.muteP || '') }),
     raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top, thumbX: g.raw.m.thumbX, latT: g.raw.m.latT, tDown: g.raw.m.thumbDown, tU: g.raw.m.tUp } : null),
@@ -3733,7 +4015,7 @@ $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(d
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x === b); skRender(); };
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------
-const APP_VER = 'V0.0.2';
+const APP_VER = 'V0.0.3';
 function hardReload() {
   const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36)); location.replace(u.toString());
 }
@@ -3750,6 +4032,9 @@ if (location.protocol.startsWith('http') && !new URLSearchParams(location.search
 toPreview();
 checkXR();
 window.__runeOK = true;
+if (!new URLSearchParams(location.search).has('sim')) setTimeout(() => prepDetector().catch(() => {}), 300);   // 背景先載入辨識器
+// 加入主畫面（PWA）：程式、辨識程式存在手機裡，之後打開不用重新下載；沒網路也能開
+if ('serviceWorker' in navigator && window.isSecureContext && !new URLSearchParams(location.search).has('sim')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
