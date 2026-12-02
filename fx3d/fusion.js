@@ -462,87 +462,71 @@ function plasmaBallMat(o = {}) {
 }
 
 // ================== 2. 電漿爆（火＋雷，2.4 秒）：鬼火 ==================
-// 中間一團大鬼火＋幾團小鬼火繞著它飄（紫、藍的火舌，白熱的火心，尾巴拖在後面），鬼火之間不時有電弧跳；
-// 越燒越旺 → 全部被吸回中心 → 炸開成一圈往外竄的火舌、放射閃電與火星。不畫實心球，全部是火舌和電弧。
+// 風格跟火元素球一樣（同一套立體火焰），只是換成鬼火的藍紫色：
+// 中間一團大鬼火＋幾團小鬼火繞著它飄（尾巴拖在後面），鬼火之間有密集的電弧；全部被吸回中心 → 鬼火大爆炸＋放射閃電。
+// 換色：在火焰著色器最後把紅、藍對調（橘 → 藍紫，白熱的地方還是白）
+function ghostTint(root) {
+  root.traverse(o => { const m = o.material; if (!m || !m.fragmentShader || m.userData.ghost) return; m.userData.ghost = true;
+    m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*\)/, 'void mainFire()') + '\nvoid main(){ mainFire(); vec3 c=gl_FragColor.rgb; gl_FragColor.rgb=vec3(c.b+.2*c.r, c.g*.75+.15*c.r, c.r+.3*c.b); }\n';
+    m.needsUpdate = true; });
+}
 export function createPlasmaBurst(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 23, DUR = 2.4, TC = 1.7, TD = 1.95;
+  const mob = !!opts.mobile, seed = opts.seed ?? 23, DUR = 2.6, TC = 1.7, TD = 1.95;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
-  const back = new Glows(16, { order: 0 }); obj.add(back.mesh);
-  const ribP = new Ribbons(mob ? 3600 : 7000, { order: 3, core: 0xfbf4ff, halo: 0x8a3cff, haloA: 0.6 }); obj.add(ribP.mesh);   // 紫
-  const ribB = new Ribbons(mob ? 3000 : 6000, { order: 3, core: 0xf2fbff, halo: 0x2a7cff, haloA: 0.6 }); obj.add(ribB.mesh);   // 藍
-  const ribO = new Ribbons(mob ? 1600 : 3200, { order: 3, core: 0xfff2d0, halo: 0xff5a08 }); obj.add(ribO.mesh);               // 橘（火心、火星）
-  const gl = new Glows(24, { order: 4 }); obj.add(gl.mesh);
-  const NW = mob ? 4 : 6, NT = mob ? 5 : 7, NP = mob ? 7 : 9, W = new Array(NP), B = new Array(NP);
-  // 一團鬼火：從 (cx,cy,cz) 往上竄的幾條火舌（底部寬、尖端細，左右搖），lean＝被風吹歪的方向（拖尾）
-  function wisp(cx, cy, cz, s, t, id, lx, ly, lz, bri) {
-    for (let j = 0; j < NT; j++) {
-      const hA = H(seed, id, j, 1), hB = H(seed, id, j, 2), a = hA * 6.2832 + t * 1.6, br = 0.17 * s * (j ? 1 : 0), bx = Math.cos(a) * br, bz = Math.sin(a) * br;
-      const P0 = 0.3 + 0.25 * hB, ph = (t / P0 + hA) % 1, len = s * (0.9 + 1.0 * hB) * (0.75 + 0.35 * Math.sin(ph * Math.PI)) * (j ? 1 : 1.3), P = [];
-      for (let i = 0; i < NP; i++) {
-        const u = i / (NP - 1), sw = Math.sin(t * (6 + 3 * hA) + j * 2.1 + u * 4.5) * 0.2 * s * u, sw2 = Math.cos(t * (5 + 2 * hB) + j * 1.3 + u * 3.7) * 0.16 * s * u;
-        P.push(cx + bx * (1 - u * 0.6) + sw + lx * u * u * s, cy - 0.12 * s + u * len + ly * u * u * s, cz + bz * (1 - u * 0.6) + sw2 + lz * u * u * s);
-        W[i] = s * (j ? 0.17 : 0.22) * Math.pow(1 - u, 1.0) * (0.7 + 0.6 * Math.sin(u * 3.14)) + 0.004; B[i] = bri * (1.7 - 1.2 * u) * (0.75 + 0.25 * Math.sin(t * 23 + j * 3 + id));
-      }
-      ((j + id) % 2 ? ribP : ribB).curve(P, W, B);   // 鬼火：只用紫和藍（橘色留給火星）
-    }
-    gl.add(cx, cy, cz, 0.42 * s, 0.75 * bri, 0.6 * bri, 1 * bri, 0.45, 1.1 * bri); back.add(cx, cy + 0.3 * s, cz, 1.3 * s, 0.3 * bri, 0.2 * bri, 0.8 * bri, 0.2, 0);   // 火心＋外圍的幽光
-  }
+  const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
+  const NW = mob ? 3 : 5, wisps = [];
+  const mk = (sd) => { const h = FIRE.createOrb({ mobile: mob, seed: sd }); ghostTint(h.obj); obj.add(h.obj); return h; };
+  const main = mk(seed);
+  for (let k = 0; k < NW; k++) wisps.push({ h: mk(seed + 3 + k), st: { flying: true, dir: new THREE.Vector3(1, 0, 0), heat: 0.6 }, p: new THREE.Vector3(), q: new THREE.Vector3() });
+  const ribP = new Ribbons(mob ? 5000 : 10000, { order: 30, core: 0xfbf4ff, halo: 0x8a3cff, haloA: 0.6 }); obj.add(ribP.mesh);
+  const ribB = new Ribbons(mob ? 4000 : 8000, { order: 30, core: 0xf2fbff, halo: 0x2a7cff, haloA: 0.6 }); obj.add(ribB.mesh);
+  const gl = new Glows(12, { order: 31 }); obj.add(gl.mesh);
+  const mainSt = { flying: false, heat: 1 }; let boom = null, last = 0;
   function update(t) {
-    ribP.begin(); ribB.begin(); ribO.begin(); gl.begin(); back.begin();
-    const g = sstep(0.05, TC, t), col = t < TC ? 0 : clamp((t - TC) / (TD - TC), 0, 1), cs = lerp(1, 0.1, col * col);
-    if (t < TD) {
-      const pu = 0.85 + 0.15 * Math.sin(t * 29) * Math.sin(t * 17), grow = sstep(0, 0.3, t);
-      // 中間的大鬼火
-      wisp(0, 0.05 * Math.sin(t * 3), 0, (0.6 + 0.6 * g) * grow * (1 + 0.4 * col), t, 0, 0.04 * Math.sin(t * 2.3), 0, 0.04 * Math.cos(t * 1.9), (1 + col) * pu);
-      // 繞著飄的小鬼火（各自的軌道高低不同，尾巴往後拖）
+    const dt = Math.max(0, Math.min(0.05, t - last)); last = t;
+    ribP.begin(); ribB.begin(); gl.begin(); back.begin();
+    const g = sstep(0.05, TC, t), col = t < TC ? 0 : clamp((t - TC) / (TD - TC), 0, 1), cs = lerp(1, 0.08, col * col), live = t < TD;
+    main.obj.visible = live; for (const w of wisps) w.h.obj.visible = false;
+    if (live) {
+      const grow = sstep(0, 0.3, t), pu = 0.9 + 0.1 * Math.sin(t * 27) * Math.sin(t * 17);
+      // 中間的大鬼火：越燒越大，塌縮時更亮
+      main.obj.scale.setScalar((0.75 + 0.75 * g) * grow * (1 + 0.35 * col)); mainSt.heat = 0.8 + 1.2 * g + 2 * col; main.update(t, dt, mainSt);
+      // 繞著飄的小鬼火（軌道一高一低、一正一反，越轉越快；尾巴往後拖）
       const pos = [];
       for (let k = 0; k < NW; k++) {
-        const app = sstep(0.15 + k * 0.12, 0.45 + k * 0.12, t); if (app <= 0) { pos.push(null); continue; }
-        const sg = k % 2 ? -1 : 1, an = k / NW * 6.2832 + sg * (t * (1.6 + 0.25 * k) + 1.4 * t * t), Ro = (0.7 + 0.15 * (k % 3) + 0.4 * g) * cs;
-        const x = Math.cos(an) * Ro, z = Math.sin(an) * Ro, y = (0.2 * Math.sin(t * 2.4 + k * 1.7) + 0.12 * (k % 2 ? 1 : -1)) * cs;
-        const lx = Math.sin(an) * sg * 0.55, lz = -Math.cos(an) * sg * 0.55;   // 尾巴往運動的反方向歪
-        wisp(x, y, z, (0.34 + 0.2 * g) * app * (1 - 0.5 * col), t, k + 1, lx, 0.1, lz, 0.95 * pu); pos.push([x, y, z]);
+        const w = wisps[k], app = sstep(0.12 + k * 0.14, 0.4 + k * 0.14, t); if (app <= 0) { pos.push(null); continue; }
+        const sg = k % 2 ? -1 : 1, an = k / NW * 6.2832 + sg * (t * (1.5 + 0.25 * k) + 1.5 * t * t), Ro = (0.85 + 0.16 * (k % 3) + 0.4 * g) * cs;
+        w.q.copy(w.p); w.p.set(Math.cos(an) * Ro, (0.28 * Math.sin(t * 2.4 + k * 1.7) + 0.16 * sg) * cs, Math.sin(an) * Ro * 0.6);
+        if (w.q.distanceToSquared(w.p) > 1e-10) { w.st.dir.copy(w.p).sub(w.q).normalize(); obj.localToWorld(w.q.copy(w.p).add(w.st.dir)); obj.localToWorld(_v.copy(w.p)); w.st.dir.copy(w.q).sub(_v).normalize(); }
+        w.h.obj.visible = true; w.h.obj.position.copy(w.p); w.h.obj.scale.setScalar((0.4 + 0.22 * g) * app * (1 - 0.6 * col)); w.st.heat = 0.6 + 0.8 * g; w.h.update(t + k * 3.7, dt, w.st);
+        pos.push([w.p.x, w.p.y, w.p.z]);
       }
-      // 鬼火之間、鬼火和中心之間跳的電弧
-      const NA = Math.round((mob ? 2 : 3) + (mob ? 2 : 5) * g + 4 * col);
+      // 密集的電弧：鬼火 ↔ 中心、鬼火 ↔ 鬼火、還有從中心往外亂竄的
+      const NA = Math.round((mob ? 7 : 12) + (mob ? 6 : 12) * g + 8 * col);
       for (let i = 0; i < NA; i++) {
-        const kk = Math.floor(t * 11 + i * 0.41), ph = (t * 11 + i * 0.41) % 1; if (ph > 0.65) continue; const f = 1 - ph / 0.65;
-        const rc = RNG(seed, i, kk), rf = RNG(seed, i, kk, Math.floor(t * 45)), a = pos[Math.floor(rc() * NW)], b2 = rc() < 0.5 ? [0, 0.15, 0] : pos[Math.floor(rc() * NW)];
-        if (!a || !b2 || a === b2) continue;
-        strike(i % 2 ? ribP : ribB, rc, rf, a, b2, { lv: mob ? 4 : 5, ro: 0.3, w0: 0.036, w1: 0.016, b0: 1.8 * f, b1: 1.0 * f, br: 1, sp: 1.2, bl: 0.4 }, 1);
+        const kk = Math.floor(t * 12 + i * 0.41), ph = (t * 12 + i * 0.41) % 1; if (ph > 0.7) continue; const f = 1 - ph / 0.7;
+        const rc = RNG(seed, i, kk), rf = RNG(seed, i, kk, Math.floor(t * 45)), pick = rc();
+        let a = pos[Math.floor(rc() * NW)], b2;
+        if (pick < 0.4 || !a) { const d = unit(rc), L = (0.6 + 0.9 * rc()) * (0.6 + 0.6 * g) * cs; a = [0, 0.1, 0]; b2 = [d[0] * L, 0.1 + d[1] * L, d[2] * L]; }
+        else if (pick < 0.75) b2 = [0, 0.15, 0]; else { b2 = pos[Math.floor(rc() * NW)]; if (!b2 || b2 === a) b2 = [0, 0.15, 0]; }
+        strike(i % 2 ? ribP : ribB, rc, rf, a, b2, { lv: mob ? 4 : 5, ro: 0.3, w0: 0.032, w1: 0.012, b0: 1.9 * f, b1: 0.9 * f, br: mob ? 1 : 2, sp: 1.2, bl: 0.45, grow: sstep(0, 0.2, ph) }, mob ? 1 : 2);
       }
-      // 往上飄散的火星（塌縮時改成被吸回中心）
-      for (let i = 0; i < (mob ? 10 : 22); i++) {
-        const P0 = 0.5 + 0.4 * H(seed, i, 7), ph0 = t / P0 + H(seed, i, 8), kk = Math.floor(ph0), ph = ph0 - kk, rs = RNG(seed, i, kk, 9);
-        const a = rs() * 6.2832, r0 = (0.15 + 0.75 * rs()) * (0.6 + 0.5 * g), rr = col > 0 ? r0 * (1 - col) : r0, y = col > 0 ? (0.6 * rs() - 0.1) * (1 - col) : -0.1 + ph * (0.7 + 0.6 * rs());
-        (i % 3 === 0 ? ribO : i % 3 === 1 ? ribP : ribB).spark(Math.cos(a) * rr, y, Math.sin(a) * rr, 0.25 * Math.sin(t * 5 + i), col > 0 ? -1 : 1, 0.25 * Math.cos(t * 4 + i), 0.09, 0.012, (1 - ph) * 1.3 * grow);
-      }
-      const bk = 0.2 * pu; back.add(0, 0.15, 0, (1.5 + 1.3 * g) * cs + 0.4, 0.4 * bk, 0.3 * bk, 1 * bk, bk, 0);
+      const bk = 0.16 * pu; back.add(0, 0.2, 0, (1.3 + 1.0 * g) * cs + 0.4, 0.35 * bk, 0.3 * bk, 1 * bk, bk, 0);
     }
-    // 爆開：一圈往外竄的大火舌（先急速伸長再燒完）、放射閃電、火星、一瞬間的白光
+    // 爆開：鬼火大爆炸（跟火的爆炸同一套）＋密集的放射閃電
     const td = t - TD;
     if (td >= 0) {
-      const e = clamp(td / (DUR - TD), 0, 1), fall = Math.pow(1 - e, 1.3), NF = mob ? 12 : 20;
-      for (let j = 0; j < NF; j++) {
-        const rs = RNG(seed, 400 + j), d = unit(rs), sd = unit(rs), L = (0.9 + 0.8 * rs()) * (0.25 + 0.75 * easeOut(e, 3)), P = [], hA = rs();
-        for (let i = 0; i < NP; i++) {
-          const u = i / (NP - 1), r = L * (0.1 + 0.9 * u), sw = Math.sin(t * 9 + j * 2.1 + u * 5) * 0.12 * u * L;
-          P.push(d[0] * r + sd[0] * sw, d[1] * r + sd[1] * sw + 0.25 * u * u * e, d[2] * r + sd[2] * sw);
-          W[i] = (0.1 + 0.16 * hA) * Math.pow(1 - u, 0.9) * (0.4 + 0.6 * fall) + 0.004; B[i] = 2.2 * fall * (1 - 0.6 * u);
-        }
-        (j % 5 === 0 ? ribO : j % 2 ? ribP : ribB).curve(P, W, B);
-      }
-      burstBolts(ribP, seed + 1, td, { n: mob ? 8 : 12, len: 1.7, w: 0.06, dur: DUR - TD, mob });
-      burstBolts(ribB, seed + 2, td, { n: mob ? 5 : 8, len: 1.35, w: 0.05, dur: DUR - TD, mob });
-      sparkBurst(ribO, seed + 3, td, { n: mob ? 30 : 70, v: 3.6, life: 0.45, len: 0.12, w: 0.013, g: 0.6 });
-      const f = Math.exp(-td * 11);
-      gl.add(0, 0, 0, 1.0 * (0.5 + 0.5 * f), 0.85 * f, 0.8 * f, f, 0.6 * f, 2 * f);
-      const bk = 0.28 * (1 - e); back.add(0, 0, 0, 3.2, 0.4 * bk, 0.3 * bk, 0.95 * bk, bk, 0);
+      if (!boom && FIRE.createExplosion) { boom = FIRE.createExplosion({ mobile: mob, seed: seed + 11 }); ghostTint(boom.obj); boom.obj.scale.setScalar(1.25); obj.add(boom.obj); boom.alive = true; }
+      if (boom && boom.alive) { boom.alive = boom.update(td, dt, {}) !== false; boom.obj.visible = boom.alive; }
+      burstBolts(ribP, seed + 1, td, { n: mob ? 14 : 22, len: 1.7, w: 0.055, dur: 0.5, mob });
+      burstBolts(ribB, seed + 2, td, { n: mob ? 10 : 16, len: 1.35, w: 0.05, dur: 0.45, mob });
+      sparkBurst(ribB, seed + 3, td, { n: mob ? 30 : 70, v: 3.6, life: 0.45, len: 0.12, w: 0.013, g: 0.6 });
+      const f = Math.exp(-td * 11); gl.add(0, 0, 0, 0.9 * (0.5 + 0.5 * f), 0.8 * f, 0.8 * f, f, 0.5 * f, 1.6 * f);
     }
-    ribP.end(); ribB.end(); ribO.end(); gl.end(); back.end();
+    ribP.end(); ribB.end(); gl.end(); back.end();
     return t < DUR;
   }
-  return api(obj, update);
+  return api(obj, update, () => { for (const h of [main, boom, ...wisps.map(w => w.h)]) if (h && h.dispose) { try { h.dispose(); } catch (e) {} } });
 }
 
 // ================== 3. 冰晶雷暴（冰＋雷，3 秒） ==================

@@ -242,7 +242,7 @@ export function createOrb(opts = {}) {
   const coreMat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uJ: { value: 0 }, uA: { value: 1 }, uOct: { value: mob ? 2 : 3 } }, vertexShader: CORE_VS, fragmentShader: CORE_FS, ...PM, depthTest: false });
   const core = new THREE.Mesh(new THREE.SphereGeometry(1, mob ? 24 : 32, mob ? 16 : 22), coreMat); core.renderOrder = 2; rig.add(core);
   const trail = new Ribbons(200, { order: 1, coreW: 0, haloA: 0.5, halo: 0x7a48ff, depthTest: false }); rig.add(trail.mesh);
-  const rib = new Ribbons(mob ? 1800 : 4000, { order: 3, depthTest: false }); rig.add(rib.mesh);
+  const rib = new Ribbons(mob ? 4200 : 9000, { order: 3, depthTest: false }); rig.add(rib.mesh);
   const fr = new Glows(48, { order: 4 }); rig.add(fr.mesh);
   const UP = new THREE.Vector3(0, 1, 0);
   function update(t, dt, state = {}) {
@@ -253,7 +253,7 @@ export function createOrb(opts = {}) {
     const flick = 0.82 + 0.18 * H(1, kj) + 0.1 * Math.sin(t * 37), jit = 1 + 0.07 * (H(2, kj) - 0.5) + 0.04 * Math.sin(t * 23);
     core.scale.setScalar(CR * jit); coreMat.uniforms.uT.value = t; coreMat.uniforms.uJ.value = kj * 0.37;
     // 往四面八方亂竄的閃電
-    const NA = Math.round((mob ? 7 : 11) * (0.8 + 0.4 * heat)), bri = (0.85 + 0.4 * heat) * flick;
+    const NA = Math.round((mob ? 14 : 22) * (0.8 + 0.4 * heat))   /* 使用者：雷要更多更密 */, bri = (0.85 + 0.4 * heat) * flick;
     for (let i = 0; i < NA; i++) {
       const rc = RNG(i, kj, 3), rf = RNG(i, kj, Math.floor(t * 50));
       let d = unit(rc); if (fly) d = norm([d[0] * 0.8, d[1] * 0.8 - 1.1, d[2] * 0.8]);
@@ -346,13 +346,13 @@ export function createExplosion(opts = {}) {
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const gl0 = new Glows(2, { order: 0 }); obj.add(gl0.mesh);
   const shell = new THREE.Mesh(new THREE.SphereGeometry(1, mob ? 20 : 28, mob ? 12 : 16), plasmaMat({ mobile: mob, fs: 2.4 })); shell.renderOrder = 1; obj.add(shell);
-  const rib = new Ribbons(mob ? 2400 : 5200, { order: 3, depthTest: false }); obj.add(rib.mesh);
+  const rib = new Ribbons(mob ? 5200 : 11000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = new Glows(4, { order: 4 }); obj.add(gl.mesh);
   function update(t) {
     const e = clamp(t / DUR, 0, 1); rib.begin(); gl.begin(); gl0.begin();
     const R = 0.3 + 0.62 * (1 - Math.pow(1 - e, 3)); shell.scale.setScalar(R);
     shell.material.uniforms.uT.value = t * 3; shell.material.uniforms.uA.value = 0.5 * sstep(0, 0.06, e) * Math.pow(1 - e, 1.4);
-    burst(rib, gl, seed, t, { n: mob ? 8 : 14, len: 1.25, w: 0.05, dur: DUR, mob, sparks: mob ? 24 : 70 });
+    burst(rib, gl, seed, t, { n: mob ? 16 : 26, len: 1.25, w: 0.05, dur: DUR, mob, sparks: mob ? 30 : 80 });
     const f = Math.exp(-t * 9);
     gl0.add(0, 0, 0, 1.9 * (0.7 + 0.3 * e), PURP[0], PURP[1], PURP[2], 0.28 * (1 - e), 0);
     gl.add(0, 0, 0, 0.75 * (0.5 + 0.5 * f), 0.85, 0.75, 1, 0.6 * f + 0.1 * (1 - e), 1.4 * f + 0.2 * (1 - e));
@@ -371,7 +371,7 @@ export function createNova(opts = {}) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, mob ? 20 : 32, mob ? 8 : 12, 0, Math.PI * 2, 0, Math.PI / 2), plasmaMat({ mobile: mob, fs: 2.6 })); dome.renderOrder = 1; obj.add(dome);
   const band = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.12, mob ? 40 : 64, 2), plasmaMat({ mobile: mob, fs: 4.0, mode: 1, ring: [0.95, 0.2] })); band.rotation.x = -Math.PI / 2; band.position.y = 0.02; band.renderOrder = 1; obj.add(band);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, mob ? 32 : 48, 1, true), plasmaMat({ mobile: mob, fs: 3.2, mode: 0, yf: [-0.5, 1.0, -0.5, 0.06], flow: [0, -1, 0] })); wall.renderOrder = 1; obj.add(wall);
-  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, depthTest: false }); obj.add(rib.mesh);
+  const rib = new Ribbons(mob ? 6500 : 14000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = new Glows(4, { order: 4 }); obj.add(gl.mesh);
   function update(t) {
     const e = clamp(t / DUR, 0, 1); rib.begin(); gl.begin(); gl0.begin();
@@ -383,19 +383,19 @@ export function createNova(opts = {}) {
     // 波前的電環（兩三圈不規則的閃電環）
     for (let j = 0; j < (mob ? 2 : 3); j++) rib.ring(RNG(seed, j, kc), RNG(seed, j, k, 1), 0, 0.04 + j * 0.05, 0, R * (1 - j * 0.03), mob ? 22 : 34, 2, 0.35, 0.034, 1.4 * A, false, 0.08);
     // 從環往外竄出的閃電（往外＋略往上，再垂到地面）
-    const NB = mob ? 8 : 14;
+    const NB = mob ? 15 : 26;
     for (let i = 0; i < NB; i++) {
       const rc = RNG(seed, 100 + i, kc), rf = RNG(seed, 100 + i, k); const a = (i + rc() * 0.8) / NB * 6.2832, L = 0.35 + 0.5 * rc();
       const c = Math.cos(a), s = Math.sin(a), up = 0.1 + rc() * 0.75;
       strike(rib, rc, rf, [c * R, 0.08, s * R], [c * (R + L), up, s * (R + L)], { lv: mob ? 4 : 5, ro: 0.32, w0: 0.03, w1: 0.008, b0: 1.3 * A, b1: 0.3 * A, br: mob ? 1 : 2, sp: 1.0, bl: 0.45 }, 1);
     }
-    for (let i = 0; i < (mob ? 5 : 11); i++) {
+    for (let i = 0; i < (mob ? 10 : 20); i++) {
       const rc = RNG(seed, 200 + i, k >> 1), rf = RNG(seed, 200 + i, k); const a = rc() * 6.2832, h = (0.5 + 0.8 * rc()) * (1 - 0.45 * e);
       const c = Math.cos(a), s = Math.sin(a), lean = (rc() - 0.3) * 0.4;
       strike(rib, rc, rf, [c * R, 0.02, s * R], [c * (R + lean), h, s * (R + lean)], { lv: mob ? 4 : 5, ro: 0.3, w0: 0.026, w1: 0.006, b0: 1.3 * A, b1: 0.2 * A, br: 1, sp: 1.0, bl: 0.4 }, 1);
     }
     // 往內通往中心的放射電流（地面上）＋地面裂痕閃電
-    const NC = mob ? 6 : 11;
+    const NC = mob ? 11 : 20;
     for (let i = 0; i < NC; i++) {
       const rc = RNG(seed, 300 + i, kc >> 1), rf = RNG(seed, 300 + i, k); const a = (i + rc()) / NC * 6.2832;
       strike(rib, rc, rf, [0, 0.02, 0], [Math.cos(a) * R * 0.97, 0.02, Math.sin(a) * R * 0.97], { lv: mob ? 4 : 5, ro: 0.3, flat: true, w0: 0.018, w1: 0.026, b0: 0.45 * A, b1: 1.1 * A, br: mob ? 1 : 2, sp: 0.9, bl: 0.3 }, 1);
@@ -424,7 +424,7 @@ export function createPillar(opts = {}) {
   const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, HT + 0.4, mob ? 18 : 28, 1, true), plasmaMat({ mobile: mob, mode: 1, fs: 3.4, flow: [0, -2.5, 0], yf: [(HT + 0.4) / 2 - 0.9, 0.9, -(HT + 0.4) / 2, 0.15] }));
   col.position.y = (HT + 0.4) / 2; col.renderOrder = 1; obj.add(col);
   const disk = new THREE.Mesh(new THREE.CircleGeometry(0.9, mob ? 24 : 40, 0, Math.PI * 2), plasmaMat({ mobile: mob, mode: 1, fs: 3.0, ring: [0.62, 0.3] })); disk.rotation.x = -Math.PI / 2; disk.position.y = 0.01; disk.renderOrder = 1; obj.add(disk);
-  const rib = new Ribbons(mob ? 3600 : 8000, { order: 3, depthTest: false }); obj.add(rib.mesh);
+  const rib = new Ribbons(mob ? 7500 : 16000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = new Glows(4, { order: 4 }); obj.add(gl.mesh);
   function update(t) {
     const A = sstep(0, 0.07, t) * (1 - sstep(DUR - 0.45, DUR, t)); const grow = clamp(t / 0.09, 0, 1);
@@ -438,7 +438,7 @@ export function createPillar(opts = {}) {
     const tx = (rc() - .5) * 0.3, tz = (rc() - .5) * 0.3;
     strike(rib, rc, rf, [tx, top, tz], [0, 0, 0], { lv: mob ? 6 : 7, ro: 0.12, fa: 0.68, fi: 3, w0: 0.075, w1: 0.1, b0: 2.0 * A * fl, b1: 2.2 * A * fl, br: mob ? 3 : 5, sp: 0.9, bl: 0.18, grow }, 2);
     // 周圍的細閃電（平行往下、各自閃爍）
-    const NS = mob ? 4 : 10;
+    const NS = mob ? 9 : 18;
     for (let j = 0; j < NS; j++) {
       const P = 0.18 + 0.1 * H(j, 3), ph0 = t / P + H(j, 4), kk = Math.floor(ph0), ph = ph0 - kk;
       const r2 = RNG(seed, 10 + j, kk), f2 = RNG(seed, 30 + j, k); const a = r2() * 6.28, rr = 0.15 + 0.4 * r2();
@@ -488,7 +488,7 @@ export function createVortex(opts = {}) {
   dg.computeVertexNormals();
   const disk = new THREE.Mesh(dg, vortexMat(mob)); disk.renderOrder = 1; obj.add(disk);
   const shell = new THREE.Mesh(new THREE.SphereGeometry(1, mob ? 20 : 28, mob ? 12 : 16), plasmaMat({ mobile: mob, fs: 2.4 })); shell.renderOrder = 1; obj.add(shell);
-  const rib = new Ribbons(mob ? 3400 : 7600, { order: 3, depthTest: false }); obj.add(rib.mesh);
+  const rib = new Ribbons(mob ? 7000 : 15000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = new Glows(30, { order: 4 }); obj.add(gl.mesh);
   function update(t) {
     rib.begin(); gl.begin(); gl0.begin();
@@ -500,7 +500,7 @@ export function createVortex(opts = {}) {
     // 螺旋電弧：一圈圈往中心捲
     const ARMS = mob ? 5 : 8;
     for (let j = 0; j < ARMS; j++) {
-      const rc = RNG(seed, j, kc), rf = RNG(seed, j, k, 2); const B = []; const N = mob ? 10 : 14;
+      const rc = RNG(seed, j, kc), rf = RNG(seed, j, k, 2); const B = []; const N = mob ? 17 : 24;
       const ofs = (rc() - 0.5) * 0.4, r0 = 0.55 + 0.45 * rc(), r1 = 0.04 + 0.1 * rc();
       for (let m = 0; m <= N; m++) {
         const s = m / N, r = lerp(r0, r1, s), a = j / ARMS * 6.2832 + ofs - rot + Math.log(r) * -2.2;
@@ -525,7 +525,7 @@ export function createVortex(opts = {}) {
     // 爆開
     shell.visible = t >= T2;
     if (t >= T2) {
-      const tb = t - T2; burst(rib, gl, seed + 9, tb, { n: mob ? 8 : 14, len: 1.6, w: 0.05, dur: DUR - T2 + 0.02, mob, sparks: mob ? 18 : 40 });
+      const tb = t - T2; burst(rib, gl, seed + 9, tb, { n: mob ? 15 : 24, len: 1.6, w: 0.05, dur: DUR - T2 + 0.02, mob, sparks: mob ? 24 : 50 });
       shell.scale.setScalar(0.3 + 1.2 * (1 - Math.pow(1 - post, 2))); shell.material.uniforms.uT.value = t * 3; shell.material.uniforms.uA.value = 0.9 * (1 - post);
       const f = Math.exp(-tb * 12); gl.add(0, 0, 0, 1.4 * (0.6 + 0.4 * f), 0.9, 0.8, 1, 0.9 * f + 0.1, 2 * f);
     }
@@ -544,7 +544,7 @@ export function createMeteor(opts = {}) {
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const gl0 = new Glows(3, { order: 0 }); obj.add(gl0.mesh);
   const trail = new Ribbons(400, { order: 1, coreW: 0, haloA: 0.55, halo: 0x7446ff, depthTest: false }); obj.add(trail.mesh);
-  const rib = new Ribbons(mob ? 4000 : 9000, { order: 3, depthTest: false }); obj.add(rib.mesh);
+  const rib = new Ribbons(mob ? 8000 : 17000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = new Glows(6, { order: 4 }); obj.add(gl.mesh);
   const res = api(obj, update); res.landed = false;
   function update(t) {
@@ -566,7 +566,7 @@ export function createMeteor(opts = {}) {
     // 雲端的光
     gl0.add(S[0], S[1], S[2], 2.0, PURP[0] * 0.8, PURP[1] * 0.8, PURP[2] * 0.8, 0.3 * A, 0);
     if (landed) {
-      burst(rib, gl, seed + 3, tr, { n: mob ? 6 : 10, len: 1.1, w: 0.045, dur: DUR - TL, mob, sparks: mob ? 26 : 70, up: true });
+      burst(rib, gl, seed + 3, tr, { n: mob ? 12 : 20, len: 1.1, w: 0.045, dur: DUR - TL, mob, sparks: mob ? 30 : 80, up: true });
       for (let j = 0; j < (mob ? 5 : 9); j++) {
         const r2 = RNG(seed, 80 + j, Math.floor(t * 12)), f2 = RNG(seed, 90 + j, k); const a = (j + r2()) / 9 * 6.28, L = 0.7 + 0.6 * r2();
         strike(rib, r2, f2, [0, 0.03, 0], [Math.cos(a) * L, 0.03, Math.sin(a) * L], { lv: 4, ro: 0.3, flat: true, w0: 0.03, w1: 0.008, b0: 1.3 * A, b1: 0.3 * A, br: 1, sp: 0.9, bl: 0.35 }, 1);
