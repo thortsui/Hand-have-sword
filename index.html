@@ -103,13 +103,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.15","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.15","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.15","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.15","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.15","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.15","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.15","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.15","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.15"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.16","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.16","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.16","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.16","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.16","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.16","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.16","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.16","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.16"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.15 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.16 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -196,7 +196,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.15';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.16';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1681,19 +1681,22 @@ function fxLit(tgt, k, o = {}) {
   const col = o.dark ? new THREE.Color(0x000000) : new THREE.Color(0xffffff).lerp(new THREE.Color(o.col ?? (o.el != null ? EL[o.el].glow : 0xffffff)), o.tint ?? 0.3);
   const m = new THREE.Mesh(litGeo, new THREE.ShaderMaterial({ uniforms: { uCol: { value: col }, uA: { value: 0 } }, vertexShader: LIT_VS, fragmentShader: LIT_FS, transparent: true, depthWrite: false, depthTest: false }));
   m.renderOrder = o.dark ? 20 : 21; m.visible = false; m.frustumCulled = false; space.add(m);
-  lits.push({ m, tgt, orb: !!o.orb, k: k * LIT_K, a: Math.min(0.9, (o.a ?? (o.dark ? 0.5 : 0.3)) * (o.dark ? LIT_DARK : LIT_GAIN)), age: 0, out: 0, flash: !!o.flash, ph: Math.random() * 6.28 });
+  lits.push({ m, tgt, col, dark: !!o.dark, orb: !!o.orb, k: k * LIT_K, a: Math.min(0.9, (o.a ?? (o.dark ? 0.5 : 0.3)) * (o.dark ? LIT_DARK : LIT_GAIN)), age: 0, out: 0, flash: !!o.flash, ph: Math.random() * 6.28 });
   if (o.dim && !o.dark) fxLit(tgt, k * 2.2, { dark: true, a: o.dim === true ? 0.26 : o.dim, flash: o.flash, orb: o.orb });
   return m;
 }
 // 光的最大半徑＝丟出去的法陣飛到最後的大小（使用者：最大不能超過丟出去的圈圈）
 function litMax() { let hs = 0; for (const g of G) if (g.pose) hs = Math.max(hs, (g.scale || 1) * (g.vs || 1)); return TETHER_R * (hs || 1); }   // ＝丟球那個圈的半徑
+const litC = new THREE.Color(); let litE = 0, litW = 0;
 function tickLits(dt) {
+  litE = 0; litW = 0; litC.setRGB(0, 0, 0);
   for (let n = lits.length - 1; n >= 0; n--) {
     const L = lits[n], gone = !L.tgt.parent; L.age += dt; if (gone) L.out += dt / 0.3;
     if (L.out >= 1) { space.remove(L.m); L.m.material.dispose(); lits.splice(n, 1); continue; }
     if (!gone) { L.m.position.copy(L.tgt.position); const want = L.tgt.scale.x * L.k, cap = litMax() * (L.orb ? 1 : 3) /* 手上的元素球：光不超過丟球的圈；大招：最多 3 倍 */; L.R = Math.min(want, cap); L.cut = want > cap ? Math.max(0.6, cap / want) : 1; L.vis = L.tgt.visible; }   // 光的範圍不超過丟出去的法陣
     const env = L.flash ? (0.15 + 0.85 * Math.exp(-L.age * 2.6)) * Math.min(1, L.age / 0.05) : Math.min(1, L.age / 0.25), fl = 0.92 + 0.08 * Math.sin(L.age * 21 + L.ph) * Math.sin(L.age * 13.7);
-    const op = L.vis ? L.a * env * (1 - L.out) * fl * (L.cut || 1) : 0; L.m.visible = op > 0.004 && L.R > 0; L.m.material.uniforms.uA.value = op; L.m.scale.setScalar(Math.max(1e-4, L.R * (1 + 0.25 * L.out)));
+    const op = L.vis ? L.a * env * (1 - L.out) * fl * (L.cut || 1) : 0; L.m.visible = op > 0.004 && L.R > 0 && !MON.vr;
+    if (MON.vr && op > 0.004 && !L.dark) { litE += op * (L.orb ? 1 : 2.2); litC.r += L.col.r * op; litC.g += L.col.g * op; litC.b += L.col.b * op; litW += op; } L.m.material.uniforms.uA.value = op; L.m.scale.setScalar(Math.max(1e-4, L.R * (1 + 0.25 * L.out)));
   }
 }
 function fx3dAdd(h, pos, scale = 1, o = {}) {
@@ -1851,7 +1854,8 @@ function handPt(i, h) {
     // 三個方向用同樣的平滑（只平滑深度的話，深度會比左右上下慢半拍，斜推的方向就會偏）
     const c = C[i], z = FY * h.kz, raw = new V3(h.pc[0] * z / FY, h.pc[1] * z / FY, z);
     if (!c.cpS || !c.Z) c.cpS = raw; else c.cpS.lerp(raw, 0.35);
-    c.Z = c.cpS.z; return c.cpS.clone();
+    c.Z = c.cpS.z; c.Zr = h.kzr ? (c.Zr ? c.Zr + (FY * h.kzr - c.Zr) * 0.35 : FY * h.kzr) : 0;   /* Zr：真的手離鏡頭多遠（VR 把畫面上的遠近反過來了，判斷「往鏡頭推」要看真的） */
+    return c.cpS.clone();
   }
   if (!G[i].pose) return null;
   const p = G[i].pose.pf.o.clone(); if (phoneLike()) p.z = 0; return p;
@@ -2040,7 +2044,7 @@ function tickFire(dt, hands) {
       const near = i < 2 && (C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs));
       let pv = spot ? tether(c, spot, hs * (g.vs || 1), dt, near ? 1.4 : 1) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && i < 2 && duoAxisBlock(i, pv.dir)) pv = null;
       // 遠近判斷：手在 GROW_T 秒內變大 GROW_K 倍（＝往鏡頭推）→ 往前丟。VR 森林：飛進森林深處；其他手機模式：朝鏡頭飛過來
-      if (!pv && phoneLike() && h.kz && h.pc && c.Z) { const zh = c.zh || (c.zh = []); zh.push([c.time, c.Z]); while (zh.length && c.time - zh[0][0] > GROW_T) zh.shift();
+      if (!pv && phoneLike() && h.kz && h.pc && c.Z) { const zh = c.zh || (c.zh = []); zh.push([c.time, c.Zr || c.Z]); while (zh.length && c.time - zh[0][0] > GROW_T) zh.shift();
         const nz = zh.length, old = nz >= 7 ? (zh[0][1] + zh[1][1] + zh[2][1]) / 3 : 0;   // 深度估計有雜訊：用「最舊三格的平均」跟「最新三格每一格」比，三格都夠近才算
         if (old && c.time - zh[0][0] > GROW_T * 0.7 && old / zh[nz - 1][1] >= GROW_K && old / zh[nz - 2][1] >= GROW_K * 0.94 && old / zh[nz - 3][1] >= GROW_K * 0.88 && zh[nz - 1][1] <= zh[nz - 3][1]) { pv = { dir: new V3(0, 0, MON.vr ? 1 : -1), dist: 0.2, dur: GROW_T, vNow: 2 }; zh.length = 0; c.anc = null; fireLog.push('grow-throw'); } }
       if (pv) {
@@ -3350,7 +3354,11 @@ function updatePatch(hands, raw) {   // raw：還沒平滑的關節（跟這一�
         for (let t = 0; t < OCC_STEPS; t++) { ov.lerpVectors(pa, pb, t / (OCC_STEPS - 1)); ov.z = 0; M4.compose(ov, QI, os); m.setMatrixAt(n++, M4); }
       }
     }
-    if (m.count || n) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    // VR 森林：手心朝外，球在手心那一面 → 手擋在球前面。不用圓片描手，直接讓手的模型自己寫模板（輪廓完全一樣，不會有看不見的東西擋住特效）
+    const H = VRH.pool[i], vm = MON.vr && H && H.ok && H.root.visible && vis(h) && (c.st === 'ball' || c.st === 'absorb');
+    if (H && H.ok && H.sten !== !!vm) { H.sten = !!vm; const hm = H.mat; hm.stencilWrite = !!vm; hm.stencilRef = i + 1; hm.stencilFunc = THREE.AlwaysStencilFunc; hm.stencilFail = hm.stencilZFail = THREE.KeepStencilOp; hm.stencilZPass = vm ? THREE.ReplaceStencilOp : THREE.KeepStencilOp; }
+    if (vm) n = 1; else if (m.count || n) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (vm && m.count) { m.count = 0; m.instanceMatrix.needsUpdate = true; }
     ballStencil(i, n ? i + 1 : 0); any += n;
   }
   if (!!any !== !!patchOn) setStencil(fpMat, any ? 1 : 0, any ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc);   // 拖尾粒子：只畫在模板是 0（不是這些手）的地方
@@ -3707,6 +3715,7 @@ function fitOrtho() {
   if (monBox) { ortho.bottom = -0.5; ortho.top = H / vhPx - 0.5; } else { ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2; }
   ortho.updateProjectionMatrix();
 }
+const VR_L0 = 0.19;   // VR 森林：手掌長度是畫面高度的 19% 時，森林裡的手跟真的手一樣大（比這個近就變小、遠就變大）
 const KH_C = 0.0817;   // 手心朝鏡頭時跟舊方法（3D 骨頭）的平均值對齊，距離、深度的數字維持原本的大小
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 // 手套：模型是用膚色的手訓練的，藍、綠手套幾乎偵測不到。偵測不到手時輪流換色調（藍→色相 150°、綠→240°…），偵測到就固定用那一種
@@ -3808,6 +3817,13 @@ function handsFromResult(r, asp, front) {
     const L = Math.max(raw[i].pts[0].distanceTo(raw[i].pts[9]), raw[j].pts[0].distanceTo(raw[j].pts[9]));
     if ((raw[i].pts[0].distanceTo(raw[j].pts[0]) < 0.04 && raw[i].pts[9].distanceTo(raw[j].pts[9]) < 0.04) || palmC(raw[i]).distanceTo(palmC(raw[j])) < 0.6 * L) { raw.splice(i, 1); break; }
   }
+  // VR 森林：遠近反過來。玩家把手往鏡頭（螢幕）伸 → 森林裡的手往前伸進森林深處（變小）；手收回來 → 手靠近玩家（變大）。
+  // 做法：以手掌中心為準把整隻手縮放，畫面上的大小變成 VR_L0² ÷ 原本的大小；原本的大小另外記在 khRaw（「往鏡頭推＝往前丟」還是看真的手）
+  if (MON.vr) for (const h of raw) {
+    const L = Math.max(1e-4, h.pts[0].distanceTo(h.pts[9]), h.pts[5].distanceTo(h.pts[17]) * 1.6); h.khRaw = KH_C / L;
+    const f = clamp(VR_L0 * VR_L0 / L, 0.07, 0.42) / L, c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
+    for (const q of h.pts) q.sub(c).multiplyScalar(f).add(c);
+  }
   // 畫面單位 → 公尺：看手掌在畫面上多大（手腕～中指根的長度、食指根～小指根的寬度 × 1.6，取大的那個；手轉側面時通常只有一邊變短）
   // 以前用 MediaPipe 推的 3D 骨頭長度 ÷ 畫面長度：手背朝鏡頭時 3D 手掌寬度會被推成一半（6.8→3.4 公分），比例掉 40%，畫面上的手、劍、特效全部放大 1.6 倍（手變粗）
   // 3D 手實測（11 種手勢 × 隨機轉手）：舊方法 手心 0.97±0.16、手背 0.86±0.21（最低 0.36）；新方法 手心 1.05±0.14、手背 1.03±0.16
@@ -3825,7 +3841,7 @@ function handsFromResult(r, asp, front) {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => new V3(p.x * kk, p.y * kk, h.wl[j].z));
     return {
-      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
+      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
@@ -4307,6 +4323,7 @@ function vrBuild() {
   let sd = 12345; const rnd0 = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
   const sc = VR.scene = new THREE.Scene(), SKY = 0xa9cbdc; sc.background = new THREE.Color(SKY); sc.fog = new THREE.Fog(SKY, 14, 75);
   VR.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 140);
+  VR.lamp = new THREE.PointLight(0xffffff, 0, 16, 1.2); sc.add(VR.lamp);   // 特效的光：照亮玩家前面的地面、樹、怪物（取代蓋在畫面上的透明片）
   sc.add(new THREE.HemisphereLight(0xe6f4ff, 0x33421f, 1.6)); const sun = new THREE.DirectionalLight(0xfff0c8, 2.0); sun.position.set(-8, 14, 6); sc.add(sun);
   // 地面：深淺不一的草地＋中間一條泥土小路（怪物從路的那一頭過來）
   const gg = new THREE.PlaneGeometry(320, 320, 64, 64).rotateX(-Math.PI / 2), gc = new Float32Array(gg.attributes.position.count * 3), cA = new THREE.Color(0x3f6b2c), cB = new THREE.Color(0x5c8a3a), cP = new THREE.Color(0x8a7450), ct = new THREE.Color();
@@ -4349,7 +4366,7 @@ function vrhMake(i) {
   const H = VRH.pool[i] = { ok: false, s: 0 };
   VRH.L.parseAsync(VRH.buf.slice(0), '').then(g => {
     const root = new THREE.Group(), bones = {}; root.add(g.scene);
-    g.scene.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.material = VRH.mat; o.frustumCulled = false; o.renderOrder = 1; } });
+    g.scene.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.material = H.mat = VRH.mat.clone(); o.frustumCulled = false; o.renderOrder = 1; } });   /* 每隻手自己一份材質（模板的編號不一樣） */
     if (JOINTS.some(n => !bones[n] || bones[n].parent !== bones.wrist.parent)) throw new Error('骨骼不符');
     root.updateMatrixWorld(true);
     H.inv = bones.wrist.parent.matrixWorld.clone().invert(); H.bones = bones; H.rest = {};
@@ -4412,6 +4429,7 @@ function vrTick(dt) {
   VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -85, 85); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -85, 85);
   const c = VR.cam; if (c.aspect !== innerWidth / innerHeight) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
   c.position.set(VR.px, 1.6, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);
+  const lp = VR.lamp, want = Math.min(60, litE * 55); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); lp.position.set(VR.px - Math.sin(VR.yaw) * 2.2, 1.3, VR.pz - Math.cos(VR.yaw) * 2.2);
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
 const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
@@ -4438,6 +4456,7 @@ function gyroEvt(e) {
   const D = Math.PI / 180, so = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * D;
   gyQ.setFromEuler(gyE.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ')).multiply(gyQ1).multiply(gyQ2.setFromAxisAngle(gyZ, -so));   // 手機的方向 → 鏡頭的方向（跟 three.js 的 DeviceOrientationControls 同一個算法）
   gyV.set(0, 0, -1).applyQuaternion(gyQ); GYRO.yaw = Math.atan2(-gyV.x, -gyV.z); GYRO.pitch = Math.asin(clamp(gyV.y, -1, 1));
+  if (GYRO.has === false) { GYRO.has = true; GYRO.msg = '偵測到陀螺儀：轉動手機就能轉視角（也可以拖曳畫面）'; fireLog.push('gyro:late'); gyroLate(); }   // 有些手機第一筆資料來得比較晚
 }
 function gyroSay() { if (MON.vr && GYRO.msg) toast(GYRO.msg, 6000); }
 function gyroLate() { if (performance.now() - (GYRO.vrT || 0) > 7200) gyroSay(); }   // 操作說明還在顯示時先不蓋掉（說明結束後會自己接著顯示）
@@ -4453,7 +4472,7 @@ function gyroStart() {   // 要在按鈕的點擊裡呼叫（iPhone 規定）
 function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   if (GYRO.yaw == null) return; if (GYRO.ly == null) { GYRO.ly = GYRO.yaw; GYRO.lp = GYRO.pitch; return; }
   let dy = GYRO.yaw - GYRO.ly; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const dp = GYRO.pitch - GYRO.lp; GYRO.ly = GYRO.yaw; GYRO.lp = GYRO.pitch;
-  if (Math.abs(dy) < 1 && Math.abs(dp) < 1) { VR.yaw += dy; VR.pitch = clamp(VR.pitch + dp, -0.7, 0.7); }   // 突然跳很大（手機翻面）就不算
+  if (Math.abs(dy) < 1 && Math.abs(dp) < 1) { VR.yaw += dy; VR.pitch = clamp(VR.pitch + dp, -1.35, 1.35); }   // 突然跳很大（手機翻面）就不算
 }
 // 操作：左下角搖桿、拖曳畫面轉視角、鍵盤
 { const st = $('vrStick'), kn = st.firstElementChild; let id = null;
@@ -4641,7 +4660,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       simT += dt; let sh = simHands;
       if (simHands.length > 2) { const list = simHands.filter(vis).map(h => { const w = h.get('wrist'); h.sx = w.x; h.sy = w.y; return h; }); sh = assignSlots(list, simT); promotePair(sh); }   // 很多隻手：跟手機一樣分配槽位、配對
       const hs = simSmooth ? smoothHands(sh, dt) : sh;
-      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); tickMon(dt); updateDots(hs); updateOcc(hs); if (SIM_PATCH) updatePatch(hs, hs); updateVrHands(hs); updateSwordVisual(simT);
+      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); tickMon(dt); updateDots(hs); updateOcc(hs); if (SIM_PATCH || MON.vr) updatePatch(hs, hs); updateVrHands(hs); updateSwordVisual(simT);
     },
     smooth(on) { simSmooth = !!on; },
     fire: () => ({ seqT: C.map(c => c.seq.map(x => x.p + '@' + x.t0.toFixed(2) + '-' + (x.t1 == null ? '' : x.t1.toFixed(2)))), time: C.map(c => +c.time.toFixed(2)), fh: C.map(c => +(c.fistHold || 0).toFixed(2) + "@" + (c.spd || 0).toFixed(2)), st: C.map(c => c.st), el: C.map(c => c.el), ps: G.map(g => g.ps), seq: C.map(c => c.seq.map(x => x.p)), hint: C.map(c => c.hint.map(h => h.next + '=' + h.sk.name)), Z: C.map(c => c.Z), shots: shots.map(f => ({ pos: f.pos.toArray(), dir: f.dir.toArray(), cp: f.cp ? f.cp.toArray() : null })), booms: booms.length, ball: C.map(c => c.st === 'ball' ? c.pos.toArray() : null), log: fireLog.slice(), parts: parts.length }),
@@ -4713,7 +4732,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
       simPhone = true; simT += dt;
       const det = assignSlots(handsFromResult(r, asp, front), simT); promotePair(det); const hs = smoothHands(det, dt);
-      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); if (SIM_PATCH) updatePatch(hs, det); if (MON.vr) { tickMon(dt); updateDots(hs); updateVrHands(hs); }   // 測試時也跑手背遮罩、VR 的手（跟真鏡頭同一段）
+      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); if (SIM_PATCH || MON.vr) updatePatch(hs, det); if (MON.vr) { tickMon(dt); updateDots(hs); updateVrHands(hs); }   // 測試時也跑手背遮罩、VR 的手（跟真鏡頭同一段）
       return { ps: G.map(g => g.ps), log: fireLog.slice(), seq: C.map(c => c.seq.map(x => x.p)), st: C.map(c => c.st) };
     },
     fireLogClear() { fireLog.length = 0; C.forEach(c => { c.seq.length = 0; c.st = 'none'; c.lastPs = 'none'; }); clearLfx && clearLfx(); },
