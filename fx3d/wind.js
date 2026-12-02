@@ -224,7 +224,7 @@ export function createOrb(opts = {}) {
   const body = new THREE.Group(); obj.add(body);           // 呼吸縮放
   const shells = mob ? 2 : 3;
   const uM = [new THREE.Matrix3(), new THREE.Matrix3(), new THREE.Matrix3()];
-  const ou = { uT: U(0), uHeat: U(0), uGlow: U(1), uFade: U(1), uM: U(uM), uRad: U(new THREE.Vector3(0.44, 0.37, 0.29)) };
+  const ou = { uT: U(0), uHeat: U(0), uGlow: U(1), uFade: U(1), uM: U(uM), uRad: U(new THREE.Vector3(0.27, 0.22, 0.17)) };   // 球殼縮小（使用者：不要明顯的球體）
   const sphereGeo = new THREE.SphereGeometry(0.62, mob ? 16 : 20, mob ? 12 : 14);
   const orbMat = mat(ORB_V, ORB_F(shells), ou, { side: THREE.BackSide });
   mesh(sphereGeo, orbMat, 5, body);
@@ -239,15 +239,15 @@ export function createOrb(opts = {}) {
     rings.push(ru);
   }
   // 往外甩的細氣流絲（跟著風環平面，略有上下散開）
-  const fil = ribbons(tilt, { n: mob ? 7 : 13, seg: mob ? 12 : 16, seed: 11, split: true, ro: 3, roFront: 9, bright: 1.1, occ: 0.45, len: 5, flow: 4,
+  const fil = ribbons(tilt, { n: mob ? 14 : 24, seg: mob ? 12 : 16, seed: 11, split: true, ro: 3, roFront: 9, bright: 1.35, occ: 0.45, len: 5, flow: 4,
     uniforms: { uSpin: U(5) },
     curve: /* glsl */`uniform float uSpin;
 vec3 curve(float s,float id,float sd,out float w,out float a){
   float sp=.45+.35*h1(sd*3.1); float ph=fract(uT*sp+sd*7.);           // 每條絲自己的生命週期
   float th=sd*6.283+uT*uSpin*(.8+.4*h1(sd*5.))+s*(1.6+ph*1.2);
-  float r=.43+s*(.1+.2*ph)*(.7+.6*h1(sd*9.));
-  float y=(h1(sd*13.)-.5)*.5*(.4+s)+sin(s*4.+sd*20.)*.03;
-  w=(.006+.006*h1(sd*17.))*(1.-.6*s); a=sin(3.1416*s)*sin(3.1416*ph)*1.2;
+  float r=.2+s*(.35+.55*ph)*(.6+.8*h1(sd*9.));
+  float y=(h1(sd*13.)-.5)*1.1*(.25+s)+sin(s*5.+sd*20.+uT*3.)*.07;
+  w=(.011+.012*h1(sd*17.))*(1.-.6*s); a=sin(3.1416*s)*sin(3.1416*ph)*1.2;
   return vec3(cos(th)*r,sin(th)*r,y); }` });
   // 繞球的小碎屑
   const rk = rocks(tilt, { n: mob ? 5 : 9, seed: 5, split: true, ro: 1, roFront: 10,

@@ -48,6 +48,7 @@ button:disabled{opacity:.55}
 .hint{font-size:14px;opacity:.8;margin:6px 0 0}
 .swname{font-size:18px;font-weight:700;color:#f7ecd2;margin:2px 0 0}
 #msg{color:#ffb08a;font-size:14px;margin-top:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:4;max-width:86vw;background:rgba(30,18,6,.82);color:#f7e3b0;padding:8px 16px;border-radius:16px;font-size:14px;text-align:center;pointer-events:none}
 #phoneHud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;background:rgba(30,18,6,.72);color:#f7e3b0;padding:8px 16px;border-radius:18px;font-size:15px;white-space:pre;text-align:center;line-height:1.5}
 #phoneHud.debug{white-space:pre;text-align:left;font-size:12px}
 #phoneCtl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:flex;gap:12px;justify-content:center}
@@ -89,13 +90,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.5","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.5","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.5","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.5","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.5","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.5","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.5","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.5","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.5"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.6","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.6","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.6","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.6","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.6","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.6","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.6","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.6","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.6"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.5 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.6 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -143,6 +144,7 @@ button:disabled{opacity:.55}
   </div>
 </div>
 <div id="phoneHud" hidden></div>
+<div id="toast" hidden></div>
 <div id="monHud" hidden></div>
 <div id="monFrame" hidden></div>
 <div id="monBanner" hidden></div>
@@ -173,7 +175,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.5';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.6';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1634,7 +1636,7 @@ function tickPalmSeals(dt) {
 // 手機（正交相機、正面看）：地上平躺的特效（衝擊環、地裂、漩渦盤）往鏡頭傾斜，才看得到是一圈
 const fx3dTilt = (ang = 0.95) => phoneLike() ? new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), ang) : null;
 const fx3dHas = (el, fn) => FX3D_ON && FX3D[el] && typeof FX3D[el][fn] === 'function';
-let FX3D_K = { boom: 0.42, nova: 0.2, pillar: 1, vortex: 2.0, meteor: 0.55, meteorEl: [1, 1, 1, 1, 0.7], bolt: 1.4, boltEl: [2.8, 1, 1, 1, 1], boomEl: [1, 1, 1, 1, 1.6] };   // 模組尺寸 → 遊戲尺寸（截圖校正過）
+let FX3D_K = { boom: 0.5, nova: 0.24, pillar: 1, vortex: 2.0, meteor: 0.55, meteorEl: [1, 1, 1, 1, 0.7], bolt: 1.4, boltEl: [2.8, 1, 1, 1, 1], boomEl: [1, 1, 1, 1, 1.6] };   // 模組尺寸 → 遊戲尺寸（截圖校正過）
 // 面向玩家的朝向（模組的 +Z 對準鏡頭）：手機＝不轉；MR＝轉向頭的位置（只轉水平方向）
 function fx3dFace(pos) { if (phoneLike()) return null; const d = camLocal().sub(pos); d.y = 0; if (d.lengthSq() < 1e-6) return null; return new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), d.normalize()); }
 // 射擊用的 3D 子彈（介面同元素物件：userData.upd / kill / visible）
@@ -1726,13 +1728,17 @@ function canCast(i, hands) {
   if (st === 'idle' && G[i].sword && G[o].fist && G[o].pose && tip && G[o].pose.center.distanceTo(tip) < START_DIST * 1.2 * (G[o].scale || 1)) return false;
   return true;
 }
+let PALM_LIFT = 0.07;   // 元素球離手心多高（手機，乘上手的大小）
 let SIM_SPOT = null;   // 測試用：指定掌心位置（特效圖鑑截圖）
 function palmSpot(i) {
   if (SIM_SPOT) return SIM_SPOT.clone().add(new V3(i === 0 ? -SIM_SPOT.dx : i === 1 ? SIM_SPOT.dx : 0, 0, 0));
   const p = G[i].pose; if (!p) return null; const pf = p.pf, hs = G[i].scale || 1;
-  if (phoneLike() && G[i].back) return pf.o.clone();   // 手背朝鏡頭：火球在手掌正中央（手心那一側、手的後面），畫面上由 handPatch 把手蓋回火球上面
+  // 3D 模型：直接用手部骨骼定位 —— 掌心（手腕＋三個指根的中心）沿著「手心那一面的法線」往外浮起來
   const o = pf.o.clone().addScaledVector(pf.fwd, 0.025 * hs);
-  if (!phoneLike()) o.addScaledVector(pf.nrm, (i === 1 ? 1 : -1) * 0.08 * hs);   // MR：浮在手心上方（右手 nrm 朝掌心、左手相反）
+  if (!phoneLike()) { o.addScaledVector(pf.nrm, (i === 1 ? 1 : -1) * 0.08 * hs); return o; }   // MR：右手 nrm 朝掌心、左手相反
+  // 手機：左右手不一定分得出來 → 用「手心朝鏡頭還是手背朝鏡頭」決定法線哪一邊是手心（手心朝鏡頭 = 法線朝鏡頭那一邊）
+  const n = pf.nrm, sgn = (n.z >= 0 ? 1 : -1) * (G[i].back ? -1 : 1), z0 = o.z;
+  o.addScaledVector(n, sgn * PALM_LIFT * hs); o.z = z0;   // 深度不動（手機畫面只看 x、y）
   return o;
 }
 // 判斷「推」用的手掌位置：MR 用世界座標；手機用鏡頭座標（x 右、y 上、z = 離鏡頭的距離，公尺）
@@ -2442,7 +2448,7 @@ function throwSeal(seal, el, pos, dir, R, hs) {
   const ph = phoneLike(), d = dir.clone(); if (ph) d.z = 0; d.normalize();
   const v = d.multiplyScalar(ph ? hhK() * 2.6 : 7), p = pos.clone(), hit = new Set(); sfx('throw'); sfx(SND_EL[el]); fireLog.push('seal-throw:' + el);
   addLfx({ name: 'sealdisc', dur: 1.4, upd(f, dt, t) {
-    p.addScaledVector(v, dt); const Rn = R * (1 + 1.2 * f.t);
+    p.addScaledVector(v, dt); const Rn = R * 0.7 * (1 + 1.2 * f.t);   // 丟出去的法陣再縮到 0.7 倍（使用者要求）
     seal.upd(p, Rn, ph ? null : v.clone().normalize(), t * 4, 9, Math.min(1, (f.dur - f.t) / 0.2 + 0.3), dt); seal.ring.rotation.z = t * 12; seal.star.rotation.z = -t * 9;   // 飛行中轉得很快
     rate(f.em, 'p', 70, dt, () => { const a = rf() * 6.283; emit(p.clone().add(new V3(Math.cos(a) * Rn, Math.sin(a) * Rn, 0)), v.clone().multiplyScalar(-0.15).add(rv3(Rn)), 0.35, Rn * 0.08, el === 0 ? 'fire' : PK_EL[el], 1, el, PKC(el)); });
     if (MON.on) { const kd = monKd(); for (const m of MON.list) if (!hit.has(m) && Math.hypot(m.x * kd - p.x, m.y * kd - p.y) < Rn + m.r * kd) { hit.add(m); monHurt(m, 3 * FX_BOOST, el, true); flash(monLocal(m), m.r * kd * 3, 0.15, EL[el].glow); } }
@@ -3360,6 +3366,8 @@ function slotHands(list) {
   return out;
 }
 const xrBtn = $('xrBtn'), camBtn = $('camBtn'), msg = t => { $('msg').textContent = t; };
+// 遊戲中的短訊息（選單已經收起來，#msg 看不到）：顯示幾秒後自動消失
+let toastT = 0; function toast(t, ms = 5000) { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(toastT); if (t) toastT = setTimeout(() => { e.hidden = true; }, ms); }
 async function checkXR() {
   try {
     if (navigator.xr) {
@@ -3454,6 +3462,8 @@ async function ensureLandmarker() {
 function stopCam() { for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
 // 對外模式（手機）：同時開後鏡頭（全螢幕背景，怪物從畫面深處走過來）和前鏡頭（右上角小窗，偵測自己的手）
 // 手機不能同時開兩個鏡頭時：只用後鏡頭，手伸到後鏡頭前面比
+// 對外模式可以自己選鏡頭：「前鏡頭偵測手＋後鏡頭當背景」或「只用後（外）鏡頭」（手伸到後鏡頭前面比）。在遊戲中按「切換鏡頭」切換，選擇會記住
+let arBack = false, arForce = false; try { arBack = localStorage.getItem('runeArBack') === '1'; } catch (e) {}
 async function startCamAR() {
   const port = innerHeight > innerWidth; camPort = port;
   const cons = f => ({ video: { facingMode: f, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 } } });
@@ -3462,13 +3472,15 @@ async function startCamAR() {
   const gum = (c, ms) => { const p = navigator.mediaDevices.getUserMedia(c); return withTimeout(p, ms, 'cam-timeout').catch(e => { p.then(st => st.getTracks().forEach(t => t.stop())).catch(() => {}); throw e; }); };
   let dual = null; try { dual = localStorage.getItem('runeDualCam'); } catch (e) {}
   try { back = await gum(cons({ exact: 'environment' }), 8000); } catch (e) { back = null; }
-  if (dual !== '0' || !back) { try { front = await gum(cons('user'), back ? 3500 : 8000); } catch (e) { front = null; } }
+  const wantFront = !arBack || !back;   // 選了「只用後鏡頭」就不開前鏡頭（後鏡頭開不了才退回前鏡頭）
+  if (wantFront && (dual !== '0' || !back || arForce)) { try { front = await gum(cons('user'), back ? 3500 : 8000); } catch (e) { front = null; } }
+  arForce = false;
   if (front && back && (front.getVideoTracks()[0]?.readyState === 'ended' || back.getVideoTracks()[0]?.readyState === 'ended')) { front.getTracks().forEach(t => t.stop()); front = null; }
-  if (back) { try { localStorage.setItem('runeDualCam', front ? '1' : '0'); } catch (e) {} }
+  if (back && wantFront) { try { localStorage.setItem('runeDualCam', front ? '1' : '0'); } catch (e) {} }
   if (!front && !back) throw new Error('找不到鏡頭');
   const v2 = $('video2');
   if (front && back) { stream = front; stream2 = back; v2.srcObject = back; v2.hidden = false; await v2.play().catch(() => {}); video.classList.add('pip'); facing = 'user'; }
-  else { stream = front || back; facing = front ? 'user' : 'environment'; if (!front) msg('這支手機不能同時開前後鏡頭：改用後鏡頭，把手伸到後鏡頭前面比'); }
+  else { stream = front || back; facing = front ? 'user' : 'environment'; if (!front) toast(arBack ? '只用後鏡頭：把手伸到後鏡頭前面比（按「切換鏡頭」可改回前鏡頭偵測手）' : '這支手機不能同時開前後鏡頭：改用後鏡頭，把手伸到後鏡頭前面比'); else if (!back) toast('後鏡頭開不起來：改用前鏡頭'); }
   video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
   await playCam(video);
   fitOrtho(); lastVT = -1;
@@ -3730,9 +3742,15 @@ async function listCams() {
   $('flipBtn').hidden = cams.length < 2;
 }
 $('flipBtn').onclick = async () => {
+  if (MOBILE && MON.ar) {   // 對外模式：在「前鏡頭偵測手＋後鏡頭背景」和「只用後鏡頭」之間切換
+    arBack = !arBack; arForce = true; try { localStorage.setItem('runeArBack', arBack ? '1' : '0'); } catch (e) {}
+    $('flipBtn').disabled = true; toast('');
+    try { slotMem.fill(null); await startCam(); if (!arBack && stream2) toast('前鏡頭偵測手、後鏡頭當背景'); } catch (e) { toast('無法切換鏡頭：' + (e.message || e)); }
+    $('flipBtn').disabled = false; return;
+  }
   if (MOBILE) facing = facing === 'user' ? 'environment' : 'user';
   else if (cams.length > 1) { const i = cams.findIndex(d => d.deviceId === camDev); camDev = cams[(i + 1) % cams.length].deviceId; }
-  slotMem.fill(null); try { await startCam(); } catch (e) { msg('無法切換鏡頭：' + (e.message || e)); }
+  slotMem.fill(null); try { await startCam(); } catch (e) { toast('無法切換鏡頭：' + (e.message || e)); }
 };
 if (!MOBILE) {
   camBtn.textContent = '電腦鏡頭模式';
@@ -3744,7 +3762,7 @@ addEventListener('keydown', e => {
   if (!$('skills').hidden) $('skClose').click();
   else if (mode === 'phone') $('endBtn').click();
 });
-$('endBtn').onclick = () => { stopCam(); video.hidden = true; toPreview(); };
+$('endBtn').onclick = () => { stopCam(); video.hidden = true; toast(''); toPreview(); };
 
 // ---------- 手槍連發：任何手勢 → 手槍＝裝一顆子彈（起手式決定元素：火焰彈、冰錐…；其他手勢是金色子彈），最多 6 顆 ----------
 // 開槍＝手槍 → 比一（拇指收下去＝扣扳機），往食指指的方向射；拇指再翹起來、再收下去＝下一槍，可以連開 6 槍。手掌周圍轉著的小光點＝彈匣裡的子彈

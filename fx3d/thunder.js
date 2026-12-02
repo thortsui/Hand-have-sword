@@ -69,11 +69,14 @@ void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vec3 tv=(modelViewMatrix
  vec3 e=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):normalize(-mv.xyz); vec3 sd=cross(tv,e); float l=length(sd);
  sd = l>1e-7 ? sd/l : vec3(1.,0.,0.); float sc=length(modelViewMatrix[0].xyz);
  vec4 c0=projectionMatrix*mv; float px=2.*c0.w/(projectionMatrix[1][1]*uVH);
- float hw=aw.y*sc, hm=max(hw,px*2.2);
- mv.xyz+=sd*aw.x*hm; gl_Position=projectionMatrix*mv; vS=aw.x; vK=hw/hm; vB=aw.z*mix(.55,1.,vK); }`;
+ float hw=aw.y*sc*1.6, hm=max(hw,px*3.);   // 閃電加粗（使用者：電要粗一點）
+ mv.xyz+=sd*aw.x*hm; gl_Position=projectionMatrix*mv; vS=aw.x; vK=hw/hm; vB=aw.z*mix(.6,1.,vK); }`;
 const RIB_FS = `uniform vec3 uCore; uniform vec3 uHalo; uniform float uCoreW; uniform float uHaloA; varying float vS; varying float vB; varying float vK;
-void main(){ float d=abs(vS); float cw=mix(.75,uCoreW,smoothstep(.25,1.,vK)); float core=uCoreW>0.?smoothstep(cw,cw*.3,d):0.; float h=exp(-d*d*4.5)*(1.-d*d);
- float b=clamp(vB,0.,4.); vec3 c=(uHalo*h*.95+uCore*core)*b; float a=clamp((core+h*uHaloA)*min(b,1.2),0.,1.);
+// 橫切面漸層：中心白熱 → 中段亮色 → 邊緣飽和的元素色（紫／橘），一眼看得出「中間白、邊邊有顏色」
+void main(){ float d=abs(vS); float cw=mix(.85,max(uCoreW,.5),smoothstep(.25,1.,vK)); float core=uCoreW>0.?smoothstep(cw,cw*.55,d):0.;
+ float mid=smoothstep(1.,.3,d), h=pow(max(1.-d*d,0.),1.5);
+ float b=clamp(vB,0.,4.); vec3 c=(uHalo*(h*.75+mid*.55)+mix(uHalo,uCore,.5)*mid*core*.4+uCore*core*1.1)*b;
+ float a=clamp((core+(h*.6+mid*.5)*uHaloA*1.5)*min(b,1.2),0.,1.);
  gl_FragColor=vec4(c,a); }`;
 class Ribbons {
   constructor(maxV, o = {}) {
@@ -234,7 +237,7 @@ export function createOrb(opts = {}) {
   const mob = !!opts.mobile;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const rig = new THREE.Group(); obj.add(rig);
-  const CR = 0.19;                                                     // 電漿核心半徑；電弧可竄到半徑約 0.5
+  const CR = 0.085;                                                     // 電漿核心半徑；電弧可竄到半徑約 0.5
   const back = new Glows(10, { order: 0 }); rig.add(back.mesh);        // 光暈＋電離紫霧
   const coreMat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uJ: { value: 0 }, uA: { value: 1 }, uOct: { value: mob ? 2 : 3 } }, vertexShader: CORE_VS, fragmentShader: CORE_FS, ...PM, depthTest: false });
   const core = new THREE.Mesh(new THREE.SphereGeometry(1, mob ? 24 : 32, mob ? 16 : 22), coreMat); core.renderOrder = 2; rig.add(core);
@@ -254,12 +257,12 @@ export function createOrb(opts = {}) {
     for (let i = 0; i < NA; i++) {
       const rc = RNG(i, kj, 3), rf = RNG(i, kj, Math.floor(t * 50));
       let d = unit(rc); if (fly) d = norm([d[0] * 0.8, d[1] * 0.8 - 1.1, d[2] * 0.8]);
-      const long = rc() < 0.35; const len = (long ? 0.32 + 0.16 * rc() : 0.17 + 0.13 * rc()) * (fly ? 1.5 : 1) * (0.9 + 0.3 * heat);
+      const long = rc() < 0.45; const len = (long ? 0.5 + 0.35 * rc() : 0.24 + 0.2 * rc()) * (fly ? 1.5 : 1) * (0.9 + 0.3 * heat);
       const st = [d[0] * CR * 0.55, d[1] * CR * 0.55, d[2] * CR * 0.55];
-      const r = unit(rc); const od = norm([d[0] + r[0] * 0.45, d[1] + r[1] * 0.45, d[2] + r[2] * 0.45]);
+      const r = unit(rc); const od = norm([d[0] + r[0] * 0.8, d[1] + r[1] * 0.8, d[2] + r[2] * 0.8]);
       const R0 = CR * 0.9 + len, en = [od[0] * R0, od[1] * R0, od[2] * R0];
       const b = bri * (0.7 + 0.3 * rc());
-      strike(rib, rc, rf, st, en, { lv: mob ? 4 : 5, ro: 0.36, w0: 0.03, w1: 0.007, b0: 1.8 * b, b1: 0.3 * b, br: mob ? 1 : 2, sp: 1.1, bl: 0.45 }, mob ? 1 : 2);
+      strike(rib, rc, rf, st, en, { lv: mob ? 4 : 5, ro: 0.42, w0: 0.034, w1: 0.008, b0: 1.9 * b, b1: 0.35 * b, br: mob ? 2 : 3, sp: 1.3, bl: 0.5 }, mob ? 1 : 2);
       fr.add(d[0] * CR * 0.95, d[1] * CR * 0.95, d[2] * CR * 0.95, 0.06, 0.6, 0.4, 1, 0.3 * b, 0.6 * b);
     }
     // 環境：空氣中細小電火花閃點（各自短暫亮一下）

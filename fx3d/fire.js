@@ -401,7 +401,7 @@ function makeHeatEnv(mobile, seed) {
 export function createOrb(opts = {}) {
   const { mobile = false, seed = 1, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
-  const P = { rc: .33, shell: .1, reach: .02, lift: .15, ns: 7, na: 2.2, spd: 3.2, den: .75, glow: 1, glowR: .32, steps: 22, stepsM: 10 };
+  const P = { rc: .2, shell: .16, reach: .16, lift: .42, ns: 6, na: 3.4, spd: 4.2, den: .8, glow: 1, glowR: .26, steps: 22, stepsM: 10 };   // 使用者：不要明顯的球體、要狂野 → 火心小、火舌長而亂
   const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
   const em = makeSparks({ count: mobile ? 10 : 26, mode: 0, seed, order: 11, size: .015, stretch: .02, spd: .4, rad: .3, len: .95 });
   const env = makeHeatEnv(mobile, seed);
