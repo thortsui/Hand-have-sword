@@ -103,13 +103,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.13","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.13","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.13","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.13","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.13","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.13","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.13","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.13","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.13"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.14","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.14","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.14","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.14","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.14","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.14","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.14","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.14","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.14"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.13 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.14 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -196,7 +196,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.13';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.14';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4240,21 +4240,81 @@ function vrBuild() {
   sc.add(bush, rock);
   for (const o of [trunk, leafA, leafB, bush, rock]) o.frustumCulled = false;
 }
-// 手的 3D 模型：照骨骼把一節一節的指節、手掌擺出來（有光影的膚色）；畫面裡有幾隻手就畫幾隻
+// 手的 3D 模型（主要）：有皮膚的手部模型（WebXR generic-hand，跟測試用的 3D 手是同一個），照骨骼擺姿勢；畫面裡有幾隻手就做幾隻
+// 手心朝外：玩家把手心對著鏡頭，森林裡的手就是手心朝前（朝怪物）、玩家看到的是手背 → 把手的前後（深度）以手腕為準翻過來
+// 模型還沒載完、或載不到（沒網路）時，用下面圓球排成的手頂著
+const VRH = { st: 0, buf: null, L: null, pool: [], mat: new THREE.MeshLambertMaterial({ color: 0xe2ad8b }) };
+const VRH_URL = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/right.glb';
+const VRH_CH = [['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip']].concat(FINGERS.map(f => ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map(s => f + '-' + s)));
+const VRH_PALM = ['wrist', 'index-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal', 'middle-finger-phalanx-proximal'];
+const vA = new V3(), vB = new V3(), vC = new V3(), vD = new V3(), vX = new V3(), vY = new V3(), vZ = new V3(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qP = new THREE.Quaternion(), mB = new THREE.Matrix4();
+// 手掌的方向：Y＝手腕 → 中指根、X＝小指根 → 食指根（跟 Y 垂直的部分）、Z＝兩個的外積
+function vrhFrame(w, i, p, m, out) { vY.subVectors(m, w).normalize(); vX.subVectors(i, p); vZ.crossVectors(vX, vY).normalize(); vX.crossVectors(vY, vZ); return out.setFromRotationMatrix(mB.makeBasis(vX, vY, vZ)); }
+async function vrhLoad() {
+  if (VRH.st) return; VRH.st = 1;
+  try {
+    const [mod, buf] = await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'), fetch(VRH_URL).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })]);
+    VRH.L = new mod.GLTFLoader(); VRH.buf = buf; VRH.st = 2; vrhMake(0); vrhMake(1);   /* 先把前兩隻手做好，手一出現就能用 */
+  } catch (e) { VRH.st = 3; console.warn('手部模型載入失敗，改用圓球手', e); }
+}
+function vrhMake(i) {
+  const H = VRH.pool[i] = { ok: false, s: 0 };
+  VRH.L.parseAsync(VRH.buf.slice(0), '').then(g => {
+    const root = new THREE.Group(), bones = {}; root.add(g.scene);
+    g.scene.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.material = VRH.mat; o.frustumCulled = false; o.renderOrder = 1; } });
+    if (JOINTS.some(n => !bones[n] || bones[n].parent !== bones.wrist.parent)) throw new Error('骨骼不符');
+    root.updateMatrixWorld(true);
+    H.inv = bones.wrist.parent.matrixWorld.clone().invert(); H.bones = bones; H.rest = {};
+    for (const n of JOINTS) H.rest[n] = { p: bones[n].position.clone(), q: bones[n].quaternion.clone() };
+    const R = VRH_PALM.map(n => H.rest[n].p); H.qr = vrhFrame(R[0], R[1], R[2], R[3], new THREE.Quaternion()).invert();
+    H.L0 = R[0].distanceTo(R[3]) * H.inv.getMaxScaleOnAxis() ** -1; H.W0 = R[1].distanceTo(R[2]) * H.inv.getMaxScaleOnAxis() ** -1;   // 模型手掌的長、寬（root 的單位）
+    H.loc = Object.fromEntries(JOINTS.map(n => [n, new V3()])); H.root = root; root.visible = false; space.add(root); H.ok = true;
+  }).catch(e => { VRH.st = 3; console.warn('手部模型解析失敗，改用圓球手', e); });
+  return H;
+}
+// 把第 i 隻手的模型擺成 h 的姿勢；成功回傳 true（失敗就讓圓球手來畫）
+function vrhPose(i, h) {
+  const H = VRH.pool[i] || vrhMake(i); if (!H.ok) return false;
+  const P = VRH_PALM.map(n => h.get(n)); if (P.some(p => !p)) return false;
+  const w = P[0], hs = G[i].scale || 1, zs = -hs;   // 深度以手腕為準翻面（手心朝外）
+  const T = (p, out) => out.set(p.x - w.x, p.y - w.y, (p.z - w.z) * zs);
+  // 大小：手掌的長、寬跟模型比，取大的那個（手轉側面時通常只有一邊變短）
+  const s0 = Math.max(T(P[3], vA).length() / H.L0, T(P[1], vA).distanceTo(T(P[2], vB)) / H.W0); if (!(s0 > 1e-4)) return false;
+  H.s = H.s ? H.s * 0.7 + s0 * 0.3 : s0; const s = H.s;
+  // 左手還是右手：指根在畫面上的左右順序＋手心／手背朝鏡頭（翻面之後是反過來的那一面朝玩家）；模型是右手，左手就左右鏡射
+  T(P[1], vA); T(P[2], vB); const right = ((vA.x * vB.y - vA.y * vB.x) > 0) === !!G[i].back, sx = right ? 1 : -1;
+  H.root.position.copy(w); H.root.scale.set(sx * s, s, s); H.root.visible = true;
+  const loc = H.loc, rest = H.rest, B = H.bones;
+  for (const n of JOINTS) { const p = h.get(n); if (p) { T(p, loc[n]); loc[n].x *= sx; loc[n].divideScalar(s).applyMatrix4(H.inv); } else loc[n].copy(loc.wrist); }
+  vrhFrame(loc[VRH_PALM[0]], loc[VRH_PALM[1]], loc[VRH_PALM[2]], loc[VRH_PALM[3]], qP).multiply(H.qr);   // 手掌從模型原本的方向轉到現在的方向
+  B.wrist.position.copy(loc.wrist); B.wrist.quaternion.copy(qP).multiply(rest.wrist.q);
+  for (const f of FINGERS) { const n = f + '-metacarpal'; B[n].position.copy(rest[n].p).sub(rest.wrist.p).applyQuaternion(qP).add(loc.wrist); B[n].quaternion.copy(qP).multiply(rest[n].q); }
+  // 手指：一節一節把骨頭轉到指向下一個關節
+  for (const ch of VRH_CH) { qA.copy(qP);
+    for (let j = 0; j < ch.length; j++) { const n = ch[j], b = B[n]; b.position.copy(loc[n]);
+      if (j < ch.length - 1) { const m = ch[j + 1]; vC.subVectors(rest[m].p, rest[n].p).normalize().applyQuaternion(qA); vD.subVectors(loc[m], loc[n]);
+        if (vD.lengthSq() > 1e-12) qA.premultiply(qB.setFromUnitVectors(vC, vD.normalize())); }
+      b.quaternion.copy(qA).multiply(rest[n].q); } }
+  return true;
+}
+// 手的 3D 模型（備用）：照骨骼把一節一節的指節、手掌用圓球擺出來
 const VR_SEG = OCC_SEG.concat([['wrist', 'middle-finger-phalanx-proximal', 0.017], ['wrist', 'ring-finger-phalanx-proximal', 0.017], ['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal', 0.013],
   ['middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal', 0.013], ['ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal', 0.012], ['wrist', 'thumb-metacarpal', 0.015]]);
 const VR_STEPS = 9, vrHand = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshLambertMaterial({ color: 0xe7b594 }), VR_SEG.length * VR_STEPS * MAXH);
 vrHand.renderOrder = 1; vrHand.frustumCulled = false; vrHand.count = 0; vrHand.visible = false; space.add(vrHand);
 function updateVrHands(hands) {
   let n = 0;
-  if (MON.vr) for (let i = 0; i < MAXH; i++) { const h = hands[i]; if (!vis(h)) continue; const hs = G[i].scale || 1;
+  for (let i = 0; i < MAXH; i++) { const h = hands[i], on = MON.vr && vis(h), H = VRH.pool[i];
+    if (on && VRH.st === 2 && vrhPose(i, h)) continue;
+    if (H && H.ok) H.root.visible = false;
+    if (!on) continue; const hs = G[i].scale || 1;
     for (const [a, b, r] of VR_SEG) { const pa = h.get(a), pb = h.get(b); if (!pa || !pb || pa === pb) continue; os.setScalar(r * hs * 1.12);
       for (let t = 0; t < VR_STEPS; t++) { ov.lerpVectors(pa, pb, t / (VR_STEPS - 1)); M4.compose(ov, QI, os); vrHand.setMatrixAt(n++, M4); } } }
   vrHand.count = n; vrHand.visible = n > 0; if (n) vrHand.instanceMatrix.needsUpdate = true;
 }
 function vrSetup(on) {
   document.body.classList.toggle('vr', on); $('vrStick').hidden = !on; VR.jx = VR.jy = 0; VR.keys = {};
-  if (on) { vrBuild(); VR.yaw = 0; VR.pitch = -0.05; VR.px = 0; VR.pz = 0; toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.05; VR.px = 0; VR.pz = 0; toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
   const K = VR.keys, jx = clamp(VR.jx + (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), -1, 1), jy = clamp(VR.jy + (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), -1, 1);
