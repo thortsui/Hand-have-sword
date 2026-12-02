@@ -104,13 +104,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.21","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.21","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.21","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.21","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.21","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.21","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.21","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.21","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.21"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.22","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.22","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.22","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.22","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.22","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.22","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.22","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.22","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.22"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.21 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.22 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.21';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.22';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1174,7 +1174,8 @@ const COMBOS = [3, 4].flatMap(n => setsOf(n).flatMap(set => permsOf(set).flatMap
 const SKILLS = [
   ...[0, 1, 2, 3, 4].flatMap(el => [
     ...Object.keys(N2).map(kd => ({ name: N2_NAME[kd][el], seq: [START[el], ...N2[kd], 'open'], kind: kd, el, n2: true })),
-    { name: OUGI_NAME[el], seq: [START[el], 'fist', 'three', 'open'], kind: 'ougi', el, boost: 1.6 },
+    { name: OUGI_NAME[el], seq: [START[el], 'fist', 'three', 'fist', 'four', 'point', 'open'], kind: 'ougi', el, boost: 1.6 },   // 奧義：7 個手勢
+    ...[0, 1, 2, 3, 4].filter(b => b !== el).map(b => ({ name: OUGI_NAME[el] + '・' + FUSE[FKEY(el, b)].name, seq: [START[el], 'fist', 'three', START[b], 'fist', 'four', 'open'], kind: 'ougi', el, sub: b, boost: 2, ougi2: true })),   // 強化奧義：中間加另一種屬性的起手式（例：火＋土＝熔岩）
   ]),
   ...COMBOS,
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
@@ -2038,28 +2039,33 @@ function castN2(i, kind, el, spot, hs) {
     tline('barrage', 0.7, ev); }
 }
 // 奧義：每個屬性一段專屬的演出（好幾個階段接起來）
-function castOugi(i, el, spot, hs) {
+function castOugi(i, el, spot, hs, sub) {
   const R = fR0(), C = spot.clone(), ev = [], rin = r => C.clone().add(fOff(rf() * 6.283, Math.sqrt(rf()) * r)); shake(1); sfx('mega');
   if (el === 0) {   // 炎帝焚天
     for (let j = 0; j < 3; j++) ev.push([j * 0.12, () => castPillar(i, 0, C.clone().add(fOff(1.5708 + j * 2.0944, 1.2 * R)), hs * 0.8)]);
     for (let j = 0; j < 8; j++) ev.push([0.6 + j * 0.14, () => meteorAt(0, rin(0.9 * R), hs, 1.2)]);
-    ev.push([2.0, () => { novaAt(C, 0, hs, 1.5); shockwave(C, 0, hs, true); shake(1); }]); tline('ougi', 2.6, ev);
+    ev.push([2.0, () => { novaAt(C, 0, hs, 1.5); shockwave(C, 0, hs, true); shake(1); }]);
   } else if (el === 1) {   // 絕對零度
     ev.push([0, () => novaAt(C, 1, hs, 1)]);
     for (let r = 0; r < 2; r++) for (let j = 0; j < 6; j++) ev.push([0.35 + r * 0.4 + j * 0.04, () => boom(C.clone().add(fOff(j / 6 * 6.283 + r * 0.5, (1.7 - r * 0.8) * R)), 0.9, 1)]);
-    ev.push([1.3, () => { castPillar(i, 1, C, hs); if (MON.on) MON.freezeT = Math.max(MON.freezeT, 3); }]); ev.push([2.3, () => { boom(C, 2.2, 1); shake(0.8); }]); tline('ougi', 2.9, ev);
+    ev.push([1.3, () => { castPillar(i, 1, C, hs); if (MON.on) MON.freezeT = Math.max(MON.freezeT, 3); }]); ev.push([2.3, () => { boom(C, 2.2, 1); shake(0.8); }]);
   } else if (el === 2) {   // 萬雷天牢
     for (let j = 0; j < 14; j++) ev.push([j * 0.11, () => meteorAt(2, rin(1.5 * R), hs, 1)]);
-    ev.push([0.8, () => { if (MON.on) monChain(C, 6, 3 * FX_BOOST); }]); ev.push([1.75, () => { castPillar(i, 2, C, hs); novaAt(C, 2, hs, 1.2); shake(1); }]); tline('ougi', 2.6, ev.sort((a, b) => a[0] - b[0]));
+    ev.push([0.8, () => { if (MON.on) monChain(C, 6, 3 * FX_BOOST); }]); ev.push([1.75, () => { castPillar(i, 2, C, hs); novaAt(C, 2, hs, 1.2); shake(1); }]);
   } else if (el === 3) {   // 天翔龍捲
     ev.push([0, () => castVortex(i, 3, C, hs)]);
     for (let j = 0; j < 12; j++) ev.push([0.45 + j * 0.13, () => boom(C.clone().add(fOff(j * 0.95, (0.3 + j * 0.14) * R)), 0.8 + 0.04 * j, 3)]);
-    ev.push([2.2, () => { novaAt(C, 3, hs, 1.3); shake(0.8); }]); tline('ougi', 2.8, ev);
+    ev.push([2.2, () => { novaAt(C, 3, hs, 1.3); shake(0.8); }]);
   } else {   // 星隕大地
     for (let j = 0; j < 5; j++) ev.push([j * 0.2, () => meteorAt(4, C.clone().add(fOff(1.5708 + j * 1.2566, 1.3 * R)), hs, 1.4)]);
-    ev.push([1.4, () => meteorAt(4, C.clone(), hs, 3.2, 2.2)]); ev.push([2.4, () => { shockwave(C, 4, hs, true); novaAt(C, 4, hs, 1.4); shake(1); }]); tline('ougi', 3, ev);
+    ev.push([1.4, () => meteorAt(4, C.clone(), hs, 3.2, 2.2)]); ev.push([2.4, () => { shockwave(C, 4, hs, true); novaAt(C, 4, hs, 1.4); shake(1); }]);
   }
-  fireLog.push('ougi:' + el);
+  if (sub != null) {   // 強化：第二種屬性一路穿插進來（六顆流星圍一圈落下），最後用兩種屬性的融合魔法收尾（例：火＋土＝熔岩爆）
+    for (let j = 0; j < 6; j++) ev.push([0.4 + j * 0.3, () => meteorAt(sub, C.clone().add(fOff(j * 1.0472 + 0.5, 1.5 * R)), hs, 1.2)]);
+    ev.push([2.75, () => { const F = FUSE[FKEY(el, sub)]; if (F.kind === 'instant') { FUSE_ELS[F.name] = [Math.min(el, sub), Math.max(el, sub)]; fuseInstant(F.name, C.clone(), fxS() * 1.9); } else { novaAt(C, sub, hs, 1.5); boom(C, 2.2, el); } shockwave(C, sub, hs, true); shake(1); }]);
+  }
+  ev.sort((x, y) => x[0] - y[0]); tline('ougi', ev[ev.length - 1][0] + 0.7, ev);
+  fireLog.push('ougi:' + el + (sub != null ? '+' + sub : ''));
 }
 // 三屬性、四屬性的 5 種編排（els＝這一招用到的屬性）
 function castCombo(i, sk, spot, hs) {
@@ -2133,7 +2139,7 @@ function castSkill(i, c, sk, hands) {
   else if (sk.kind === 'vortex') castVortex(i, sk.el, spot, hs);
   else if (sk.kind === 'ult') castUlt(i, spot, hs);
   else if (sk.kind === 'fuse') castFuse(i, sk, spot, hs);
-  else if (sk.kind === 'ougi') castOugi(i, sk.el, spot, hs);
+  else if (sk.kind === 'ougi') castOugi(i, sk.el, spot, hs, sk.sub);
   else if (N2[sk.kind]) castN2(i, sk.kind, sk.el, spot, hs);
   else if (sk.kind === 'combo' || sk.kind === 'comboShot') castCombo(i, sk, spot, hs);
   else if (sk.kind === 'fuseN') {   // 多重融合：相鄰兩種屬性的融合魔法，每 0.6 秒接一招（跟著手的位置）
@@ -5178,7 +5184,8 @@ function skRender() {
     add('手槍連發（任何手勢→手槍＝裝一顆子彈，最多 6 顆；手槍→比一＝開一槍）', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `${PN(START[el])}→手槍＝裝一顆${SK_NAMES[el][2]}（其他手勢→手槍是金色子彈）。可以連續裝不同的子彈，最多 6 顆；手槍→比一（拇指收下去）就開一槍，往食指指的方向射；拇指翹起來再收下去＝下一槍，連開 6 槍`; return it; }]));
     for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult' && sk.kind !== 'ougi' && !sk.n2 && (!sk.num || sk.num.length <= 2)).sort((x, y) => x.seq.length - y.seq.length).map(sk => [sk.name, () => oneItem(sk)]));
     const PNs = sk => sk.seq.map(PN).join('→');
-    add('奧義（每個屬性一招；起手式→握拳→三→張開；是另一套演出，不是把一般招式放大）', SKILLS.filter(sk => sk.kind === 'ougi').map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${OUGI_DESC[sk.el]}`; return it; }]));
+    add('奧義（每個屬性一招，7 個手勢：起手式→握拳→三→握拳→四→比一→張開；是另一套演出，不是把一般招式放大）', SKILLS.filter(sk => sk.kind === 'ougi' && !sk.ougi2).map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${OUGI_DESC[sk.el]}`; return it; }]));
+    add('強化奧義（7 個手勢：主屬性起手式→握拳→三→另一種屬性的起手式→握拳→四→張開；威力 2 倍）', SKILLS.filter(sk => sk.ougi2).map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${OUGI_DESC[sk.el]}；加上${EL_NAME[sk.sub]}屬性強化：六顆${EL_NAME[sk.sub]}的流星圍一圈落下，最後用「${FUSE[FKEY(sk.el, sk.sub)].name}」收尾`; return it; }]));
     add('新招式（每個屬性 4 招）', SKILLS.filter(sk => sk.n2).sort((x, y) => x.el - y.el).map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${N2_DESC[sk.kind]}`; return it; }]));
     for (const n of [3, 4]) add(`${n === 3 ? '三' : '四'}屬性（任意${n === 3 ? '三' : '四'}種屬性各 5 招；起手式順序不拘，中間夾的數字決定哪一招）`, SKILLS.filter(sk => sk.combo === n && !sk.perm).map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${C_DESC[sk.style]}（${sk.els.map(e => EL_NAME[e]).join('、')}；威力 ${sk.boost} 倍）`; return it; }]));
     const mp = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) mp.push([a, b]);
