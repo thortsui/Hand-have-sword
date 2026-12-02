@@ -77,8 +77,13 @@ button:disabled{opacity:.55}
 #skCap .chip{display:inline-block;padding:1px 9px;margin:1px 2px;border-radius:10px;border:1px solid rgba(243,196,90,.5);opacity:.55}
 #skCap .chip.on{opacity:1;background:#f3c45a;color:#2a1a06;font-weight:700}
 #skCap b{color:#f3c45a}
-#skTabs{display:flex;gap:8px;margin:4px 0 8px}
-#skTabs button{height:38px;padding:0 14px;font-size:14px}
+#skTabs{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap;justify-content:center}
+#skTabs button{height:38px;padding:0 12px;font-size:14px}
+/* 選劍分頁：中間透明，露出後面主畫面那把會轉的劍；劍名和按鈕貼在下面 */
+#skills.pick{background:linear-gradient(to bottom,rgba(18,13,7,.96) 0,rgba(18,13,7,.96) 96px,rgba(18,13,7,0) 170px,rgba(18,13,7,0) 52%,rgba(18,13,7,.97) 70%)}
+#swPane{flex:1;width:100%;max-width:340px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;text-align:center}
+#swPane p{margin:0}
+#skHelp{flex:1;overflow-y:auto;width:100%;max-width:440px;list-style:none;margin:0;padding:0;font-size:14px;line-height:1.6;text-align:left}
 #skTabs button.on{background:#f3c45a;color:#2a1a06}
 #skList{flex:1;overflow-y:auto;width:100%;max-width:440px;text-align:left}
 #skList h3{margin:10px 0 4px;font-size:14px;color:#f3c45a;font-weight:600}
@@ -104,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.24","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.24","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.24","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.24","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.24","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.24","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.24","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.24","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.24"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.0","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.0","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.0","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.0","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.0","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.0","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.0","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.0","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.0"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.24 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.0 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -120,23 +125,40 @@ button:disabled{opacity:.55}
     <li>④ 張開握拳的手，劍就消散</li>
   </ol>
   <div class="btns">
-    <button id="xrBtn" class="primary" disabled>檢查裝置中…</button>
-    <button id="camBtn">手機鏡頭模式</button>
-    <button id="monBtn">怪物模式</button>
-    <button id="arBtn">對外模式</button>
+    <button id="xrBtn" disabled hidden>檢查裝置中…</button>
+    <button id="camBtn" class="primary">手機鏡頭模式</button>
+    <button id="arBtn">AR 對外模式</button>
     <button id="vrBtn">VR 森林模式</button>
-    <button id="armBtn">萬劍閣</button>
-    <button id="skBtn">技能表</button>
+    <button id="armBtn">選劍・技能表</button>
   </div>
   <p class="hint" id="xrHint"></p>
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="armory" class="sheet" hidden>
-  <h1>萬劍閣</h1>
-  <div class="swname" id="swName"></div>
-  <p class="hint" id="swDesc"></p>
-  <ol style="margin-top:10px">
+<div id="phoneHud" hidden></div>
+<div id="toast" hidden></div>
+<div id="vrStick" hidden><i></i></div>
+<div id="monHud" hidden></div>
+<div id="monFrame" hidden></div>
+<div id="monBanner" hidden></div>
+<div id="monOver" class="sheet" hidden>
+  <h1>畫面被攻破了！</h1>
+  <p id="monRes"></p>
+  <div class="btns"><button id="monAgain" class="primary">再玩一次</button><button id="monQuit">結束</button></div>
+</div>
+<div id="skills" hidden>
+  <h1>選劍・技能表</h1>
+  <div id="skTabs"><button data-t="pick">選劍</button><button data-t="one" class="on">單手技</button><button data-t="duo">雙手技</button><button data-t="sword">劍＋魔法</button><button data-t="help">說明</button></div>
+  <canvas id="skDemo"></canvas>
+  <div id="skCap"></div>
+  <div id="skList"></div>
+  <div id="swPane" hidden>
+    <div class="swname" id="swName"></div>
+    <p class="hint" id="swDesc"></p>
+    <div class="row"><button id="prevSw" class="nav">‹</button><button id="pickSw" class="primary">選用這把</button><button id="nextSw" class="nav">›</button></div>
+    <p class="hint">左右滑、或按 ‹ › 換下一把</p>
+  </div>
+  <ol id="skHelp" hidden>
     <li>拔劍方式（每把劍都通用）</li>
     <li>・劍指抹劍：握劍＋劍指從拳頭往外滑，劍尖跟著手指走；從小指那側滑出就是反手持劍</li>
     <li>・居合拔刀：雙手握拳上下併攏（像握著刀鞘與刀柄），再往兩邊拉開</li>
@@ -151,30 +173,8 @@ button:disabled{opacity:.55}
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・不同元素：一合在一起就融合成「二合一」，不會再分開，大揮＝丟出去、握拳＝原地炸開；同元素：放開、或合體 3 秒自動發動。雙手合成的威力是單手的 1.5 倍（同元素：超大火球、下雪、電弧、龍捲風、巨岩爆；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
     <li>雙手架式（不用元素球）：左右手同時比、一起停 0.5 秒　手槍＋三＝雙槍連射　四＋搖滾＝光之盾　三＋六＝時間停止　四＋六＝重力井（兩手比不同的手勢）（還有隱藏彩蛋）</li>
-    <li>・完整列表與示範動畫請看「技能表」</li>
+    <li>・完整列表與示範動畫請看「單手技／雙手技／劍＋魔法」分頁</li>
   </ol>
-  <div class="btns">
-    <div class="row"><button id="prevSw" class="nav">‹</button><button id="pickSw" class="primary">選用這把</button><button id="nextSw" class="nav">›</button></div>
-    <button id="backSw">返回</button>
-  </div>
-</div>
-<div id="phoneHud" hidden></div>
-<div id="toast" hidden></div>
-<div id="vrStick" hidden><i></i></div>
-<div id="monHud" hidden></div>
-<div id="monFrame" hidden></div>
-<div id="monBanner" hidden></div>
-<div id="monOver" class="sheet" hidden>
-  <h1>畫面被攻破了！</h1>
-  <p id="monRes"></p>
-  <div class="btns"><button id="monAgain" class="primary">再玩一次</button><button id="monQuit">結束</button></div>
-</div>
-<div id="skills" hidden>
-  <h1>技能表</h1>
-  <canvas id="skDemo"></canvas>
-  <div id="skCap"></div>
-  <div id="skTabs"><button data-t="one" class="on">單手技</button><button data-t="duo">雙手技</button><button data-t="sword">劍＋魔法</button></div>
-  <div id="skList"></div>
   <button id="skClose">關閉</button>
 </div>
 <div id="tut" hidden>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.24';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.0';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3689,7 +3689,8 @@ async function checkXR() {
       else if (await navigator.xr.isSessionSupported('immersive-vr')) xrMode = 'immersive-vr';
     }
   } catch (e) { xrMode = null; }
-  if (!xrMode) { xrBtn.hidden = true; camBtn.classList.add('primary'); return; }
+  if (!xrMode) { xrBtn.hidden = true; return; }
+  xrBtn.hidden = false; xrBtn.classList.add('primary'); camBtn.classList.remove('primary');
   xrBtn.disabled = false;
   xrBtn.textContent = xrMode === 'immersive-ar' ? '進入 MR' : '進入 VR';
   $('xrHint').textContent = xrMode === 'immersive-ar' ? '會開啟透視，劍出現在你的房間裡。請放下手把。' : '此裝置不支援透視，將以 VR 模式進行。';
@@ -4114,8 +4115,8 @@ async function startCamMode(mon, ar = false, vr = false) {
   if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  const btn = vr ? $('vrBtn') : ar ? $('arBtn') : mon ? $('monBtn') : camBtn;
-  const all = [camBtn, $('monBtn'), $('arBtn'), $('vrBtn')]; camStarting = true; for (const b of all) b.disabled = true;
+  const btn = vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
+  const all = [camBtn, $('arBtn'), $('vrBtn')]; camStarting = true; for (const b of all) b.disabled = true;
   const label = btn.textContent; btn.textContent = '載入中…';
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
@@ -4138,7 +4139,6 @@ async function startCamMode(mon, ar = false, vr = false) {
   } finally { clearInterval(progT); camStarting = false; for (const b of all) b.disabled = false; btn.textContent = label; }
 }
 camBtn.onclick = () => startCamMode(false);
-$('monBtn').onclick = () => startCamMode(true);
 $('arBtn').onclick = () => startCamMode(true, true);
 $('vrBtn').onclick = () => { if (GYRO.want) gyroStart(); startCamMode(true, true, true); };   // VR 森林：怪物模式＋全螢幕版面＋森林場景
 // 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
@@ -4793,21 +4793,20 @@ $('monQuit').onclick = () => { $('endBtn').click(); };
 let chosen = 0;
 try { const saved = SWORDS.findIndex(s => s.id === localStorage.getItem('runeSword')); if (saved >= 0) chosen = saved; } catch (e) {}
 const armBtn = $('armBtn');
-function armLabel() { armBtn.textContent = `萬劍閣 · 目前：${SWORDS[chosen].name}`; }
+function armLabel() { armBtn.textContent = `選劍・技能表 · 目前：${SWORDS[chosen].name}`; }
 function showArmory(i) {
   selectSword(i);
   $('swName').textContent = `${SWORDS[swordIdx].name}（${swordIdx + 1}／${SWORDS.length}）`;
   $('swDesc').textContent = SWORDS[swordIdx].desc;
   $('pickSw').textContent = swordIdx === chosen ? '使用中' : '選用這把';
 }
-armBtn.onclick = () => { mode = 'armory'; $('panel').hidden = true; $('armory').hidden = false; showArmory(chosen); };
+armBtn.onclick = () => openSkills('pick');   // 選劍和技能表是同一個畫面（選劍是其中一個分頁）
 $('prevSw').onclick = () => showArmory(swordIdx - 1);
 $('nextSw').onclick = () => showArmory(swordIdx + 1);
 $('pickSw').onclick = () => {
   chosen = swordIdx; try { localStorage.setItem('runeSword', SWORDS[chosen].id); } catch (e) {}
-  armLabel(); toPreview();
+  armLabel(); showArmory(chosen);   // 留在選劍分頁（按鈕變成「使用中」）
 };
-$('backSw').onclick = () => toPreview();
 { // 左右滑動換劍
   let sx = null;
   addEventListener('touchstart', e => { if (mode === 'armory') sx = e.touches[0].clientX; }, { passive: true });
@@ -4823,7 +4822,7 @@ function toPreview() {
   mode = 'preview'; resetState(); if (MON.on) monSetup(false); sword.visible = true; opacity = 1; if (typeof tutHide === 'function') tutHide(false);
   scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
   selectSword(chosen); fitSword(0.12, 1); occOn = false; occ.count = 0;
-  $('panel').hidden = false; $('armory').hidden = true; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
+  $('panel').hidden = false; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
   hud.visible = false; showHands(false); armLabel();
 }
 function preview(t, full) {
@@ -5183,6 +5182,12 @@ function swordItem(el) {
 let skTab = 'one';
 function skRender() {
   const box = $('skList'); box.innerHTML = '';
+  const pick = skTab === 'pick', help = skTab === 'help', menu = mode === 'preview' || mode === 'armory';
+  for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x.dataset.t === skTab);
+  $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help;
+  $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help;
+  if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
+  if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
   if (skTab === 'one') {
@@ -5210,7 +5215,11 @@ function skRender() {
   const first = box.querySelector('button'); if (first) first.click();
 }
 function skLoop(now) { if ($('skills').hidden) return; drawDemo(now); demo.raf = requestAnimationFrame(skLoop); }
-function openSkills() { $('skills').hidden = false; skRender(); demo.last = performance.now(); cancelAnimationFrame(demo.raf); demo.raf = requestAnimationFrame(skLoop); }
+function openSkills(tab) {
+  const menu = mode === 'preview';   // 遊戲中打開：不能換劍，所以沒有「選劍」分頁
+  $('skTabs').querySelector('[data-t=pick]').hidden = !menu;
+  if (typeof tab === 'string') skTab = tab; if (!menu && skTab === 'pick') skTab = 'one';
+  $('skills').hidden = false; skRender(); demo.last = performance.now(); cancelAnimationFrame(demo.raf); demo.raf = requestAnimationFrame(skLoop); }
 // ---------- 教學面板（遊戲中右上角；可以按 ✕ 關掉，按下面的「教學」再打開）----------
 // 五頁：① 基礎（起手式 → 張開＝元素球，動畫示範火球）② 五種屬性的起手式 ③ 怎麼接下去（兩步驟、三步驟的魔法，動畫示範爆炎）④ 丟出去和引爆
 const TUT = { page: 0, t: 0, last: 0, raf: 0, on: false };
@@ -5386,9 +5395,9 @@ function tutShow(force) {
 }
 function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
 $('tutBtn').onclick = () => { if (BOOK.on) tutHide(true); else { try { localStorage.removeItem('runeTutOff'); } catch (e) {} tutShow(true); } };   // 書開著：按＝略過（之後不再自動出現）；書收著：按＝重新打開
-$('skBtn').onclick = openSkills; $('skBtn2').onclick = openSkills;
-$('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); };
-for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x === b); skRender(); };
+$('skBtn2').onclick = () => openSkills();
+$('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); if (mode === 'preview' || mode === 'armory') toPreview(); };
+for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------
 function hardReload() {
