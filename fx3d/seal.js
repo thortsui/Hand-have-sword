@@ -482,6 +482,10 @@ function simpleSealTex(cA, cB, mobile) {
   for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; x.save(); x.rotate(a); x.translate(0, -0.81 * c);
     x.shadowColor = x.strokeStyle = hex(cB); x.shadowBlur = 0.05 * c; drawRune(x, k * 5 + 2, 0.15 * c, 0.04 * c);
     x.shadowBlur = 0; x.strokeStyle = 'rgba(255,255,255,0.85)'; drawRune(x, k * 5 + 2, 0.15 * c, 0.018 * c); x.restore(); }
+  // 中間一顆五角星（一筆畫的星形，尖角碰到內圈）：先畫元素色的光，再疊一條白色的細線
+  const star = (w, col, blur) => { x.beginPath(); for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + k * 2 * (Math.PI * 2 / 5), px = Math.cos(a) * 0.6 * c, py = Math.sin(a) * 0.6 * c; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
+    x.closePath(); x.lineJoin = 'round'; x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
+  star(0.05, hex(cA), 0.07); star(0.02, 'rgba(255,255,255,0.9)', 0.02);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   _texCache.set(key, t); return t;
 }
