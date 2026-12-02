@@ -326,7 +326,7 @@ void main(){ float d = abs(vV); float core = exp(-d * d * 18.0), m = exp(-d * d 
 
 // ---------------- 工廠 ----------------
 let instSeed = 0;
-export function createPalmSeal(opts = {}) {
+export function createPalmSealFancy(opts = {}) {   // 舊版（複雜的大法陣），保留
   const el = clamp(opts.el ?? 0, 0, 5) | 0, el2 = opts.el2 != null && opts.el2 !== el ? clamp(opts.el2, 0, 5) | 0 : null;
   const kind = KIND[opts.kind] ? opts.kind : 'orb', mobile = !!opts.mobile, S = opts.scale ?? 1, ord = opts.order ?? 40;
   const N = mobile ? 512 : 1024, ult = kind === 'ult', fuseDbl = kind === 'fuse' || el2 != null;
@@ -427,3 +427,79 @@ export function createPalmSeal(opts = {}) {
   };
 }
 export const SEAL_ELEMENTS = CH;
+
+// ============================================================== 手心法陣（簡潔版）
+// 一個圓圈＋外圈一圈符文，只有手掌大小。直徑 1（遊戲依手掌大小縮放）；+Z 朝外（手心方向）
+// 符文（不用字型、不是中文字）：北歐古符文風格的線條，座標 -0.5～0.5
+const RUNE_SHAPES = [
+  [[[0, -.5], [0, .5]], [[0, -.2], [.3, -.45]], [[0, 0], [.3, -.25]]],
+  [[[-.2, .5], [-.2, -.5], [.25, -.2], [.25, .5]]],
+  [[[-.15, -.5], [-.15, .5]], [[-.15, -.25], [.2, 0], [-.15, .25]]],
+  [[[-.1, -.5], [-.1, .5]], [[-.1, -.35], [.25, -.15]], [[-.1, -.1], [.25, .1]]],
+  [[[-.2, .5], [-.2, -.5], [.2, -.3], [-.2, -.05], [.2, .5]]],
+  [[[.2, -.4], [-.2, 0], [.2, .4]]],
+  [[[-.25, -.4], [.25, .4]], [[.25, -.4], [-.25, .4]]],
+  [[[-.15, .5], [-.15, -.5], [.2, -.3], [-.15, -.1]]],
+  [[[-.2, -.5], [-.2, .5]], [[.2, -.5], [.2, .5]], [[-.2, -.15], [.2, .15]]],
+  [[[-.05, -.4], [-.25, -.15], [-.05, .1]], [[.05, -.1], [.25, .15], [.05, .4]]],
+  [[[0, -.5], [0, .5]], [[0, -.5], [.2, -.3]], [[0, .5], [-.2, .3]]],
+  [[[0, -.5], [0, .5]], [[-.25, -.5], [0, -.15], [.25, -.5]]],
+  [[[0, -.5], [0, .5]], [[-.25, -.25], [0, -.5], [.25, -.25]]],
+  [[[-.2, -.5], [-.2, .5]], [[-.2, -.5], [.2, -.25], [-.2, 0], [.2, .25], [-.2, .5]]],
+  [[[-.2, -.5], [-.2, .5]], [[.2, -.5], [.2, .5]], [[-.2, -.5], [.2, -.1]], [[.2, -.5], [-.2, -.1]]],
+  [[[-.2, .5], [.2, -.05], [0, -.4], [-.2, -.05], [.2, .5]]],
+  [[[-.25, -.4], [-.25, .4], [.25, -.4], [.25, .4], [-.25, -.4]]],
+];
+function drawRune(x, k, s, w) {   // 在原點畫第 k 個符文，高 s、線寬 w
+  x.save(); x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath();
+  for (const pl of RUNE_SHAPES[k % RUNE_SHAPES.length]) pl.forEach((p, j) => j ? x.lineTo(p[0] * s, p[1] * s) : x.moveTo(p[0] * s, p[1] * s));
+  x.stroke(); x.restore();
+}
+function drawSigil(x, el, r, w) {   // 元素符號（鍊金術風格）：火△ 冰▽ 風△加橫線 土▽加橫線 雷＝閃電折線 其他＝雙圓
+  x.save(); x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath();
+  const tri = up => { const s = up ? -1 : 1; x.moveTo(0, s * r); x.lineTo(r * 0.87, -s * r * 0.5); x.lineTo(-r * 0.87, -s * r * 0.5); x.closePath(); };
+  if (el === 0) tri(true);
+  else if (el === 1) tri(false);
+  else if (el === 3) { tri(true); x.moveTo(-r * 0.62, 0.05 * r); x.lineTo(r * 0.62, 0.05 * r); }
+  else if (el === 4) { tri(false); x.moveTo(-r * 0.62, -0.05 * r); x.lineTo(r * 0.62, -0.05 * r); }
+  else if (el === 2) { x.moveTo(r * 0.25, -r); x.lineTo(-r * 0.35, r * 0.1); x.lineTo(r * 0.3, r * 0.05); x.lineTo(-r * 0.25, r); }
+  else { x.arc(0, 0, r * 0.8, 0, Math.PI * 2); x.moveTo(r * 0.4, 0); x.arc(0, 0, r * 0.4, 0, Math.PI * 2); }
+  x.stroke(); x.restore();
+}
+
+const _texCache = new Map();
+function simpleSealTex(cA, cB, mobile) {
+  const key = cA + '_' + cB + (mobile ? 'm' : '');
+  if (_texCache.has(key)) return _texCache.get(key);
+  const N = mobile ? 256 : 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d'), c = N / 2, hex = v => '#' + v.toString(16).padStart(6, '0');
+  x.translate(c, c);
+  const ring = (r, w, col, blur) => { x.beginPath(); x.arc(0, 0, r * c, 0, Math.PI * 2); x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
+  ring(0.92, 0.06, hex(cA), 0.08); ring(0.92, 0.024, '#ffffff', 0.03);   // 外圈：一個清楚的圓
+  ring(0.68, 0.025, hex(cA), 0.04);                                       // 符文帶內緣（細）
+  // 符文：沿著圓排一圈
+  const n = 12;   // 符文（線條畫的，不是文字）
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; x.save(); x.rotate(a); x.translate(0, -0.81 * c);
+    x.shadowColor = x.strokeStyle = hex(cB); x.shadowBlur = 0.05 * c; drawRune(x, k * 5 + 2, 0.15 * c, 0.04 * c);
+    x.shadowBlur = 0; x.strokeStyle = 'rgba(255,255,255,0.85)'; drawRune(x, k * 5 + 2, 0.15 * c, 0.018 * c); x.restore(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  _texCache.set(key, t); return t;
+}
+export function createPalmSeal(opts = {}) {
+  const el = typeof opts.el === 'number' ? opts.el : 5, el2 = typeof opts.el2 === 'number' ? opts.el2 : el;
+  const cA = COL[Math.max(0, Math.min(5, el))], cB = COL[Math.max(0, Math.min(5, el2))];
+  const mat = new THREE.MeshBasicMaterial({ map: simpleSealTex(cA, cB, !!opts.mobile), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.renderOrder = opts.order ?? 0; mesh.frustumCulled = false;
+  const obj = new THREE.Group(); obj.add(mesh);
+  return {
+    obj,
+    update(t, dt, st = {}) {
+      const f = st.fade ?? 1, grow = Math.min(1, t / 0.18);                 // 0.18 秒展開
+      mesh.scale.setScalar(0.6 + 0.4 * (1 - Math.pow(1 - grow, 3)));
+      mesh.rotation.z = t * 0.6;                                             // 慢慢轉
+      mat.opacity = f * grow * (0.9 + 0.1 * Math.sin(t * 9));
+      return f > 0 || t < 0.2;
+    },
+    dispose() { mesh.geometry.dispose(); mat.dispose(); },
+  };
+}
