@@ -104,13 +104,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.20","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.20","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.20","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.20","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.20","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.20","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.20","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.20","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.20"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.21","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.21","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.21","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.21","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.21","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.21","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.21","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.21","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.21"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.20 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.21 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.20';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.21';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1154,7 +1154,29 @@ function parseLong(seq) {
   for (; j >= 0; j--) { const p = seq[j].p; if (p in START_EL) { if (els.includes(START_EL[p])) break; els.unshift(START_EL[p]); } else if (!weak(seq[j])) break; }
   return els.length ? { els, digits, fist } : null;
 }
+// ---- 新的一般招式（每個屬性 4 招）＋奧義（每個屬性 1 招；跟一般招式完全不同的編排，不是「同一招放大」）----
+const N2 = { chain: ['fist', 'point'], ring: ['fist', 'four'], cross: ['three', 'fist'], barrage: ['point', 'fist'] };   // 起手式和張開中間夾的兩個手勢
+const N2_NAME = { chain: ['連環爆炎', '冰霜連爆', '連鎖雷爆', '連環風爆', '連環地爆'], ring: ['烈焰環陣', '冰晶環陣', '雷光環陣', '旋風環陣', '岩石環陣'],
+  cross: ['十字炎斬', '十字冰斬', '十字雷斬', '十字風斬', '十字岩斬'], barrage: ['火焰連射', '冰錐連射', '雷光連射', '風刃連射', '岩彈連射'] };
+const N2_DESC = { chain: '一排 5 個爆炸一路往前炸過去', ring: '兩圈爆炸圍成環，一圈比一圈大', cross: '中間先爆，再往四個方向炸出十字', barrage: '連續射出 6 發' };
+const OUGI_NAME = ['奧義・炎帝焚天', '奧義・絕對零度', '奧義・萬雷天牢', '奧義・天翔龍捲', '奧義・星隕大地'];
+const OUGI_DESC = ['三根火柱圍成三角 → 八顆火流星砸進中間 → 中心大爆炎', '冰霜爆發 → 兩圈冰爆往中心收 → 冰柱＋所有怪物凍住 3 秒 → 冰爆', '十四道天雷亂劈 → 連鎖閃電劈 6 隻怪物 → 雷柱＋雷霆爆', '漩渦把怪物吸過來 → 十二個風爆沿著螺旋往外炸 → 中心風爆', '五顆隕石砸出五角形 → 一顆巨大的隕星砸在中間 → 衝擊波'];
+// ---- 三屬性、四屬性：任意三種（四種）屬性都有 5 招。起手式順序不拘，中間夾的數字決定是哪一招 ----
+const C3_NAME = ['三相爆', '三色流星', '三柱陣', '三連砲', '三元崩界'], C4_NAME = ['四象爆', '四象流星', '四柱陣', '四連砲', '四象崩界'];
+const C_DESC = ['每種屬性各爆一次（排成多邊形），最後中間放融合魔法', '各屬性的流星輪流落在圈裡', '每種屬性各立一根元素柱（排成多邊形）', '每種屬性各射一發大砲', '漩渦把怪物吸過來，再用每種屬性各炸一次'];
+const C3_PAT = [s => [s[0], s[1], s[2]], s => [s[0], 'point', s[1], s[2]], s => [s[0], s[1], 'three', s[2]], s => [s[0], 'four', s[1], 'four', s[2]], s => [s[0], 'point', s[1], 'three', s[2]]];
+const C4_PAT = [s => [s[0], s[1], s[2], s[3]], s => [s[0], s[1], 'point', s[2], s[3]], s => [s[0], 'three', s[1], s[2], 'three', s[3]], s => [s[0], s[1], s[2], 'four', s[3]], s => [s[0], 'point', s[1], 'three', s[2], 'four', s[3]]];
+const permsOf = a => (a.length <= 1 ? [a] : a.flatMap((x, i) => permsOf([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r])));
+const setsOf = (n, from = 0) => (n === 0 ? [[]] : [0, 1, 2, 3, 4].filter(e => e >= from).flatMap(e => setsOf(n - 1, e + 1).map(r => [e, ...r])));
+const COMBOS = [3, 4].flatMap(n => setsOf(n).flatMap(set => permsOf(set).flatMap((ord, pi) => (n === 3 ? C3_PAT : C4_PAT).map((pat, st) => ({
+  name: set.map(e => EL_NAME[e]).join('') + '・' + (n === 3 ? C3_NAME : C4_NAME)[st], seq: [...pat(ord.map(e => START[e])), 'open'], kind: st === 3 ? 'comboShot' : 'combo', style: st,
+  el: set[0], el2: set[1], els: set, multiEl: true, boost: n === 3 ? 1.5 : 1.75, combo: n, perm: pi > 0 })))));
 const SKILLS = [
+  ...[0, 1, 2, 3, 4].flatMap(el => [
+    ...Object.keys(N2).map(kd => ({ name: N2_NAME[kd][el], seq: [START[el], ...N2[kd], 'open'], kind: kd, el, n2: true })),
+    { name: OUGI_NAME[el], seq: [START[el], 'fist', 'three', 'open'], kind: 'ougi', el, boost: 1.6 },
+  ]),
+  ...COMBOS,
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
     { name: nm[1], seq: [S0, 'fist', 'open'], kind: 'nova', el },
@@ -1438,7 +1460,8 @@ const spriteMat = (col, op) => { const c = new THREE.Color(col), u = { uCol: { v
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
   m.color = c; Object.defineProperty(m, 'opacity', { get: () => u.uOp.value, set: v => { u.uOp.value = v; } }); return m; };
 const flashes = [];
-function flash(pos, size, dur, col = 0xffa040) { const sp = new THREE.Mesh(glowGeo, spriteMat(col, 1)); sp.renderOrder = 35; sp.position.copy(pos); space.add(sp); flashes.push({ sp, age: 0, dur, size }); }
+function flash(pos, size, dur, col = 0xffa040) { if (ANC) size *= 0.4;   /* 森林的落點：放大之後閃光會變成一大顆白球，縮小 */
+  const sp = new THREE.Mesh(glowGeo, spriteMat(col, 1)); sp.renderOrder = 35; sp.position.copy(pos); space.add(sp); flashes.push({ sp, age: 0, dur, size }); }
 // ---- 每個元素長得不一樣 ----
 // 火：翻騰的火焰　冰：有稜角的冰晶，周圍繞著冰片　雷：刺眼的核心＋四處亂竄的閃電　風：旋轉的漩渦＋螺旋風痕
 // 冰：真正透明。邊緣（斜看的面）亮、正面透明；手機鏡頭模式直接把後面的鏡頭畫面「折射」進來（看得到後面的東西被扭曲）
@@ -1974,10 +1997,10 @@ function comboStep(c, ps) {
   return null;
 }
 let lastHands = [];
-const VR_HAND = { orb: 1, bolt: 1, spread: 1, ward: 1, orbit: 1, cannon: 1 };   // 留在手上／從手射出去的招式；其他都是範圍型
+const VR_HAND = { orb: 1, bolt: 1, spread: 1, ward: 1, orbit: 1, cannon: 1, barrage: 1, comboShot: 1 };   // 留在手上／從手射出去的招式；其他都是範圍型
 // 森林的落點：面前 90 度內（左右各 45 度）最近的怪物；沒有怪物就正前方 10 公尺。圈的半徑＝三隻怪物寬
 // 每一類招式：[原本在手邊時大約佔多大（畫面高度的幾成）→ 決定放大幾倍, 傷害範圍至少是大圈的幾成]
-const VR_AK = { nova: [1.0, 0.9], rain: [0.8, 0], meteor: [0.5, 0.6], pillar: [0.3, 0.5], vortex: [0.3, 0.5], fuse: [0.9, 0.9], fuseN: [0.9, 0.9], ult: [0.9, 1] };
+const VR_AK = { ougi: [1.0, 1], combo: [0.9, 0.9], chain: [0.7, 0.6], ring: [0.8, 0.7], cross: [0.8, 0.7], nova: [1.0, 0.9], rain: [0.8, 0], meteor: [0.5, 0.6], pillar: [0.3, 0.5], vortex: [0.3, 0.5], fuse: [0.9, 0.9], fuseN: [0.9, 0.9], ult: [0.9, 1] };
 function vrArea(spot, sk, fn) {
   const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
   const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
@@ -1988,6 +2011,74 @@ function vrArea(spot, sk, fn) {
   g.position.copy(spot).multiplyScalar(-Gs).applyQuaternion(g.quaternion).add(space.worldToLocal(new V3(wx, wy, wz))); g.updateMatrix(); space.add0(g);
   const a = { g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rw * vrConv / Gs }; ancs.push(a); vrRing(wx, wz, Rw, el); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
   const prev = ANC; ANC = a; try { return fn(); } finally { ANC = prev; }
+}
+// ---------- 新招式、奧義、三／四屬性招式：用既有的 3D 特效（爆炸、爆發、元素柱、流星、漩渦、衝擊波）排出新的編排 ----------
+// 時間表：ev＝[[第幾秒, 做什麼], …]（照時間排好）
+const tline = (name, dur, ev) => addLfx({ name, dur, k: 0, upd(f) { while (f.k < ev.length && f.t >= ev[f.k][0]) ev[f.k++][1](); } });
+const fxFlat = () => !!ANC || !phoneLike();   // 編排排在地面上（森林的落點、MR），還是排在畫面上（手機鏡頭模式）
+const fOff = (a, r) => (fxFlat() ? new V3(Math.cos(a) * r, 0, Math.sin(a) * r) : new V3(Math.cos(a) * r, Math.sin(a) * r, 0));
+const fR0 = () => (phoneLike() ? 0.28 * hhK() : 0.5);   // 編排的基本半徑
+function novaAt(spot, el, hs, k2 = 1) {   // 一圈往外擴的爆發（跟「原地爆」同一個特效）
+  const S2 = fxS() * 1.9 * FX_K * k2; if (MON.on) monBlast(spot, 0.25 * S2, 4.5 * FX_BOOST, el);
+  if (fx3dHas(el, 'createNova')) fx3dAdd(FX3D[el].createNova({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), normal: new V3(0, 1, 0) }), spot, S2 * FX3D_K.nova, { rot: fx3dTilt(0.75) || fx3dFace(spot), max: 3, lit: [8, el === 4 ? { dark: true, a: 0.4, flash: true } : { el, a: 0.36, flash: true, dim: true }] });
+  else boom(spot, 1.9 * k2, el); sfx(SND_EL[el]);
+}
+function meteorAt(el, tgt, hs, mk = 0.9, big = 1) {   // 一顆流星從天上砸到 tgt
+  const ph = phoneLike(), st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5));
+  dropMeteor(el, st0, tgt, (ph ? 2.4 : 6) * (el === 2 ? 2 : 1), FB_D * hs * (ph ? 0.9 : 1.3) * big, mk);
+}
+function castN2(i, kind, el, spot, hs) {
+  const R = fR0(), C = spot.clone(), ev = [];
+  if (kind === 'chain') { const d = fxFlat() ? new V3(0, 0, -1) : new V3(0, 1, 0); for (let j = 0; j < 5; j++) ev.push([j * 0.13, () => boom(C.clone().addScaledVector(d, (0.25 + j * 0.5) * R), 0.8 + 0.18 * j, el)]); shake(0.5); tline('chain', 1, ev); }
+  else if (kind === 'ring') { for (let r = 0; r < 2; r++) for (let j = 0; j < 7; j++) ev.push([r * 0.45 + j * 0.035, () => boom(C.clone().add(fOff(j / 7 * 6.283 + r * 0.45, (0.9 + r * 0.9) * R)), 0.75 + 0.25 * r, el)]); shake(0.5); tline('ring', 1.3, ev); }
+  else if (kind === 'cross') { ev.push([0, () => novaAt(C, el, hs, 0.8)]); for (let st = 1; st <= 2; st++) for (let j = 0; j < 4; j++) ev.push([0.15 + st * 0.16, () => boom(C.clone().add(fOff(j * 1.5708 + 0.7854, st * 0.85 * R)), 0.7 + 0.25 * st, el)]); shake(0.6); tline('cross', 1.1, ev); }
+  else if (kind === 'barrage') { const sp = [1, 1.2, 1.6, 1.4, 1.1][el];
+    for (let j = 0; j < 6; j++) ev.push([j * 0.09, () => { const p0 = palmSpot(i) || C, d = waveFwd(p0); if (phoneLike()) d.applyAxisAngle(new V3(0, 0, 1), rnd(0.16)); else d.add(rv3(0.06)).normalize();
+      shots.push({ m: fx3dHas(el, 'createBolt') ? makeBolt3d(el) : makeOrb(el, 33), el, pos: p0.clone(), dir: d, speed: (phoneLike() ? 3 : 12) * sp, D: FB_D * hs * 0.55 * (el === 1 || el === 2 ? 1.5 : 1), age: 0, life: 1.2, em: {} }); sfx(el === 2 ? 'zap' : 'throw'); }]);
+    tline('barrage', 0.7, ev); }
+}
+// 奧義：每個屬性一段專屬的演出（好幾個階段接起來）
+function castOugi(i, el, spot, hs) {
+  const R = fR0(), C = spot.clone(), ev = [], rin = r => C.clone().add(fOff(rf() * 6.283, Math.sqrt(rf()) * r)); shake(1); sfx('mega');
+  if (el === 0) {   // 炎帝焚天
+    for (let j = 0; j < 3; j++) ev.push([j * 0.12, () => castPillar(i, 0, C.clone().add(fOff(1.5708 + j * 2.0944, 1.2 * R)), hs * 0.8)]);
+    for (let j = 0; j < 8; j++) ev.push([0.6 + j * 0.14, () => meteorAt(0, rin(0.9 * R), hs, 1.2)]);
+    ev.push([2.0, () => { novaAt(C, 0, hs, 1.5); shockwave(C, 0, hs, true); shake(1); }]); tline('ougi', 2.6, ev);
+  } else if (el === 1) {   // 絕對零度
+    ev.push([0, () => novaAt(C, 1, hs, 1)]);
+    for (let r = 0; r < 2; r++) for (let j = 0; j < 6; j++) ev.push([0.35 + r * 0.4 + j * 0.04, () => boom(C.clone().add(fOff(j / 6 * 6.283 + r * 0.5, (1.7 - r * 0.8) * R)), 0.9, 1)]);
+    ev.push([1.3, () => { castPillar(i, 1, C, hs); if (MON.on) MON.freezeT = Math.max(MON.freezeT, 3); }]); ev.push([2.3, () => { boom(C, 2.2, 1); shake(0.8); }]); tline('ougi', 2.9, ev);
+  } else if (el === 2) {   // 萬雷天牢
+    for (let j = 0; j < 14; j++) ev.push([j * 0.11, () => meteorAt(2, rin(1.5 * R), hs, 1)]);
+    ev.push([0.8, () => { if (MON.on) monChain(C, 6, 3 * FX_BOOST); }]); ev.push([1.75, () => { castPillar(i, 2, C, hs); novaAt(C, 2, hs, 1.2); shake(1); }]); tline('ougi', 2.6, ev.sort((a, b) => a[0] - b[0]));
+  } else if (el === 3) {   // 天翔龍捲
+    ev.push([0, () => castVortex(i, 3, C, hs)]);
+    for (let j = 0; j < 12; j++) ev.push([0.45 + j * 0.13, () => boom(C.clone().add(fOff(j * 0.95, (0.3 + j * 0.14) * R)), 0.8 + 0.04 * j, 3)]);
+    ev.push([2.2, () => { novaAt(C, 3, hs, 1.3); shake(0.8); }]); tline('ougi', 2.8, ev);
+  } else {   // 星隕大地
+    for (let j = 0; j < 5; j++) ev.push([j * 0.2, () => meteorAt(4, C.clone().add(fOff(1.5708 + j * 1.2566, 1.3 * R)), hs, 1.4)]);
+    ev.push([1.4, () => meteorAt(4, C.clone(), hs, 3.2, 2.2)]); ev.push([2.4, () => { shockwave(C, 4, hs, true); novaAt(C, 4, hs, 1.4); shake(1); }]); tline('ougi', 3, ev);
+  }
+  fireLog.push('ougi:' + el);
+}
+// 三屬性、四屬性的 5 種編排（els＝這一招用到的屬性）
+function castCombo(i, sk, spot, hs) {
+  const els = sk.els, n = els.length, R = fR0() * (n === 3 ? 1.15 : 1.35), C = spot.clone(), ev = [], corner = j => C.clone().add(fOff(1.5708 + j * 6.283 / n, R)); shake(0.8); sfx('mega');
+  if (sk.style === 0) {   // 相爆
+    els.forEach((e, j) => ev.push([j * 0.28, () => novaAt(corner(j), e, hs, 0.8)]));
+    ev.push([n * 0.28 + 0.25, () => { let pr = null; for (let a = 0; a < n && !pr; a++) for (let b = a + 1; b < n; b++) if (FUSE[FKEY(els[a], els[b])].kind === 'instant') { pr = [els[a], els[b]]; break; }   /* 挑一組「瞬間爆開」的融合魔法（龍捲、雷雲那種持續型的不適合當收尾） */
+      if (pr) { const nm = FUSE[FKEY(pr[0], pr[1])].name; FUSE_ELS[nm] = pr; fuseInstant(nm, C.clone(), fxS() * 1.6); } else els.forEach(e => boom(C, 2, e)); shake(1); }]); tline('combo', n * 0.28 + 1.2, ev);
+  } else if (sk.style === 1) {   // 流星
+    for (let j = 0; j < 5 * n; j++) ev.push([j * 0.14, () => meteorAt(els[j % n], C.clone().add(fOff(rf() * 6.283, Math.sqrt(rf()) * R)), hs, 1.1)]); tline('combo', 5 * n * 0.14 + 1, ev);
+  } else if (sk.style === 2) {   // 柱陣
+    els.forEach((e, j) => ev.push([j * 0.35, () => castPillar(i, e, corner(j), hs * 0.85)])); tline('combo', n * 0.35 + 0.5, ev);
+  } else if (sk.style === 3) {   // 連砲
+    els.forEach((e, j) => ev.push([j * 0.22, () => { const p0 = palmSpot(i) || C; shots.push({ m: makeOrb(e, 33), el: e, pos: p0.clone(), dir: waveFwd(p0), speed: phoneLike() ? 2.6 : 10, D: FB_D * hs * 1.7, age: 0, life: 1.4, big: 1.5, em: {} }); sfx('throw'); shake(0.3); }])); tline('combo', n * 0.22 + 0.3, ev);
+  } else {   // 崩界
+    ev.push([0, () => castVortex(i, els[0], C, hs)]); els.forEach((e, j) => ev.push([1.2 + j * 0.25, () => boom(C.clone().add(fOff(j * 6.283 / n, 0.25 * R)), 1.6, e)]));
+    ev.push([1.3 + n * 0.25, () => { shockwave(C, els[n - 1], hs, true); shake(1); }]); tline('combo', 1.6 + n * 0.25, ev);
+  }
+  fireLog.push('combo:' + n + ':' + sk.style);
 }
 function castSkill(i, c, sk, hands) {
   if (sk.boost > 1 && !sk._b) return withBoost(sk.boost, () => castSkill(i, c, { ...sk, _b: true }, hands));   // 多屬性：威力加成
@@ -2042,6 +2133,9 @@ function castSkill(i, c, sk, hands) {
   else if (sk.kind === 'vortex') castVortex(i, sk.el, spot, hs);
   else if (sk.kind === 'ult') castUlt(i, spot, hs);
   else if (sk.kind === 'fuse') castFuse(i, sk, spot, hs);
+  else if (sk.kind === 'ougi') castOugi(i, sk.el, spot, hs);
+  else if (N2[sk.kind]) castN2(i, sk.kind, sk.el, spot, hs);
+  else if (sk.kind === 'combo' || sk.kind === 'comboShot') castCombo(i, sk, spot, hs);
   else if (sk.kind === 'fuseN') {   // 多重融合：相鄰兩種屬性的融合魔法，每 0.6 秒接一招（跟著手的位置）
     const prs = sk.els.slice(1).map((b2, j) => [sk.els[j], b2]), one = (a, b2, sp) => castFuse(i, { name: FUSE[FKEY(a, b2)].name, kind: 'fuse', el: a, el2: b2, key: FKEY(a, b2) }, sp, hs);
     one(prs[0][0], prs[0][1], spot);
@@ -3800,6 +3894,7 @@ function fitOrtho() {
 // VR 森林的尺寸：全部照玩家身高換算（預設 170 公分）。眼睛高度＝身高 × 0.93；手臂完全伸直時手離眼睛＝身高 × 0.38（臂展＝身高）；手收在胸前＝身高 × 0.15；
 // 手掌長度（手腕到中指根）＝身高 × 0.056；怪物（史萊姆）高約 1 公尺。
 const VR_BODY = 1.70, VR_EYE = VR_BODY * 0.93, VR_REACH = VR_BODY * 0.38, VR_NEAR = VR_BODY * 0.15, VR_PALM = VR_BODY * 0.056, VR_TAN = Math.tan(31 * Math.PI / 180) /* 鏡頭上下視角 62 度的一半 */, VR_MON = 0.65 /* 怪物半徑＝種類的大小 × 這個（公尺）：史萊姆寬 1.3、高約 1 公尺 */;
+const VR_HANDK = 0.5;   // 使用者實機看過：手離鏡頭的距離要再除以 2，手的大小才對（手看起來是原本的 2 倍）
 const VR_LMIN = 0.10, VR_LMAX = 0.45;   // 鏡頭裡手掌長度佔畫面高度的比例：0.45＝手貼到螢幕（＝手臂完全伸直）、0.10＝手收到最靠近身體
 const KH_C = 0.0817;   // 手心朝鏡頭時跟舊方法（3D 骨頭）的平均值對齊，距離、深度的數字維持原本的大小
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
@@ -3906,7 +4001,7 @@ function handsFromResult(r, asp, front) {
   // 做法：從鏡頭裡手的大小推出「手離眼睛幾公尺」，再照真的手掌長度（9.5 公分）算出畫面上該畫多大，以手掌中心為準縮放；原本的大小另外記在 khRaw（「往鏡頭推＝往前丟」還是看真的手）
   if (MON.vr) for (const h of raw) {
     const L = Math.max(1e-4, h.pts[0].distanceTo(h.pts[9]), h.pts[5].distanceTo(h.pts[17]) * 1.6); h.khRaw = KH_C / L;
-    const dist = VR_NEAR + (VR_REACH - VR_NEAR) * clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1);   /* 手離眼睛幾公尺：手越靠近鏡頭＝手臂伸得越直＝離眼睛越遠 */
+    const dist = VR_HANDK * (VR_NEAR + (VR_REACH - VR_NEAR) * clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1));   /* 手離眼睛幾公尺：手越靠近鏡頭＝手臂伸得越直＝離眼睛越遠 */
     h.vrDist = dist; const f = VR_PALM / (2 * dist * VR_TAN) / L, c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
     for (const q of h.pts) q.sub(c).multiplyScalar(f).add(c);
   }
@@ -5081,13 +5176,17 @@ function skRender() {
   if (skTab === 'one') {
     add('終極大招（6 個手勢）', [[ULT_NAME, ultItem]]);
     add('手槍連發（任何手勢→手槍＝裝一顆子彈，最多 6 顆；手槍→比一＝開一槍）', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `${PN(START[el])}→手槍＝裝一顆${SK_NAMES[el][2]}（其他手勢→手槍是金色子彈）。可以連續裝不同的子彈，最多 6 顆；手槍→比一（拇指收下去）就開一槍，往食指指的方向射；拇指翹起來再收下去＝下一槍，連開 6 槍`; return it; }]));
-    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult' && (!sk.num || sk.num.length <= 2)).sort((x, y) => x.seq.length - y.seq.length).map(sk => [sk.name, () => oneItem(sk)]));
+    for (let el = 0; el < 5; el++) add(`${EL_NAME[el]}系（起手：${PN(START[el])}）`, SKILLS.filter(sk => sk.el === el && !sk.multiEl && sk.kind !== 'ult' && sk.kind !== 'ougi' && !sk.n2 && (!sk.num || sk.num.length <= 2)).sort((x, y) => x.seq.length - y.seq.length).map(sk => [sk.name, () => oneItem(sk)]));
+    const PNs = sk => sk.seq.map(PN).join('→');
+    add('奧義（每個屬性一招；起手式→握拳→三→張開；是另一套演出，不是把一般招式放大）', SKILLS.filter(sk => sk.kind === 'ougi').map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${OUGI_DESC[sk.el]}`; return it; }]));
+    add('新招式（每個屬性 4 招）', SKILLS.filter(sk => sk.n2).sort((x, y) => x.el - y.el).map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${N2_DESC[sk.kind]}`; return it; }]));
+    for (const n of [3, 4]) add(`${n === 3 ? '三' : '四'}屬性（任意${n === 3 ? '三' : '四'}種屬性各 5 招；起手式順序不拘，中間夾的數字決定哪一招）`, SKILLS.filter(sk => sk.combo === n && !sk.perm).map(sk => [sk.name, () => { const it = oneItem(sk); it.desc = `${PNs(sk)}：${C_DESC[sk.style]}（${sk.els.map(e => EL_NAME[e]).join('、')}；威力 ${sk.boost} 倍）`; return it; }]));
     const mp = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) mp.push([a, b]);
     const ms = (a, b, kd) => SKILLS.find(sk => sk.multiEl && sk.el === a && sk.el2 === b && sk.kind === kd);
     add('單手多重元素：兩個起手式→張開＝融合魔法', mp.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${ms(a, b, 'fuse').name}`, () => oneItem(ms(a, b, 'fuse'))]));
     add('單手多重元素：兩個起手式→握拳→張開＝融合砲', mp.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${ms(a, b, 'cannon').name}`, () => oneItem(ms(a, b, 'cannon'))]));
     const nsk = (el, num, el2) => SKILLS.find(sk => sk.numSk && sk.el === el && sk.num === num && sk.el2 === el2);
-    add('奧義：數字接到 3～5 個（每多一個升一階；1＝威 3＝連 4＝廣）', [[0, '343'], [1, '1434'], [2, '41313'], [3, '3431'], [4, '13434']].map(([el, nm]) => [nsk(el, nm).name, () => oneItem(nsk(el, nm))]));
+    add('升階：數字接到 3～5 個（同一招變強，每多一個升一階；1＝威 3＝連 4＝廣）', [[0, '343'], [1, '1434'], [2, '41313'], [3, '3431'], [4, '13434']].map(([el, nm]) => [nsk(el, nm).name, () => oneItem(nsk(el, nm))]));
     add('雙屬性：兩個起手式→數字→張開（兩種元素輪流）', mp.map(([a, b]) => [nsk(a, '3', b).name, () => oneItem(nsk(a, '3', b))]));
   } else if (skTab === 'duo') {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
