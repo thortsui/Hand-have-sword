@@ -329,12 +329,13 @@ function makeFlameball(P, mobile, seed, extraDefs = {}, order = 10) {
   const mn = new THREE.Vector3(), mx = new THREE.Vector3(), ctr = new THREE.Vector3();
   const smokeK = extraDefs.SMOKE ? 1.9 : 1, padK = extraDefs.SMOKE ? 0 : .6;
   v.fit = () => { // 依目前形狀算 AABB
-    const u = v.u.uUp.value, rc = v.u.uRc.value, R0 = (rc + v.u.uShell.value) * smokeK + v.u.uShell.value * padK + v.u.uLift.value * 1.25, re = v.u.uReach.value;
+    const u = v.u.uUp.value, rc = v.u.uRc.value, L = v.u.uLift.value, R0 = (rc + v.u.uShell.value) * smokeK + v.u.uShell.value * padK + L * .85, re = v.u.uReach.value;   // 火舌只往上竄：兩側留 0.85、上面 1.25、下面 0.25 倍（以前四面八方都留 1.25，要算的範圍多出快一倍）
     const ra = R0 + re * .5, rl = R0 * ra / Math.sqrt(Math.max(ra * ra - re * re * .25, 1e-4)); ctr.copy(u).multiplyScalar(re * .5);
     const G = rc + v.u.uGlowR.value + .01;
     for (const k of ['x', 'y', 'z']) {
       const e = Math.sqrt(ra * ra * u[k] * u[k] + rl * rl * (1 - u[k] * u[k])) + .01;
-      mn[k] = Math.min(ctr[k] - e, -G); mx[k] = Math.max(ctr[k] + e, G);
+      const up = Math.max(0, u[k]), dn = Math.max(0, -u[k]);
+      mn[k] = Math.min(ctr[k] - e - L * .4 * dn + L * .6 * up, -G); mx[k] = Math.max(ctr[k] + e + L * .4 * up - L * .6 * dn, G);
     }
     v.setBox(mn, mx);
   };
@@ -401,7 +402,7 @@ function makeHeatEnv(mobile, seed) {
 export function createOrb(opts = {}) {
   const { mobile = false, seed = 1, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
-  const P = { rc: .2, shell: .16, reach: .16, lift: .42, ns: 6, na: 3.4, spd: 4.2, den: .8, glow: 1, glowR: .26, steps: 22, stepsM: 10 };   // 使用者：不要明顯的球體、要狂野 → 火心小、火舌長而亂
+  const P = { rc: .2, shell: .16, reach: .16, lift: .42, ns: 6, na: 3.4, spd: 4.2, den: .8, glow: 1, glowR: .26, steps: 22, stepsM: opts.stepsM ?? 7 };   /* 手機步數 10 → 7（火舌拉長後要算的範圍變大，量到每格多 5 成） */   // 使用者：不要明顯的球體、要狂野 → 火心小、火舌長而亂
   const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
   const em = makeSparks({ count: mobile ? 10 : 26, mode: 0, seed, order: 11, size: .015, stretch: .02, spd: .4, rad: .3, len: .95 });
   const env = makeHeatEnv(mobile, seed);
@@ -435,7 +436,7 @@ export function createOrb(opts = {}) {
 export function createBolt(opts = {}) {
   const { mobile = false, seed = 2, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
-  const P = { rc: .085, shell: .06, reach: 1.0, ns: 24, na: 1.1, spd: 16, den: .9, glow: 1.1, glowR: .2, csc: .8, steps: 20, stepsM: 10, taper: 1.1, front: .5 };
+  const P = { rc: .085, shell: .06, reach: 1.0, ns: 24, na: 1.1, spd: 16, den: .9, glow: 1.1, glowR: .2, csc: .8, steps: 20, stepsM: 8, taper: 1.1, front: .5 };
   const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
   const sp = makeSparks({ count: mobile ? 10 : 22, mode: 4, seed, order: 11, size: .009, stretch: .015, spd: 1.6, rad: .09, len: .9, grav: .05 });
   obj.add(sp.mesh);
@@ -461,7 +462,7 @@ export function createBolt(opts = {}) {
 export function createMeteor(opts = {}) {
   const { mobile = false, seed = 7, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
-  const P = { rc: .26, shell: .22, reach: 2.6, ns: 6.5, na: 1.0, spd: 7, den: 1.45, glow: 1.3, glowR: .5, steps: 24, stepsM: 12, smoke: 1, taper: .55, lift: .06, front: .8 };
+  const P = { rc: .26, shell: .22, reach: 2.6, ns: 6.5, na: 1.0, spd: 7, den: 1.45, glow: 1.3, glowR: .5, steps: 24, stepsM: 9, smoke: 1, taper: .55, lift: .06, front: .8 };
   const fb = makeFlameball(P, mobile, seed, mobile ? { ROCK: 1 } : { ROCK: 1, SMOKE: 1 }); obj.add(fb.mesh);
   const sp = makeSparks({ count: mobile ? 18 : 46, mode: 4, seed, order: 11, size: .016, stretch: .02, spd: .9, rad: .28, len: 2.4, grav: .25 });
   obj.add(sp.mesh);
@@ -585,7 +586,7 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   acc.rgb+=(1.-acc.a)*vec3(1.,.5,.12)*g; acc.a+=(1.-acc.a)*g*.08;
 }`;
 function makeBurst(mobile, seed, nova, order) {
-  const defs = qDefs(mobile, nova ? 18 : 16, nova ? 10 : 9, nova ? { NOVA: 1 } : {});
+  const defs = qDefs(mobile, nova ? 18 : 16, nova ? 8 : 7, nova ? { NOVA: 1 } : {});
   if (mobile) defs.MOBILE = 1;
   const v = volMesh(BURST, {
     order, defines: defs,
@@ -706,7 +707,7 @@ export function createPillar(opts = {}) {
   const { mobile = false, seed = 5, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const H = 3, Rd = .36;
-  const v = volMesh(PILLAR, { order: 10, defines: qDefs(mobile, 22, 12), uniforms: { uHt: { value: H }, uTop: { value: 0 }, uRad: { value: Rd }, uNs: { value: 5.5 }, uEnd: { value: 0 }, uDen: { value: 5 }, uSmoke: { value: 1 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
+  const v = volMesh(PILLAR, { order: 10, defines: qDefs(mobile, 22, 8), uniforms: { uHt: { value: H }, uTop: { value: 0 }, uRad: { value: Rd }, uNs: { value: 5.5 }, uEnd: { value: 0 }, uDen: { value: 5 }, uSmoke: { value: 1 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
   v.u.uSeed.value = seed * 3.3 % 30;
   obj.add(v.mesh);
   const em = makeSparks({ count: mobile ? 24 : 60, mode: 2, seed, order: 11, size: .016, stretch: .02, spd: .45, rad: Rd * 1.1, len: H * 1.15, life: H * 1.2 });
@@ -777,7 +778,7 @@ export function createVortex(opts = {}) {
   const { mobile = false, seed = 6, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const H = 2.2, R0 = .09, R1 = .64;
-  const v = volMesh(VORTEX, { order: 10, defines: qDefs(mobile, 22, 12), uniforms: { uHt: { value: H }, uR0: { value: R0 }, uR1: { value: R1 }, uS: { value: 1 }, uK: { value: 0 }, uNs: { value: 4.5 }, uDen: { value: 5.5 }, uCore: { value: 0 }, uSmoke: { value: 0 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
+  const v = volMesh(VORTEX, { order: 10, defines: qDefs(mobile, 22, 8), uniforms: { uHt: { value: H }, uR0: { value: R0 }, uR1: { value: R1 }, uS: { value: 1 }, uK: { value: 0 }, uNs: { value: 4.5 }, uDen: { value: 5.5 }, uCore: { value: 0 }, uSmoke: { value: 0 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
   v.u.uSeed.value = seed * 2.9 % 30;
   obj.add(v.mesh);
   const em = makeSparks({ count: mobile ? 24 : 60, mode: 3, seed, order: 11, size: .014, stretch: .012, spd: .5, rad: R1 * 1.2, len: H });

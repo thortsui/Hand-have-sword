@@ -474,10 +474,10 @@ export function createPlasmaBurst(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 23, DUR = 2.6, TC = 1.7, TD = 1.95;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
-  const NW = mob ? 3 : 5, wisps = [];
-  const mk = (sd) => { const h = FIRE.createOrb({ mobile: mob, seed: sd }); ghostTint(h.obj); obj.add(h.obj); return h; };
-  const main = mk(seed);
-  for (let k = 0; k < NW; k++) wisps.push({ h: mk(seed + 3 + k), st: { flying: true, dir: new THREE.Vector3(1, 0, 0), heat: 0.6 }, p: new THREE.Vector3(), q: new THREE.Vector3() });
+  const NW = mob ? 2 : 5, wisps = [];   // 手機：小鬼火 3 → 2 團（每團都是一塊要逐點計算的立體火焰，量到整招是舊版的 6.7 倍）
+  const mk = (sd, st) => { const h = FIRE.createOrb({ mobile: mob, seed: sd, stepsM: st }); ghostTint(h.obj); obj.add(h.obj); return h; };
+  const main = mk(seed, 6);
+  for (let k = 0; k < NW; k++) wisps.push({ h: mk(seed + 3 + k, 4), st: { flying: true, dir: new THREE.Vector3(1, 0, 0), heat: 0.6 }, p: new THREE.Vector3(), q: new THREE.Vector3() });
   const ribP = new Ribbons(mob ? 5000 : 10000, { order: 30, core: 0xfbf4ff, halo: 0x8a3cff, haloA: 0.6 }); obj.add(ribP.mesh);
   const ribB = new Ribbons(mob ? 4000 : 8000, { order: 30, core: 0xf2fbff, halo: 0x2a7cff, haloA: 0.6 }); obj.add(ribB.mesh);
   const gl = new Glows(12, { order: 31 }); obj.add(gl.mesh);
