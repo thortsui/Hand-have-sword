@@ -177,7 +177,8 @@ void main(){
   float sz=uSize*sc*(.6+.7*aS.y); float len=sz+min(sp2*uStretch,sz*uMaxL);
   mv.xy+=ax*position.y*len+ay*position.x*sz;
   vUv=position.xy*2.;
-  gl_Position=vA<=0.?vec4(2.,2.,2.,1.):projectionMatrix*mv;
+  vec4 m3=mv; m3.z+=position.z*sz;
+  gl_Position=vA<=0.?vec4(2.,2.,2.,1.):projectionMatrix*m3;
 }`;
 const SPARK_FS = /* glsl */`
 varying vec2 vUv; varying float vA; varying float vHeat;
@@ -188,7 +189,7 @@ void main(){
   gl_FragColor=vec4(c*a*1.35,a*.85);
 }`;
 function makeSparks({ count, mode, seed = 1, order = 12, size = .012, stretch = .03, spd = 1, life = 1, grav = 0, rad = .3, len = .5, delay = 0, maxL = 9 }) {
-  const g = new THREE.InstancedBufferGeometry(); const pl = new THREE.PlaneGeometry(1, 1);
+  const g = new THREE.InstancedBufferGeometry(); const pl = new THREE.IcosahedronGeometry(0.5, 1);   /* 立體：每顆火花是一顆橢球，不是平面方片 */
   g.index = pl.index; g.setAttribute('position', pl.attributes.position);
   const R = rng(seed * 97 + mode * 13 + 5); const aR = new Float32Array(count * 4), aS = new Float32Array(count * 4);
   for (let i = 0; i < count * 4; i++) { aR[i] = R(); aS[i] = R(); }

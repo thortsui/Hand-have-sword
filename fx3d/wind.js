@@ -108,7 +108,7 @@ void main(){ ${HALF_T} if(vA<.01) discard; vec3 n=normalize(vN); float l=clamp(d
 }
 
 // ---------------------------------------------------------------- 塵煙／光暈（朝鏡頭的小方片，instanced；glsl 定義 void puffP(float id, vec4 r, out vec3 pos, out float sz, out float a)）
-const QUAD = new THREE.PlaneGeometry(1, 1);
+const QUAD = new THREE.IcosahedronGeometry(0.5, 1);   /* 立體：每團塵煙是一顆球，不是平面方片 */
 function puffs(parent, { n, seed = 3, glsl, uniforms = {}, ro = 4, mode = 0, col = [0.62, 0.58, 0.52], em = 0.5, occ = 0.55, split = false, roFront = 8 }) {
   const g = new THREE.InstancedBufferGeometry();
   g.index = QUAD.index; g.setAttribute('position', QUAD.getAttribute('position'));
@@ -123,7 +123,7 @@ ${glsl}
 void main(){ vec3 pos; float sz,a; puffP(aId,aR,pos,sz,a);
   vec4 mv=modelViewMatrix*vec4(pos,1.); float sc=length(modelViewMatrix[0].xyz);
   mv.xy+=r2(aR.w*6.283+uT*(aR.z-.5)*.8)*position.xy*sz*sc; vUv=position.xy*2.; vA=a; vSd=aR.x;
-  vZ=mv.z; vZc=(modelViewMatrix*vec4(0.,0.,0.,1.)).z; gl_Position=projectionMatrix*mv; }`;
+  vZ=mv.z; vZc=(modelViewMatrix*vec4(0.,0.,0.,1.)).z; vec4 m3=mv; m3.z+=position.z*sz*sc; gl_Position=projectionMatrix*m3; }`;
   const fs = mode === 4 ? /* glsl */`${HALF_F}
 uniform vec3 uCol; uniform float uEm; uniform float uOcc; varying vec2 vUv; varying float vA; varying float vSd;
 void main(){ ${HALF_T} if(vA<.004) discard; float d=length(vUv); float m=exp(-d*d*3.5)*smoothstep(1.,.55,d);

@@ -119,13 +119,13 @@ class Ribbons {
 // 光暈／火花點：instanced billboard
 const GL_VS = `attribute vec3 iPos; attribute vec4 iCol; attribute vec2 iSK; varying vec2 vUv; varying vec4 vC; varying float vK;
 void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.); float sc=length(modelViewMatrix[0].xyz); mv.xy+=position.xy*iSK.x*sc;
- gl_Position=projectionMatrix*mv; vUv=position.xy; vC=iCol; vK=iSK.y; }`;
+ vec4 m3=mv; m3.z+=position.z*iSK.x*sc; gl_Position=projectionMatrix*m3; vUv=position.xy; vC=iCol; vK=iSK.y; }`;
 const GL_FS = `varying vec2 vUv; varying vec4 vC; varying float vK;
 void main(){ float r2=dot(vUv,vUv); if(r2>1.) discard; float g=(exp(-r2*3.2)-.0408)/.9592; g=g*(.35+.65*g);
  float k=exp(-r2*26.)*vK; vec3 c=vC.rgb*g+vec3(1.,.97,1.)*k; float a=clamp(g*vC.a+k*.9,0.,1.); gl_FragColor=vec4(c,a); }`;
 class Glows {
   constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2);
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, 1);   /* 立體：球，不是平面方片 */
     g.index = q.index; g.setAttribute('position', q.attributes.position);
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.s = new Float32Array(max * 2); this.max = max;
     const D = THREE.DynamicDrawUsage;

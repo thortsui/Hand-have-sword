@@ -125,7 +125,7 @@ void main(){ if(uHalf*(vZ-vZc)<0.||vA<=.001) discard; vec4 c=shade(); if(c.a<.00
 // ---------------------------------------------------------------- 小光點／塵煙（instanced 朝鏡頭方片）
 // part GLSL：void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3 col)；stretch>0 依速度拉長成細條
 // frag GLSL：vec4 shadeP()（vUv -1..1、vA、vC、vR、vI）
-const QUAD = new THREE.PlaneGeometry(2, 2); QUAD.userData.shared = true;
+const QUAD = new THREE.IcosahedronGeometry(1, 1); QUAD.userData.shared = true;   /* 立體：每顆粒子是一顆球，不是平面方片 */
 function particles(parent, o) {
   const { n, seed = 3, part, frag, uniforms = {}, mob = false, ro = 6, split = false, roFront = 9, stretch = 0 } = o;
   const g = new THREE.InstancedBufferGeometry();
@@ -146,7 +146,7 @@ void main(){ vec3 p,col,c0; float sz,a,s0,a0; part(iI,iR,uT,p,sz,a,col); vec3 cc
   if(uStr>0.){ vec3 p0; part(iI,iR,uT-.035,p0,s0,a0,c0); vec2 v=(mv.xy-(modelViewMatrix*vec4(p0,1.)).xy)*uStr; float L=length(v);
     if(L>S){ vec2 d=v/L; off=vec2(-d.y,d.x)*position.x*S+d*position.y*(L*.5+S); mv.xy-=v*.5; } }
   if(a<=.001) off*=0.;
-  mv.xy+=off; gl_Position=projectionMatrix*mv; vUv=position.xy; vA=a; vC=col; vR=iR; vI=iI; vZ=mv.z; vZc=(modelViewMatrix*vec4(cc,1.)).z; }`;
+  mv.xy+=off; vec4 m3=mv; m3.z+=position.z*S; gl_Position=projectionMatrix*m3; vUv=position.xy; vA=a; vC=col; vR=iR; vI=iI; vZ=mv.z; vZc=(modelViewMatrix*vec4(cc,1.)).z; }`;
   const fs = /* glsl */`${NZ}
 uniform float uT; uniform float uHalf; ${VAR}
 ${frag}
@@ -394,7 +394,7 @@ export function createThunderCloud(opts = {}) {
   const cu = { uT: fu.uT, uFade: fu.uFade, uFl: U(flashes) };
   const cvs = /* glsl */`attribute vec4 iC; attribute float iS; varying vec2 vUv; varying vec3 vCtr; varying float vRad; varying float vS;
 void main(){ vec4 mv=modelViewMatrix*vec4(iC.xyz,1.); float sc=length(modelViewMatrix[0].xyz); mv.xy+=position.xy*iC.w*1.25*sc;
-  gl_Position=projectionMatrix*mv; vUv=position.xy*1.25; vCtr=iC.xyz; vRad=iC.w; vS=iS; }`;
+  vec4 m3=mv; m3.z+=position.z*iC.w*1.25*sc; gl_Position=projectionMatrix*m3; vUv=position.xy*1.25; vCtr=iC.xyz; vRad=iC.w; vS=iS; }`;
   const cfs = /* glsl */`${NZ} uniform float uT; uniform float uFade; uniform vec4 uFl[3]; varying vec2 vUv; varying vec3 vCtr; varying float vRad; varying float vS;
 void main(){ float d2=dot(vUv,vUv); if(d2>1.5625) discard;
   vec3 nv=vec3(vUv,sqrt(max(0.,1.-d2))); vec3 nw=normalize((vec4(nv,0.)*viewMatrix).xyz);   // 世界＝物件（雲不旋轉物件本身）

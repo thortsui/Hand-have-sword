@@ -104,7 +104,7 @@ class Ribbons {
 // ---- 光點／火花／閃星：instanced billboard（iSK.z：0 圓光暈、1 四芒閃星、2 暗色碎屑） ----
 const GL_VS = `attribute vec3 iPos; attribute vec4 iCol; attribute vec3 iSK; varying vec2 vUv; varying vec4 vC; varying vec2 vK;
 void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.); float sc=length(modelViewMatrix[0].xyz); mv.xy+=position.xy*iSK.x*sc;
- gl_Position=projectionMatrix*mv; vUv=position.xy; vC=iCol; vK=iSK.yz; }`;
+ vec4 m3=mv; m3.z+=position.z*iSK.x*sc; gl_Position=projectionMatrix*m3; vUv=position.xy; vC=iCol; vK=iSK.yz; }`;
 const GL_FS = `varying vec2 vUv; varying vec4 vC; varying vec2 vK;
 void main(){ float r2=dot(vUv,vUv); if(r2>1.) discard; vec3 c; float a;
  if(vK.y<.5){ float g=(exp(-r2*3.2)-.0408)/.9592; g=g*(.35+.65*g); float k=exp(-r2*26.)*vK.x*min(vC.a*2.,1.); c=vC.rgb*g*min(vC.a*1.6,1.)+vec3(1.,.98,.92)*k; a=clamp(g*vC.a+k*.9,0.,1.); }
@@ -114,7 +114,7 @@ void main(){ float r2=dot(vUv,vUv); if(r2>1.) discard; vec3 c; float a;
  gl_FragColor=vec4(c,a); }`;
 class Glows {
   constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2);
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, 1);   /* 立體：球，不是平面方片 */
     g.index = q.index; g.setAttribute('position', q.attributes.position);
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.s = new Float32Array(max * 3); this.max = max;
     const D = THREE.DynamicDrawUsage;
@@ -134,13 +134,13 @@ class Glows {
 // ---- 煙／霧／塵團：instanced billboard＋程序雜訊（遮擋為主，亮背景也看得到） ----
 const PF_VS = `attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iSR; varying vec2 vUv; varying vec4 vC; varying vec2 vR;
 void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.); float sc=length(modelViewMatrix[0].xyz); float cs=cos(iSR.y),sn=sin(iSR.y);
- vec2 p=mat2(cs,sn,-sn,cs)*position.xy; mv.xy+=p*iSR.x*sc; gl_Position=projectionMatrix*mv; vUv=position.xy; vC=iCol; vR=iSR.zw; }`;
+ vec2 p=mat2(cs,sn,-sn,cs)*position.xy; mv.xy+=p*iSR.x*sc; vec4 m3=mv; m3.z+=position.z*iSR.x*sc; gl_Position=projectionMatrix*m3; vUv=position.xy; vC=iCol; vR=iSR.zw; }`;
 const PF_FS = `uniform float uOct; varying vec2 vUv; varying vec4 vC; varying vec2 vR; ${NOISE}
 void main(){ float r=length(vUv); if(r>1.) discard; float n=fbm2(vUv*2.3+vR.x*13.1,uOct); float m=smoothstep(1.,.25,r+(n-.5)*.75);
  float sh=.75+.35*(vUv.y*.5+.5)+.25*(n-.5); float a=m*vC.a*(.7+.5*n); gl_FragColor=vec4(vC.rgb*sh*a,a*vR.y); }`;
 class Puffs {
   constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2);
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, 1);   /* 立體：球，不是平面方片 */
     g.index = q.index; g.setAttribute('position', q.attributes.position);
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.s = new Float32Array(max * 4); this.max = max;
     const D = THREE.DynamicDrawUsage;

@@ -315,11 +315,11 @@ function trailMat(o = {}) {
 }
 // 光暈（小 billboard，加亮）
 const GLOW_VS = /* glsl */`uniform float uSize; varying vec2 vU;
-void main(){ vU=position.xy; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); float sc=length(modelMatrix[0].xyz); mv.xy+=position.xy*uSize*sc; gl_Position=projectionMatrix*mv; }`;
+void main(){ vU=position.xy; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); float sc=length(modelMatrix[0].xyz); mv.xy+=position.xy*uSize*sc; mv.z+=position.z*uSize*sc; gl_Position=projectionMatrix*mv; }`;
 const GLOW_FS = /* glsl */`uniform vec3 uCol; uniform float uOpacity; varying vec2 vU;
 void main(){ float r=length(vU)*2.; float a=exp(-r*r*5.)*.9+exp(-r*2.5)*.25; a*=smoothstep(1.,.85,r)*uOpacity; gl_FragColor=vec4(uCol*a,0.); }`;
 function glowMesh(col, size) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(...col) }, uSize: { value: size }, uOpacity: { value: 1 } }, vertexShader: GLOW_VS, fragmentShader: GLOW_FS, depthTest: false, depthWrite: false, ...ADD }));
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(...col) }, uSize: { value: size }, uOpacity: { value: 1 } }, vertexShader: GLOW_VS, fragmentShader: GLOW_FS, depthTest: false, depthWrite: false, ...ADD }));
   m.frustumCulled = false; return m;
 }
 // 地面裂紋（貼地的圓盤）：放射主裂＋龜裂網，裂縫裡透熔岩光
