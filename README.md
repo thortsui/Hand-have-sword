@@ -712,6 +712,8 @@
   - 跟著特效移動和縮放，特效結束後 0.3 秒淡出；同時最多 40 片。網址加 `?nolit` 可關掉。強度與範圍在亮背景截圖上校正過（LIT_GAIN 1.9、LIT_DARK 1.5、LIT_K 1.45）。
   - 驗證（本機）：Safari 引擎（WebKit，手機設定）與 Chromium（MR）各 149 種特效沒有錯誤；12 項回歸測試結果跟上一版相同。真的 iPhone／MR 眼鏡還沒測：實際鏡頭畫面上的強度、以及多片半透明疊加對 iPhone 效能的影響都要實機看。
 
+- 2026-12-02：推上線（aecfdea），確認 https://thortsui.github.io/Hand-have-sword/ 打得開、右上角是 V0.0.7；用 Safari 引擎（WebKit）和 Chromium 各開一次線上版，9 個特效模組都載入，沒有錯誤框。
+
 ## 技能列表
 
 ### 單手技（每個手勢停一下再換下一個）
