@@ -632,7 +632,7 @@ export function createNova(opts = {}) {
   const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30, dur = opts.dur ?? 1.0, R = 2.2;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const r = mulberry32(opts.seed ?? 321);
-  const disc = frostDisc(R, ro, mobile ? 48 : 96); obj.add(disc);
+  const disc = frostDisc(R, ro, mobile ? 48 : 96); obj.add(disc); disc.traverse(o => o.layers.set(31));   /* 不畫地面的霜（招式不影響地表） */
   const sh3 = shell(ro + 1, mobile); obj.add(sh3);
   const fl = glow(0xd8f2ff, 1, ro + 12); fl.position.y = .3; obj.add(fl);
   // 冰刺：4 圈
@@ -688,7 +688,7 @@ export function createPillar(opts = {}) {
     const m = makeIce(g, ro + 4 + (i % 3) * 3, { mobile, ns: .55, frost: 1.1 }); m.position.set(o.x, -.05, o.z);
     if (o.tilt) m.quaternion.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt);
     m.userData.base = m.quaternion.clone(); m.userData.geo = g; obj.add(m); return m; });
-  const disc = frostDisc(1.6, ro, mobile ? 40 : 80); obj.add(disc);
+  const disc = frostDisc(1.6, ro, mobile ? 40 : 80); obj.add(disc); disc.traverse(o => o.layers.set(31));
   // 底部碎冰塊
   const nK = mobile ? 10 : 20, nBr = mobile ? 12 : 26, sg = shardGeo(88), sh = makeShards(sg, nK + nBr, ro + 14, { mobile }); obj.add(sh.obj);
   // 最後碎裂：從晶柱各高度往外飛的碎冰

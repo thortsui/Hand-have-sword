@@ -649,7 +649,7 @@ export function createNova(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 41, R = mulberry32(seed), LIFE = 1.0, MAXR = 2.2, WAVE = 4.0;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
   const gmat = groundMat(MAXR + 0.2, seed * 0.37, 9); gmat.uniforms.uFill.value = 0.5;
-  const ground = ro(new THREE.Mesh(new THREE.CircleGeometry(MAXR + 0.3, 48).rotateX(-Math.PI / 2), gmat), 'ground'); ground.position.y = 0.005; root.add(ground);
+  const ground = ro(new THREE.Mesh(new THREE.CircleGeometry(MAXR + 0.3, 48).rotateX(-Math.PI / 2), gmat), 'ground'); ground.position.y = 0.005; root.add(ground); ground.layers.set(31);   /* 不畫地面裂紋（招式不影響地表） */
   // 石板：不規則多邊形厚板，一圈圈從地裡翹起來（地面以下裁掉）
   const rings = mob ? [[0.45, 6], [0.95, 8], [1.5, 9]] : [[0.42, 7], [0.9, 9], [1.35, 11], [1.8, 13]];
   const NS = rings.reduce((a, r) => a + r[1], 0);
@@ -726,7 +726,7 @@ export function createPillar(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 51, R = mulberry32(seed), LIFE = 2.0;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
   const gmat = groundMat(1.5, seed * 0.41, 7); gmat.uniforms.uFill.value = 0.55;
-  const ground = ro(new THREE.Mesh(new THREE.CircleGeometry(1.6, 40).rotateX(-Math.PI / 2), gmat), 'ground'); ground.position.y = 0.005; root.add(ground);
+  const ground = ro(new THREE.Mesh(new THREE.CircleGeometry(1.6, 40).rotateX(-Math.PI / 2), gmat), 'ground'); ground.position.y = 0.005; root.add(ground); ground.layers.set(31);   /* 不畫地面裂紋（招式不影響地表） */
   const pmat = rockMat({ seed, crack: 0.8, ncrack: 4, heat: 0.6, moss: 0.45, soil: 1, soilY: 0.4, ns: 0.85, mobile: mob, clipY: 0, wnoise: true });
   // 一叢柱子：中間最高（約 3），周圍矮一點、往外斜；兩種形狀 × 不同縮放
   const C = mob ? [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.2, 0.26], [-0.36, 0.25, 2.5, 0.27], [0.05, -0.42, 1.9, 0.25], [-0.3, -0.3, 1.5, 0.22]]

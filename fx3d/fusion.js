@@ -736,7 +736,9 @@ function crackMat(kind, o = {}) {
 }
 function crackMesh(kind, o = {}) {
   const R = o.rm ?? 1.4; const g = new THREE.PlaneGeometry(R * 2, o.band ? (o.bh ?? 1) * 2 : R * 2).rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, crackMat(kind, o)); m.position.y = 0.004; m.renderOrder = o.order ?? 0; m.frustumCulled = false; return m;
+  const m = new THREE.Mesh(g, crackMat(kind, o)); m.position.y = 0.004; m.renderOrder = o.order ?? 0; m.frustumCulled = false;
+  m.layers.set(31);   // 不畫地面的裂縫（使用者：招式不要影響地表）—— 物件還在，程式其他地方照常更新它
+  return m;
 }
 
 // 熔岩柱 shader：往上流動的熔岩（面向鏡頭處最亮），表面有暗色結皮條紋
@@ -912,53 +914,28 @@ export function createGlacier(opts = {}) {
   return api(obj, update);
 }
 
-// ================== 7. 大地震（土＋土，1.5 秒；原點＝地面） ==================
+// ================== 7. 巨岩爆（土＋土，1.8 秒；浮在空中，不碰地面） ==================
+// 以前是「大地震」（地面裂開、石板翹起）。使用者：不要地震、地板型的招式，要純粹的魔法 →
+// 改成一顆浮在空中的巨岩越脹越大、抖動，然後整顆炸開（跟土元素球、土的爆炸同一套模型）。
 export function createQuake(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 71, DUR = 1.5, NS = mob ? 7 : 11, RM = 1.85;
-  const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
-  const cracks = crackMesh(1, { rm: RM, f: 2.4, w: 0.045, seed: 13, order: 0 }); obj.add(cracks);
-  const dust = new Puffs(mob ? 14 : 30, { order: 2, oct: mob ? 2 : 3, shade: [0.62, 0.57, 0.52], soft: 0.25 }); obj.add(dust.mesh);
-  const slabs = new Solids(G.slab, NS, 0, { order: 1 }); obj.add(slabs.mesh);
-  const deb = new Solids(G.pebble, mob ? 18 : 40, 0, { order: 1 }); obj.add(deb.mesh);
-  const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  const SL = Array.from({ length: NS }, (_, i) => {
-    const r = RNG(seed, i), a = i / NS * 6.28 + (r() - 0.5) * 0.5, rr = 0.4 + 1.0 * r();
-    return { a, rr, t0: 0.04 + rr * 0.12 + 0.04 * r(), tilt: 0.55 + 0.55 * r(), sx: 0.26 + 0.16 * r(), sz: 0.2 + 0.12 * r(), th: 0.55 + 0.3 * r(), rot: r() * 6.28, up: 0.05 + 0.12 * r(), r };
-  });
+  const mob = !!opts.mobile, seed = opts.seed ?? 71, DUR = 1.8, TB = 0.75;
+  const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  const rock = EARTH.createOrb({ mobile: mob, seed }); obj.add(rock.obj);
+  const st = { flying: false, heat: 1 }; let boom = null, last = 0;
   function update(t) {
-    dust.begin(t); slabs.begin(); deb.begin();
-    const F = 1 - sstep(1.15, DUR, t);
-    const U = cracks.material.uniforms; U.uR.value = RM * easeOut(t / 0.3, 2); U.uA.value = F; U.uT.value = t;
-    // 石板翹起：繞切線方向的邊翹起來（外側抬高），震動後慢慢下沉
-    for (const S of SL) {
-      const tt = t - S.t0; if (tt < 0) continue;
-      const g = easeOut(tt / 0.18, 3), shake = 0.08 * Math.exp(-tt * 5) * Math.sin(tt * 40);
-      const sink = sstep(1.0, DUR, t);
-      const tilt = S.tilt * g + shake;
-      const ca = Math.cos(S.a), sa = Math.sin(S.a);
-      // 切線軸
-      _v.set(-sa, 0, ca); q.setFromAxisAngle(_v, -tilt); q2.setFromAxisAngle(Y, S.rot); q.multiply(q2);
-      const x = ca * S.rr, z = sa * S.rr, y = S.up * g + S.sx * 0.35 * Math.sin(tilt) - 0.15 * sink;
-      slabs.add(x, y, z, q, S.sx, S.th * S.sx * 1.6, S.sz, 0.5, 0.43, 0.34, 1 - sink, 0, S.a * 10, 0);
+    const dt = Math.max(0, Math.min(0.05, t - last)); last = t;
+    if (t < TB) {
+      const g = t / TB, sh = 0.03 * g * g;
+      rock.obj.visible = true; rock.obj.scale.setScalar(0.9 + 1.5 * easeOut(g, 2) + 0.06 * Math.sin(t * 40) * g);
+      rock.obj.position.set(sh * Math.sin(t * 61), 0.15 + sh * Math.sin(t * 47 + 1), sh * Math.sin(t * 53 + 2)); st.heat = 1 + g; rock.update(t, dt, st);
+    } else {
+      rock.obj.visible = false;
+      if (!boom) { boom = EARTH.createExplosion({ mobile: mob, seed: seed + 5 }); boom.obj.scale.setScalar(1.9); boom.obj.position.y = 0.15; obj.add(boom.obj); boom.alive = true; }
+      if (boom.alive) { boom.alive = boom.update(t - TB, dt, {}) !== false; boom.obj.visible = boom.alive; }
     }
-    // 飛起的碎石
-    for (let i = 0; i < (mob ? 18 : 40); i++) {
-      const rs = RNG(seed, 100 + i), a = rs() * 6.28, r0 = 0.2 + 1.2 * rs(), tt = t - 0.05 - r0 * 0.12; if (tt < 0) continue;
-      const vy = 1.4 + 2.2 * rs(), h = 0.2 + 0.6 * rs(), tl = 2 * vy / 8, te = Math.min(tt, tl), after = tt - tl; if (after > 0.4) continue;
-      tumble(q, rs, te, 3); const s = (0.02 + 0.04 * rs()) * (after > 0 ? 1 - after / 0.4 : 1);
-      deb.add(Math.cos(a) * (r0 + h * te), Math.max(0.01, vy * te - 4 * te * te), Math.sin(a) * (r0 + h * te), q, s * 1.2, s, s, 0.6, 0.53, 0.44, 1, 0, i);
-    }
-    // 塵土：沿地面往外翻滾，乾淨的沙色
-    for (let j = 0; j < (mob ? 14 : 30); j++) {
-      const rs = RNG(seed, 300 + j), a = rs() * 6.28, r0 = 0.25 + 1.4 * rs(), tt = t - 0.03 - r0 * 0.12; if (tt < 0) continue;
-      const life = 0.9 + 0.5 * rs(), e = tt / life; if (e >= 1) continue;
-      const out = r0 + 0.5 * easeOut(e, 2), y = 0.06 + 0.35 * e * rs() + 0.05;
-      dust.add(Math.cos(a) * out, y, Math.sin(a) * out, (0.1 + 0.24 * easeOut(e, 2)) * (0.6 + 0.6 * rs()), 0.82, 0.74, 0.62, 0.42 * sstep(0, 0.1, e) * (1 - sstep(0.4, 1, e)) * (0.5 + 0.5 * F), 0, 0, 0, 0, j * 3 + 1, 1);
-    }
-    dust.end(); slabs.end(); deb.end();
-    return t < DUR;
+    return t < DUR && (t < TB || !boom || boom.alive);
   }
-  return api(obj, update);
+  return api(obj, update, () => { for (const h of [rock, boom]) if (h && h.dispose) { try { h.dispose(); } catch (e) {} } });
 }
 
 // ================== 8. 暴風雪（冰＋風，8 秒；原點＝地面中心，opts.radius 控制範圍） ==================
