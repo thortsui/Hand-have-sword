@@ -103,13 +103,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.16","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.16","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.16","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.16","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.16","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.16","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.16","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.16","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.16"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.17","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.17","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.17","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.17","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.17","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.17","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.17","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.17","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.17"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.16 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.17 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -196,7 +196,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.16';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.17';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1337,7 +1337,7 @@ const glowTex = new THREE.CanvasTexture(pc);
 function setEl(m, el) { const u = m.material.uniforms, E = EL[el]; ['c0', 'c1', 'c2', 'c3'].forEach((n, j) => u[n].value.setRGB(...E.sh[j])); m.userData.glow.material.color.setHex(E.glow); m.userData.el = el; }
 function makeFire(order = 32, el = 0) {
   const m = new THREE.Mesh(fireGeo, fireMat0.clone()); m.material.uniforms.seed.value = Math.random() * 50;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff5a10, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  const glow = new THREE.Mesh(glowGeo, spriteMat(0xff5a10, 0.35));
   glow.scale.setScalar(0.6); glow.renderOrder = order - 1; m.add(glow); m.userData.glow = glow;
   m.frustumCulled = false; m.renderOrder = order; m.visible = false; space.add(m); setEl(m, el); return m;
 }
@@ -1376,29 +1376,42 @@ const atlasC = document.createElement('canvas'); atlasC.width = atlasC.height = 
   const gc = x.createRadialGradient(0, 0, 0, 0, 0, 12); gc.addColorStop(0, 'rgba(255,255,255,1)'); gc.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gc; x.fillRect(-12, -12, 24, 24); x.restore(); }
 const puffTex = new THREE.CanvasTexture(atlasC); puffTex.generateMipmaps = false; puffTex.minFilter = THREE.LinearFilter;
 const FP_N = 4200, fpPos = new Float32Array(FP_N * 3), fpCol = new Float32Array(FP_N * 3), fpSz = new Float32Array(FP_N), fpAl = new Float32Array(FP_N), fpOc = new Float32Array(FP_N), fpRt = new Float32Array(FP_N), fpTx = new Float32Array(FP_N);
-const fpGeo = new THREE.BufferGeometry();
-for (const [n, arr, w] of [['position', fpPos, 3], ['pcol', fpCol, 3], ['psz', fpSz, 1], ['pal', fpAl, 1], ['pocc', fpOc, 1], ['prot', fpRt, 1], ['ptex', fpTx, 1]]) fpGeo.setAttribute(n, new THREE.BufferAttribute(arr, w).setUsage(THREE.DynamicDrawUsage));
+// 粒子＝立體的小物件（一顆二十面體，每顆粒子畫一次）：火團、煙＝會被燒穿的立體球；冰晶、碎石＝有切面、會翻滾反光的實心塊；火花、刃痕＝拉長的立體亮條。不用圖片
+const fpGeo = new THREE.InstancedBufferGeometry(); { const ico = new THREE.IcosahedronGeometry(1, MOBILE ? 0 : 1); fpGeo.setAttribute('position', ico.getAttribute('position')); if (ico.index) fpGeo.setIndex(ico.index); }
+for (const [n, arr, w] of [['ipos', fpPos, 3], ['pcol', fpCol, 3], ['psz', fpSz, 1], ['pal', fpAl, 1], ['pocc', fpOc, 1], ['prot', fpRt, 1], ['ptex', fpTx, 1]]) fpGeo.setAttribute(n, new THREE.InstancedBufferAttribute(arr, w).setUsage(THREE.DynamicDrawUsage));
+fpGeo.instanceCount = 0;
 const fpMat = new THREE.ShaderMaterial({
-  uniforms: { vh: { value: 800 }, ws: { value: 1 }, map: { value: puffTex } },
-  vertexShader: `attribute vec3 pcol; attribute float psz, pal, pocc, prot, ptex; uniform float vh, ws; varying vec3 vC; varying float vA, vO, vR, vT;
-    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-      float s = psz * ws * projectionMatrix[1][1] * vh * 0.5; if (projectionMatrix[3][3] < 0.5) s /= max(0.01, -mv.z);
-      gl_PointSize = s; vC = pcol; vA = pal; vO = pocc; vR = prot; vT = ptex; }`,
-  fragmentShader: `uniform sampler2D map; varying vec3 vC; varying float vA, vO, vR, vT;
-    void main(){ vec2 uv = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); uv = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y) + 0.5;
-      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
-      vec3 cc = vC; float a, tt = floor(vT + 0.001), st = vT - tt;
-      if (st > 0.01) { uv.y = 0.5 + (uv.y - 0.5) / (1.0 - st); if (uv.y < 0.0 || uv.y > 1.0) discard; }   // 拉長的亮線：越長越細
-      if (tt > 4.5) { vec2 c2 = uv - 0.5; float bl = 1.0 - length(c2) * 2.0; vec2 g = uv * 3.5 + vec2(vR * 3.1, vR * 1.7); vec2 gi = floor(g), gf = fract(g); gf = gf * gf * (3.0 - 2.0 * gf);
-        float h00 = fract(sin(dot(gi, vec2(127.1, 311.7))) * 43758.5), h10 = fract(sin(dot(gi + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5), h01 = fract(sin(dot(gi + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5), h11 = fract(sin(dot(gi + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
-        float nz = mix(mix(h00, h10, gf.x), mix(h01, h11, gf.x), gf.y), v = bl * 0.75 + nz * 0.35 - 0.1, th = 1.0 - vA * 0.95;   // 火團：雜訊門檻溶解（燒出缺口），邊緣硬
+  uniforms: { vh: { value: 800 }, ws: { value: 1 } },
+  vertexShader: `attribute vec3 ipos, pcol; attribute float psz, pal, pocc, prot, ptex; varying vec3 vC, vV, vO3; varying float vA, vO, vR, vT, vF;
+    mat2 r2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+    void main(){ float tt = floor(ptex + 0.001), st = ptex - tt; vec4 mv = modelViewMatrix * vec4(ipos, 1.0);
+      float sc = length(modelViewMatrix[0].xyz) * psz * 0.5; vec3 p = position, dims = vec3(1.0); float solid = 0.0;
+      if (tt > 4.5) dims = vec3(1.0);
+      else if (tt > 3.5) { dims = vec3(1.0, 0.62, 0.8); solid = 1.0; p.yz = r2(prot * 1.3 + 0.7) * p.yz; }
+      else if (tt > 2.5) dims = vec3(0.5);
+      else if (tt > 1.5) { float w = max(0.07, 0.24 * (1.0 - st)); dims = vec3(1.0, w, w); }
+      else if (tt > 0.5) { dims = vec3(0.4, 1.0, 0.4); solid = 1.0; p.xz = r2(prot * 1.7 + 1.0) * p.xz; }
+      vec3 n = normalize(p / dims); p *= dims; p.xy = r2(prot) * p.xy; n.xy = r2(prot) * n.xy;
+      mv.xyz += p * sc; vV = mv.xyz; vF = n.z; vO3 = position; gl_Position = projectionMatrix * mv;
+      vC = pcol; vA = pal; vO = pocc; vR = prot; vT = ptex; }`,
+  fragmentShader: `varying vec3 vC, vV, vO3; varying float vA, vO, vR, vT, vF;
+    float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    void main(){ vec3 cc = vC; float a, tt = floor(vT + 0.001), f = clamp(vF, 0.0, 1.0);
+      if (tt > 4.5) { float nz = n3(vO3 * 2.2 + vec3(vR * 3.1, vR * 1.7, vR * 0.9)), v = f * 0.75 + nz * 0.35 - 0.1, th = 1.0 - vA * 0.95;   // 火團：立體雜訊門檻溶解（燒出缺口）
         a = smoothstep(th, th + 0.07, v); cc *= 0.8 + 0.5 * smoothstep(th + 0.25, th + 0.5, v); }
-      else if (tt > 3.5) { vec2 d = abs(uv - 0.5); float sh = d.x * (1.0 + 0.7 * fract(vR * 3.7)) + d.y * (0.8 + 0.5 * fract(vR * 5.3)) + 0.07 * sin(vR * 7.0 + uv.x * 11.0 + uv.y * 5.0); a = smoothstep(0.46, 0.42, sh) * vA; cc *= uv.x * (0.6 + fract(vR * 2.3)) + uv.y > 1.0 ? 1.2 : 0.62; }   // 碎石片：兩個切面一亮一暗
-      else { vec2 tuv = (vec2(mod(tt, 2.0), 1.0 - floor(tt / 2.0)) + clamp(vec2(uv.x, 1.0 - uv.y), 0.02, 0.98)) * 0.5; a = texture2D(map, tuv).a * vA; }
+      else if (tt > 3.5 || (tt > 0.5 && tt < 1.5)) { vec3 n = normalize(cross(dFdx(vV), dFdy(vV))); if (n.z < 0.0) n = -n;   // 實心塊：每個切面自己的明暗
+        float l = clamp(dot(n, normalize(vec3(-0.35, 0.75, 0.55))), 0.0, 1.0);
+        if (tt > 3.5) { cc *= 0.55 + 0.9 * l; a = vA; }
+        else { cc = cc * (0.5 + 0.6 * l) + vec3(0.9, 0.97, 1.0) * pow(l, 14.0) * 0.9; a = vA * (0.6 + 0.4 * (1.0 - n.z)); } }
+      else if (tt > 2.5) a = pow(f, 1.4) * vA;
+      else if (tt > 1.5) a = pow(f, 1.1) * vA;
+      else a = f * f * (3.0 - 2.0 * f) * 0.85 * vA;
       if (a < 0.003) discard; gl_FragColor = vec4(cc * a, a * vO); }`,
   ...PREMUL,
 });
-const fpts = new THREE.Points(fpGeo, fpMat); fpts.frustumCulled = false; fpts.renderOrder = 30; space.add(fpts);
+const fpts = new THREE.Mesh(fpGeo, fpMat); fpts.frustumCulled = false; fpts.renderOrder = 30; space.add(fpts);
 const parts = [];
 function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
   if (kind === 'smoke' && !EL[el].smoke) return null;
@@ -1408,9 +1421,16 @@ function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
 }
 function partCol(t, out, o, el) { const P = EL[el].pt, x = clamp(t, 0, 0.999) * 3, i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[o + k] = P[i][k] + (P[i + 1][k] - P[i][k]) * f; }
 function rate(obj, key, r, dt, fn) { obj[key] = (obj[key] || 0) + r * dt; while (obj[key] >= 1) { obj[key]--; fn(); } }
-const spriteMat = (col, op) => new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+// 光暈＝立體的光球：一顆球，正對鏡頭的地方最亮、往輪廓漸淡（用球面的法線算，不用圖片）。用法跟以前的光點一樣（scale、material.opacity、material.color）
+const glowGeo = new THREE.IcosahedronGeometry(0.5, 2);
+const GLOW_VS = `varying float vF; void main(){ vec4 mv = modelViewMatrix * vec4(0., 0., 0., 1.); float sx = length(modelViewMatrix[0].xyz), sy = length(modelViewMatrix[1].xyz);
+  mv.xyz += vec3(position.x * sx, position.y * sy, position.z * min(sx, sy)); vF = normalize(position).z; gl_Position = projectionMatrix * mv; }`;
+const GLOW_FS = `uniform vec3 uCol; uniform float uOp; varying float vF; void main(){ float f = clamp(vF, 0., 1.); gl_FragColor = vec4(uCol, f * f * f * uOp); }`;
+const spriteMat = (col, op) => { const c = new THREE.Color(col), u = { uCol: { value: c }, uOp: { value: op } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  m.color = c; Object.defineProperty(m, 'opacity', { get: () => u.uOp.value, set: v => { u.uOp.value = v; } }); return m; };
 const flashes = [];
-function flash(pos, size, dur, col = 0xffa040) { const sp = new THREE.Sprite(spriteMat(col, 1)); sp.renderOrder = 35; sp.position.copy(pos); space.add(sp); flashes.push({ sp, age: 0, dur, size }); }
+function flash(pos, size, dur, col = 0xffa040) { const sp = new THREE.Mesh(glowGeo, spriteMat(col, 1)); sp.renderOrder = 35; sp.position.copy(pos); space.add(sp); flashes.push({ sp, age: 0, dur, size }); }
 // ---- 每個元素長得不一樣 ----
 // 火：翻騰的火焰　冰：有稜角的冰晶，周圍繞著冰片　雷：刺眼的核心＋四處亂竄的閃電　風：旋轉的漩渦＋螺旋風痕
 // 冰：真正透明。邊緣（斜看的面）亮、正面透明；手機鏡頭模式直接把後面的鏡頭畫面「折射」進來（看得到後面的東西被扭曲）
@@ -1587,7 +1607,7 @@ function makeOrb(el, order = 32) {
   }
   if (el === 0) { const m = makeFire(order, 0); m.userData.el = 0; m.userData.upd = (pos, D, t, flow, dt, heat = 1) => setFire(m, pos, D * (0.985 + 0.05 * Math.sin(t * 37.7)), t, flow, 0, heat); m.userData.kill = () => killFire(m); return m; }
   const g = new THREE.Group(), ud = g.userData; ud.el = el; space.add(g);
-  const glow = new THREE.Sprite(spriteMat(EL[el].glow, el === 3 ? 0.25 : 0.45)); glow.scale.setScalar(2.4); glow.renderOrder = order - 1; g.add(glow);
+  const glow = new THREE.Mesh(glowGeo, spriteMat(EL[el].glow, el === 3 ? 0.25 : 0.45)); glow.scale.setScalar(2.4); glow.renderOrder = order - 1; g.add(glow);
   const mats = [glow.material]; ud.geos = [];
   if (el === 1) {   // 冰晶
     const core = new THREE.Mesh(crystalGeo, iceMatCore); core.renderOrder = order; g.add(core);
@@ -1601,7 +1621,7 @@ function makeOrb(el, order = 32) {
       glow.material.opacity = 0.6 + 0.1 * Math.sin(t * 5);
     };
   } else if (el === 2) {   // 雷
-    const core = new THREE.Sprite(spriteMat(0xffffff, 1)); core.scale.setScalar(0.8); core.renderOrder = order + 1; g.add(core); mats.push(core.material);
+    const core = new THREE.Mesh(glowGeo, spriteMat(0xffffff, 1)); core.scale.setScalar(0.8); core.renderOrder = order + 1; g.add(core); mats.push(core.material);
     const bl = makeBolts(7, 8, 0x8a6cff, g, order + 2, 0.055); mats.push(bl.material); ud.geos.push(bl.geometry); let rg = 0;
     ud.upd = (pos, D, t, flow, dt) => {
       g.position.copy(pos); g.scale.setScalar(D); g.visible = true; rg -= dt;
@@ -1656,7 +1676,7 @@ function loadFx3d() {
 setTimeout(loadFx3d, 50);
 const fx3dLive = [];
 { const dc = new THREE.Mesh(new THREE.PlaneGeometry(1e-4, 1e-4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
-  dc.renderOrder = 25; dc.frustumCulled = false; dc.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); }; space.add(dc); }   // 3D 特效用的深度只算特效自己（劍、手的遮擋不影響特效）。只清深度（看不見的緩衝），不擦畫面、不動模板；要先打開深度寫入，清除才有效
+  dc.renderOrder = 25; dc.frustumCulled = false; dc.onBeforeRender = r => { if (MON.vr) return; /* 森林：全部共用同一份深度（遠處的特效會被樹擋住），不清 */ r.state.buffers.depth.setMask(true); r.clearDepth(); }; space.add(dc); }   // 3D 特效用的深度只算特效自己（劍、手的遮擋不影響特效）。只清深度（看不見的緩衝），不擦畫面、不動模板；要先打開深度寫入，清除才有效
 function fx3dOrder(obj, base) {   // 模組自己的 renderOrder 是 0～20 的相對值 → 整個搬到遊戲特效的圖層（30 以上）
   let mx = -1e9; obj.traverse(o => { mx = Math.max(mx, o.renderOrder || 0); });
   if (mx < 100) obj.traverse(o => { o.renderOrder = (o.renderOrder || 0) + base; });
@@ -2190,9 +2210,16 @@ function animFire(dt, t) {
   for (let n = shots.length - 1; n >= 0; n--) {
     const f = shots[n]; f.age += dt;
     if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
+    if (MON.vr && !f.v3 && !f.meteor && !f.no3) vrShot3(f);
     let D = f.D, end = f.age >= f.life, hitCam = false;
-    if (HOMING && !f.meteor && f.age > 0.08) homing(f, dt);
-    if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
+    if (HOMING && !f.meteor && !f.v3 && f.age > 0.08) homing(f, dt);
+    if (f.v3) {   // 森林：在立體空間裡往前飛，越遠看起來越小；會稍微轉向前方的怪物；打到怪物、落地、飛太遠就爆
+      let best = null, bc = 0.95; for (const m of MON.list) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
+      if (best) f.dir.lerp(tv.subVectors(best.l3, f.pos).normalize(), Math.min(1, 6 * dt)).normalize();
+      f.pos.addScaledVector(f.dir, f.speed * dt); fd.copy(f.dir);
+      const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * (1 + dist * 0.22);   // 飛遠了放大一點，爆炸才看得到
+      space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 48) end = true;
+    } else if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
       f.cp.addScaledVector(f.dir, f.speed * dt);
       const kd = k || 1, Z = f.cp.z;
       if (Z < 0.12) { end = true; hitCam = true; }
@@ -2294,8 +2321,8 @@ function animFire(dt, t) {
     fpPos[o3] = q.p.x; fpPos[o3 + 1] = q.p.y; fpPos[o3 + 2] = q.p.z; fpRt[m] = q.rot; fpSz[m] = sz; fpAl[m] = al; fpOc[m] = oc; fpTx[m] = tx;
     m++;
   }
-  fpGeo.setDrawRange(0, m);
-  for (const k2 of ['position', 'pcol', 'psz', 'pal', 'pocc', 'prot', 'ptex']) { const at = fpGeo.attributes[k2]; at.clearUpdateRanges(); at.addUpdateRange(0, m * at.itemSize); at.needsUpdate = true; }   // 只上傳用到的部分
+  fpGeo.instanceCount = m;
+  for (const k2 of ['ipos', 'pcol', 'psz', 'pal', 'pocc', 'prot', 'ptex']) { const at = fpGeo.attributes[k2]; at.clearUpdateRanges(); at.addUpdateRange(0, m * at.itemSize); at.needsUpdate = true; }   // 只上傳用到的部分
   fpts.visible = m > 0;
   fpMat.uniforms.ws.value = space.scale.x;
   fpMat.uniforms.vh.value = renderer.xr.isPresenting ? 1600 : renderer.getDrawingBufferSize(tmpV2).y;
@@ -2573,7 +2600,7 @@ function throwSeal(seal, el, pos, dir, R, hs) {
     p.addScaledVector(v, dt); const Rn = R * (1 + 1.2 * f.t);
     seal.upd(p, Rn, ph ? null : v.clone().normalize(), t * 4, 9, Math.min(1, (f.dur - f.t) / 0.2 + 0.3), dt); seal.ring.rotation.z = t * 12; seal.star.rotation.z = -t * 9;   // 飛行中轉得很快
     rate(f.em, 'p', 70, dt, () => { const a = rf() * 6.283; emit(p.clone().add(new V3(Math.cos(a) * Rn, Math.sin(a) * Rn, 0)), v.clone().multiplyScalar(-0.15).add(rv3(Rn)), 0.35, Rn * 0.08, el === 0 ? 'fire' : PK_EL[el], 1, el, PKC(el)); });
-    if (MON.on) { const kd = monKd(); for (const m of MON.list) if (!hit.has(m) && Math.hypot(m.x * kd - p.x, m.y * kd - p.y) < Rn + m.r * kd) { hit.add(m); monHurt(m, 3 * FX_BOOST, el, true); flash(monLocal(m), m.r * kd * 3, 0.15, EL[el].glow); } }
+    if (MON.on) { const kd = monKd(); for (const m of MON.list) if (!hit.has(m) && monNear(m, p, Rn)) { hit.add(m); monHurt(m, 3 * FX_BOOST, el, true); flash(monLocal(m), m.r * kd * 3, 0.15, EL[el].glow); } }
     if (ph && MON.on) { const hw = hwK(), hh = hhK(); if (Math.abs(p.x) > hw * 1.3 || p.y > scrT() + hh * 0.3 || p.y < scrB() - hh * 0.3) f.t = f.dur; }
   }, end() { boom(p, 1.6, el); }, kill() { seal.kill(); } });
 }
@@ -2593,7 +2620,7 @@ function shockwave(c, el, hs, quiet = false) {
   ring(c, Rmax / 0.95, T, col, quiet ? 0.03 : 0.05); if (!quiet) ring(c, Rmax / 0.95 * 0.92, T * 1.1, 0xffffff, 0.025); sfx('whoosh');
   addLfx({ name: 'shockwave', dur: T, upd(f, dt) {
     const r = Rmax * (1 - Math.pow(1 - f.t / T, 2));
-    if (MON.on) { const kd = monKd(); for (const m of MON.list) if (!hit.has(m) && Math.hypot(m.x * kd - c.x, m.y * kd - c.y) < r + m.r * kd) { hit.add(m); monHurt(m, 2 * FX_BOOST, el, true); } }
+    if (MON.on) { const kd = monKd(); for (const m of MON.list) if (!hit.has(m) && monNear(m, c, r)) { hit.add(m); monHurt(m, 2 * FX_BOOST, el, true); } }
     if (!quiet) rate(f.em, 'p', 160, dt, () => { const a = rf() * 6.283, q = c.clone().add(ph ? new V3(Math.cos(a) * r, Math.sin(a) * r, 0) : new V3(Math.cos(a) * r, 0, Math.sin(a) * r)); emit(q, new V3(), 0.25, (ph ? hhK() : 0.6) * 0.03, el === 0 ? 'fire' : PK_EL[el], 0, el, PKC(el)); });
   } });
 }
@@ -2639,7 +2666,7 @@ function castVortex(i, el, spot, hs) {
     sfx('whoosh'); addLfx({ name: 'vortex', dur: 2.8, upd(f) { const u = f.t / f.dur; shake(0.1 + 0.3 * u); if (MON.on) monPull(c0, R * 0.9, 0.9 + 1.2 * u, 1 / 60); },
       end() { shake(1); if (MON.on) monBlast(c0, R * 1.2, 4 * FX_BOOST, el); sfx('boom'); fireLog.push('boom'); } }); return;
   }
-  const core = new THREE.Sprite(spriteMat(col, 0)); core.renderOrder = 33; space.add(core);
+  const core = new THREE.Mesh(glowGeo, spriteMat(col, 0)); core.renderOrder = 33; space.add(core);
   const kd = el === 4 ? 'rock' : PK_EL[el]; sfx('whoosh');
   addLfx({ name: 'vortex', dur: 2.8, upd(f, dt, t) {
     const u = f.t / f.dur; core.position.copy(c0); core.scale.setScalar(R * (0.8 + 1.4 * u) * (u > 0.93 ? (1 - u) / 0.07 : 1)); core.material.opacity = 0.6 + 0.4 * u;
@@ -2959,7 +2986,7 @@ function blizzardStart(p) { blizT = 7; duo.snowAt = p.clone(); sfx('whoosh'); sf
 // ---- 融合魔法（會留下來的：龍捲、雷雲） ----
 function spawnEnt(F, mid, hs, solo = -1) {
   const e = { kind: F.kind, el: F.el, name: F.name, pos: mid.clone(), tgt: mid.clone(), follow: true, age: 0, life: 14, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs, glow: null, boost: FX_BOOST };
-  if (F.kind === 'cloud') { e.glow = new THREE.Sprite(spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
+  if (F.kind === 'cloud') { e.glow = new THREE.Mesh(glowGeo, spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
   ents.push(e); ent3d(e); duo.ent = e; duo.st = 'ent'; duo.t0 = duo.time; duo.hist.length = 0; duo.lostT = 0; duo.solo = solo;
   for (const j of solo >= 0 ? [solo] : [0, 1]) { C[j].st = 'duo'; C[j].hint = []; }
   sfx(F.kind === 'cloud' ? 'zap' : 'whoosh'); return e;
@@ -3029,7 +3056,7 @@ function wardEl() { for (let n = lfx.length - 1; n >= 0; n--) if (lfx[n].name ==
 function freeEnt(F, pos) {   // 撞出來的龍捲、雷雲：不跟著手，原地留 6 秒
   if (ents.length >= 3) { boom(pos, 1.6, F.el); return; }
   const e = { kind: F.kind, el: F.el, name: F.name, pos: pos.clone(), tgt: pos.clone(), follow: false, age: 0, life: 6, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs: 1, glow: null };
-  if (F.kind === 'cloud') { e.glow = new THREE.Sprite(spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
+  if (F.kind === 'cloud') { e.glow = new THREE.Mesh(glowGeo, spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
   ents.push(e); ent3d(e); sfx(F.kind === 'cloud' ? 'zap' : 'whoosh');
 }
 function react(a, b, pos) {
@@ -3064,6 +3091,16 @@ function homing(f, dt) {
   const axis = new V3().crossVectors(cur, best); if (axis.lengthSq() < 1e-8) return; axis.normalize();
   if (f.cp) { const xy = cur.clone().applyAxisAngle(axis, turn), r = Math.hypot(f.dir.x, f.dir.y); f.dir.x = xy.x * r; f.dir.y = xy.y * r; f.dir.normalize(); }
   else f.dir.applyAxisAngle(axis, turn).normalize();
+}
+// 森林：把剛丟出去的球改成「立體飛行」。從手的位置出發，朝「手所在的那個方位、前方 24 公尺的地面」飛（手偏左就往左前方），甩的方向再帶一點偏移；
+// 畫面上看起來是從手往地平線飛過去、越來越小（不會一直被手擋住）
+function vrShot3(f) {
+  if (!f.pos) f.pos = new V3(); if (f.cp) { const pr = FY * (k || 1) / Math.max(f.cp.z, 0.12); f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); }
+  const lat = new V3(f.dir.x, f.dir.y, 0); if (lat.length() > 1) lat.normalize();
+  const c = VR.cam, hw = space.localToWorld(f.pos.clone()), bx = hw.x - c.position.x, bz = hw.z - c.position.z, bl = Math.hypot(bx, bz), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
+  const b = bl > 1e-4 ? new V3(bx / bl, 0, bz / bl) : new V3(-sn, 0, -cs); b.x += cs * lat.x * 0.35; b.z += -sn * lat.x * 0.35; b.normalize();
+  const far = 24 * (1 + 0.4 * lat.y);
+  f.dir = new V3(c.position.x + b.x * far, 0.5, c.position.z + b.z * far).sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = 17 * vrConv; f.life = f.age + 3; fireLog.push('fly3d');
 }
 function shotCollide() {   // 兩顆飛行中的球撞在一起（同一次丟出的不算）
   for (let a = 0; a < shots.length; a++) { const A = shots[a]; if (A.dead || A.age < 0.06 || A.curD == null) continue;
@@ -4013,7 +4050,7 @@ function fireBullet(i, el, h) {
   fireLog.push('shot:' + el); lastThrow = { dir: d.toArray(), n: 1, bolt: el < 0 ? '金色子彈' : SK_NAMES[el][2] };
 }
 function goldShot(p, d) {   // 金色子彈（沒有元素）
-  const ph = phoneLike(), D = FB_D * 0.45, m = new THREE.Sprite(spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(p); space.add(m);
+  const ph = phoneLike(), D = FB_D * 0.45, m = new THREE.Mesh(glowGeo, spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(p); space.add(m);
   const v = d.clone(); if (ph) { v.z = 0; v.normalize(); } v.multiplyScalar(ph ? 3.4 : 14);
   addLfx({ name: 'goldshot', dur: 1.2, upd(f, dt) {
     if (f.done) return; m.position.addScaledVector(v, dt);
@@ -4025,7 +4062,7 @@ function goldShot(p, d) {   // 金色子彈（沒有元素）
 function magDraw(i, t) {   // 彈匣：手掌周圍轉著的小光點（下一顆比較大）
   const c = C[i], mag = c.mag || [], S = c.magS || (c.magS = []);
   while (S.length > mag.length) { const x = S.pop(); space.remove(x); x.material.dispose(); }
-  while (S.length < mag.length) { const x = new THREE.Sprite(spriteMat(0xffffff, 0.95)); x.renderOrder = 33; space.add(x); S.push(x); }
+  while (S.length < mag.length) { const x = new THREE.Mesh(glowGeo, spriteMat(0xffffff, 0.95)); x.renderOrder = 33; space.add(x); S.push(x); }
   if (!S.length) return;
   const sp = palmSpot(i), hs = G[i].scale || 1;
   S.forEach((x, j) => { if (!sp) { x.visible = false; return; } x.visible = true; x.material.color.setHex(mag[j] < 0 ? 0xffd860 : EL[mag[j]].glow);
@@ -4077,7 +4114,7 @@ function castTwinGuns(hands) {
     const d = a1.clone().sub(a0); if (ph) d.z = 0; if (d.lengthSq() < 1e-8) d.set(0, 1, 0); return { p: a1.clone(), d: d.normalize() }; };
   addLfx({ name: 'twinguns', dur: 3.6, acc: 0, side: 0, upd(f, dt) {
     if (f.t < 3) { f.acc -= dt; while (f.acc <= 0) { f.acc += 0.09; f.side = 1 - f.side; const a = aim(f.side); if (!a) continue;
-      const m = new THREE.Sprite(spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(a.p); space.add(m);
+      const m = new THREE.Mesh(glowGeo, spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(a.p); space.add(m);
       const b3 = FX3D_ON && FX3X.stance ? fx3dAdd(FX3X.stance.createGoldBullet({ mobile: MOBILE, dir: a.d.clone(), selfMove: false, speed: sp / (D * 6) }), a.p, D * 6, { max: 1.6, lit: [0.7, { col: 0xffd060, a: 0.25 }] }) : null;
       if (b3) { m.visible = false; fx3dAdd(FX3X.stance.createMuzzleFlash({ mobile: MOBILE, dir: a.d.clone() }), a.p, D * 5, { max: 0.6, lit: [1.2, { col: 0xffd060, a: 0.4, flash: true }] }); } else flash(a.p, D * 3, 0.06, 0xfff0b0);
       bullets.push({ m, b3, v: a.d.multiplyScalar(sp), age: 0 }); sfx('pew'); } }
@@ -4153,7 +4190,7 @@ function castSixSeven() {
   const upper = p => box(0.1, 0.32, 0.1, 0, -0.16, p), fore = p => { const e = new THREE.Group(); e.position.set(0, -0.32, 0); p.add(e); box(0.09, 0.3, 0.09, 0, -0.15, e); box(0.13, 0.04, 0.12, 0, -0.31, e); return e; };
   upper(armL); upper(armR); const foreL = fore(armL), foreR = fore(armR);
   for (const p of [legL, legR]) box(0.13, 0.85, 0.13, 0, -0.42, p);
-  const glow = new THREE.Sprite(spriteMat(0xffffff, 0.22)); glow.renderOrder = 40; glow.position.set(0, 1.0, -0.1); glow.scale.set(1.5, 2.2, 1); g.add(glow);
+  const glow = new THREE.Mesh(glowGeo, spriteMat(0xffffff, 0.22)); glow.renderOrder = 40; glow.position.set(0, 1.0, -0.1); glow.scale.set(1.5, 2.2, 1); g.add(glow);
   space.add(g);
   if (FX3D_ON && FX3X.stance) { const u0 = FXU(), p0 = ph ? new V3(0, scrB() + hhK() * 0.75, 0) : camLocal().add(new V3(0, -0.2, -2.2)); fx3dAdd(FX3X.stance.createSixSeven({ mobile: MOBILE, face: ph ? null : camLocal() }), p0, ph ? u0 * 1.6 : 0.9, { rot: fx3dFace(p0), max: 3.2, lit: [1.4, { col: 0xffd060, a: 0.3, dim: 0.2 }] }); }   // 頭上閃亮的立體「67」
   sfx('whoosh'); let hitDone = false;
@@ -4256,7 +4293,11 @@ function monSpawn(type, x, y) {
 }
 function monFree(m) { (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
 const monKd = () => k || 1;
-const monLocal = m => new V3(m.x * monKd(), m.y * monKd(), 0);
+const monLocal = m => (MON.vr && m.l3 ? m.l3.clone() : new V3(m.x * monKd(), m.y * monKd(), 0));   // 森林：怪物真正的立體位置
+const monR = m => (MON.vr && m.wr ? m.wr * vrConv : m.r * monKd());
+const vrDeep = p => MON.vr && p.z < -0.6 * vrConv;   // 這個位置已經離開「手那一層」往森林裡去了 → 用立體距離判定
+// 特效（中心 p、半徑 R，特效座標）有沒有碰到怪物 m。貼著手那一層的特效：看畫面上有沒有重疊；飛進森林的：看立體距離
+function monNear(m, p, R) { if (vrDeep(p)) return !!m.l3 && p.distanceTo(m.l3) < R + m.wr * vrConv * 1.15; const kd = monKd(); return Math.hypot(m.x * kd - p.x, m.y * kd - p.y) < R + m.r * kd; }
 // 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、麻痺；持續傷害只有燃燒、緩速）
 function monHurt(m, dmg, el, hit) {
   if (m.hp <= 0 || dmg <= 0) return;
@@ -4271,11 +4312,13 @@ function monHurt(m, dmg, el, hit) {
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
   if (!MON.on || MON.over) return;
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
+  if (vrDeep(p)) { for (const m of MON.list.slice()) { if (!m.l3) continue; const mr = m.wr * vrConv * 1.15, d = p.distanceTo(m.l3); if (d < r + mr) monHurt(m, dmg * (d < r * 0.5 + mr ? 1 : 0.6), el, true); } return; }
   for (const m of MON.list.slice()) { const d = Math.hypot(m.x - x, m.y - y); if (d < R + m.r) monHurt(m, dmg * (d < R * 0.5 + m.r ? 1 : 0.6), el, true); }
 }
 function monTouch(p, r) {   // 飛行中的球碰到怪物 → 當場爆炸
   if (!MON.on || MON.over) return false;
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
+  if (vrDeep(p)) return MON.list.some(m => m.hp > 0 && monNear(m, p, r));
   return MON.list.some(m => m.hp > 0 && Math.hypot(m.x - x, m.y - y) < R + m.r);
 }
 function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持續扣血
@@ -4294,7 +4337,7 @@ function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的
 }
 function monKill(m, byPlayer) {
   m.hp = 0; const i = MON.list.indexOf(m); if (i >= 0) MON.list.splice(i, 1);
-  const p = monLocal(m), R = m.r * monKd(), el = m.lastEl, c = new THREE.Color(m.T.col);
+  const p = monLocal(m), R = monR(m), el = m.lastEl, c = new THREE.Color(m.T.col);
   for (let n = 0; n < 40; n++) emit(p, rv3(R * 5), 0.5 + rf() * 0.4, R * (0.25 + rf() * 0.2), 'dust', 2, 3, { col: [c.r, c.g, c.b] });
   for (let n = 0; n < 30; n++) emit(p, rv3(R * 7), 0.25 + rf() * 0.25, R * 0.12, 'spark', 2, el);
   flash(p, R * 4, 0.25, byPlayer ? EL[el].glow : 0xff3020);
@@ -4419,7 +4462,8 @@ function updateVrHands(hands) {
 }
 function vrSetup(on) {
   document.body.classList.toggle('vr', on); $('vrStick').hidden = !on; VR.jx = VR.jy = 0; VR.keys = {};
-  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.05; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
+  if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.4; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
   gyroTick();
@@ -4428,10 +4472,16 @@ function vrTick(dt) {
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
   VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -85, 85); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -85, 85);
   const c = VR.cam; if (c.aspect !== innerWidth / innerHeight) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
-  c.position.set(VR.px, 1.6, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);
-  const lp = VR.lamp, want = Math.min(60, litE * 55); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); lp.position.set(VR.px - Math.sin(VR.yaw) * 2.2, 1.3, VR.pz - Math.cos(VR.yaw) * 2.2);
+  c.position.set(VR.px, 2.5, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭比人高一點、往下看（俯視）
+  // 手、特效那個場景整個搬進森林：原本「螢幕那一層」放在鏡頭前面 VR_D 公尺、跟鏡頭垂直，大小剛好蓋滿畫面；離開這一層的東西（往前丟的魔法）就有真的遠近
+  { const sH = ortho.top - ortho.bottom, sc = 2 * VR_D * Math.tan(c.fov * Math.PI / 360) / sH; scene.quaternion.copy(c.quaternion); scene.scale.setScalar(sc);
+    scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D).applyQuaternion(c.quaternion).add(c.position);
+    scene.updateMatrix(); scene.matrixWorld.copy(scene.matrix); space.updateMatrix(); space.matrixWorld.multiplyMatrices(scene.matrixWorld, space.matrix);
+    vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); }
+  const lp = VR.lamp, want = Math.min(26, litE * 22); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); lp.position.set(VR.px - Math.sin(VR.yaw) * 2.2, 1.3, VR.pz - Math.cos(VR.yaw) * 2.2);
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
+const VR_D = 0.8, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
 const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
 function vrMon(m, dt, U) {
   const dx = VR.px - m.w.x, dz = VR.pz - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
@@ -4442,6 +4492,7 @@ function vrMon(m, dt, U) {
   let reach = dd < 1.4;
   if (reach && MON.shieldT > 0) { m.w.x -= ux * 4; m.w.z -= uz * 4; monHurt(m, 1, -1, true); reach = false; }   // 光之盾：彈開
   const wr = m.T.r * 0.55, c = VR.cam; m.wr = wr; m.hopS = hopS; m.wy = wr * (VR_FOOT[m.type] || 1) + hopS * wr * 0.7;   // 離地高度：腳底貼地＋跳起來的高度
+  space.worldToLocal((m.l3 || (m.l3 = new V3())).set(m.w.x, m.wy, m.w.z));
   vrV.set(m.w.x, m.wy, m.w.z).applyMatrix4(c.matrixWorldInverse);
   const zc = -vrV.z; if (zc < 0.4) { m.x = 9e3; m.y = 9e3; return { reach, vis: false, near: 0 }; }   // 在背後或貼太近：不畫、也打不到
   const th = Math.tan(c.fov * Math.PI / 360), hh = (ortho.top - ortho.bottom) / 2, ny = vrV.y / (zc * th), nx = vrV.x / (zc * th * c.aspect);
@@ -4509,13 +4560,14 @@ function tickMon(dt) {
   if (MON.list.length) for (const q of parts) {
     const w = PDMG[q.kind]; if (!w) continue;
     const x = q.p.x / kd, y = q.p.y / kd;
+    if (vrDeep(q.p)) { for (const m of MON.list) if (m.l3 && q.p.distanceToSquared(m.l3) < (m.wr * vrConv) ** 2) { m.pd += w; m.pel = q.el; } continue; }
     for (const m of MON.list) if (Math.abs(m.x - x) < m.r && Math.abs(m.y - y) < m.r && (m.x - x) ** 2 + (m.y - y) ** 2 < m.r * m.r) { m.pd += w; m.pel = q.el; }
   }
   if (swordReady()) { const { b0, b1 } = bladePts(); monSeg(b0, b1, 0.025, 30, ench.el, dt); }   // 劍砍到也會扣血（每秒 12 → 30，劍身判定 1.5 → 2.5 公分）
   for (const m of MON.list.slice()) {
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
-    if (m.burn > 0) { m.burn -= dt; monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; if (rf() < dt * 20) emit(monLocal(m).add(rv3(m.r * kd * 0.6)), new V3(0, m.r * kd * 2, 0), 0.4, m.r * kd * 0.35, 'fire', 1, 0); }
+    if (m.burn > 0) { m.burn -= dt; monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; if (rf() < dt * 20) emit(monLocal(m).add(rv3(monR(m) * 0.6)), new V3(0, monR(m) * 2, 0), 0.4, monR(m) * 0.35, 'fire', 1, 0); }
     m.flashT -= dt; if (frz) { m.body.emissive.setRGB(Math.max(m.flashT > 0 ? 1 : 0, 0.1), Math.max(m.flashT > 0 ? 1 : 0, 0.15), Math.max(m.flashT > 0 ? 1 : 0, 0.3)); if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); } continue; }   // 時間停止：定住
     m.slow -= dt; m.stun -= dt; m.age += dt;
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
@@ -4625,10 +4677,10 @@ ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : 
     }
     if (MON.vr) vrTick(dt);
     updateHum(); perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
-    if (MON.vr) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.clearDepth(); renderer.render(scene, ortho); renderer.autoClear = true; }   // 先畫森林，再把手、特效、怪物疊上去
+    if (MON.vr) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }   // 先畫森林，再把手、特效、怪物疊上去
     else renderer.render(scene, ortho);
   } else if (mode === 'sim') {
-    if (MON.vr) { vrTick(dt); renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.clearDepth(); renderer.render(scene, ortho); renderer.autoClear = true; }
+    if (MON.vr) { vrTick(dt); renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }
     else renderer.render(scene, MON.on ? ortho : camera);
   } else {
     preview(t, mode === 'armory'); updateSwordVisual(t); renderer.render(scene, camera);
