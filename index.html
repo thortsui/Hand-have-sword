@@ -45,6 +45,7 @@ body.ar #video.pip{top:calc(96px + env(safe-area-inset-top))}
 body.vr #video{opacity:0;pointer-events:none}
 body.vr canvas{touch-action:none}
 body.vr #flipBtn{display:none}
+#gyroBtn{display:none}body.vr #gyroBtn{display:inline-block}
 #vrStick{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;z-index:4;background:rgba(20,14,6,.35);border:2px solid rgba(243,196,90,.7);touch-action:none;user-select:none;-webkit-user-select:none}
 #vrStick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(243,196,90,.85);pointer-events:none}
 #monRes{font-size:16px;margin:4px 0 14px}
@@ -103,13 +104,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.19","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.19","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.19","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.19","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.19","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.19","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.19","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.19","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.19"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.20","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.20","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.20","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.20","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.20","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.20","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.20","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.20","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.20"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.19 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.20 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -182,7 +183,7 @@ button:disabled{opacity:.55}
   <div id="tutText"></div>
   <div id="tutNav"><button id="tutPrev">◀</button><span id="tutPg"></span><button id="tutNext">▶</button></div>
 </div>
-<div id="phoneCtl" hidden><button id="tutBtn">教學</button><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
+<div id="phoneCtl" hidden><button id="tutBtn">教學</button><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="gyroBtn">陀螺儀：關</button><button id="endBtn">結束</button></div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -196,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.19';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.20';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1981,7 +1982,7 @@ function vrArea(spot, sk, fn) {
   const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
   const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
   for (const m of MON.list) if (m.hp > 0 && m.w) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 45 && d < bd) { bd = d; best = m; } }
-  const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : 0.55);
+  const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : VR_MON);
   const Gs = Rw * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
   g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
   g.position.copy(spot).multiplyScalar(-Gs).applyQuaternion(g.quaternion).add(space.worldToLocal(new V3(wx, wy, wz))); g.updateMatrix(); space.add0(g);
@@ -2239,10 +2240,13 @@ function animFire(dt, t) {
     if (HOMING && !f.meteor && !f.v3 && f.age > 0.08) homing(f, dt);
     if (f.v3) {   // 森林：在立體空間裡往前飛，越遠看起來越小；會稍微轉向前方的怪物；打到怪物、落地、飛太遠就爆
       let best = null, bc = 0.95; for (const m of MON.list) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
-      if (best) f.dir.lerp(tv.subVectors(best.l3, f.pos).normalize(), Math.min(1, 6 * dt)).normalize();
-      f.pos.addScaledVector(f.dir, f.speed * dt); fd.copy(f.dir);
-      const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * (1 + dist * 0.22);   // 飛遠了放大一點，爆炸才看得到
+      const sp0 = f.vel.length();
+      if (best) { f.vel.normalize().lerp(tv.subVectors(best.l3, f.pos).normalize(), Math.min(1, 5 * dt)).normalize().multiplyScalar(sp0); }   // 稍微轉向前方的怪物
+      else f.vel.addScaledVector(tv.set(0, -1, 0).applyQuaternion(tq.copy(scene.quaternion).invert()), 4.9 * vrConv * dt);   // 重力（一半，魔法飛得比石頭飄）→ 拋物線
+      f.pos.addScaledVector(f.vel, dt); f.dir.copy(f.vel).normalize(); fd.copy(f.dir);
+      const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * Math.min(2.4, 1 + f.age / 0.25 * 1.4);   // 離手後 0.25 秒內長到 2.4 倍，之後大小固定（真的變遠才變小，不是把圖縮小）
       space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 48) end = true;
+      if (f.sh) { const hgt = Math.max(0, vrW.y), sr = D / vrConv * 0.7 * (1 + hgt * 0.12); f.sh.position.set(vrW.x, 0.04, vrW.z); f.sh.scale.setScalar(sr); f.sh.material.opacity = 0.42 / (1 + hgt * 0.45); f.sh.visible = true; }   // 地上的影子：跟著球跑，球越高影子越大越淡
     } else if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
       f.cp.addScaledVector(f.dir, f.speed * dt);
       const kd = k || 1, Z = f.cp.z;
@@ -3138,8 +3142,10 @@ function vrShot3(f) {
   const lat = new V3(f.dir.x, f.dir.y, 0); if (lat.length() > 1) lat.normalize();
   const c = VR.cam, hw = space.localToWorld(f.pos.clone()), bx = hw.x - c.position.x, bz = hw.z - c.position.z, bl = Math.hypot(bx, bz), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
   const b = bl > 1e-4 ? new V3(bx / bl, 0, bz / bl) : new V3(-sn, 0, -cs); b.x += cs * lat.x * 0.35; b.z += -sn * lat.x * 0.35; b.normalize();
-  const far = 24 * (1 + 0.4 * lat.y);
-  f.dir = new V3(c.position.x + b.x * far, 0.5, c.position.z + b.z * far).sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = 17 * vrConv; f.life = f.age + 3; fireLog.push('fly3d');
+  const far = 22 * (1 + 0.4 * lat.y), SP = 16, T = far / SP;   // 瞄準前方 22 公尺的地面；先算好會掉多少，出手時往上抬一點（拋物線落在那裡）
+  f.dir = new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far).sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = SP * vrConv; f.vel = f.dir.clone().multiplyScalar(f.speed); f.life = f.age + 4; fireLog.push('fly3d');
+  f.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.sh.visible = false; VR.scene.add(f.sh);
+  const kill0 = f.m.userData.kill; f.m.userData.kill = () => { if (f.sh) { VR.scene.remove(f.sh); f.sh.material.dispose(); f.sh = null; } kill0(); };
 }
 function shotCollide() {   // 兩顆飛行中的球撞在一起（同一次丟出的不算）
   for (let a = 0; a < shots.length; a++) { const A = shots[a]; if (A.dead || A.age < 0.06 || A.curD == null) continue;
@@ -3791,7 +3797,10 @@ function fitOrtho() {
   if (monBox) { ortho.bottom = -0.5; ortho.top = H / vhPx - 0.5; } else { ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2; }
   ortho.updateProjectionMatrix();
 }
-const VR_L0 = 0.19;   // VR 森林：手掌長度是畫面高度的 19% 時，森林裡的手跟真的手一樣大（比這個近就變小、遠就變大）
+// VR 森林的尺寸：全部照玩家身高換算（預設 170 公分）。眼睛高度＝身高 × 0.93；手臂完全伸直時手離眼睛＝身高 × 0.38（臂展＝身高）；手收在胸前＝身高 × 0.15；
+// 手掌長度（手腕到中指根）＝身高 × 0.056；怪物（史萊姆）高約 1 公尺。
+const VR_BODY = 1.70, VR_EYE = VR_BODY * 0.93, VR_REACH = VR_BODY * 0.38, VR_NEAR = VR_BODY * 0.15, VR_PALM = VR_BODY * 0.056, VR_TAN = Math.tan(31 * Math.PI / 180) /* 鏡頭上下視角 62 度的一半 */, VR_MON = 0.65 /* 怪物半徑＝種類的大小 × 這個（公尺）：史萊姆寬 1.3、高約 1 公尺 */;
+const VR_LMIN = 0.10, VR_LMAX = 0.45;   // 鏡頭裡手掌長度佔畫面高度的比例：0.45＝手貼到螢幕（＝手臂完全伸直）、0.10＝手收到最靠近身體
 const KH_C = 0.0817;   // 手心朝鏡頭時跟舊方法（3D 骨頭）的平均值對齊，距離、深度的數字維持原本的大小
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 // 手套：模型是用膚色的手訓練的，藍、綠手套幾乎偵測不到。偵測不到手時輪流換色調（藍→色相 150°、綠→240°…），偵測到就固定用那一種
@@ -3893,11 +3902,12 @@ function handsFromResult(r, asp, front) {
     const L = Math.max(raw[i].pts[0].distanceTo(raw[i].pts[9]), raw[j].pts[0].distanceTo(raw[j].pts[9]));
     if ((raw[i].pts[0].distanceTo(raw[j].pts[0]) < 0.04 && raw[i].pts[9].distanceTo(raw[j].pts[9]) < 0.04) || palmC(raw[i]).distanceTo(palmC(raw[j])) < 0.6 * L) { raw.splice(i, 1); break; }
   }
-  // VR 森林：遠近反過來。玩家把手往鏡頭（螢幕）伸 → 森林裡的手往前伸進森林深處（變小）；手收回來 → 手靠近玩家（變大）。
-  // 做法：以手掌中心為準把整隻手縮放，畫面上的大小變成 VR_L0² ÷ 原本的大小；原本的大小另外記在 khRaw（「往鏡頭推＝往前丟」還是看真的手）
+  // VR 森林：手的大小和遠近照真人尺寸。玩家把手往鏡頭（螢幕）伸＝手臂伸直 → 森林裡的手離眼睛 65 公分（看起來小）；手收回來 → 離眼睛 25 公分（看起來大）。
+  // 做法：從鏡頭裡手的大小推出「手離眼睛幾公尺」，再照真的手掌長度（9.5 公分）算出畫面上該畫多大，以手掌中心為準縮放；原本的大小另外記在 khRaw（「往鏡頭推＝往前丟」還是看真的手）
   if (MON.vr) for (const h of raw) {
     const L = Math.max(1e-4, h.pts[0].distanceTo(h.pts[9]), h.pts[5].distanceTo(h.pts[17]) * 1.6); h.khRaw = KH_C / L;
-    const f = clamp(VR_L0 * VR_L0 / L, 0.07, 0.42) / L, c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
+    const dist = VR_NEAR + (VR_REACH - VR_NEAR) * clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1);   /* 手離眼睛幾公尺：手越靠近鏡頭＝手臂伸得越直＝離眼睛越遠 */
+    h.vrDist = dist; const f = VR_PALM / (2 * dist * VR_TAN) / L, c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
     for (const q of h.pts) q.sub(c).multiplyScalar(f).add(c);
   }
   // 畫面單位 → 公尺：看手掌在畫面上多大（手腕～中指根的長度、食指根～小指根的寬度 × 1.6，取大的那個；手轉側面時通常只有一邊變短）
@@ -4023,7 +4033,7 @@ async function startCamMode(mon, ar = false, vr = false) {
 camBtn.onclick = () => startCamMode(false);
 $('monBtn').onclick = () => startCamMode(true);
 $('arBtn').onclick = () => startCamMode(true, true);
-$('vrBtn').onclick = () => { gyroStart(); startCamMode(true, true, true); };   // VR 森林：怪物模式＋全螢幕版面＋森林場景
+$('vrBtn').onclick = () => { if (GYRO.want) gyroStart(); startCamMode(true, true, true); };   // VR 森林：怪物模式＋全螢幕版面＋森林場景
 // 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
 let cams = [];
 async function listCams() {
@@ -4507,7 +4517,7 @@ function updateVrHands(hands) {
 function vrSetup(on) {
   document.body.classList.toggle('vr', on); $('vrStick').hidden = !on; VR.jx = VR.jy = 0; VR.keys = {};
   if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
-  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.4; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.3; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
   gyroTick(); vrAreaTick(dt);
@@ -4516,7 +4526,7 @@ function vrTick(dt) {
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
   VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -85, 85); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -85, 85);
   const c = VR.cam; if (c.aspect !== innerWidth / innerHeight) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
-  c.position.set(VR.px, 2.5, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭比人高一點、往下看（俯視）
+  c.position.set(VR.px, VR_EYE, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭＝玩家的眼睛（身高 170 公分 → 1.58 公尺），預設稍微往下看
   // 手、特效那個場景整個搬進森林：原本「螢幕那一層」放在鏡頭前面 VR_D 公尺、跟鏡頭垂直，大小剛好蓋滿畫面；離開這一層的東西（往前丟的魔法）就有真的遠近
   { const sH = ortho.top - ortho.bottom, sc = 2 * VR_D * Math.tan(c.fov * Math.PI / 360) / sH; scene.quaternion.copy(c.quaternion); scene.scale.setScalar(sc);
     scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D).applyQuaternion(c.quaternion).add(c.position);
@@ -4525,7 +4535,7 @@ function vrTick(dt) {
   const lp = VR.lamp, want = Math.min(26, litE * 22); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); if (litW > 0) lp.position.set(litP.x / litW, Math.max(1.2, litP.y / litW + 0.8), litP.z / litW);
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
-const VR_D = 0.8, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
+const VR_D = VR_REACH, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
 const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
 function vrMon(m, dt, U) {
   const dx = VR.px - m.w.x, dz = VR.pz - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
@@ -4535,7 +4545,7 @@ function vrMon(m, dt, U) {
   m.w.x += (ux * (sp - kb) - uz * lat) * dt; m.w.z += (uz * (sp - kb) + ux * lat) * dt;
   let reach = dd < 1.4;
   if (reach && MON.shieldT > 0) { m.w.x -= ux * 4; m.w.z -= uz * 4; monHurt(m, 1, -1, true); reach = false; }   // 光之盾：彈開
-  const wr = m.T.r * 0.55, c = VR.cam; m.wr = wr; m.hopS = hopS; m.wy = wr * (VR_FOOT[m.type] || 1) + hopS * wr * 0.7;   // 離地高度：腳底貼地＋跳起來的高度
+  const wr = m.T.r * VR_MON, c = VR.cam; m.wr = wr; m.hopS = hopS; m.wy = wr * (VR_FOOT[m.type] || 1) + hopS * wr * 0.7;   // 離地高度：腳底貼地＋跳起來的高度
   space.worldToLocal((m.l3 || (m.l3 = new V3())).set(m.w.x, m.wy, m.w.z));
   vrV.set(m.w.x, m.wy, m.w.z).applyMatrix4(c.matrixWorldInverse);
   const zc = -vrV.z; if (zc < 0.4) { m.x = 9e3; m.y = 9e3; return { reach, vis: false, near: 0 }; }   // 在背後或貼太近：不畫、也打不到
@@ -4558,7 +4568,13 @@ function vrAreaTick(dt) {
     if (a.age > 1.5 && !a.g.children.length && !lfx.some(f => f.a3 === a) && !shots.some(f => f.a3 === a) && !parts.some(q => q.a3 === a)) { space.remove(a.g); ancs.splice(n, 1); } }
 }
 // 陀螺儀：進森林模式時偵測手機有沒有（iPhone 要先按「允許」）；有的話轉動手機就能轉視角（跟拖曳可以一起用）
-const GYRO = { asked: false, has: null, yaw: null, pitch: 0, ly: null, lp: 0, msg: '' };
+const GYRO = { asked: false, has: null, yaw: null, pitch: 0, ly: null, lp: 0, msg: '', want: false };   // want：玩家要不要用陀螺儀轉視角（預設關，按「陀螺儀」按鈕切換，會記住）
+try { GYRO.want = localStorage.getItem('runeGyro') === '1'; } catch (e) {}
+{ const gb = $('gyroBtn'), lab = () => { gb.textContent = '陀螺儀：' + (GYRO.want ? '開' : '關'); }; lab();
+  gb.onclick = () => { GYRO.want = !GYRO.want; try { localStorage.setItem('runeGyro', GYRO.want ? '1' : '0'); } catch (e) {} lab(); GYRO.ly = null;
+    if (!GYRO.want) { toast('陀螺儀關閉：用拖曳畫面轉視角', 3000); return; }
+    if (GYRO.has !== true) GYRO.asked = false;   // 之前沒開成功（沒允許、還沒問過）：再問一次
+    GYRO.vrT = 0; if (GYRO.asked) toast('陀螺儀開啟：轉動手機就能轉視角', 3000); else { toast('陀螺儀開啟中…', 2500); gyroStart(); } }; }
 const gyQ = new THREE.Quaternion(), gyE = new THREE.Euler(), gyQ1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), gyQ2 = new THREE.Quaternion(), gyV = new V3(), gyZ = new V3(0, 0, 1);
 function gyroEvt(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
@@ -4567,7 +4583,7 @@ function gyroEvt(e) {
   gyV.set(0, 0, -1).applyQuaternion(gyQ); GYRO.yaw = Math.atan2(-gyV.x, -gyV.z); GYRO.pitch = Math.asin(clamp(gyV.y, -1, 1));
   if (GYRO.has === false) { GYRO.has = true; GYRO.msg = '偵測到陀螺儀：轉動手機就能轉視角（也可以拖曳畫面）'; fireLog.push('gyro:late'); gyroLate(); }   // 有些手機第一筆資料來得比較晚
 }
-function gyroSay() { if (MON.vr && GYRO.msg) toast(GYRO.msg, 6000); }
+function gyroSay() { if (MON.vr && GYRO.want && GYRO.msg) toast(GYRO.msg, 6000); }
 function gyroLate() { if (performance.now() - (GYRO.vrT || 0) > 7200) gyroSay(); }   // 操作說明還在顯示時先不蓋掉（說明結束後會自己接著顯示）
 function gyroStart() {   // 要在按鈕的點擊裡呼叫（iPhone 規定）
   if (GYRO.asked) return; GYRO.asked = true;
@@ -4579,6 +4595,7 @@ function gyroStart() {   // 要在按鈕的點擊裡呼叫（iPhone 規定）
   else go();
 }
 function gyroTick() {   // 每一幀把手機轉了多少加到視角上
+  if (!GYRO.want) { GYRO.ly = null; return; }
   if (GYRO.yaw == null) return; if (GYRO.ly == null) { GYRO.ly = GYRO.yaw; GYRO.lp = GYRO.pitch; return; }
   let dy = GYRO.yaw - GYRO.ly; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const dp = GYRO.pitch - GYRO.lp; GYRO.ly = GYRO.yaw; GYRO.lp = GYRO.pitch;
   if (Math.abs(dy) < 1 && Math.abs(dp) < 1) { VR.yaw += dy; VR.pitch = clamp(VR.pitch + dp, -1.35, 1.35); }   // 突然跳很大（手機翻面）就不算
