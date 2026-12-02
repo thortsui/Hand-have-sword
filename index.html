@@ -103,13 +103,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.12","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.12","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.12","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.12","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.12","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.12","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.12","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.12","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.12"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.13","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.13","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.13","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.13","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.13","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.13","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.13","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.13","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.13"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.12 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.13 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -196,7 +196,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.12';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.13';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1102,6 +1102,41 @@ function numSkill(digits, el, el2) {
   sk.desc = `${sk.seq.slice(0, -1).map(p => POSE_NAME[p]).join('→')}→張開：${b[2]}` + (ex.length ? `（奧義第 ${digits.length - 2} 階${cnt(1) ? '、威×' + cnt(1) : ''}${cnt(3) ? '、連×' + cnt(3) : ''}${cnt(4) ? '、廣×' + cnt(4) : ''}）` : '') + (dual ? `，${EL_NAME[el]}、${EL_NAME[el2]}兩種元素輪流` : '');
   return sk;
 }
+// ---- 多屬性長連招（動態解析，不列在技能表裡；組合太多列不完）----
+// 規則：連著比 1～5 個「不同屬性」的起手式 → 數字（比一／三／四，相鄰的要不同，數量不限）→ 張開；整串最多 17 個手勢。
+//   屬性越多越強：每多一種屬性威力 +25%（2 種 1.25 倍 … 5 種 2 倍）、多放一次（各屬性輪流）、範圍 +10%。
+//   只比起手式就張開＝多重融合（相鄰兩種屬性的融合魔法一招接一招）；起手式 → 握拳 → 張開＝加強版融合砲。
+const START_EL = Object.fromEntries(Object.entries(START).map(([e, p]) => [p, +e])), DIG_OF = { point: 1, three: 3, four: 4 }, MAX_SEQ = 17;
+function genSkill(els, digits, fist) {
+  const n = els.length, boost = 1 + 0.25 * (n - 1), elN = els.map(e => EL_NAME[e]).join('');
+  const seq = [...els.map(e => START[e]), ...digits.map(d => NUMG[d]), ...(fist ? ['fist'] : []), 'open'];
+  if (n < 1 || seq.length > MAX_SEQ) return null;
+  if (!digits.length) {
+    if (n < 2) return null;
+    if (fist) return { name: elN + '融合砲', seq, kind: 'cannon', el: els[0], el2: els[1], key: FKEY(els[0], els[1]), els, boost, multiEl: true, gen: true };
+    return { name: `${elN}・${['', '', '二', '三', '四', '五'][n]}重融合`, seq, kind: 'fuseN', el: els[0], el2: els[1], els, boost, multiEl: true, gen: true };
+  }
+  if (fist) return null;
+  const b = NUM_BASE[digits.slice(0, 2).join('')]; if (!b) return null;
+  const ex = digits.slice(2), cnt = d => ex.filter(x => x === d).length, L = digits.length, tier = L <= 5 ? NUM_TIER[L] : '神' + (L - 4);
+  const sk = { name: (n > 1 ? elN + b[2] : SK_NAMES[els[0]][b[1]]) + (ex.length ? '・' + tier + '【' + (ex.length <= 5 ? ex.map(d => NUM_MOD[d]).join('') : `威${cnt(1)}連${cnt(3)}廣${cnt(4)}`) + '】' : ''),
+    seq, kind: b[0], el: els[0], num: digits.join(''), size: Math.min(2.6, (1 + 0.25 * cnt(1) + 0.2 * cnt(4)) * (1 + 0.1 * (n - 1))), rep: Math.min(8, 1 + cnt(3) + (n - 1)), numSk: true, boost, gen: true };
+  if (sk.kind === 'orb') { sk.multi = Math.min(9, 3 + 2 * cnt(3)); sk.rep = 1; if (n > 1) sk.mix = true; }
+  if (['ward', 'orbit', 'vortex', 'pillar'].includes(sk.kind)) { sk.size = Math.min(2.8, sk.size + 0.2 * cnt(3)); sk.rep = n; }
+  if (n > 1) { sk.els = els; sk.el2 = els[1]; sk.multiEl = true; }
+  return sk;
+}
+// 從「張開」往前讀：（握拳）← 數字們 ← 起手式們；停不到 0.4 秒的雜訊手勢跳過，停夠久的別的手勢就到此為止
+function parseLong(seq) {
+  let j = seq.length - 1; if (j < 1 || seq[j].p !== 'open') return null; j--;
+  const weak = x => x.d < STEP_STRONG, known = p => p in DIG_OF || p in START_EL || p === 'fist';
+  let fist = false; const digits = [], els = [];
+  while (j >= 0 && !known(seq[j].p) && weak(seq[j])) j--;
+  if (j >= 0 && seq[j].p === 'fist') { fist = true; j--; }
+  for (; j >= 0; j--) { const p = seq[j].p; if (p in DIG_OF) { if (digits[0] !== DIG_OF[p]) digits.unshift(DIG_OF[p]); } else if (p in START_EL) break; else if (!weak(seq[j])) return null; }
+  for (; j >= 0; j--) { const p = seq[j].p; if (p in START_EL) { if (els.includes(START_EL[p])) break; els.unshift(START_EL[p]); } else if (!weak(seq[j])) break; }
+  return els.length ? { els, digits, fist } : null;
+}
 const SKILLS = [
   ...SK_NAMES.flatMap((nm, el) => { const S0 = START[el]; return [
     { name: nm[0], seq: [S0, 'open'], kind: 'orb', el },
@@ -1862,6 +1897,9 @@ function matchSkill(seq0, now) {
     return k < 0 ? skip : -1; };
   let best = null, bs = 0;
   for (const sk of SKILLS) { if (best && sk.seq.length < best.seq.length) break; const f = fit(sk); if (f >= 0 && (!best || f < bs)) { best = sk; bs = f; } }
+  // 表裡沒有的長連招（3～5 種屬性、或更多數字）：照規則當場組出來；比表裡對到的還長才用
+  const g = parseLong(seq), gs = g && genSkill(g.els, g.digits, g.fist);
+  if (gs && (!best || gs.seq.length > best.seq.length)) best = gs;
   return best;
 }
 // 目前做到一半的連招：下一步可以做什麼（給畫面上的提示）
@@ -1895,10 +1933,11 @@ function comboStep(c, ps) {
 }
 let lastHands = [];
 function castSkill(i, c, sk, hands) {
+  if (sk.boost > 1 && !sk._b) return withBoost(sk.boost, () => castSkill(i, c, { ...sk, _b: true }, hands));   // 多屬性：威力加成
   if ((sk.rep || 1) > 1 && !sk.sub) {   // 連：同一招再放幾次（每 0.35 秒一次）；雙屬性兩種元素輪流
     fireLog.push('cast:' + sk.name); const n = sk.rep;
     castSkill(i, c, { ...sk, sub: true, quiet: true }, hands);
-    addLfx({ name: 'rep', dur: 0.35 * n + 0.1, k: 1, upd(f) { while (f.k < n && f.t >= f.k * 0.35) { const e = sk.el2 !== undefined && f.k % 2 ? sk.el2 : sk.el; castSkill(i, c, { ...sk, el: e, sub: true, quiet: true }, lastHands); f.k++; } } });
+    addLfx({ name: 'rep', dur: 0.35 * n + 0.1, k: 1, upd(f) { while (f.k < n && f.t >= f.k * 0.35) { const e = sk.els ? sk.els[f.k % sk.els.length] : sk.el2 !== undefined && f.k % 2 ? sk.el2 : sk.el; withBoost(sk.boost || 1, () => castSkill(i, c, { ...sk, el: e, sub: true, quiet: true }, lastHands)); f.k++; } } });
     return;
   }
   const spot = palmSpot(i); if (!spot) return;
@@ -1945,6 +1984,11 @@ function castSkill(i, c, sk, hands) {
   else if (sk.kind === 'vortex') castVortex(i, sk.el, spot, hs);
   else if (sk.kind === 'ult') castUlt(i, spot, hs);
   else if (sk.kind === 'fuse') castFuse(i, sk, spot, hs);
+  else if (sk.kind === 'fuseN') {   // 多重融合：相鄰兩種屬性的融合魔法，每 0.6 秒接一招（跟著手的位置）
+    const prs = sk.els.slice(1).map((b2, j) => [sk.els[j], b2]), one = (a, b2, sp) => castFuse(i, { name: FUSE[FKEY(a, b2)].name, kind: 'fuse', el: a, el2: b2, key: FKEY(a, b2) }, sp, hs);
+    one(prs[0][0], prs[0][1], spot);
+    if (prs.length > 1) addLfx({ name: 'fuseN', dur: 0.6 * prs.length, k: 1, upd(f) { while (f.k < prs.length && f.t >= f.k * 0.6) { const q = prs[f.k]; withBoost(sk.boost || 1, () => one(q[0], q[1], palmSpot(i) || spot)); f.k++; } } });
+  }
   else if (sk.kind === 'cannon') castCannon(i, sk, spot);
 }
 // 偵測一幀更新一次（手勢、連招、推、握拳）
@@ -3832,7 +3876,7 @@ $('endBtn').onclick = () => { stopCam(); video.hidden = true; toast(''); toPrevi
 
 // ---------- 手槍連發：任何手勢 → 手槍＝裝一顆子彈（起手式決定元素：火焰彈、冰錐…；其他手勢是金色子彈），最多 6 顆 ----------
 // 開槍＝手槍 → 比一（拇指收下去＝扣扳機），往食指指的方向射；拇指再翹起來、再收下去＝下一槍，可以連開 6 槍。手掌周圍轉著的小光點＝彈匣裡的子彈
-const MAG_MAX = 6, START_EL = Object.fromEntries(Object.entries(START).map(([e, p]) => [p, +e]));
+const MAG_MAX = 6;   // START_EL（起手式 → 屬性）已經在技能表那邊宣告
 function magTick(i, c, g, eps, h, dt) {
   if (!c.mag) c.mag = [];
   const ps = vis(h) ? g.ps : 'none';   // 裝子彈看當下的手勢（張開、握拳不用等 0.4、0.5 秒）
@@ -4451,8 +4495,9 @@ if (new URLSearchParams(location.search).has('sim')) {
     // 特效圖鑑：在 (x, y) 直接放出某一招（假的手：食指往右上指）
     dbg(src) { return eval(src); },
     patchTest(on) { SIM_PATCH = !!on; for (const g of G) { g.dors = on ? 1 : 0; g.back = !!on; } },   // 測試用：所有手當成手背朝鏡頭，並跑手背遮罩   // 測試用：在遊戲內部取值
+    matchPoses(names) { const sk = matchSkill(names.map((p2, j) => ({ p: p2, t0: j, t1: j + 0.6 })), 999); return sk ? { name: sk.name, n: sk.seq.length, kind: sk.kind, rep: sk.rep || 1, boost: sk.boost || 1, size: sk.size || 1, gen: !!sk.gen } : null; },
     castName(name, x, y, dx = 0.12) {
-      const sk = SKILLS.find(q => q.name === name); if (!sk) return 'no:' + name;
+      const sk = Array.isArray(name) ? matchSkill(name.map((p2, j) => ({ p: p2, t0: j, t1: j + 0.6 })), 999) : SKILLS.find(q => q.name === name); if (!sk) return 'no:' + name;
       SIM_SPOT = new V3(x, y, 0); SIM_SPOT.dx = dx;
       const fake = j => { const o = palmSpot(j); return { get: n => n === 'index-finger-tip' ? o.clone().add(new V3(0.03, 0.03, 0)) : o.clone(), visible: true }; };
       const hs2 = Array.from({ length: MAXH }, (_, j) => fake(j)), i = MAXH - 1; lastHands = hs2;
@@ -4728,7 +4773,7 @@ function skRender() {
 function skLoop(now) { if ($('skills').hidden) return; drawDemo(now); demo.raf = requestAnimationFrame(skLoop); }
 function openSkills() { $('skills').hidden = false; skRender(); demo.last = performance.now(); cancelAnimationFrame(demo.raf); demo.raf = requestAnimationFrame(skLoop); }
 // ---------- 教學面板（遊戲中右上角；可以按 ✕ 關掉，按下面的「教學」再打開）----------
-// 四頁：① 基礎（起手式 → 張開＝元素球，動畫示範火球）② 五種屬性的起手式 ③ 怎麼接下去（兩步驟、三步驟的魔法，動畫示範爆炎）④ 丟出去和引爆
+// 五頁：① 基礎（起手式 → 張開＝元素球，動畫示範火球）② 五種屬性的起手式 ③ 怎麼接下去（兩步驟、三步驟的魔法，動畫示範爆炎）④ 丟出去和引爆
 const TUT = { page: 0, t: 0, last: 0, raf: 0, on: false };
 const TUT_PAGES = [
   { title: '① 基礎：做出元素球', anim: ['sword', 'open'], fx: 'ball', el: 0,
@@ -4737,7 +4782,9 @@ const TUT_PAGES = [
     html: '起手式決定屬性，後面的接法五種屬性都一樣。<br><b style="color:#ff8a4a">火</b>＝劍指　<b style="color:#8fd8ff">冰</b>＝中指＋無名指　<b style="color:#b48cff">雷</b>＝搖滾（食指＋小指）　<b style="color:#bfe8d8">風</b>＝讚　<b style="color:#c9a36a">土</b>＝六（拇指＋小指）' },
   { title: '③ 怎麼接下去', anim: ['sword', 'fist', 'open'], fx: 'nova', el: 0,
     html: '起手式和張開<b>中間</b>再插一個手勢，就變成別的魔法（示範：劍指 → 握拳 → 張開＝爆炎）。<br><b>兩步驟</b>：握拳＝原地爆　手槍＝射擊　倒讚＝從天上砸下　三＝三連球　四＝結界<br><b>三步驟</b>：手槍→三＝散射　手槍→握拳＝環繞球　倒讚→握拳＝漩渦　三→握拳＝流星雨　四→握拳＝元素柱' },
-  { title: '④ 丟出去、引爆', anim: ['open', 'open'], fx: 'throw', el: 0, hold: true,
+  { title: '④ 多屬性連招（越多越強）', anim: ['sword', 'mr', 'rock', 'open'], fx: 'nova', el: 2,
+    html: '連著比 <b>2～5 個不同屬性</b>的起手式，再接數字手勢（比一／三／四），最後張開。整串最多 <b>17 個手勢</b>。<br>屬性越多越強：每多一種威力 +25%、多放一次（各屬性輪流）。數字越多也越強（威＝變大、連＝多發、廣＝範圍）。<br>只比起手式就張開＝<b>多重融合</b>（示範：火→冰→雷→張開＝三重融合）；起手式→握拳→張開＝加強版融合砲。' },
+  { title: '⑤ 丟出去、引爆', anim: ['open', 'open'], fx: 'throw', el: 0, hold: true,
     html: '拿著球<b>大力一甩</b>（甩出手邊的圈）＝往那個方向丟出去。<br>手<b>往鏡頭推</b>＝往前丟。<br><b>握拳</b>半秒＝原地引爆。<br>兩隻手各拿一顆球靠在一起＝融合成更強的魔法。' },
 ];
 function tutDraw(now) {
