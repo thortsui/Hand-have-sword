@@ -104,13 +104,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.23","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.23","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.23","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.23","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.23","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.23","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.23","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.23","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.23"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.24","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.24","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.24","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.24","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.24","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.24","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.24","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.24","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.24"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.23 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.24 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.23';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.24';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -2310,6 +2310,7 @@ function tetherRing(i, o, col) {
   else { m.scale.setScalar(2 * o.tR); U.op.value = 0.25 + 0.75 * u ** 2; U.time.value = fxT; }
 }
 function animFire(dt, t) {
+  bookTick(dt);   // 教學的魔法書（翻頁動畫、手在書上揮的偵測）
   lavaU.value = t; fxT += dt; shotFrame++;
   if (ultDome.visible) renderer.xr.getCamera().getWorldPosition(ultDome.position);
   { const v = $('video'), on = (mode === 'phone' || simVid) && v.readyState >= 2 && v.videoWidth > 0; iceU.useVid.value = 0; void on; iceU.ortho.value = phoneLike() ? 1 : 0;
@@ -4713,7 +4714,7 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); e.preventDefault(); });
   st.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   const cv = renderer.domElement;
-  cv.addEventListener('pointerdown', e => { if (MON.vr && mode === 'phone') VR.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerdown', e => { if (MON.vr && mode === 'phone' && !bookHit(e.clientX, e.clientY)) VR.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   addEventListener('pointermove', e => { const d = VR.drag; if (!d || d.id !== e.pointerId || !MON.vr) return; VR.yaw -= (e.clientX - d.x) * 0.005; VR.pitch = clamp(VR.pitch - (e.clientY - d.y) * 0.004, -0.7, 0.7); d.x = e.clientX; d.y = e.clientY; });
   const end = e => { if (VR.drag && VR.drag.id === e.pointerId) VR.drag = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
   addEventListener('keydown', e => { if (MON.vr) VR.keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { delete VR.keys[e.key.toLowerCase()]; });
@@ -5255,16 +5256,136 @@ function tutDraw(now) {
   lab.forEach((s2, i) => { const on = pg.hold ? i === (fxU > 0 ? 1 : 0) : (fxU > 0 ? i === lab.length - 1 : i === n); x2.fillStyle = on ? '#ffd86a' : 'rgba(247,227,176,.5)'; const tx = (i ? '→ ' : '') + s2; x2.fillText(tx, x, Hc - 6); x += x2.measureText(tx).width + 6; });
 }
 function tutRender() { const pg = TUT_PAGES[TUT.page]; $('tutTitle').textContent = pg.title; $('tutText').innerHTML = pg.html; $('tutPg').textContent = `${TUT.page + 1}／${TUT_PAGES.length}`; TUT.t = 0; }
+// ---------- 教學：一本 3D 的魔法書（攤開拿在肚子前面，畫面下方中間）----------
+// 一頁一段，照順序教：① 五種基礎魔法 ② 數字招式和寫法 ③～⑦ 火、冰、雷、風、土的進階魔法 ⑧ 多屬性 ⑨ 奧義 ⑩ 丟出去、引爆。
+// 翻頁：手在書上面往左揮＝下一頁、往右揮＝上一頁（用手指在螢幕上的書左右滑也可以）。按「略過教學」把書收起來（之後不再自動出現，按「教學」再打開）。
+// 書是 3D 模型（封面、書背、書頁、金色包角）；頁面上的字和示範動畫畫在畫布上再貼到書頁；翻頁是一張真的書頁繞著書背翻過去。
+const BOOK = { on: false, page: 0, g: null, flip: null, t: 0, hist: {}, cd: 0, texT: 0, S: 1, bx: 0, by: 0, cur: 0, drag: null };
+const BKW = 512, BKH = 660;
+function bookData() {
+  const PNm = p => POSE_NAME[p], D = { point: '1', three: '3', four: '4', fist: '握拳' }, short = seq => seq.slice(1, -1).map(p => D[p] || PNm(p)).join('→');
+  const pages = [];
+  pages.push({ title: '① 基礎魔法', lines: ['每一招都是：', '起手式 →（中間的手勢）→ 張開', '', '起手式決定屬性：', '火＝劍指（食指＋中指）', '冰＝中指＋無名指', '雷＝搖滾（食指＋小指）', '風＝讚', '土＝六（拇指＋小指）', '', '起手式 → 張開＝元素球', '（球會留在手心上）'],
+    demos: [0, 1, 2, 3, 4].map(el => ({ seq: [START[el], 'open'], el, name: EL_BALL[el] })) });
+  pages.push({ title: '② 數字招式', lines: ['數字手勢：1＝比一　3＝三　4＝四', '起手式 → 數字 → 張開', '', '前兩個數字決定招式：', '1 射擊　3 三連球　4 結界', '13 散射　14 天降　31 環繞', '34 流星雨　41 元素柱　43 漩渦', '', '第 3～5 個數字＝升階（破→極→神）', '1＝威（變大）3＝連（多放）4＝廣', '相鄰的兩個數字要不同', '', '寫法：「火 34」＝', '劍指 → 三 → 四 → 張開'],
+    demos: [{ seq: ['sword', 'three', 'four', 'open'], el: 0, name: '火 34＝流星火雨' }, { seq: [START[1], 'point', 'open'], el: 1, name: '冰 1＝射擊' }, { seq: ['rock', 'four', 'point', 'open'], el: 2, name: '雷 41＝元素柱' }] });
+  for (let el = 0; el < 5; el++) {
+    const num = key => SKILLS.find(sk => sk.numSk && sk.el === el && sk.num === key && sk.el2 === undefined), n2 = kd => SKILLS.find(sk => sk.n2 && sk.el === el && sk.kind === kd), og = SKILLS.find(sk => sk.kind === 'ougi' && sk.el === el && !sk.ougi2);
+    const L = [`起手式：${PNm(START[el])}　最後都接張開`, '', `${SK_NAMES[el][1]}：握拳`];
+    for (const key of ['1', '3', '4', '13', '14', '31', '34', '41', '43']) L.push(`${num(key).name}：${key.split('').join('→')}`);
+    for (const kd of ['chain', 'ring', 'cross', 'barrage']) L.push(`${n2(kd).name}：${short(n2(kd).seq)}`);
+    L.push(`${og.name.replace('奧義・', '奧義「') + '」'}：`, `　${short(og.seq)}`);
+    pages.push({ title: `${'③④⑤⑥⑦'[el]} 進階${EL_NAME[el]}魔法`, lines: L, small: true, demos: [SKILLS.find(sk => sk.kind === 'nova' && sk.el === el), num('34'), num('41'), n2('chain'), og].map(sk => ({ seq: sk.seq, el, name: sk.name })) });
+  }
+  pages.push({ title: '⑧ 多屬性魔法', lines: ['兩個起手式 → 張開＝融合魔法', '兩個起手式 → 握拳 → 張開＝融合砲', '兩個起手式 → 數字 → 張開＝雙屬性', '', '三屬性（a b c＝三個起手式）：', 'a b c＝三相爆　a 1 b c＝三色流星', 'a b 3 c＝三柱陣　a 4 b 4 c＝三連砲', 'a 1 b 3 c＝三元崩界', '', '四屬性：', 'a b c d＝四象爆　a b 1 c d＝四象流星', 'a 3 b c 3 d＝四柱陣　a b c 4 d＝四連砲', 'a 1 b 3 c 4 d＝四象崩界', '', '火冰雷風土五個起手式 → 張開＝終極大招'], small: true,
+    demos: [{ seq: ['sword', 'rock', 'open'], el: 0, name: '火＋雷＝電漿爆' }, { seq: ['sword', START[1], 'three', 'rock', 'open'], el: 2, name: '火冰雷・三柱陣' }] });
+  pages.push({ title: '⑨ 奧義', lines: ['奧義（7 個手勢）：', '起手式→握拳→3→握拳→4→1→張開', '', ...OUGI_NAME.map((n, el) => `${EL_NAME[el]}：${n.replace('奧義・', '')}`), '', '強化奧義（加另一種屬性，威力 2 倍）：', '主屬性→握拳→3→另一屬性→握拳→4→張開', '例：火＋土＝炎帝焚天・熔岩爆'], small: true,
+    demos: [{ seq: SKILLS.find(sk => sk.kind === 'ougi' && sk.el === 0 && !sk.ougi2).seq, el: 0, name: '奧義・炎帝焚天' }, { seq: SKILLS.find(sk => sk.ougi2 && sk.el === 0 && sk.sub === 4).seq, el: 4, name: '炎帝焚天・熔岩爆' }] });
+  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '手往鏡頭推＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '手在書上往左揮＝下一頁', '手在書上往右揮＝上一頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
+    demos: [{ seq: ['open', 'fist'], el: 0, name: '握拳＝引爆' }] });
+  return pages;
+}
+let BOOK_PAGES = null;
+// 左頁：標題＋文字
+function bookDrawL(cv, pi) {
+  const x = cv.getContext('2d'), pg = BOOK_PAGES[pi]; x.fillStyle = '#f1e2bd'; x.fillRect(0, 0, BKW, BKH);
+  const gd = x.createLinearGradient(BKW - 60, 0, BKW, 0); gd.addColorStop(0, 'rgba(90,60,20,0)'); gd.addColorStop(1, 'rgba(90,60,20,.28)'); x.fillStyle = gd; x.fillRect(BKW - 60, 0, 60, BKH);   // 靠書背那一側暗一點
+  x.strokeStyle = '#8a6a2c'; x.lineWidth = 3; x.strokeRect(16, 16, BKW - 32, BKH - 32); x.lineWidth = 1; x.strokeRect(24, 24, BKW - 48, BKH - 48);
+  x.fillStyle = '#5a2e10'; x.textAlign = 'center'; x.font = 'bold 40px serif'; x.fillText(pg.title, BKW / 2, 82);
+  x.strokeStyle = '#8a6a2c'; x.beginPath(); x.moveTo(70, 100); x.lineTo(BKW - 70, 100); x.stroke();
+  const fs = pg.small ? 23 : 27, lh = pg.small ? 29.5 : 38; x.textAlign = 'left'; x.fillStyle = '#2e1c08'; x.font = `${fs}px sans-serif`;
+  pg.lines.forEach((ln, i) => { let f = fs; x.font = `${f}px sans-serif`; while (x.measureText(ln).width > BKW - 84 && f > 14) { f--; x.font = `${f}px sans-serif`; } x.fillText(ln, 42, 138 + i * lh); });
+  x.textAlign = 'center'; x.font = '20px serif'; x.fillStyle = '#7a5a28'; x.fillText(`— ${pi + 1} ／ ${BOOK_PAGES.length} —`, BKW / 2, BKH - 36);
+}
+// 右頁：示範動畫（手一個手勢一個手勢比，最後發動）
+function bookDrawR(cv, pi, t) {
+  const x = cv.getContext('2d'), pg = BOOK_PAGES[pi]; x.fillStyle = '#f1e2bd'; x.fillRect(0, 0, BKW, BKH);
+  const gd = x.createLinearGradient(0, 0, 60, 0); gd.addColorStop(0, 'rgba(90,60,20,.28)'); gd.addColorStop(1, 'rgba(90,60,20,0)'); x.fillStyle = gd; x.fillRect(0, 0, 60, BKH);
+  x.strokeStyle = '#8a6a2c'; x.lineWidth = 3; x.strokeRect(16, 16, BKW - 32, BKH - 32);
+  const durs = pg.demos.map(d => d.seq.length * 0.8 + 1.5), tot = durs.reduce((a, b) => a + b, 0); let tt = t % tot, di = 0; while (tt >= durs[di]) { tt -= durs[di]; di++; }
+  const d = pg.demos[di], ST = 0.8, nS = d.seq.length, n = Math.min(nS - 1, Math.floor(tt / ST)), u = Math.min(1, (tt - n * ST) / 0.28), e = n === 0 ? 1 : u * u * (3 - 2 * u), fxU = (tt - nS * ST) / 1.5, col = ELC()[d.el];
+  x.fillStyle = '#5a2e10'; x.textAlign = 'center'; x.font = 'bold 30px serif'; x.fillText('示範：' + d.name, BKW / 2, 66);
+  x.fillStyle = '#20150a'; x.beginPath(); x.roundRect(40, 90, BKW - 80, 400, 14); x.fill(); x.strokeStyle = '#c79a3a'; x.lineWidth = 2; x.stroke();   // 深色的插圖框
+  const cx = BKW / 2, cy = 330, H = { P: lerpP(HP[d.seq[Math.max(0, n - 1)]] || HP.open, HP[d.seq[n]] || HP.open, e), x: cx, y: cy, s: 1.7, mx: 1, rot: 0 }, hd = drawHand(x, H), pm = hd.palm;
+  if (fxU > 0 && fxU < 1) { glowBall(x, pm[0], pm[1] - 40, (26 + 46 * fxU), col, 1 - 0.5 * fxU); ringFx(x, pm[0], pm[1] - 40, (40 + 150 * fxU), col, 1 - fxU); }
+  // 下面：這一招的手勢順序，做到哪一個就亮哪一個
+  const lab = d.seq.map(p => POSE_NAME[p]), fs = lab.length > 5 ? 20 : 26; x.font = `bold ${fs}px sans-serif`; x.textAlign = 'left';
+  const txt = lab.map((s2, i) => (i ? '→' : '') + s2), widths = txt.map(s2 => x.measureText(s2).width + 4); let rows = [[]], rw = 0;
+  txt.forEach((s2, i) => { if (rw + widths[i] > BKW - 80 && rows[rows.length - 1].length) { rows.push([]); rw = 0; } rows[rows.length - 1].push(i); rw += widths[i]; });
+  rows.forEach((r, ri) => { let px = (BKW - r.reduce((a, i) => a + widths[i], 0)) / 2; for (const i of r) { x.fillStyle = (fxU > 0 ? i === nS - 1 : i === n) ? '#b3541a' : 'rgba(60,40,15,.55)'; x.fillText(txt[i], px, 532 + ri * (fs + 8)); px += widths[i]; } });
+  x.textAlign = 'center'; x.font = '20px serif'; x.fillStyle = '#7a5a28'; x.fillText(fxU > 0 ? '發動！' : `${di + 1} ／ ${pg.demos.length}`, BKW / 2, BKH - 36);
+}
+function bookBuild() {
+  BOOK_PAGES = bookData(); const g = BOOK.g = new THREE.Group(), body = new THREE.Group(); g.add(body); BOOK.body = body;
+  const leather = new THREE.MeshStandardMaterial({ color: 0x5a2b14, roughness: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.75, roughness: 0.35, emissive: 0x3a2500 }), paper = new THREE.MeshStandardMaterial({ color: 0xe9dab2, roughness: 0.95 });
+  const add = (geo, mat, px, py, pz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.y = ry; body.add(m); return m; };
+  const PW = 0.47, PH = 0.62;
+  for (const sd of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.51, 0.69, 0.028), leather, sd * 0.258, 0, -0.04, -sd * 0.05);   // 封面
+    add(new THREE.BoxGeometry(PW, PH + 0.012, 0.034), paper, sd * 0.238, 0, -0.012, -sd * 0.05);   // 一疊書頁
+    for (const sy of [-1, 1]) add(new THREE.BoxGeometry(0.075, 0.075, 0.034), gold, sd * 0.478, sy * 0.31, -0.04, -sd * 0.05);   // 金色包角
+    add(new THREE.BoxGeometry(0.012, 0.69, 0.032), gold, sd * 0.508, 0, -0.04, -sd * 0.05);   // 金邊
+  }
+  const spine = add(new THREE.CylinderGeometry(0.04, 0.04, 0.69, 14), leather, 0, 0, -0.052); for (const y of [-0.22, 0, 0.22]) add(new THREE.CylinderGeometry(0.043, 0.043, 0.016, 14), gold, 0, y, -0.052);
+  const rib = add(new THREE.BoxGeometry(0.03, 0.2, 0.004), new THREE.MeshStandardMaterial({ color: 0xa01818, roughness: 0.6 }), 0.03, -0.4, -0.02);   // 書籤帶
+  // 書頁（上面那一張）：左、右各一張，靠書背的地方微微鼓起來
+  const pageGeo = sd => { const ge = new THREE.PlaneGeometry(PW, PH, 10, 1), pa = ge.attributes.position; for (let i = 0; i < pa.count; i++) { const d = 1 - Math.abs(pa.getX(i) * sd + PW / 2) / PW; pa.setZ(i, 0.02 * Math.pow(Math.max(0, 1 - d), 2.2) * 1 + 0.004); } return ge; };
+  BOOK.cv = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); c.width = BKW; c.height = BKH; return c; });   // 0、1＝目前這一頁的左、右；2、3＝翻頁時的下一頁
+  BOOK.tex = BOOK.cv.map(c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+  const pm = t => new THREE.MeshBasicMaterial({ map: t });
+  BOOK.pL = add(pageGeo(-1), pm(BOOK.tex[0]), -0.238, 0, 0.008, 0.05); BOOK.pR = add(pageGeo(1), pm(BOOK.tex[1]), 0.238, 0, 0.008, -0.05);
+  // 正在翻的那一張：繞著書背轉；正面、背面各貼一張
+  const pv = BOOK.pv = new THREE.Group(); pv.position.set(0, 0, 0.012); body.add(pv); pv.visible = false;
+  const fg = new THREE.PlaneGeometry(PW, PH, 10, 1).translate(PW / 2 + 0.003, 0, 0), bg = fg.clone(); { const uv = bg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
+  BOOK.fF = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: BOOK.tex[1], side: THREE.FrontSide })); BOOK.fB = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ map: BOOK.tex[2], side: THREE.BackSide })); pv.add(BOOK.fF, BOOK.fB);
+  body.rotation.x = -0.42;   // 上緣往後倒：像攤開拿在肚子前面往下看
+  g.traverse(o => { o.frustumCulled = false; }); g.visible = false; scene.add(g);
+}
+function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BOOK.tex[a].needsUpdate = true; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }
+function bookFit() {   // 大小、位置：畫面下方中間，寬度不超過畫面
+  const w = ortho.right - ortho.left, h = ortho.top - ortho.bottom, S = BOOK.S = Math.min(0.94 * w, 1.0 * h) * (MON.vr ? 0.8 : 1); BOOK.bx = (ortho.left + ortho.right) / 2; BOOK.by = ortho.bottom + 0.37 * S;
+  BOOK.g.position.set(BOOK.bx, BOOK.by, 0.05 * S); BOOK.g.scale.setScalar(S);
+}
+function bookFlip(dir) {   // dir：+1 下一頁、-1 上一頁
+  if (!BOOK.on || BOOK.flip) return false; const np = BOOK.page + dir; if (np < 0 || np >= BOOK_PAGES.length) { toast(np < 0 ? '已經是第一頁' : '已經是最後一頁', 1500); return false; }
+  const a = BOOK.cur, b = a ? 0 : 2; bookDrawL(BOOK.cv[b], np); bookDrawR(BOOK.cv[b + 1], np, 0); BOOK.tex[b].needsUpdate = BOOK.tex[b + 1].needsUpdate = true;
+  if (dir > 0) { BOOK.pR.material.map = BOOK.tex[b + 1]; BOOK.fF.material.map = BOOK.tex[a + 1]; BOOK.fB.material.map = BOOK.tex[b]; }   // 往前翻：右頁掀起來翻到左邊
+  else { BOOK.pL.material.map = BOOK.tex[b]; BOOK.fB.material.map = BOOK.tex[a]; BOOK.fF.material.map = BOOK.tex[b + 1]; }   // 往回翻：左頁掀起來翻到右邊
+  BOOK.flip = { dir, u: 0, np, b }; BOOK.pv.visible = true; BOOK.pv.rotation.y = dir > 0 ? 0 : -Math.PI; sfx('whoosh'); fireLog.push('book:' + (np + 1)); return true;
+}
+function bookHit(cx, cy) {   // 螢幕上的點（像素）有沒有在書上
+  if (!BOOK.on || !BOOK.g) return false; const x = ortho.left + cx / innerWidth * (ortho.right - ortho.left), y = ortho.top - cy / innerHeight * (ortho.top - ortho.bottom);
+  return Math.abs(x - BOOK.bx) < 0.56 * BOOK.S && Math.abs(y - BOOK.by) < 0.34 * BOOK.S;
+}
+function bookTick(dt) {
+  if (!BOOK.on || !BOOK.g) return; bookFit(); BOOK.t += dt; BOOK.cd = Math.max(0, BOOK.cd - dt);
+  BOOK.body.position.y = 0.006 * Math.sin(BOOK.t * 1.6);   // 輕輕浮動
+  const f = BOOK.flip;
+  if (f) { f.u = Math.min(1, f.u + dt / 0.45); const e = f.u * f.u * (3 - 2 * f.u); BOOK.pv.rotation.y = -(f.dir > 0 ? e : 1 - e) * Math.PI; BOOK.pv.position.z = 0.012 + 0.03 * Math.sin(e * Math.PI);
+    if (f.u >= 1) { BOOK.page = f.np; BOOK.cur = f.b; BOOK.pL.material.map = BOOK.tex[f.b]; BOOK.pR.material.map = BOOK.tex[f.b + 1]; BOOK.pv.visible = false; BOOK.flip = null; BOOK.t = 0; bookRedraw(); } }
+  else if ((BOOK.texT += dt) >= 0.06) { BOOK.texT = 0; const a = BOOK.cur; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }   // 右頁的動畫：每秒約 16 次重畫
+  // 手在書上左右揮＝翻頁
+  const kd = k || 1, S = BOOK.S, now = BOOK.t;
+  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (!vis(h)) { delete BOOK.hist[i]; continue; }
+    const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); if (!w || !m) continue; const px = (w.x + m.x) / 2 / kd, py = (w.y + m.y) / 2 / kd;
+    if (Math.abs(px - BOOK.bx) > 0.6 * S || Math.abs(py - BOOK.by) > 0.36 * S) { delete BOOK.hist[i]; continue; }
+    const hi = BOOK.hist[i] || (BOOK.hist[i] = []); hi.push([now, px]); while (hi.length && now - hi[0][0] > 0.35) hi.shift();
+    const dx = px - hi[0][1]; if (BOOK.cd <= 0 && hi.length >= 3 && Math.abs(dx) > 0.2 * S) { if (bookFlip(dx < 0 ? 1 : -1)) BOOK.cd = 0.75; else BOOK.cd = 0.5; BOOK.hist = {}; } }
+}
+// 用手指在螢幕上的書左右滑也可以翻頁
+{ const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', e => { if (bookHit(e.clientX, e.clientY)) BOOK.drag = { id: e.pointerId, x: e.clientX }; });
+  addEventListener('pointerup', e => { const d = BOOK.drag; if (!d || d.id !== e.pointerId) return; BOOK.drag = null; const dx = e.clientX - d.x; if (Math.abs(dx) > 36) bookFlip(dx < 0 ? 1 : -1); });
+  addEventListener('pointercancel', () => { BOOK.drag = null; }); }
 function tutShow(force) {
   let off = false; try { off = localStorage.getItem('runeTutOff') === '1'; } catch (e) {}
   if (off && !force) return;
-  TUT.on = true; $('tut').hidden = false; if (force) TUT.page = 0; tutRender(); cancelAnimationFrame(TUT.raf); TUT.last = performance.now(); TUT.raf = requestAnimationFrame(tutDraw);
+  if (!BOOK.g) bookBuild(); BOOK.on = true; BOOK.g.visible = true; BOOK.flip = null; BOOK.pv.visible = false; if (force) BOOK.page = 0; BOOK.t = 0; BOOK.hist = {};
+  BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); $('tutBtn').textContent = '略過教學';
+  toast('魔法書：手在書上往左揮＝下一頁、往右揮＝上一頁；按「略過教學」收起來', 4000);
 }
-function tutHide(remember) { TUT.on = false; $('tut').hidden = true; cancelAnimationFrame(TUT.raf); if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
-$('tutClose').onclick = () => tutHide(true);   // 手動關掉：之後進遊戲不再自動跳出來（按「教學」可以再打開）
-$('tutPrev').onclick = () => { TUT.page = (TUT.page + TUT_PAGES.length - 1) % TUT_PAGES.length; tutRender(); };
-$('tutNext').onclick = () => { TUT.page = (TUT.page + 1) % TUT_PAGES.length; tutRender(); };
-$('tutBtn').onclick = () => { if (TUT.on) tutHide(false); else { try { localStorage.removeItem('runeTutOff'); } catch (e) {} tutShow(true); } };
+function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
+$('tutBtn').onclick = () => { if (BOOK.on) tutHide(true); else { try { localStorage.removeItem('runeTutOff'); } catch (e) {} tutShow(true); } };   // 書開著：按＝略過（之後不再自動出現）；書收著：按＝重新打開
 $('skBtn').onclick = openSkills; $('skBtn2').onclick = openSkills;
 $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); };
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x === b); skRender(); };
