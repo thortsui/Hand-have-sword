@@ -89,13 +89,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.4","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.4","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.4","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.4","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.4","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.4","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.4","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.4","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.4"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.5","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.5","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.5","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.5","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.5","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.5","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.5","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.5","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.5"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.4 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.5 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -173,7 +173,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.4';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.5';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3470,11 +3470,18 @@ async function startCamAR() {
   if (front && back) { stream = front; stream2 = back; v2.srcObject = back; v2.hidden = false; await v2.play().catch(() => {}); video.classList.add('pip'); facing = 'user'; }
   else { stream = front || back; facing = front ? 'user' : 'environment'; if (!front) msg('這支手機不能同時開前後鏡頭：改用後鏡頭，把手伸到後鏡頭前面比'); }
   video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
-  await video.play();
-  if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+  await playCam(video);
   fitOrtho(); lastVT = -1;
 }
 let camPort = null, rotT = 0, stream2 = null;
+// 播放鏡頭畫面：iPhone 上 play() 偶爾會被打斷（AbortError：The operation was aborted）→ 等一下重試；等不到畫面尺寸最多等 8 秒，不會永遠卡在「載入中」
+async function playCam(v) {
+  for (let n = 0; ; n++) {
+    try { await v.play(); break; }
+    catch (e) { if (!(e && e.name === 'AbortError') || n >= 3 || !v.srcObject) throw e; await new Promise(r => setTimeout(r, 250)); }
+  }
+  if (!v.videoWidth) await withTimeout(new Promise(r => v.addEventListener('loadedmetadata', r, { once: true })), 8000, '鏡頭沒有送出畫面，請再按一次');
+}
 async function startCam() {
   stopCam();
   if (MON.ar && MOBILE) return startCamAR();
@@ -3487,8 +3494,7 @@ async function startCam() {
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
   video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
-  await video.play();
-  if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+  await playCam(video);
   fitOrtho(); lastVT = -1;
 }
 let fitKey = '';
@@ -3686,11 +3692,14 @@ function assignSlots(list, now) {
   for (let i = 0; i < 2; i++) if (out[i]) slotMem[i] = { x: out[i].sx, y: out[i].sy, t: now };
   return out;
 }
+let camStarting = false;
 async function startCamMode(mon, ar = false) {
+  if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
   const btn = ar ? $('arBtn') : mon ? $('monBtn') : camBtn;
-  btn.disabled = true; const label = btn.textContent; btn.textContent = '載入中…';
+  const all = [camBtn, $('monBtn'), $('arBtn')]; camStarting = true; for (const b of all) b.disabled = true;
+  const label = btn.textContent; btn.textContent = '載入中…';
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
     MON.on = mon; MON.ar = ar;
@@ -3709,7 +3718,7 @@ async function startCamMode(mon, ar = false) {
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? (camDev = null, '找不到鏡頭：請接上網路攝影機（或用筆電內建鏡頭）再試一次。')
       : n === 'NotReadableError' ? '鏡頭正被其他程式使用（例如視訊會議），請先關掉那個程式再試。'
       : '無法啟動：' + (e.message || e));
-  } finally { clearInterval(progT); btn.disabled = false; btn.textContent = label; }
+  } finally { clearInterval(progT); camStarting = false; for (const b of all) b.disabled = false; btn.textContent = label; }
 }
 camBtn.onclick = () => startCamMode(false);
 $('monBtn').onclick = () => startCamMode(true);
