@@ -1507,6 +1507,7 @@ function wrap3dOrb(h, el, order = 32) {
     try { h.update(t, dt || 1 / 60, st); } catch (er) { console.warn(er); } },
     kill() { space.remove(h.obj); try { h.dispose && h.dispose(); } catch (er) {} } } };
   Object.defineProperty(g, 'visible', { get: () => h.obj.visible, set: v => { h.obj.visible = v; } });
+  g.traverse = fn => h.obj.traverse(fn);   // 跟 three 物件一樣可以 traverse（手背遮罩會用到）
   return g;
 }
 function makeOrb(el, order = 32) {
@@ -1637,6 +1638,7 @@ function makeBolt3d(el) {
   const g = { userData: { el, is3d: true, upd(pos, D, t, flow, dt) { h.obj.visible = true; h.obj.position.copy(pos); h.obj.scale.setScalar(base * D * FX3D_K.bolt * FX3D_K.boltEl[el]); if (flow !== WUP) st.dir.copy(flow).negate().normalize(); try { h.update(t, dt || 1 / 60, st); } catch (er) { console.warn(er); } },
     kill() { space.remove(h.obj); try { h.dispose && h.dispose(); } catch (er) {} } } };
   Object.defineProperty(g, 'visible', { get: () => h.obj.visible, set: v => { h.obj.visible = v; } });
+  g.traverse = fn => h.obj.traverse(fn);   // 跟 three 物件一樣可以 traverse（手背遮罩會用到）
   return g;
 }
 // 看不見的替身（隕石：飛行由 3D 隕石模組畫，這顆只負責計時和撞擊）
