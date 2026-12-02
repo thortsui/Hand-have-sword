@@ -16,13 +16,16 @@ self.addEventListener('activate', e => {
 const isPage = (req, url) => req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname));
 async function pageFirst(req) {
   const c = await caches.open(VER);
+  // 一律跟伺服器確認是不是最新（不吃瀏覽器的舊快取）；抓回來一律存起來。3 秒還沒回來才先用存的那份（新版仍會在背景存好）
+  const net = fetch(req.url, { cache: 'no-cache' }).then(r => { if (r && r.ok) c.put('./', r.clone()).catch(() => {}); return r; });
+  net.catch(() => {});
   try {
-    const net = await Promise.race([fetch(req), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 3000))]);
-    if (net && net.ok) c.put('./', net.clone());
-    return net;
-  } catch (e) {
-    return (await c.match('./')) || (await c.match(req, { ignoreSearch: true })) || Response.error();
-  }
+    const first = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 3000))]);
+    if (first && first.ok) return first;
+  } catch (e) {}
+  const hit = (await c.match('./')) || (await c.match(req, { ignoreSearch: true }));
+  if (hit) return hit;
+  try { return await net; } catch (e) { return Response.error(); }
 }
 async function cacheFirst(req) {
   const c = await caches.open(VER), hit = await c.match(req);
@@ -40,7 +43,7 @@ async function netFirst(req) {
     const first = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 3000))]);
     if (first && first.ok) return first;
   } catch (e) {}
-  const hit = await c.match(req, { ignoreSearch: true });
+  const hit = (await c.match(req)) || (await c.match(req, { ignoreSearch: true }));   // 先找同一版；沒有才退而求其次用舊版
   if (hit) return hit;
   try { return await net; } catch (e) { return Response.error(); }
 }
