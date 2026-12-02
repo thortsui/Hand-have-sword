@@ -34,6 +34,13 @@ body.monster.ar #phoneCtl{top:auto;bottom:calc(16px + env(safe-area-inset-bottom
 body.ar #video.pip{top:calc(96px + env(safe-area-inset-top))}
 @media (max-width:640px){body.monster.ar #monHud{left:10px;transform:none;top:calc(96px + env(safe-area-inset-top))}}
 #monOver{z-index:4}
+/* 教學面板：遊戲中右上角，可以按 ✕ 關掉 */
+#tut{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));width:min(56vw,300px);z-index:5;background:rgba(20,14,6,.88);border:1px solid #c79a3a;border-radius:12px;padding:8px 10px;color:#f7e3b0;font-size:12.5px;line-height:1.5}
+#tutHead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;color:#f3c45a}
+#tut button{height:30px;min-width:34px;padding:0 8px;font-size:14px;border-radius:9px}
+#tutCv{display:block;width:100%;height:120px;margin:4px 0}
+#tutNav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
+@media (min-width:700px){#tut{width:340px;font-size:14px}#tutCv{height:160px}}
 /* VR 森林模式：看不到鏡頭畫面（只用來偵測手）；左下角搖桿 */
 body.vr #video{opacity:0;pointer-events:none}
 body.vr canvas{touch-action:none}
@@ -96,13 +103,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.10","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.10","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.10","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.10","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.10","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.10","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.10","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.10","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.10"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.11","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.11","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.11","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.11","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.11","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.11","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.11","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.11","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.11"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.10 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.11 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -169,7 +176,13 @@ button:disabled{opacity:.55}
   <div id="skList"></div>
   <button id="skClose">關閉</button>
 </div>
-<div id="phoneCtl" hidden><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
+<div id="tut" hidden>
+  <div id="tutHead"><b id="tutTitle"></b><button id="tutClose" aria-label="關閉教學">✕</button></div>
+  <canvas id="tutCv"></canvas>
+  <div id="tutText"></div>
+  <div id="tutNav"><button id="tutPrev">◀</button><span id="tutPg"></span><button id="tutNext">▶</button></div>
+</div>
+<div id="phoneCtl" hidden><button id="tutBtn">教學</button><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="endBtn">結束</button></div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -183,7 +196,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.10';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.11';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3772,7 +3785,7 @@ async function startCamMode(mon, ar = false, vr = false) {
     monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
-    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG);
+    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); tutShow(false);
     showHands(true); sword.rotation.set(0, 0, 0);
     if (!MOBILE) listCams();
   } catch (e) {
@@ -4331,7 +4344,7 @@ $('backSw').onclick = () => toPreview();
 
 // ---------- 預覽 ----------
 function toPreview() {
-  mode = 'preview'; resetState(); if (MON.on) monSetup(false); sword.visible = true; opacity = 1;
+  mode = 'preview'; resetState(); if (MON.on) monSetup(false); sword.visible = true; opacity = 1; if (typeof tutHide === 'function') tutHide(false);
   scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
   selectSword(chosen); fitSword(0.12, 1); occOn = false; occ.count = 0;
   $('panel').hidden = false; $('armory').hidden = true; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
@@ -4714,6 +4727,59 @@ function skRender() {
 }
 function skLoop(now) { if ($('skills').hidden) return; drawDemo(now); demo.raf = requestAnimationFrame(skLoop); }
 function openSkills() { $('skills').hidden = false; skRender(); demo.last = performance.now(); cancelAnimationFrame(demo.raf); demo.raf = requestAnimationFrame(skLoop); }
+// ---------- 教學面板（遊戲中右上角；可以按 ✕ 關掉，按下面的「教學」再打開）----------
+// 四頁：① 基礎（起手式 → 張開＝元素球，動畫示範火球）② 五種屬性的起手式 ③ 怎麼接下去（兩步驟、三步驟的魔法，動畫示範爆炎）④ 丟出去和引爆
+const TUT = { page: 0, t: 0, last: 0, raf: 0, on: false };
+const TUT_PAGES = [
+  { title: '① 基礎：做出元素球', anim: ['sword', 'open'], fx: 'ball', el: 0,
+    html: '先比<b>起手式</b>（火＝劍指：食指、中指併攏伸直），停一下，再<b>張開手</b> → 手心上出現火球。<br>每一招最後都是「張開」。' },
+  { title: '② 五種屬性的起手式', five: true,
+    html: '起手式決定屬性，後面的接法五種屬性都一樣。<br><b style="color:#ff8a4a">火</b>＝劍指　<b style="color:#8fd8ff">冰</b>＝中指＋無名指　<b style="color:#b48cff">雷</b>＝搖滾（食指＋小指）　<b style="color:#bfe8d8">風</b>＝讚　<b style="color:#c9a36a">土</b>＝六（拇指＋小指）' },
+  { title: '③ 怎麼接下去', anim: ['sword', 'fist', 'open'], fx: 'nova', el: 0,
+    html: '起手式和張開<b>中間</b>再插一個手勢，就變成別的魔法（示範：劍指 → 握拳 → 張開＝爆炎）。<br><b>兩步驟</b>：握拳＝原地爆　手槍＝射擊　倒讚＝從天上砸下　三＝三連球　四＝結界<br><b>三步驟</b>：手槍→三＝散射　手槍→握拳＝環繞球　倒讚→握拳＝漩渦　三→握拳＝流星雨　四→握拳＝元素柱' },
+  { title: '④ 丟出去、引爆', anim: ['open', 'open'], fx: 'throw', el: 0, hold: true,
+    html: '拿著球<b>大力一甩</b>（甩出手邊的圈）＝往那個方向丟出去。<br>手<b>往鏡頭推</b>＝往前丟。<br><b>握拳</b>半秒＝原地引爆。<br>兩隻手各拿一顆球靠在一起＝融合成更強的魔法。' },
+];
+function tutDraw(now) {
+  if (!TUT.on) return; TUT.raf = requestAnimationFrame(tutDraw);
+  const cv = $('tutCv'), x2 = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), Wc = cv.clientWidth, Hc = cv.clientHeight; if (!Wc) return;
+  if (cv.width !== Math.round(Wc * dpr)) { cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr); }
+  x2.setTransform(dpr, 0, 0, dpr, 0, 0); x2.clearRect(0, 0, Wc, Hc);
+  const dt = clamp((now - TUT.last) / 1000 || 0, 0, 0.05); TUT.last = now; TUT.t += dt;
+  const pg = TUT_PAGES[TUT.page], col = ELC();
+  if (pg.five) {   // 五種起手式排成一排，每隻手下面標屬性
+    const S = Math.min(Wc / 5 / 110, Hc / 190), names = ['火', '冰', '雷', '風', '土'];
+    for (let el = 0; el < 5; el++) { const x = Wc * (el + 0.5) / 5, y = Hc * 0.52, bob = Math.sin(TUT.t * 2.2 + el) * 2;
+      drawHand(x2, { P: HP[START[el]], x, y: y + bob, s: S, mx: 1, rot: 0 }); glowBall(x2, x, Hc - 30 * S, 7 * S, col[el]);
+      x2.fillStyle = '#f7e3b0'; x2.font = `bold ${Math.round(15 * Math.max(0.8, S))}px sans-serif`; x2.textAlign = 'center'; x2.fillText(names[el], x, Hc - 6); }
+    return;
+  }
+  const steps = pg.anim, nS = steps.length, fxT = 1.6, total = nS * STEP_T + fxT + 0.4; if (TUT.t > total) TUT.t = 0;
+  const t = TUT.t, n = Math.min(nS - 1, Math.floor(t / STEP_T)), u = Math.min(1, (t - n * STEP_T) / TR_T), e = n === 0 ? 1 : u * u * (3 - 2 * u), fxU = (t - nS * STEP_T) / fxT;
+  const S = Math.min(Wc / 300, Hc / 190), cx = Wc * 0.42, cy = Hc * 0.62;
+  let hx = cx, hy = cy; if (pg.fx === 'throw' && fxU > 0) { const k = Math.min(1, fxU * 3); hx += 46 * S * k; hy -= 10 * S * k; }   // 甩一下
+  const H = { P: lerpP(HP[steps[Math.max(0, n - 1)]], HP[steps[n]], e), x: hx, y: hy, s: S * 1.05, mx: 1, rot: 0 }, hd = drawHand(x2, H), pm = hd.palm;
+  const c = col[pg.el];
+  if (pg.fx === 'ball' && (n === nS - 1 && u > 0.5 || fxU > 0)) glowBall(x2, pm[0], pm[1] - 26 * S, 15 * S * (1 + 0.08 * Math.sin(t * 9)), c);
+  if (pg.fx === 'nova' && fxU > 0 && fxU < 1) { glowBall(x2, pm[0], pm[1] - 20 * S, (14 + 60 * fxU) * S, c, 1 - fxU); ringFx(x2, pm[0], pm[1] - 20 * S, (20 + 90 * fxU) * S, c, 1 - fxU); }
+  if (pg.fx === 'throw') { if (fxU <= 0) { glowBall(x2, pm[0], pm[1] - 26 * S, 15 * S, c); x2.strokeStyle = 'rgba(255,240,180,.7)'; x2.setLineDash([5, 5]); x2.lineWidth = 2; x2.beginPath(); x2.arc(cx, cy - 26 * S, 44 * S, 0, 7); x2.stroke(); x2.setLineDash([]); }
+    else if (fxU < 1) glowBall(x2, cx + (46 + 260 * fxU) * S, cy - (36 + 60 * fxU) * S, 15 * S * (1 - 0.4 * fxU), c, 1 - fxU * 0.6); }
+  // 下面一排：目前做到哪個手勢
+  x2.font = `bold ${Math.round(13 * Math.max(0.85, S))}px sans-serif`; x2.textAlign = 'left';
+  const lab = pg.hold ? ['拿著球', '大力一甩！'] : steps.map(p => POSE_NAME[p]).concat(fxU > 0 ? ['發動！'] : []); let x = 8;
+  lab.forEach((s2, i) => { const on = pg.hold ? i === (fxU > 0 ? 1 : 0) : (fxU > 0 ? i === lab.length - 1 : i === n); x2.fillStyle = on ? '#ffd86a' : 'rgba(247,227,176,.5)'; const tx = (i ? '→ ' : '') + s2; x2.fillText(tx, x, Hc - 6); x += x2.measureText(tx).width + 6; });
+}
+function tutRender() { const pg = TUT_PAGES[TUT.page]; $('tutTitle').textContent = pg.title; $('tutText').innerHTML = pg.html; $('tutPg').textContent = `${TUT.page + 1}／${TUT_PAGES.length}`; TUT.t = 0; }
+function tutShow(force) {
+  let off = false; try { off = localStorage.getItem('runeTutOff') === '1'; } catch (e) {}
+  if (off && !force) return;
+  TUT.on = true; $('tut').hidden = false; if (force) TUT.page = 0; tutRender(); cancelAnimationFrame(TUT.raf); TUT.last = performance.now(); TUT.raf = requestAnimationFrame(tutDraw);
+}
+function tutHide(remember) { TUT.on = false; $('tut').hidden = true; cancelAnimationFrame(TUT.raf); if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
+$('tutClose').onclick = () => tutHide(true);   // 手動關掉：之後進遊戲不再自動跳出來（按「教學」可以再打開）
+$('tutPrev').onclick = () => { TUT.page = (TUT.page + TUT_PAGES.length - 1) % TUT_PAGES.length; tutRender(); };
+$('tutNext').onclick = () => { TUT.page = (TUT.page + 1) % TUT_PAGES.length; tutRender(); };
+$('tutBtn').onclick = () => { if (TUT.on) tutHide(false); else { try { localStorage.removeItem('runeTutOff'); } catch (e) {} tutShow(true); } };
 $('skBtn').onclick = openSkills; $('skBtn2').onclick = openSkills;
 $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); };
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x === b); skRender(); };
