@@ -90,13 +90,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.7","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.7","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.7","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.7","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.7","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.7","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.7","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.7","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.7"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.8","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.8","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.8","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.8","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.8","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.8","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.8","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.8","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.8"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.7 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.8 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -175,7 +175,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.7';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.8';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1602,8 +1602,8 @@ function fx3dOrder(obj, base) {   // 模組自己的 renderOrder 是 0～20 的�
 // 會發光的大招外面再加一圈淡淡的暗（dim），周圍暗下來、中間亮起來，才有「光是從特效發出來」的感覺。網址加 ?nolit 可關掉。
 const LIT_ON = !new URLSearchParams(location.search).has('nolit');
 const litTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [o, a] of [[0, 1], [0.12, 0.8], [0.3, 0.45], [0.55, 0.17], [0.8, 0.04], [1, 0]]) g.addColorStop(o, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-const lits = []; let LIT_GAIN = 1.9, LIT_DARK = 1.5, LIT_K = 1.45;   // 整體強度（亮／暗）與範圍，截圖在亮背景上校正
+  for (const [o, a] of [[0, 0.5], [0.2, 0.47], [0.4, 0.34], [0.6, 0.18], [0.8, 0.06], [1, 0]]) /* 中心是平的（以前中心最濃，特效中間會出現一顆白點） */ g.addColorStop(o, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const lits = []; let LIT_GAIN = 2.6, LIT_DARK = 1.9, LIT_K = 1.45;   // 整體強度（亮／暗）與範圍，截圖在亮背景上校正
 // tgt：跟著哪個物件（位置、大小、看不看得見都跟它）；k：光的半徑＝物件的縮放 × k；o：{ el 元素色, dark 壓暗, a 最濃的不透明度, dim 外圈加暗, flash 一開始最亮再變弱 }
 function fxLit(tgt, k, o = {}) {
   if (!LIT_ON || !tgt || lits.length > 40) return null;
@@ -1613,13 +1613,15 @@ function fxLit(tgt, k, o = {}) {
   if (o.dim && !o.dark) fxLit(tgt, k * 2.2, { dark: true, a: o.dim === true ? 0.26 : o.dim, flash: o.flash });
   return m;
 }
+// 光的最大半徑＝丟出去的法陣飛到最後的大小（使用者：最大不能超過丟出去的圈圈）
+function litMax() { let hs = 0; for (const g of G) if (g.pose) hs = Math.max(hs, (g.scale || 1) * (g.vs || 1)); return FB_D * (hs || 1) * 2.4 * 0.7 * 2.68; }
 function tickLits(dt) {
   for (let n = lits.length - 1; n >= 0; n--) {
     const L = lits[n], gone = !L.tgt.parent; L.age += dt; if (gone) L.out += dt / 0.3;
     if (L.out >= 1) { space.remove(L.m); L.m.material.dispose(); lits.splice(n, 1); continue; }
-    if (!gone) { L.m.position.copy(L.tgt.position); L.R = L.tgt.scale.x * L.k; L.vis = L.tgt.visible; }
+    if (!gone) { L.m.position.copy(L.tgt.position); const want = L.tgt.scale.x * L.k, cap = litMax(); L.R = Math.min(want, cap); L.cut = want > cap ? Math.max(0.6, cap / want) : 1; L.vis = L.tgt.visible; }   // 光的範圍不超過丟出去的法陣
     const env = L.flash ? (0.15 + 0.85 * Math.exp(-L.age * 2.6)) * Math.min(1, L.age / 0.05) : Math.min(1, L.age / 0.25), fl = 0.92 + 0.08 * Math.sin(L.age * 21 + L.ph) * Math.sin(L.age * 13.7);
-    const op = L.vis ? L.a * env * (1 - L.out) * fl : 0; L.m.visible = op > 0.004 && L.R > 0; L.m.material.opacity = op; L.m.scale.setScalar(Math.max(1e-4, 2 * L.R * (1 + 0.25 * L.out)));
+    const op = L.vis ? L.a * env * (1 - L.out) * fl * (L.cut || 1) : 0; L.m.visible = op > 0.004 && L.R > 0; L.m.material.opacity = op; L.m.scale.setScalar(Math.max(1e-4, 2 * L.R * (1 + 0.25 * L.out)));
   }
 }
 function fx3dAdd(h, pos, scale = 1, o = {}) {
@@ -1665,7 +1667,7 @@ function tickPalmSeals(dt) {
 // 手機（正交相機、正面看）：地上平躺的特效（衝擊環、地裂、漩渦盤）往鏡頭傾斜，才看得到是一圈
 const fx3dTilt = (ang = 0.95) => phoneLike() ? new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), ang) : null;
 const fx3dHas = (el, fn) => FX3D_ON && FX3D[el] && typeof FX3D[el][fn] === 'function';
-let FX3D_K = { boom: 0.5, nova: 0.24, pillar: 1, vortex: 2.0, meteor: 0.55, meteorEl: [1, 1, 1, 1, 0.7], bolt: 1.4, boltEl: [2.8, 1, 1, 1, 1], boomEl: [1, 1, 1, 1, 1.6] };   // 模組尺寸 → 遊戲尺寸（截圖校正過）
+let FX3D_K = { boom: 0.42, nova: 0.2, pillar: 1, vortex: 2.0, meteor: 0.55, meteorEl: [1, 1, 1, 1, 0.7], bolt: 1.4, boltEl: [2.8, 1, 1, 1, 1], boomEl: [1, 1, 1, 1, 1.6] };   // 模組尺寸 → 遊戲尺寸（截圖校正過）
 // 面向玩家的朝向（模組的 +Z 對準鏡頭）：手機＝不轉；MR＝轉向頭的位置（只轉水平方向）
 function fx3dFace(pos) { if (phoneLike()) return null; const d = camLocal().sub(pos); d.y = 0; if (d.lengthSq() < 1e-6) return null; return new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), d.normalize()); }
 // 射擊用的 3D 子彈（介面同元素物件：userData.upd / kill / visible）
