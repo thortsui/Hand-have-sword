@@ -786,7 +786,7 @@ export function createVortex(opts = {}) {
   const tB = dur - .45, p = new V3(), q = new THREE.Quaternion();
   const spiralPos = (ph, a0, out) => { // ph 0→1：從外圈捲到中心
     const rr = Rv * Math.pow(1 - ph, 1.35) + .04, ang = a0 * 6.28 + ph * 9 + 2.6 * Math.log(1 / (rr + .05));
-    return out.set(Math.cos(ang) * rr, Math.sin(ang) * rr, -.7 * Math.pow(1 - rr / Rv, 2.5) + .1); };
+    return out.set(Math.cos(ang) * rr, Math.sin(ang) * rr, -.7 * Math.pow(Math.max(0, 1 - rr / Rv), 2.5) + .1); };
   return { obj, update(t) {
     const inA = sstep(0, .35, t), collapse = sstep(tB - .5, tB, t), bright = sstep(.2, tB, t), after = t > tB;
     fm.uniforms.uT.value = t; fm.uniforms.uOp.value = inA * (1 - collapse); fm.uniforms.uB.value = bright;

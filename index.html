@@ -754,7 +754,8 @@ function updG(g, h, dt) {
   const c = classify(h, g) || { fist: false, sword: false, open: false, fistE: 0, swordE: 0, openE: 0 };
   g.raw = c;
   if (h.dorsal != null) g.dors = (g.dors || 0) * 0.7 + (h.dorsal ? 0.3 : 0);   // 手背朝鏡頭的程度（平滑，側面時會在中間）
-  if ((g.dors || 0) > 0.65) g.back = true; else if ((g.dors || 0) < 0.35) g.back = false;   // 手背朝鏡頭（有緩衝，側面時不會一直切換）
+  if ((g.dors || 0) > 0.65) g.back = true; else if ((g.dors || 0) < 0.35) g.back = false;
+  if (typeof SIM_PATCH !== 'undefined' && SIM_PATCH) g.back = true;   // 測試用   // 手背朝鏡頭（有緩衝，側面時不會一直切換）
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
   let best = 'none', bv = 0;
   for (const k2 of POSES) { const v = (g.pe[k2] || 0) + (((c.pe && c.pe[k2]) || 0) - (g.pe[k2] || 0)) * a; g.pe[k2] = v; if (v > bv) { bv = v; best = k2; } }
@@ -1501,13 +1502,12 @@ const PLASMA = [[0.2, 0, 0.3], [0.8, 0.25, 0.9], [1, 0.55, 0.3], [1, 0.95, 0.9]]
 function wrap3dOrb(h, el, order = 32) {
   fx3dOrder(h.obj, order - 2); h.obj.visible = false; space.add(h.obj);
   const st = { flying: false, dir: new V3(0, 0, -1), heat: 1 }, base = h.obj.scale.x;
-  const g = { userData: { el, is3d: true, upd(pos, D, t, flow, dt, heat = 1) {
-    h.obj.visible = true; h.obj.position.copy(pos); h.obj.scale.setScalar(base * D * 1.15);
+  // 回傳的就是真正的 three 物件（h.obj），遊戲其他地方對它做任何 three 的操作（traverse、visible、position…）都不會出錯
+  const g = h.obj; Object.assign(g.userData, { el, is3d: true, upd(pos, D, t, flow, dt, heat = 1) {
+    g.visible = true; g.position.copy(pos); g.scale.setScalar(base * D * 1.15);
     st.flying = flow !== WUP; if (st.flying) st.dir.copy(flow).negate().normalize(); st.heat = heat;
     try { h.update(t, dt || 1 / 60, st); } catch (er) { console.warn(er); } },
-    kill() { space.remove(h.obj); try { h.dispose && h.dispose(); } catch (er) {} } } };
-  Object.defineProperty(g, 'visible', { get: () => h.obj.visible, set: v => { h.obj.visible = v; } });
-  g.traverse = fn => h.obj.traverse(fn);   // 跟 three 物件一樣可以 traverse（手背遮罩會用到）
+    kill() { space.remove(g); try { h.dispose && h.dispose(); } catch (er) {} } });
   return g;
 }
 function makeOrb(el, order = 32) {
@@ -1574,15 +1574,18 @@ function fx3dSafe(m, name) {   // 模組的每個 create*：出錯就回傳 null
   }
   return o;
 }
+const fx3dMods = [];
+function fx3dVH() { let h = innerHeight; try { h = renderer.getDrawingBufferSize(new THREE.Vector2()).y || h; } catch (er) {} for (const m of fx3dMods) { try { if (m.setViewportHeight) m.setViewportHeight(h); } catch (er) {} } }   // 細線的最小線寬要知道畫面實際高度
+addEventListener('resize', () => setTimeout(fx3dVH, 50));
 function loadFx3d() {
   if (!FX3D_ON) return;
-  ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(`./fx3d/${n}.js`).then(m => { try { if (m.setViewportHeight) m.setViewportHeight(innerHeight); } catch (er) {} FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
-  ['fusion', 'storm', 'stance', 'seal'].forEach(n => import(`./fx3d/${n}.js`).then(m => { FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(`./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fusion', 'storm', 'stance', 'seal'].forEach(n => import(`./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
 }
 setTimeout(loadFx3d, 50);
 const fx3dLive = [];
 { const dc = new THREE.Mesh(new THREE.PlaneGeometry(1e-4, 1e-4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
-  dc.renderOrder = 25; dc.frustumCulled = false; dc.onBeforeRender = r => r.clearDepth(); space.add(dc); }   // 3D 特效用的深度只算特效自己（劍、手的遮擋不影響特效）
+  dc.renderOrder = 25; dc.frustumCulled = false; dc.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); }; space.add(dc); }   // 3D 特效用的深度只算特效自己（劍、手的遮擋不影響特效）。只清深度（看不見的緩衝），不擦畫面、不動模板；要先打開深度寫入，清除才有效
 function fx3dOrder(obj, base) {   // 模組自己的 renderOrder 是 0～20 的相對值 → 整個搬到遊戲特效的圖層（30 以上）
   let mx = -1e9; obj.traverse(o => { mx = Math.max(mx, o.renderOrder || 0); });
   if (mx < 100) obj.traverse(o => { o.renderOrder = (o.renderOrder || 0) + base; });
@@ -1635,14 +1638,12 @@ function fx3dFace(pos) { if (phoneLike()) return null; const d = camLocal().sub(
 function makeBolt3d(el) {
   const h = FX3D[el].createBolt({ el, mobile: MOBILE, dir: new V3(1, 0, 0) }); if (!h) return makeOrb(el, 33); fx3dOrder(h.obj, 31); h.obj.visible = false; space.add(h.obj);
   const st = { flying: true, dir: new V3(1, 0, 0) }, base = h.obj.scale.x;
-  const g = { userData: { el, is3d: true, upd(pos, D, t, flow, dt) { h.obj.visible = true; h.obj.position.copy(pos); h.obj.scale.setScalar(base * D * FX3D_K.bolt * FX3D_K.boltEl[el]); if (flow !== WUP) st.dir.copy(flow).negate().normalize(); try { h.update(t, dt || 1 / 60, st); } catch (er) { console.warn(er); } },
-    kill() { space.remove(h.obj); try { h.dispose && h.dispose(); } catch (er) {} } } };
-  Object.defineProperty(g, 'visible', { get: () => h.obj.visible, set: v => { h.obj.visible = v; } });
-  g.traverse = fn => h.obj.traverse(fn);   // 跟 three 物件一樣可以 traverse（手背遮罩會用到）
+  const g = h.obj; Object.assign(g.userData, { el, is3d: true, upd(pos, D, t, flow, dt) { g.visible = true; g.position.copy(pos); g.scale.setScalar(base * D * FX3D_K.bolt * FX3D_K.boltEl[el]); if (flow !== WUP) st.dir.copy(flow).negate().normalize(); try { h.update(t, dt || 1 / 60, st); } catch (er) { console.warn(er); } },
+    kill() { space.remove(g); try { h.dispose && h.dispose(); } catch (er) {} } });
   return g;
 }
 // 看不見的替身（隕石：飛行由 3D 隕石模組畫，這顆只負責計時和撞擊）
-const ghostOrb = el => ({ userData: { el, is3d: true, upd() {}, kill() {} }, visible: false });
+const ghostOrb = el => { const g = new THREE.Object3D(); g.visible = false; Object.assign(g.userData, { el, is3d: true, upd() {}, kill() {} }); return g; };
 const balls = Array(10).fill(null);
 function ballOrb(i, el) { let b = balls[i]; if (!b || b.userData.el !== el) { if (b) b.userData.kill(); b = balls[i] = makeOrb(el); } return b; }
 const rf = () => Math.random();
@@ -2077,7 +2078,7 @@ function animFire(dt, t) {
       if (!phoneLike() && !f.meteor && f.age * f.speed > 6) end = true;   // MR：飛 6 公尺就爆，太遠就看不到了
     }
     if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
-    f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : WUP, dt, 1.1);
+    f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : f.m.userData.is3d && f.dir && f.dir.lengthSq() > 1e-6 ? f.dir.clone().negate() : WUP, dt, 1.1);   // 3D 物件：朝鏡頭飛時也用真正的飛行方向
     if (f.el !== 4 && !f.m.userData.is3d) { const ud = f.m.userData; if (!ud.rib) { const rb = ud.rib = makeRibbon(f.el), k0 = ud.kill; ud.kill = () => { k0(); killRibbon(rb); }; } ribUpd(ud.rib, f.pos, D, t); }   // 火、冰、雷、風：帶狀拖尾
     trail(f.em, f.pos, D, f.el, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); f.curD = D;
     if (f.imb != null) trail(f.em2 || (f.em2 = {}), f.pos, D * 0.75, f.imb, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);   // 附加的元素也拖出自己的尾巴
@@ -3204,9 +3205,10 @@ function ballStencil(i, key) {   // key：0 = 正常；i+1 = 不畫在第 i 隻�
   b.traverse(o => { if (o.material) for (const m of [].concat(o.material)) setStencil(m, key, key ? THREE.NotEqualStencilFunc : THREE.AlwaysStencilFunc); });
 }
 let patchOn = 0;
+let SIM_PATCH = false;   // 測試用：模擬模式也跑手背遮罩（平常只有真鏡頭才跑）
 function updatePatch(hands, raw) {   // raw：還沒平滑的關節（跟這一格鏡頭畫面最貼近），描手的範圍用它；平滑過的會慢半拍，邊緣會多出一塊
   let any = 0;
-  const on = mode === 'phone' && !MON.ar;
+  const on = (mode === 'phone' || SIM_PATCH) && !MON.ar;
   for (let i = 0; i < MAXH; i++) {
     const h = hands[i], c = C[i], m = handMask[i];
     let n = 0;
@@ -4229,7 +4231,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       simT += dt; let sh = simHands;
       if (simHands.length > 2) { const list = simHands.filter(vis).map(h => { const w = h.get('wrist'); h.sx = w.x; h.sy = w.y; return h; }); sh = assignSlots(list, simT); promotePair(sh); }   // 很多隻手：跟手機一樣分配槽位、配對
       const hs = simSmooth ? smoothHands(sh, dt) : sh;
-      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); tickMon(dt); updateDots(hs); updateOcc(hs); updateSwordVisual(simT);
+      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); tickMon(dt); updateDots(hs); updateOcc(hs); if (SIM_PATCH) updatePatch(hs, hs); updateSwordVisual(simT);
     },
     smooth(on) { simSmooth = !!on; },
     fire: () => ({ seqT: C.map(c => c.seq.map(x => x.p + '@' + x.t0.toFixed(2) + '-' + (x.t1 == null ? '' : x.t1.toFixed(2)))), time: C.map(c => +c.time.toFixed(2)), fh: C.map(c => +(c.fistHold || 0).toFixed(2) + "@" + (c.spd || 0).toFixed(2)), st: C.map(c => c.st), el: C.map(c => c.el), ps: G.map(g => g.ps), seq: C.map(c => c.seq.map(x => x.p)), hint: C.map(c => c.hint.map(h => h.next + '=' + h.sk.name)), Z: C.map(c => c.Z), shots: shots.map(f => ({ pos: f.pos.toArray(), dir: f.dir.toArray(), cp: f.cp ? f.cp.toArray() : null })), booms: booms.length, ball: C.map(c => c.st === 'ball' ? c.pos.toArray() : null), log: fireLog.slice(), parts: parts.length }),
@@ -4261,7 +4263,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     mon: () => ({ hp: MON.hp, score: MON.score, kills: MON.kills, wave: MON.wave, over: MON.over, queue: MON.queue.length, breakT: +MON.breakT.toFixed(2), list: MON.list.map(m => ({ type: m.type, x: +m.x.toFixed(3), y: +m.y.toFixed(3), hp: +m.hp.toFixed(2), r: +m.r.toFixed(3), slow: m.slow > 0, stun: m.stun > 0, burn: m.burn > 0 })), top: ortho.top, right: ortho.right, U: monU() }),
     boom: (x, y, big = 1, el = 0) => boom(new V3(x, y, 0), big, el),
     // 特效圖鑑：在 (x, y) 直接放出某一招（假的手：食指往右上指）
-    dbg(src) { return eval(src); },   // 測試用：在遊戲內部取值
+    dbg(src) { return eval(src); },
+    patchTest(on) { SIM_PATCH = !!on; for (const g of G) { g.dors = on ? 1 : 0; g.back = !!on; } },   // 測試用：所有手當成手背朝鏡頭，並跑手背遮罩   // 測試用：在遊戲內部取值
     castName(name, x, y, dx = 0.12) {
       const sk = SKILLS.find(q => q.name === name); if (!sk) return 'no:' + name;
       SIM_SPOT = new V3(x, y, 0); SIM_SPOT.dx = dx;
@@ -4298,7 +4301,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
       simPhone = true; simT += dt;
       const det = assignSlots(handsFromResult(r, asp, front), simT); promotePair(det); const hs = smoothHands(det, dt);
-      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT);
+      tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); if (SIM_PATCH) updatePatch(hs, det);   // 測試時也跑手背遮罩（跟真鏡頭同一段）
       return { ps: G.map(g => g.ps), log: fireLog.slice(), seq: C.map(c => c.seq.map(x => x.p)), st: C.map(c => c.st) };
     },
     fireLogClear() { fireLog.length = 0; C.forEach(c => { c.seq.length = 0; c.st = 'none'; c.lastPs = 'none'; }); clearLfx && clearLfx(); },

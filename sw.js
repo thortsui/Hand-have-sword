@@ -33,11 +33,16 @@ async function cacheFirst(req) {
 }
 async function netFirst(req) {
   const c = await caches.open(VER);
+  // 抓新版（不吃瀏覽器的舊快取）；抓回來一律存起來。3 秒還沒回來：有存過就先用存的（新版仍會在背景存好，下次就是新的）；沒存過就繼續等網路
+  const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r && r.ok) c.put(req, r.clone()).catch(() => {}); return r; });
+  net.catch(() => {});
   try {
-    const net = await Promise.race([fetch(req), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 3000))]);
-    if (net && net.ok) c.put(req, net.clone()).catch(() => {});
-    return net;
-  } catch (e) { return (await c.match(req, { ignoreSearch: true })) || Response.error(); }
+    const first = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 3000))]);
+    if (first && first.ok) return first;
+  } catch (e) {}
+  const hit = await c.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  try { return await net; } catch (e) { return Response.error(); }
 }
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
