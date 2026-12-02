@@ -103,13 +103,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.18","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.18","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.18","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.18","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.18","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.18","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.18","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.18","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.18"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.0.19","./fx3d/ice.js":"./fx3d/ice.js?v=V0.0.19","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.0.19","./fx3d/wind.js":"./fx3d/wind.js?v=V0.0.19","./fx3d/earth.js":"./fx3d/earth.js?v=V0.0.19","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.0.19","./fx3d/storm.js":"./fx3d/storm.js?v=V0.0.19","./fx3d/stance.js":"./fx3d/stance.js?v=V0.0.19","./fx3d/seal.js":"./fx3d/seal.js?v=V0.0.19"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.0.18 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.0.19 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -196,7 +196,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.0.18';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.0.19';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -237,6 +237,13 @@ const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
 scene.add(new THREE.HemisphereLight(0xfff2d6, 0x2a1a08, 1.4));
 const dl = new THREE.DirectionalLight(0xffe2a0, 2.2); dl.position.set(1, 2, 1.5); scene.add(dl);
 const space = new THREE.Group(); scene.add(space);
+// 「落點」：森林模式的範圍招式（流星雨、元素柱、漩渦、原地爆…）照原本的寫法在手邊那一小塊「虛擬座標」裡跑，
+// 但實際畫出來、判定打中的位置都搬到森林裡的落點（放大 G 倍、直立在地上）。ANC＝目前正在執行的招式用的落點（沒有＝null，一切照舊）
+let ANC = null; const ancs = [], ancTmp = new THREE.Vector3();
+{ const add0 = space.add.bind(space), rem0 = space.remove.bind(space); space.add0 = add0;
+  space.add = function (...o) { if (ANC) { ANC.g.add(...o); return this; } return add0(...o); };   // 招式執行中新加的東西 → 放進落點那一組
+  space.remove = function (...o) { for (const x of o) { if (x && x.parent && x.parent !== space) x.parent.remove(x); else rem0(x); } return this; }; }
+const ancP = p => (ANC ? p.clone().applyMatrix4(ANC.g.matrix) : p);   // 虛擬座標 → 真正的位置
 
 // ---------- 符文貼圖（每把劍不同種子） ----------
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1417,7 +1424,7 @@ function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
   if (kind === 'smoke' && !EL[el].smoke) return null;
   if (FXQ < 1 && kind !== 'orbit' && kind !== 'cloud' && Math.random() > FXQ) return null;   // 畫面慢時少發一點粒子
   if (parts.length >= FP_N * (0.4 + 0.6 * FXQ)) return null;
-  const q = { p: p.clone(), v: v.clone(), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); parts.push(q); return q;
+  const q = { p: p.clone(), v: v.clone(), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); if (ANC) q.a3 = ANC; parts.push(q); return q;
 }
 function partCol(t, out, o, el) { const P = EL[el].pt, x = clamp(t, 0, 0.999) * 3, i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[o + k] = P[i][k] + (P[i + 1][k] - P[i][k]) * f; }
 function rate(obj, key, r, dt, fn) { obj[key] = (obj[key] || 0) + r * dt; while (obj[key] >= 1) { obj[key]--; fn(); } }
@@ -1707,16 +1714,16 @@ function fxLit(tgt, k, o = {}) {
 }
 // 光的最大半徑＝丟出去的法陣飛到最後的大小（使用者：最大不能超過丟出去的圈圈）
 function litMax() { let hs = 0; for (const g of G) if (g.pose) hs = Math.max(hs, (g.scale || 1) * (g.vs || 1)); return TETHER_R * (hs || 1); }   // ＝丟球那個圈的半徑
-const litC = new THREE.Color(); let litE = 0, litW = 0;
+const litC = new THREE.Color(), litP = new THREE.Vector3(); let litE = 0, litW = 0;
 function tickLits(dt) {
-  litE = 0; litW = 0; litC.setRGB(0, 0, 0);
+  litE = 0; litW = 0; litC.setRGB(0, 0, 0); litP.set(0, 0, 0);
   for (let n = lits.length - 1; n >= 0; n--) {
     const L = lits[n], gone = !L.tgt.parent; L.age += dt; if (gone) L.out += dt / 0.3;
     if (L.out >= 1) { space.remove(L.m); L.m.material.dispose(); lits.splice(n, 1); continue; }
     if (!gone) { L.m.position.copy(L.tgt.position); const want = L.tgt.scale.x * L.k, cap = litMax() * (L.orb ? 1 : 3) /* 手上的元素球：光不超過丟球的圈；大招：最多 3 倍 */; L.R = Math.min(want, cap); L.cut = want > cap ? Math.max(0.6, cap / want) : 1; L.vis = L.tgt.visible; }   // 光的範圍不超過丟出去的法陣
     const env = L.flash ? (0.15 + 0.85 * Math.exp(-L.age * 2.6)) * Math.min(1, L.age / 0.05) : Math.min(1, L.age / 0.25), fl = 0.92 + 0.08 * Math.sin(L.age * 21 + L.ph) * Math.sin(L.age * 13.7);
     const op = L.vis ? L.a * env * (1 - L.out) * fl * (L.cut || 1) : 0; L.m.visible = op > 0.004 && L.R > 0 && !MON.vr;
-    if (MON.vr && op > 0.004 && !L.dark) { litE += op * (L.orb ? 1 : 2.2); litC.r += L.col.r * op; litC.g += L.col.g * op; litC.b += L.col.b * op; litW += op; } L.m.material.uniforms.uA.value = op; L.m.scale.setScalar(Math.max(1e-4, L.R * (1 + 0.25 * L.out)));
+    if (MON.vr && op > 0.004 && !L.dark) { L.m.getWorldPosition(ancTmp); litP.addScaledVector(ancTmp, op); litE += op * (L.orb ? 1 : 2.2); litC.r += L.col.r * op; litC.g += L.col.g * op; litC.b += L.col.b * op; litW += op; } L.m.material.uniforms.uA.value = op; L.m.scale.setScalar(Math.max(1e-4, L.R * (1 + 0.25 * L.out)));
   }
 }
 function fx3dAdd(h, pos, scale = 1, o = {}) {
@@ -1736,6 +1743,7 @@ function tickFx3d(dt) {
 }
 const palmSeals = [];
 function palmSealSpawn(i, el, kind, el2 = undefined, hold = null) {
+  if (ANC) { const a0 = ANC; ANC = null; try { return palmSealSpawn(i, el, kind, el2, hold); } finally { ANC = a0; } }   // 法陣留在手上，不跟著去落點
   if (!FX3D_ON || !FX3X.seal) return null;
   for (const q of palmSeals) if (q.i === i) q.hold = null;   // 同一隻手的舊法陣淡掉
   const h = FX3X.seal.createPalmSeal({ el, el2, kind, mobile: MOBILE }); if (!h) return null; fx3dOrder(h.obj, 26); h.obj.visible = false; space.add(h.obj);   // 法陣在特效下面一層（不擋住招式）
@@ -1965,6 +1973,21 @@ function comboStep(c, ps) {
   return null;
 }
 let lastHands = [];
+const VR_HAND = { orb: 1, bolt: 1, spread: 1, ward: 1, orbit: 1, cannon: 1 };   // 留在手上／從手射出去的招式；其他都是範圍型
+// 森林的落點：面前 90 度內（左右各 45 度）最近的怪物；沒有怪物就正前方 10 公尺。圈的半徑＝三隻怪物寬
+// 每一類招式：[原本在手邊時大約佔多大（畫面高度的幾成）→ 決定放大幾倍, 傷害範圍至少是大圈的幾成]
+const VR_AK = { nova: [1.0, 0.9], rain: [0.8, 0], meteor: [0.5, 0.6], pillar: [0.3, 0.5], vortex: [0.3, 0.5], fuse: [0.9, 0.9], fuseN: [0.9, 0.9], ult: [0.9, 1] };
+function vrArea(spot, sk, fn) {
+  const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
+  const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
+  for (const m of MON.list) if (m.hp > 0 && m.w) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 45 && d < bd) { bd = d; best = m; } }
+  const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : 0.55);
+  const Gs = Rw * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
+  g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
+  g.position.copy(spot).multiplyScalar(-Gs).applyQuaternion(g.quaternion).add(space.worldToLocal(new V3(wx, wy, wz))); g.updateMatrix(); space.add0(g);
+  const a = { g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rw * vrConv / Gs }; ancs.push(a); vrRing(wx, wz, Rw, el); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
+  const prev = ANC; ANC = a; try { return fn(); } finally { ANC = prev; }
+}
 function castSkill(i, c, sk, hands) {
   if (sk.boost > 1 && !sk._b) return withBoost(sk.boost, () => castSkill(i, c, { ...sk, _b: true }, hands));   // 多屬性：威力加成
   if ((sk.rep || 1) > 1 && !sk.sub) {   // 連：同一招再放幾次（每 0.35 秒一次）；雙屬性兩種元素輪流
@@ -1974,6 +1997,7 @@ function castSkill(i, c, sk, hands) {
     return;
   }
   const spot = palmSpot(i); if (!spot) return;
+  if (MON.vr && !ANC && !VR_HAND[sk.kind]) return vrArea(spot, sk, () => castSkill(i, c, sk, hands));   // 森林：範圍型的招式放到落點去
   const hs = (G[i].scale || 1) * (G[i].vs || 1) * (sk.size || 1); if (!sk.quiet) fireLog.push('cast:' + sk.name);
   if (!sk.sub && sk.kind !== 'ward') palmSealSpawn(i, sk.el, sk.kind, sk.el2, sk.kind === 'orb' ? () => C[i].st === 'ball' : null);
   if (sk.kind === 'orb') {
@@ -2208,9 +2232,9 @@ function animFire(dt, t) {
   animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t); animLfx(dt, t); tickFx3d(dt); tickPalmSeals(dt);
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
-    const f = shots[n]; f.age += dt;
+    const f = shots[n]; f.age += dt; ANC = f.a3 || null;
     if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
-    if (MON.vr && !f.v3 && !f.meteor && !f.no3) vrShot3(f);
+    if (MON.vr && !f.v3 && !f.meteor && !f.no3 && !f.a3) vrShot3(f);
     let D = f.D, end = f.age >= f.life, hitCam = false;
     if (HOMING && !f.meteor && !f.v3 && f.age > 0.08) homing(f, dt);
     if (f.v3) {   // 森林：在立體空間裡往前飛，越遠看起來越小；會稍微轉向前方的怪物；打到怪物、落地、飛太遠就爆
@@ -2251,7 +2275,7 @@ function animFire(dt, t) {
       else { boom(f.pos, Math.max(0.7, D / f.D) * (f.big || 1), f.el); if (f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
     }
   }
-  shotCollide();
+  ANC = null; shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
   for (let n = booms.length - 1; n >= 0; n--) {
     const x = booms[n]; x.age += dt; const u = x.age / x.dur;
@@ -2318,7 +2342,8 @@ function animFire(dt, t) {
     }
     else { col = E.em; al = (1 - u) * (0.7 + 0.3 * Math.sin(q.age * 40 + q.rs * 10)); if (!q.follow && !q.orbit) { sz = streakOf(q, 0.035); tx = 2 + q.str; } }   // 餘燼：依速度拉成亮線
     if (col) { fpCol[o3] = col[0]; fpCol[o3 + 1] = col[1]; fpCol[o3 + 2] = col[2]; }
-    fpPos[o3] = q.p.x; fpPos[o3 + 1] = q.p.y; fpPos[o3 + 2] = q.p.z; fpRt[m] = q.rot; fpSz[m] = sz; fpAl[m] = al; fpOc[m] = oc; fpTx[m] = tx;
+    if (q.a3) { ancTmp.copy(q.p).applyMatrix4(q.a3.g.matrix); fpPos[o3] = ancTmp.x; fpPos[o3 + 1] = ancTmp.y; fpPos[o3 + 2] = ancTmp.z; sz *= q.a3.G; } else { fpPos[o3] = q.p.x; fpPos[o3 + 1] = q.p.y; fpPos[o3 + 2] = q.p.z; }
+    fpRt[m] = q.rot; fpSz[m] = sz; fpAl[m] = al; fpOc[m] = oc; fpTx[m] = tx;
     m++;
   }
   fpGeo.instanceCount = m;
@@ -2398,14 +2423,15 @@ function duoAxisBlock(i, dir) {
 }
 // ---------- 持續型特效（流星雨、結界、元素柱、環繞球、漩渦、終極大招、雙手融合）：每個都持續好幾秒，不是一瞬間 ----------
 const lfx = [];
-function addLfx(f) { f.t = 0; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
+function addLfx(f) { f.t = 0; if (ANC) f.a3 = ANC; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
 function animLfx(dt, t) {
   for (let n = lfx.length - 1; n >= 0; n--) {
-    const f = lfx[n]; f.t += dt;
+    const f = lfx[n]; f.t += dt; ANC = f.a3 || null;
     FX_BOOST = f.boost || 1;   // 這個特效建立時的威力（之後爆開、扣血也一樣大）
     if (f.t >= f.dur) { if (f.end) f.end(f); if (f.kill) f.kill(f); lfx.splice(n, 1); FX_BOOST = 1; continue; }
     f.upd(f, dt, t); FX_BOOST = 1;
   }
+  ANC = null;
 }
 function clearLfx() { for (const f of lfx) if (f.kill) f.kill(f); lfx.length = 0; ultOverlay(0, 0); }
 const hhK = () => (ortho.top - ortho.bottom) / 2 * (k || 1), hwK = () => ortho.right * (k || 1);
@@ -2441,7 +2467,7 @@ function castRain(i, el, spot, hs) {
     f.acc -= dt;
     while (f.acc <= 0) {
       f.acc += el === 2 ? 0.08 : 0.12; let st0, tg;
-      if (phoneLike()) { const hh = hhK(), mt = rf() < 0.7 ? monAim(null, true) : null, x = mt ? mt.x : rnd(hwK() * 0.85); tg = mt || new V3(x, scrB() * (0.1 + rf() * 0.7), 0); st0 = new V3(x - 0.35 * hh, scrT() * 1.15, 0); }   // 怪物模式：七成瞄準怪物
+      if (phoneLike()) { const hh = hhK(), mt = ANC || rf() < 0.7 ? monAim(null, true) : null, x = mt ? mt.x : rnd(hwK() * 0.85); tg = mt || new V3(x, scrB() * (0.1 + rf() * 0.7), 0); st0 = new V3(x - 0.35 * hh, scrT() * 1.15, 0); }   // 怪物模式：七成瞄準怪物
       else { tg = new V3(c0.x + rnd(1.4), gy, c0.z + rnd(1.4)); st0 = tg.clone().add(new V3(-0.8, 3.2, -0.5)); }
       dropMeteor(el, st0, tg, phoneLike() ? 2.4 : 6, FB_D * hs * (phoneLike() ? 0.9 : 1.3), 0.9);
       if (el === 2) boltBurst(() => [[st0, tg]], 0.12, 0x8a6cff, 1, 10, 0.12, 0.02);
@@ -2606,17 +2632,20 @@ function throwSeal(seal, el, pos, dir, R, hs) {
 }
 // 怪物模式的小工具
 function monAim(from, rand = false) {   // 找一隻怪物（rand：隨便一隻；否則最近的），回傳 space 座標
+  if (ANC) return ANC.spot.clone().add(rand ? new V3(rnd(ANC.sp), 0, rnd(ANC.sp)) : new V3());   // 落點裡：瞄準圈內（地面上散開）
   if (!MON.on || !MON.list.length) return null; const kd = monKd(), L = MON.list.filter(m => m.hp > 0); if (!L.length) return null;
   let m = L[0]; if (rand) m = L[Math.floor(rf() * L.length)]; else if (from) { let bd = 1e9; for (const q of L) { const d = Math.hypot(q.x * kd - from.x, q.y * kd - from.y); if (d < bd) { bd = d; m = q; } } }
   return new V3(m.x * kd, m.y * kd, 0);
 }
 function monPull(c, rKill, sp, dt) {   // 把怪物往 c 吸（整個畫面），太靠近中心的持續扣血
+  if (ANC && MON.vr) { const w = space.localToWorld(ancP(c)), R = 4.5;   // 落點裡的漩渦：把圈內的怪物在森林地面上往中心拉
+    for (const m of MON.list) { const dx = w.x - m.w.x, dz = w.z - m.w.z, d = Math.hypot(dx, dz); if (d > R * 1.6 || d < 1e-3) continue; const pull = Math.min(d, sp * 2.2 * dt); m.w.x += dx / d * pull; m.w.z += dz / d * pull; if (d < 1.2) monHurt(m, 2 * dt, -1, false); } return; }
   const kd = monKd(), x = c.x / kd, y = c.y / kd;
   for (const m of MON.list) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < 1e-4) continue; const pull = Math.min(d, sp * monU() * 6 * dt); m.x += dx / d * pull; m.y += dy / d * pull; if (d < rKill / kd) monHurt(m, 2 * dt, -1, false); }
 }
 // 衝擊波：一圈往外擴到畫面外（MR：水平擴 3 公尺），掃過的怪物每隻打一次
 function shockwave(c, el, hs, quiet = false) {
-  const ph = phoneLike(), Rmax = ph ? Math.hypot(hwK(), hhK()) * 1.35 : 3, col = EL[el].glow, hit = new Set(), T = 0.75;
+  const ph = phoneLike(), Rmax = ANC ? 0.34 * (k || 1) /* 落點：衝擊波只擴到大圈的邊 */ : ph ? Math.hypot(hwK(), hhK()) * 1.35 : 3, col = EL[el].glow, hit = new Set(), T = 0.75;
   ring(c, Rmax / 0.95, T, col, quiet ? 0.03 : 0.05); if (!quiet) ring(c, Rmax / 0.95 * 0.92, T * 1.1, 0xffffff, 0.025); sfx('whoosh');
   addLfx({ name: 'shockwave', dur: T, upd(f, dt) {
     const r = Rmax * (1 - Math.pow(1 - f.t / T, 2));
@@ -2630,7 +2659,7 @@ function castPillar(i, el, spot, hs) {
   const H = ph ? hhK() * 2 : 2.6, Rc = ph ? hhK() * 0.1 : 0.16, top = base.clone().add(new V3(0, H, 0)), col = EL[el].glow;
   if (fx3dHas(el, 'createPillar')) {   // 3D 元素柱（模組高約 3）
     fx3dAdd(FX3D[el].createPillar({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), height: 3 }), base, H / 3 * FX3D_K.pillar, { rot: fx3dFace(base), max: 3.5, lit: [2.4, el === 4 ? { dark: true, a: 0.35 } : { el, a: 0.32, dim: 0.2 }] });
-    shake(0.7); sfx(SND_EL[el]); sfx('rumble'); addLfx({ name: 'pillar', dur: 2.4, upd(f) { shake(0.2 * Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.5)); } }); return;
+    shake(0.7); sfx(SND_EL[el]); sfx('rumble'); addLfx({ name: 'pillar', dur: 2.4, upd(f, dt) { shake(0.2 * Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.5)); if (MON.on) monSeg(base, top, Rc * 2.2, 5 * FX_BOOST, el, dt); } }); return;   // 柱子碰到的怪物持續扣血（3D 柱子以前沒有傷害）
   }
   ring(base, Rc * 6, 0.6, col, 0.08); flash(base, Rc * 8, 0.3, col); shake(0.7); sfx(SND_EL[el]); sfx('rumble');
   const bl = el === 2 ? makeBolts(4, 16, 0x8a6cff, space, 37, Rc * 0.35) : null, beam = makeBolts(1, 1, ENCH_COL[el], space, 36, Rc * 0.8);
@@ -2779,13 +2808,22 @@ const WAVE_FS = `uniform vec3 col; uniform float op; varying vec2 vW;
     float a = (body + core) * smoothstep(0.0, 0.25, e) * op; if (a < 0.004) discard;
     vec3 c = mix(col * 1.5, vec3(1.0), core * 0.9); gl_FragColor = vec4(c * a, a * 0.3); }`;
 const waveMat0 = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color() }, op: { value: 1 } }, vertexShader: WAVE_VS, fragmentShader: WAVE_FS, side: THREE.DoubleSide, ...PREMUL });
+// 劍氣的方向：一律「往前」。森林＝飛進森林（朝前方 24 公尺的地面）；MR 頭盔＝玩家面對的水平方向；手機鏡頭模式＝畫面上方（怪物來的方向）
+function waveFwd(mid) {
+  if (MON.vr && VR.cam) { const c = VR.cam, hw = space.localToWorld(mid.clone()), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
+    return new V3(c.position.x - sn * 24, 0.6, c.position.z - cs * 24).sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); }
+  if (phoneLike()) return new V3(0, 1, 0);
+  const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera, f = new V3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1);
+  const a = space.worldToLocal(mid.clone().applyMatrix4(space.matrixWorld).add(f.normalize())); return a.sub(mid).normalize();
+}
 function swingWave(el, mid, ax, dir, half, thrust = false) {
+  dir = waveFwd(mid);
   const m = new THREE.Mesh(waveGeo, waveMat0.clone()); m.material.uniforms.col.value.setHex(ENCH_COL[el]); m.frustumCulled = false; m.renderOrder = 37;
   let X = ax.clone().addScaledVector(dir, -ax.dot(dir));
   if (thrust || X.lengthSq() < 1e-6) { X = phoneLike() ? new V3(0, 0, 1).cross(dir) : camLocal().sub(mid).cross(dir); if (X.lengthSq() < 1e-6) X = new V3(1, 0, 0).cross(dir); }   // 突刺：新月橫在劍尖前、正對玩家
   X.normalize(); const Z = new V3().crossVectors(X, dir).normalize();
   m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, dir, Z)); m.position.copy(mid); m.scale.setScalar(half); space.add(m);
-  const ph = phoneLike(), w = { m, el, X, Y: dir.clone(), half, thrust, vel: dir.clone().multiplyScalar((ph ? 1.4 : 7) * (thrust ? 1.5 : 1)), age: 0, life: (ph ? 0.65 : 0.7) * (thrust ? 0.8 : 1), em: {}, bolt: el === 2 ? makeBolts(2, 12, ENCH_COL[2], space, 38, 0.02 * fxS()) : null };
+  const ph = phoneLike(), w = { m, el, X, Y: dir.clone(), half, thrust, vel: dir.clone().multiplyScalar((MON.vr ? 14 * vrConv : ph ? 1.4 : 7) * (thrust ? 1.5 : 1)), age: 0, life: (MON.vr ? 1.7 : ph ? 0.65 : 0.7) * (thrust ? 0.8 : 1), em: {}, bolt: el === 2 ? makeBolts(2, 12, ENCH_COL[2], space, 38, 0.02 * fxS()) : null };
   if (FX3D_ON && FX3X.stance) {   // 3D 劍氣：自己沿著同一個方向、同樣的速度飛，舊的平面劍氣藏起來（只用來算位置和命中）
     const sc = half * 1.77, spd = w.vel.length();
     w.fx = fx3dAdd(FX3X.stance.createSwordWave(el, thrust, { mobile: MOBILE, dir: dir.clone().normalize(), speed: spd / sc, life: w.life, selfMove: true }), mid, sc, { max: w.life + 0.6, lit: [1.3, { el, a: 0.2 }] });
@@ -2800,7 +2838,7 @@ function animWaves(dt, t) {
     const w = waves[n]; w.age += dt; const u = w.age / w.life;
     w.m.position.addScaledVector(w.vel, dt); w.m.scale.setScalar(w.half * (1 + 0.8 * u));
     let end = u >= 1;
-    if (phoneLike()) { const kd = k || 1, hw = ortho.right * kd; if (Math.abs(w.m.position.x) > hw * 0.95 || w.m.position.y > ortho.top * kd * 0.95 || w.m.position.y < ortho.bottom * kd * 0.95) end = true; }
+    if (phoneLike() && !MON.vr) { const kd = k || 1, hw = ortho.right * kd; if (Math.abs(w.m.position.x) > hw * 0.95 || w.m.position.y > ortho.top * kd * 0.95 || w.m.position.y < ortho.bottom * kd * 0.95) end = true; }
     if (end) {
       space.remove(w.m); w.m.material.dispose(); if (w.bolt) { space.remove(w.bolt); w.bolt.geometry.dispose(); w.bolt.material.dispose(); } if (w.fx) fx3dKill(w.fx);
       boom(edgePt(w, 0), w.thrust ? 0.45 : 0.7, w.el); if (MON.on) monBlast(edgePt(w, 0), w.m.scale.x * 0.7, w.thrust ? 2 : 3, w.el);   // 劍氣額外傷害（加上爆炸本身）
@@ -3094,6 +3132,7 @@ function homing(f, dt) {
 }
 // 森林：把剛丟出去的球改成「立體飛行」。從手的位置出發，朝「手所在的那個方位、前方 24 公尺的地面」飛（手偏左就往左前方），甩的方向再帶一點偏移；
 // 畫面上看起來是從手往地平線飛過去、越來越小（不會一直被手擋住）
+{ const push0 = shots.push.bind(shots); shots.push = (...fs) => { if (ANC) for (const f of fs) f.a3 = ANC; return push0(...fs); }; }   // 落點裡丟出來的球（流星、隕石）也屬於那個落點
 function vrShot3(f) {
   if (!f.pos) f.pos = new V3(); if (f.cp) { const pr = FY * (k || 1) / Math.max(f.cp.z, 0.12); f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); }
   const lat = new V3(f.dir.x, f.dir.y, 0); if (lat.length() > 1) lat.normalize();
@@ -4297,7 +4336,8 @@ const monLocal = m => (MON.vr && m.l3 ? m.l3.clone() : new V3(m.x * monKd(), m.y
 const monR = m => (MON.vr && m.wr ? m.wr * vrConv : m.r * monKd());
 const vrDeep = p => MON.vr && p.z < -0.6 * vrConv;   // 這個位置已經離開「手那一層」往森林裡去了 → 用立體距離判定
 // 特效（中心 p、半徑 R，特效座標）有沒有碰到怪物 m。貼著手那一層的特效：看畫面上有沒有重疊；飛進森林的：看立體距離
-function monNear(m, p, R) { if (vrDeep(p)) return !!m.l3 && p.distanceTo(m.l3) < R + m.wr * vrConv * 1.15; const kd = monKd(); return Math.hypot(m.x * kd - p.x, m.y * kd - p.y) < R + m.r * kd; }
+const ancR = r => (ANC ? Math.max(ANC.minR, Math.min(r * ANC.G, 4.5 * vrConv)) : r);
+function monNear(m, p, R) { if (ANC) { p = ancP(p); R = ancR(R); } if (vrDeep(p)) return !!m.l3 && p.distanceTo(m.l3) < R + m.wr * vrConv * 1.15; const kd = monKd(); return Math.hypot(m.x * kd - p.x, m.y * kd - p.y) < R + m.r * kd; }
 // 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、麻痺；持續傷害只有燃燒、緩速）
 function monHurt(m, dmg, el, hit) {
   if (m.hp <= 0 || dmg <= 0) return;
@@ -4311,18 +4351,22 @@ function monHurt(m, dmg, el, hit) {
 }
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
   if (!MON.on || MON.over) return;
+  if (ANC) { p = ancP(p); r = ancR(r); }
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
   if (vrDeep(p)) { for (const m of MON.list.slice()) { if (!m.l3) continue; const mr = m.wr * vrConv * 1.15, d = p.distanceTo(m.l3); if (d < r + mr) monHurt(m, dmg * (d < r * 0.5 + mr ? 1 : 0.6), el, true); } return; }
   for (const m of MON.list.slice()) { const d = Math.hypot(m.x - x, m.y - y); if (d < R + m.r) monHurt(m, dmg * (d < R * 0.5 + m.r ? 1 : 0.6), el, true); }
 }
 function monTouch(p, r) {   // 飛行中的球碰到怪物 → 當場爆炸
   if (!MON.on || MON.over) return false;
+  if (ANC) return MON.list.some(m => m.hp > 0 && monNear(m, p, r));
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
   if (vrDeep(p)) return MON.list.some(m => m.hp > 0 && monNear(m, p, r));
   return MON.list.some(m => m.hp > 0 && Math.hypot(m.x - x, m.y - y) < R + m.r);
 }
 function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持續扣血
   if (!MON.on || MON.over) return;
+  if (ANC) { const A = ancP(a), B = ancP(b), R3 = ancR(r), ab = B.clone().sub(A), L3 = ab.lengthSq() || 1e-9;   // 落點裡的光束：立體的線段距離
+    for (const m of MON.list.slice()) { if (!m.l3) continue; const u = clamp(m.l3.clone().sub(A).dot(ab) / L3, 0, 1); if (A.clone().addScaledVector(ab, u).distanceTo(m.l3) < R3 + m.wr * vrConv) monHurt(m, dps * dt, el, false); } return; }
   const kd = monKd(), ax = a.x / kd, ay = a.y / kd, bx = b.x / kd, by = b.y / kd, R = r / kd, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1e-9;
   for (const m of MON.list.slice()) {
     const u = clamp(((m.x - ax) * vx + (m.y - ay) * vy) / L2, 0, 1), d = Math.hypot(ax + vx * u - m.x, ay + vy * u - m.y);
@@ -4466,7 +4510,7 @@ function vrSetup(on) {
   if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.4; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
-  gyroTick();
+  gyroTick(); vrAreaTick(dt);
   const K = VR.keys, jx = clamp(VR.jx + (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), -1, 1), jy = clamp(VR.jy + (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), -1, 1);
   VR.yaw += ((K.q ? 1 : 0) - (K.e ? 1 : 0)) * 1.6 * dt;
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
@@ -4478,7 +4522,7 @@ function vrTick(dt) {
     scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D).applyQuaternion(c.quaternion).add(c.position);
     scene.updateMatrix(); scene.matrixWorld.copy(scene.matrix); space.updateMatrix(); space.matrixWorld.multiplyMatrices(scene.matrixWorld, space.matrix);
     vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); }
-  const lp = VR.lamp, want = Math.min(26, litE * 22); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); lp.position.set(VR.px - Math.sin(VR.yaw) * 2.2, 1.3, VR.pz - Math.cos(VR.yaw) * 2.2);
+  const lp = VR.lamp, want = Math.min(26, litE * 22); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); if (litW > 0) lp.position.set(litP.x / litW, Math.max(1.2, litP.y / litW + 0.8), litP.z / litW);
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
 const VR_D = 0.8, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
@@ -4498,6 +4542,20 @@ function vrMon(m, dt, U) {
   const th = Math.tan(c.fov * Math.PI / 360), hh = (ortho.top - ortho.bottom) / 2, ny = vrV.y / (zc * th), nx = vrV.x / (zc * th * c.aspect);
   m.x = nx * ortho.right; m.y = (ortho.top + ortho.bottom) / 2 + ny * hh; m.r = Math.max(1e-3, wr / (zc * th) * hh);
   return { reach, vis: Math.abs(nx) < 1.6 && Math.abs(ny) < 1.6, near: clamp(1 - zc / 40, 0, 1) };
+}
+// 落點在地上畫的大圈（元素色，慢慢淡掉）
+function vrRing(x, z, R, el) {
+  const col = EL[el] ? EL[el].glow : 0xffffff, g = new THREE.Group();
+  const mk = (geo, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false })); m.userData.op = op; g.add(m); return m; };
+  mk(new THREE.RingGeometry(0.955, 1, 72).rotateX(-Math.PI / 2), 0.95); mk(new THREE.RingGeometry(0.8, 0.82, 72).rotateX(-Math.PI / 2), 0.5); mk(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), 0.13);
+  g.position.set(x, 0.05, z); g.scale.setScalar(R * 0.3); VR.scene.add(g); (VR.rings || (VR.rings = [])).push({ g, R, age: 0, life: 3.6 });
+}
+function vrAreaTick(dt) {
+  for (let n = (VR.rings || []).length - 1; n >= 0; n--) { const r = VR.rings[n]; r.age += dt; const u = r.age / r.life, e = Math.min(1, r.age / 0.25);
+    r.g.scale.setScalar(r.R * (0.3 + 0.7 * (1 - (1 - e) ** 3))); r.g.rotation.y += dt * 0.4; for (const m of r.g.children) m.material.opacity = m.userData.op * Math.min(1, (1 - u) * 2.5);
+    if (u >= 1) { VR.scene.remove(r.g); for (const m of r.g.children) { m.geometry.dispose(); m.material.dispose(); } VR.rings.splice(n, 1); } }
+  for (let n = ancs.length - 1; n >= 0; n--) { const a = ancs[n]; a.age += dt;   // 落點用完（裡面沒東西、也沒有招式還在用）就收掉
+    if (a.age > 1.5 && !a.g.children.length && !lfx.some(f => f.a3 === a) && !shots.some(f => f.a3 === a) && !parts.some(q => q.a3 === a)) { space.remove(a.g); ancs.splice(n, 1); } }
 }
 // 陀螺儀：進森林模式時偵測手機有沒有（iPhone 要先按「允許」）；有的話轉動手機就能轉視角（跟拖曳可以一起用）
 const GYRO = { asked: false, has: null, yaw: null, pitch: 0, ly: null, lp: 0, msg: '' };
@@ -4559,8 +4617,8 @@ function tickMon(dt) {
   for (const m of MON.list) m.pd = 0;
   if (MON.list.length) for (const q of parts) {
     const w = PDMG[q.kind]; if (!w) continue;
-    const x = q.p.x / kd, y = q.p.y / kd;
-    if (vrDeep(q.p)) { for (const m of MON.list) if (m.l3 && q.p.distanceToSquared(m.l3) < (m.wr * vrConv) ** 2) { m.pd += w; m.pel = q.el; } continue; }
+    const qp = q.a3 ? ancTmp.copy(q.p).applyMatrix4(q.a3.g.matrix) : q.p, x = qp.x / kd, y = qp.y / kd;
+    if (vrDeep(qp)) { for (const m of MON.list) if (m.l3 && qp.distanceToSquared(m.l3) < (m.wr * vrConv) ** 2) { m.pd += w; m.pel = q.el; } continue; }
     for (const m of MON.list) if (Math.abs(m.x - x) < m.r && Math.abs(m.y - y) < m.r && (m.x - x) ** 2 + (m.y - y) ** 2 < m.r * m.r) { m.pd += w; m.pel = q.el; }
   }
   if (swordReady()) { const { b0, b1 } = bladePts(); monSeg(b0, b1, 0.025, 30, ench.el, dt); }   // 劍砍到也會扣血（每秒 12 → 30，劍身判定 1.5 → 2.5 公分）
