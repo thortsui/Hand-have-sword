@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.0","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.0","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.0","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.0","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.0","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.0","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.0","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.0","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.0"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.1","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.1","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.1","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.1","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.1","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.1","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.1","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.1","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.1"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.0 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.1 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.0';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.1';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4435,7 +4435,8 @@ function makeMon(type) {
 function monSpawn(type, x, y) {
   const m = makeMon(type), T = m.T, U = monU(), w = MON.wave;
   m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1));
-  if (MON.vr) { const a = (Math.random() * 2 - 1) * 0.75, d = 24 + Math.random() * 10; m.w = { x: VR.px + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d }; x = 9e3; y = 9e3;
+  if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = 24 + Math.random() * 10; m.w = { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
+    x = 9e3; y = 9e3;
     VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
   if (x === undefined && MON.ar) { x = (Math.random() * 2 - 1) * ortho.right * 0.85; y = ortho.bottom + (ortho.top - ortho.bottom) * 0.62; }   // 對外模式：從地平線（畫面中上）出現
   if (x === undefined) {   // 從玩家上方 270 度（左、上、右；正下方 90 度沒有）的畫面邊緣外面一點點進場
@@ -4525,29 +4526,109 @@ const VR = { scene: null, cam: null, yaw: 0, pitch: -0.05, px: 0, pz: 0, jx: 0, 
 function vrBuild() {
   if (VR.scene) return;
   let sd = 12345; const rnd0 = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const sc = VR.scene = new THREE.Scene(), SKY = 0xa9cbdc; sc.background = new THREE.Color(SKY); sc.fog = new THREE.Fog(SKY, 14, 75);
+  const sc = VR.scene = new THREE.Scene();
   VR.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 140);
   VR.lamp = new THREE.PointLight(0xffffff, 0, 16, 1.2); sc.add(VR.lamp);   // 特效的光：照亮玩家前面的地面、樹、怪物（取代蓋在畫面上的透明片）
-  sc.add(new THREE.HemisphereLight(0xe6f4ff, 0x33421f, 1.6)); const sun = new THREE.DirectionalLight(0xfff0c8, 2.0); sun.position.set(-8, 14, 6); sc.add(sun);
-  // 地面：深淺不一的草地＋中間一條泥土小路（怪物從路的那一頭過來）
-  const gg = new THREE.PlaneGeometry(320, 320, 64, 64).rotateX(-Math.PI / 2), gc = new Float32Array(gg.attributes.position.count * 3), cA = new THREE.Color(0x3f6b2c), cB = new THREE.Color(0x5c8a3a), cP = new THREE.Color(0x8a7450), ct = new THREE.Color();
-  for (let i = 0; i < gg.attributes.position.count; i++) { const x = gg.attributes.position.getX(i); ct.copy(cA).lerp(cB, rnd0()); if (Math.abs(x) < 3.2) ct.lerp(cP, 0.85 - Math.abs(x) * 0.12); ct.toArray(gc, i * 3); }
-  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); sc.add(new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })));
-  // 樹：樹幹＋兩層針葉，散在路的兩邊
-  const NT = MOBILE ? 150 : 320, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3(), Y = new V3(0, 1, 0);
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.34, 3.4, 6).translate(0, 1.7, 0), new THREE.MeshLambertMaterial({ color: 0x5a3f28 }), NT);
-  const leafA = new THREE.InstancedMesh(new THREE.ConeGeometry(1.9, 3.6, 7).translate(0, 4.4, 0), new THREE.MeshLambertMaterial({ color: 0x2f6a34 }), NT);
-  const leafB = new THREE.InstancedMesh(new THREE.ConeGeometry(1.35, 2.9, 7).translate(0, 6.3, 0), new THREE.MeshLambertMaterial({ color: 0x3d8040 }), NT);
-  for (let i = 0; i < NT; i++) { let x = (rnd0() * 2 - 1) * 95, z = (rnd0() * 2 - 1) * 95; if (Math.abs(x) < 4.5) x = (x < 0 ? -1 : 1) * (4.5 + rnd0() * 6); const k = 0.75 + rnd0() * 0.9;
-    m4.compose(p.set(x, 0, z), q.setFromAxisAngle(Y, rnd0() * 6.28), s.set(k, k * (0.85 + 0.4 * rnd0()), k)); trunk.setMatrixAt(i, m4); leafA.setMatrixAt(i, m4); leafB.setMatrixAt(i, m4); }
-  sc.add(trunk, leafA, leafB);
-  // 灌木、石頭
-  const NB = MOBILE ? 90 : 200, bush = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.6, 1), new THREE.MeshLambertMaterial({ color: 0x4a8a3c, flatShading: true }), NB);
-  for (let i = 0; i < NB; i++) { let x = (rnd0() * 2 - 1) * 80, z = (rnd0() * 2 - 1) * 80; if (Math.abs(x) < 3.6) x += x < 0 ? -4 : 4; const k = 0.5 + rnd0() * 1.1; m4.compose(p.set(x, 0.25 * k, z), q.setFromAxisAngle(Y, rnd0() * 6.28), s.set(k, k * 0.7, k)); bush.setMatrixAt(i, m4); }
-  const NR = MOBILE ? 40 : 90, rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshLambertMaterial({ color: 0x8a8a84, flatShading: true }), NR);
-  for (let i = 0; i < NR; i++) { let x = (rnd0() * 2 - 1) * 80, z = (rnd0() * 2 - 1) * 80; if (Math.abs(x) < 3.4) x += x < 0 ? -3.6 : 3.6; const k = 0.4 + rnd0() * 1.3; m4.compose(p.set(x, 0.15 * k, z), q.setFromAxisAngle(Y, rnd0() * 6.28), s.set(k, k * 0.6, k * 0.8)); rock.setMatrixAt(i, m4); }
-  sc.add(bush, rock);
-  for (const o of [trunk, leafA, leafB, bush, rock]) o.frustumCulled = false;
+  // ---- 森林（V0.1.1 重做）：低多邊形、一面一個顏色的造型；黃昏的天空、營地（營火、圓木椅、小木屋、柵欄、提燈）----
+  // 造型先請 Gemini 畫了一張概念圖當參考（塊狀的針葉樹、圓團的闊葉樹、樹樁、圓木、石頭、蘑菇、草叢、營火和木屋），再照著用程式建模；全部是原創造型
+  const FOGC = 0x2a4f58; sc.background = new THREE.Color(FOGC); sc.fog = new THREE.Fog(FOGC, 16, 82);
+  sc.add(new THREE.HemisphereLight(0xa9cbee, 0x2c3d24, 1.35)); const sun = new THREE.DirectionalLight(0xffb880, 1.5); sun.position.set(-10, 7, -14); sc.add(sun);   // 夕陽在前方偏左、很低
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3(), Y = new V3(0, 1, 0), col = new THREE.Color(), col2 = new THREE.Color();
+  const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // part：一個零件。拆成不共用頂點（每一面都是平的），整個零件一個顏色、每一面的明暗差一點點（jit）
+  const part = (g, hex, jit = 0.07) => { if (g.index) g = g.toNonIndexed(); const n = g.attributes.position.count, c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i += 3) { col.set(hex); const k = 1 + (rnd0() * 2 - 1) * jit; for (let j = 0; j < 3; j++) { c[(i + j) * 3] = col.r * k; c[(i + j) * 3 + 1] = col.g * k; c[(i + j) * 3 + 2] = col.b * k; } }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+  // join：把幾個零件合成一個模型（一個模型一次畫完，手機才跑得動）
+  const join = ps => { let n = 0; for (const g of ps) n += g.attributes.position.count; const P = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+    for (const g of ps) { P.set(g.attributes.position.array, o); C.set(g.attributes.color.array, o); o += g.attributes.position.count * 3; g.dispose(); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g; };
+  const cyl = (rt, rb, h, n) => new THREE.CylinderGeometry(rt, rb, h, n), cone = (r, h, n, open) => new THREE.ConeGeometry(r, h, n, 1, !!open), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ico = r => new THREE.IcosahedronGeometry(r, 0), dod = r => new THREE.DodecahedronGeometry(r, 0);
+  // 營地的位置（路的右前方）；樹和雜物要避開路、營地、木屋
+  const CAMP = { x: 6, z: -7 }, CAB = { x: 13.5, z: -14, ry: -0.82 };
+  const free = (x, z, pad) => Math.abs(x) > 3.4 + pad && Math.hypot(x - CAMP.x, z - CAMP.z) > 5.2 + pad && Math.hypot(x - CAB.x, z - CAB.z) > 4.6 + pad;
+  // scatter：把一個模型灑 n 份（位置隨機、避開路和營地；大小、方向、深淺都不一樣）
+  const scatter = (geo, n, R, pad, k0, k1, tint) => { const im = new THREE.InstancedMesh(geo, MAT, n);
+    for (let i = 0; i < n; i++) { let x, z, t = 0; do { x = (rnd0() * 2 - 1) * R; z = (rnd0() * 2 - 1) * R; } while (!free(x, z, pad) && ++t < 30);
+      const k = k0 + rnd0() * (k1 - k0); m4.compose(p.set(x, 0, z), q.setFromAxisAngle(Y, rnd0() * 6.28), s.set(k, k * (0.88 + 0.3 * rnd0()), k)); im.setMatrixAt(i, m4);
+      if (tint) { const b = 1 - rnd0() * tint; im.setColorAt(i, col.setRGB(b * (1 - rnd0() * tint * 0.5), b, b * (1 - rnd0() * tint))); } }
+    im.frustumCulled = false; sc.add(im); return im; };
+  // 天空：一顆跟著鏡頭走的大球，上面深藍、地平線藍綠，前方（怪物來的方向）有一抹夕陽的橘色；加一些星星
+  { const g = new THREE.SphereGeometry(120, 20, 12), n = g.attributes.position.count, c = new Float32Array(n * 3), top = new THREE.Color(0x141a45), mid = new THREE.Color(0x27407a), hor = new THREE.Color(FOGC), glow = new THREE.Color(0xd9824e);
+    for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i) / 120, z = g.attributes.position.getZ(i) / 120, h = clamp(y, 0, 1);
+      if (h < 0.3) col.copy(hor).lerp(mid, h / 0.3); else col.copy(mid).lerp(top, (h - 0.3) / 0.7);
+      col.lerp(glow, clamp(-z, 0, 1) ** 2 * clamp(1 - Math.abs(y - 0.06) * 5, 0, 1) * 0.75); col.toArray(c, i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const dome = VR.dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -10; dome.frustumCulled = false;
+    const NS = 140, sp = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { const a = rnd0() * 6.28, e = 0.25 + rnd0() * 1.2; sp[i * 3] = Math.cos(a) * Math.cos(e) * 112; sp[i * 3 + 1] = Math.sin(e) * 112; sp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 112; }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8, depthWrite: false })); stars.frustumCulled = false; dome.add(stars); sc.add(dome); }
+  // 地面：一塊一塊深淺不同的草地（每個三角形一個顏色）；中間一條邊緣不規則的泥土小路（怪物從路的那一頭過來）；營地是一塊泥土空地
+  const wob = (g, a) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + (rnd0() * 2 - 1) * a, 0, P.getZ(i) + (rnd0() * 2 - 1) * a); return g; };   // 格子點隨機挪一點：三角形大小不一，看不出整齊的格線
+  { const gg = wob(new THREE.PlaneGeometry(320, 320, 72, 72).rotateX(-Math.PI / 2), 1.5).toNonIndexed(), P = gg.attributes.position, c = new Float32Array(P.count * 3), cA = new THREE.Color(0x2f5a2a), cB = new THREE.Color(0x4f8236), cD = new THREE.Color(0x7a5a36), cE = new THREE.Color(0x9a7444);
+    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
+      col.copy(cA).lerp(cB, rnd0()); const d = Math.hypot(x - CAMP.x, z - CAMP.z); if (d < 7) col.lerp(col2.copy(cD).lerp(cE, rnd0()), clamp(1.5 - d / 4.6, 0, 0.9));
+      for (let j = 0; j < 3; j++) col.toArray(c, (i + j) * 3); }
+    gg.setAttribute('color', new THREE.BufferAttribute(c, 3)); gg.computeVertexNormals(); sc.add(new THREE.Mesh(gg, MAT));
+    const pg = wob(new THREE.PlaneGeometry(8.4, 320, 6, 200).rotateX(-Math.PI / 2), 0.45).toNonIndexed(), Q = pg.attributes.position, keep = [], kc = [];
+    for (let i = 0; i < Q.count; i += 3) { const x = (Q.getX(i) + Q.getX(i + 1) + Q.getX(i + 2)) / 3, z = (Q.getZ(i) + Q.getZ(i + 1) + Q.getZ(i + 2)) / 3, w = 2.7 + Math.sin(z * 0.31) * 0.5 + Math.sin(z * 0.83 + 1) * 0.3;
+      if (Math.abs(x) > w + rnd0() * 0.5) continue; col.copy(cD).lerp(cE, rnd0()); if (Math.abs(x) > w - 0.9) col.lerp(cA, 0.35);
+      for (let j = 0; j < 3; j++) { keep.push(Q.getX(i + j), 0.012, Q.getZ(i + j)); kc.push(col.r, col.g, col.b); } }
+    const pg2 = new THREE.BufferGeometry(); pg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(keep), 3)); pg2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(kc), 3)); pg2.computeVertexNormals(); pg.dispose();
+    const path = new THREE.Mesh(pg2, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); path.frustumCulled = false; sc.add(path); }
+  // 針葉樹：樹幹＋四層越來越小的錐形（下面深、上面亮，每層轉一點角度）
+  { const ps = [part(cyl(0.22, 0.42, 2.4, 6).translate(0, 1.2, 0), 0x5b3a22)], dk = new THREE.Color(0x1d5234), lt = new THREE.Color(0x4a9440);
+    for (let t = 0; t < 4; t++) { const r = 2.3 - t * 0.5, h = 2.5 - t * 0.2; ps.push(part(cone(r, h, 7).rotateY(t * 0.6).translate(0, 1.5 + t * 1.3 + h / 2, 0), col2.copy(dk).lerp(lt, t / 3).getHex(), 0.1)); }
+    scatter(join(ps), MOBILE ? 100 : 210, 95, 1.3, 0.7, 1.7, 0.22); }
+  // 闊葉樹：有點歪的樹幹、兩根分枝，上面五團多面體的葉子（黃綠、深綠混在一起）
+  { const ps = [part(cyl(0.26, 0.46, 2.7, 6).translate(0, 1.35, 0), 0x5a3a24), part(cyl(0.15, 0.25, 1.9, 5).rotateZ(0.38).translate(-0.34, 3.4, 0), 0x5a3a24), part(cyl(0.11, 0.2, 1.5, 5).rotateZ(-0.7).translate(0.5, 3.1, 0), 0x503320)];
+    for (const [x, y, z, r, hex] of [[-0.7, 4.7, 0.2, 1.5, 0x4f8f2f], [1.0, 4.3, -0.3, 1.25, 0x2f6f33], [0.1, 5.6, 0.4, 1.3, 0x8aa83a], [-0.2, 4.4, -1.1, 1.1, 0x3d7f30], [0.6, 5.0, 1.0, 1.05, 0x6f9c36]]) ps.push(part(ico(r).rotateY(x * 2).translate(x, y, z), hex, 0.13));
+    scatter(join(ps), MOBILE ? 55 : 120, 92, 1.6, 0.75, 1.5, 0.2); }
+  // 灌木、石頭、樹樁、倒下的圓木、蘑菇、草叢
+  scatter(join([part(ico(0.62).translate(0, 0.4, 0), 0x3f7d36, 0.12), part(ico(0.45).translate(0.5, 0.3, 0.15), 0x56963c, 0.12), part(ico(0.4).translate(-0.4, 0.28, -0.3), 0x356e30, 0.12)]), MOBILE ? 90 : 200, 82, 0.4, 0.5, 1.5, 0.2);
+  scatter(join([part(dod(0.6).scale(1, 0.62, 0.8).translate(0, 0.3, 0), 0x7f8996, 0.16), part(dod(0.34).scale(1, 0.7, 1).translate(0.55, 0.2, 0.25), 0x5d6b8c, 0.16)]), MOBILE ? 50 : 100, 82, 0.2, 0.4, 1.9, 0.12);
+  scatter(join([part(cyl(0.45, 0.62, 0.7, 7).translate(0, 0.35, 0), 0x4a2f1c), part(cyl(0.42, 0.42, 0.05, 7).translate(0, 0.72, 0), 0xc9a56b, 0.04)]), MOBILE ? 24 : 50, 80, 0.4, 0.7, 1.4, 0.1);
+  const mkLog = () => join([part(cyl(0.32, 0.32, 2.6, 7).rotateZ(Math.PI / 2).translate(0, 0.32, 0), 0x8a4a22, 0.1), part(cyl(0.27, 0.27, 0.04, 7).rotateZ(Math.PI / 2).translate(1.31, 0.32, 0), 0xd9a868, 0.04), part(cyl(0.27, 0.27, 0.04, 7).rotateZ(Math.PI / 2).translate(-1.31, 0.32, 0), 0xd9a868, 0.04)]);
+  scatter(mkLog(), MOBILE ? 18 : 40, 80, 1.2, 0.7, 1.3, 0.1);
+  { const mu = (x, z, k) => [part(cyl(0.05 * k, 0.07 * k, 0.22 * k, 5).translate(x, 0.11 * k, z), 0xe8e0d0, 0.03), part(cone(0.2 * k, 0.17 * k, 6).translate(x, 0.3 * k, z), 0xc62a22, 0.08)];
+    scatter(join([...mu(0, 0, 1), ...mu(0.22, 0.1, 0.7), ...mu(-0.1, 0.2, 0.55)]), MOBILE ? 60 : 130, 70, 0.1, 0.8, 1.8, 0); }
+  { const ps = []; for (let i = 0; i < 6; i++) { const a = i * 1.05, t = 0.25 + rnd0() * 0.3, h = 0.4 + rnd0() * 0.35; ps.push(part(cone(0.055, h, 3, true).translate(0, h / 2, 0).rotateZ(t).rotateY(a).translate(Math.cos(a) * 0.08, 0, -Math.sin(a) * 0.08), i % 2 ? 0x5c9a3a : 0x3f7a30, 0.1)); }
+    scatter(join(ps), MOBILE ? 380 : 900, 75, -0.6, 0.7, 1.7, 0.25); }
+  // ---- 營地：營火（石頭圍一圈、木柴搭成尖塔、會跳動的火焰和火星、暖色的燈）＋四根圓木椅 ----
+  const camp = new THREE.Group(); camp.position.set(CAMP.x, 0, CAMP.z); sc.add(camp);
+  { const ps = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = 0.2 + rnd0() * 0.09; ps.push(part(dod(r).scale(1, 0.75, 1).rotateY(a * 3).translate(Math.cos(a) * 0.78, r * 0.55, Math.sin(a) * 0.78), i % 3 ? 0xa9a39a : 0x7d7f8c, 0.14)); }
+    for (let i = 0; i < 5; i++) ps.push(part(cyl(0.06, 0.08, 1.15, 5).translate(0, 0.5, 0).rotateZ(0.62).translate(-0.33, 0, 0).rotateY(i * 1.257), 0x6a3a1c, 0.1));
+    ps.push(part(cyl(0.6, 0.66, 0.05, 9).translate(0, 0.03, 0), 0x2a211c, 0.1)); camp.add(new THREE.Mesh(join(ps), MAT));
+    const seats = new THREE.InstancedMesh(mkLog(), MAT, 4); for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.5708 + (rnd0() - 0.5) * 0.3, r = 2.7 + rnd0() * 0.3; m4.compose(p.set(Math.cos(a) * r, 0, Math.sin(a) * r), q.setFromAxisAngle(Y, -a + Math.PI / 2 + (rnd0() - 0.5) * 0.3), s.set(1, 1, 1)); seats.setMatrixAt(i, m4); } seats.frustumCulled = false; camp.add(seats);
+    const fl = VR.flames = []; for (const [r, h, hex, y] of [[0.42, 1.25, 0xff6a1a, 0.15], [0.3, 0.95, 0xffa62a, 0.12], [0.17, 0.62, 0xffe27a, 0.1]]) { const f = new THREE.Mesh(cone(r, h, 6).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ color: hex, fog: false, transparent: true, opacity: 0.62 + fl.length * 0.19, depthWrite: false })); f.position.y = y; f.renderOrder = 3 - fl.length; camp.add(f); fl.push(f); }
+    VR.fire = new THREE.PointLight(0xff9440, 16, 24, 1.3); VR.fire.position.set(0, 1.1, 0); camp.add(VR.fire);
+    const NE = 22, ep = new Float32Array(NE * 3), eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); VR.emb = { ep, eg, s: Array.from({ length: NE }, () => [rnd0() * 6.28, rnd0(), 0.5 + rnd0() * 0.8]) };
+    const em = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0xffb04a, size: 0.07, transparent: true, opacity: 0.9, depthWrite: false, fog: false })); em.frustumCulled = false; camp.add(em); }
+  // ---- 小木屋：一層一層的圓木牆、兩片斜屋頂、門、發亮的窗戶、煙囪、門口兩盞提燈；旁邊一排木柵欄 ----
+  { const cab = new THREE.Group(); cab.position.set(CAB.x, 0, CAB.z); cab.rotation.y = CAB.ry; sc.add(cab); const ps = [], W = 5, D = 4, H = 2.64, a = 0.62, L = 3.56;
+    for (let i = 0; i < 6; i++) ps.push(part(box(W + (i % 2) * 0.14, 0.44, D + ((i + 1) % 2) * 0.14).translate(0, 0.22 + i * 0.44, 0), i % 2 ? 0x8a562c : 0x7a4a26, 0.08));
+    for (const sgn of [1, -1]) { ps.push(part(box(L, 0.18, D + 0.9).rotateZ(-sgn * a).translate(sgn * 1.45, H + 0.78, 0), 0x3a2a26, 0.1));
+      const tri = new THREE.BufferGeometry(), zz = sgn * D / 2, v = sgn > 0 ? [-W / 2, H, zz, W / 2, H, zz, 0, H + 1.78, zz] : [W / 2, H, zz, -W / 2, H, zz, 0, H + 1.78, zz]; tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); ps.push(part(tri, 0x6e4222, 0)); }
+    ps.push(part(box(0.95, 1.85, 0.1).translate(0, 0.93, D / 2 + 0.06), 0x452a15, 0.05), part(box(0.5, 1.5, 0.5).translate(1.5, H + 1.3, -0.9), 0x6b6b72, 0.1), part(box(1.5, 0.12, 0.7).translate(0, 0.06, D / 2 + 0.45), 0x8f6a44, 0.06));
+    for (const x of [-1.65, 1.65]) ps.push(part(box(0.95, 0.95, 0.08).translate(x, 1.5, D / 2 + 0.07), 0x452a15, 0.05), part(box(0.07, 0.5, 0.07).translate(x * 0.47, 2.25, D / 2 + 0.2), 0x2a2420, 0));
+    cab.add(new THREE.Mesh(join(ps), MAT));
+    const glow = [box(0.72, 0.72, 0.06).translate(-1.65, 1.5, D / 2 + 0.1), box(0.72, 0.72, 0.06).translate(1.65, 1.5, D / 2 + 0.1), box(0.2, 0.28, 0.2).translate(-0.78, 1.9, D / 2 + 0.2), box(0.2, 0.28, 0.2).translate(0.78, 1.9, D / 2 + 0.2)].map(g => part(g, 0xffffff, 0));
+    cab.add(new THREE.Mesh(join(glow), new THREE.MeshBasicMaterial({ color: 0xffd067 })));
+    if (!MOBILE) { const l = new THREE.PointLight(0xffc468, 7, 11, 1.4); l.position.set(0, 1.9, D / 2 + 1.2); cab.add(l); }
+    const fps = [part(box(2.1, 0.08, 0.05).translate(0, 0.35, 0), 0x7a5230, 0.08), part(box(2.1, 0.08, 0.05).translate(0, 0.8, 0), 0x7a5230, 0.08)];
+    for (let i = 0; i < 5; i++) { const h = 0.95 + rnd0() * 0.25, x = -0.84 + i * 0.42; fps.push(part(box(0.16, h, 0.05).translate(x, h / 2, 0.05), i % 2 ? 0x8a6038 : 0x6e4a2a, 0.08), part(cone(0.115, 0.14, 4).rotateY(Math.PI / 4).scale(1, 1, 0.32).translate(x, h + 0.07, 0.05), 0x8a6038, 0.08)); }
+    const NF = 12, fence = new THREE.InstancedMesh(join(fps), MAT, NF), cr = Math.cos(CAB.ry), sr = Math.sin(CAB.ry);   // 柵欄：從木屋兩邊各往外排一段（跟木屋正面平行）
+    for (let i = 0; i < NF; i++) { const lx = (i < 6 ? -1 : 1) * (3.7 + (i % 6) * 2.1), lz = 1.2 + Math.sin(i * 1.7) * 0.25; m4.compose(p.set(CAB.x + lx * cr + lz * sr, 0, CAB.z - lx * sr + lz * cr), q.setFromAxisAngle(Y, CAB.ry + Math.sin(i * 2.3) * 0.07), s.set(1, 1, 1)); fence.setMatrixAt(i, m4); }
+    fence.frustumCulled = false; sc.add(fence); }
+  // 路燈：沿著小路每 14 公尺一盞、左右交錯（木柱＋橫桿＋發亮的提燈），告訴玩家「往前走」
+  { const NL = 22, post = new THREE.InstancedMesh(join([part(box(0.14, 2.3, 0.14).translate(0, 1.15, 0), 0x5a3c22, 0.08), part(box(0.6, 0.08, 0.08).translate(0.25, 2.2, 0), 0x5a3c22, 0.08), part(box(0.04, 0.2, 0.04).translate(0.48, 2.08, 0), 0x2a2420, 0)]), MAT, NL), lit = new THREE.InstancedMesh(part(box(0.2, 0.3, 0.2).translate(0.48, 1.85, 0), 0xffffff, 0), new THREE.MeshBasicMaterial({ color: 0xffd067 }), NL);
+    for (let i = 0; i < NL; i++) { const sd2 = i % 2 ? 1 : -1; m4.compose(p.set(sd2 * 3.9, 0, 150 - 8 - i * 14), q.setFromAxisAngle(Y, sd2 > 0 ? Math.PI : 0), s.set(1, 1, 1)); post.setMatrixAt(i, m4); lit.setMatrixAt(i, m4); }
+    post.frustumCulled = lit.frustumCulled = false; sc.add(post, lit); }
+  // 每一格：天空跟著鏡頭、火焰跳動、火光忽明忽暗、火星往上飄
+  let at = 0; VR.anim = dt => { at += dt; VR.dome.position.copy(VR.cam.position);
+    VR.flames.forEach((f, i) => { const w = Math.sin(at * (9 + i * 3.7) + i) * 0.5 + Math.sin(at * (15.3 + i * 2.1)) * 0.5; f.scale.set(1 + w * 0.1, 1 + w * 0.2 + 0.08 * Math.sin(at * 23 + i), 1 - w * 0.1); f.rotation.y = at * (1.3 + i); });
+    VR.fire.intensity = 15 + Math.sin(at * 11) * 2.2 + Math.sin(at * 27.3) * 1.6; VR.fire.position.x = Math.sin(at * 7) * 0.06;
+    const E = VR.emb; for (let i = 0; i < E.s.length; i++) { const e = E.s[i]; e[1] += dt * 0.32 * e[2]; if (e[1] > 1) e[1] -= 1; const r = 0.12 + e[1] * 0.5; E.ep[i * 3] = Math.cos(e[0] + e[1] * 4) * r; E.ep[i * 3 + 1] = 0.7 + e[1] * 3.4; E.ep[i * 3 + 2] = Math.sin(e[0] + e[1] * 4) * r; } E.eg.attributes.position.needsUpdate = true; };
 }
 // 手的 3D 模型（主要）：有皮膚的手部模型（WebXR generic-hand，跟測試用的 3D 手是同一個），照骨骼擺姿勢；畫面裡有幾隻手就做幾隻
 // 手心朝外：玩家把手心對著鏡頭，森林裡的手就是手心朝前（朝怪物）、玩家看到的是手背 → 把手的前後（深度）以手腕為準翻過來
@@ -4627,7 +4708,7 @@ function vrSetup(on) {
   if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.3; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
-  gyroTick(); vrAreaTick(dt);
+  gyroTick(); vrAreaTick(dt); if (VR.anim) VR.anim(dt);
   const K = VR.keys, jx = clamp(VR.jx + (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), -1, 1), jy = clamp(VR.jy + (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), -1, 1);
   VR.yaw += ((K.q ? 1 : 0) - (K.e ? 1 : 0)) * 1.6 * dt;
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
@@ -4650,6 +4731,7 @@ function vrMon(m, dt, U) {
   if (m.type === 'slime' || m.type === 'boss') { hopS = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * hopS; if (m.stun > 0) hopS = 0; }   // 史萊姆：跳起來的時候才往前，落地就停
   const kb = Math.min(12, Math.hypot(m.kx, m.ky) / Math.max(1e-4, U) * 0.8), lat = m.type === 'bat' ? Math.sin(m.age * 3.5 + m.ph) * sp * 0.9 : 0;   // 被打到：往後退
   m.w.x += (ux * (sp - kb) - uz * lat) * dt; m.w.z += (uz * (sp - kb) + ux * lat) * dt;
+  if (m.w.z > VR.pz - 0.5) m.w.z = VR.pz - 0.5;   // 怪物永遠在玩家「路的前方」那 180 度：玩家往前走也不會把怪物甩到背後（不用回頭找）
   let reach = dd < 1.4;
   if (reach && MON.shieldT > 0) { m.w.x -= ux * 4; m.w.z -= uz * 4; monHurt(m, 1, -1, true); reach = false; }   // 光之盾：彈開
   const wr = m.T.r * VR_MON, c = VR.cam; m.wr = wr; m.hopS = hopS; m.wy = wr * (VR_FOOT[m.type] || 1) + hopS * wr * 0.7;   // 離地高度：腳底貼地＋跳起來的高度
@@ -4920,6 +5002,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
     monAR(on) { MON.ar = !!on; document.body.classList.toggle('ar', !!on); $('monFrame').hidden = !!on; video.classList.toggle('mini', !on); fitOrtho(); },
     vr(on, kk = 0.45) { MON.ar = MON.vr = !!on; this.monster(on, kk); },   // 測試用：VR 森林模式
+    vrView(x, z, yaw, pitch) { VR.px = x; VR.pz = z; VR.yaw = yaw; VR.pitch = pitch; return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; },   // 測試用：把森林裡的鏡頭搬到指定位置和角度
+    vrMons: () => MON.list.filter(m => m.w).map(m => ({ dx: +(m.w.x - VR.px).toFixed(2), dz: +(m.w.z - VR.pz).toFixed(2) })),   // 測試用：每隻怪物相對玩家的位置（dz 是負的＝在路的前方）
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
     monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
