@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.1","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.1","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.1","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.1","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.1","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.1","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.1","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.1","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.1"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.2","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.2","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.2","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.2","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.2","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.2","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.2","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.2","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.2"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.1 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.2 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.1';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.2';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1230,7 +1230,7 @@ const WUP = new V3(0, 1, 0);
 // 元素球本體：程序生成的火焰（多層雜訊讓火舌翻騰、慢慢旋轉、往上竄；飛行時拖在後面），顏色依元素
 const FIRE_VS = `varying vec2 vUv;
   void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * length(modelViewMatrix[0].xyz); gl_Position = projectionMatrix * mv; }`;
-const FIRE_FS = `uniform float time, seed, life, heat, op, radial, trail; uniform vec2 flow; uniform vec3 c0, c1, c2, c3; varying vec2 vUv;
+const FIRE_FS = `uniform float time, seed, life, heat, op, radial, trail, cut; uniform vec2 flow; uniform vec3 c0, c1, c2, c3; varying vec2 vUv;
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
@@ -1280,6 +1280,7 @@ const FIRE_FS = `uniform float time, seed, life, heat, op, radial, trail; unifor
     }
     float edgeK = smoothstep(1.7, 1.45, max(abs(p.x), abs(p.y)));   // 面板邊緣淡掉，不會被切平
     al *= edgeK * op; glow *= edgeK * op;
+    float ct = mix(1.0, smoothstep(-0.12, 0.1, p.y), cut); al *= ct; glow *= ct;   // cut＝1：只留上半圓（怪物燃燒用）
     if (al < 0.01 && glow < 0.01) discard;
     gl_FragColor = vec4(col * al + c1 * glow * (1.0 - al) * 0.9, al * 0.85);   // 火以遮擋為主（亮的鏡頭畫面上也清楚），光暈只加亮
   }`;
@@ -1367,7 +1368,7 @@ const FIRE_FS_OLD = {
 const FIRE_STYLE = (() => { let v = new URLSearchParams(location.search).get('fire'); try { if (v) localStorage.setItem('runeFireStyle', v); else v = localStorage.getItem('runeFireStyle'); } catch (e) {} return v === 'tongue' || v === 'filament' ? v : 'wisp'; })();
 const PREMUL = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 const fireGeo = new THREE.PlaneGeometry(1, 1);
-const fireMat0 = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, seed: { value: 0 }, life: { value: 0 }, heat: { value: 1 }, op: { value: 1 }, radial: { value: 0 }, trail: { value: 0 }, flow: { value: new THREE.Vector2(0, 1) },
+const fireMat0 = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, seed: { value: 0 }, life: { value: 0 }, heat: { value: 1 }, op: { value: 1 }, radial: { value: 0 }, trail: { value: 0 }, cut: { value: 0 }, flow: { value: new THREE.Vector2(0, 1) },
   c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, c3: { value: new THREE.Color() } }, vertexShader: FIRE_VS, fragmentShader: FIRE_STYLE === 'wisp' ? FIRE_FS : FIRE_FS_OLD[FIRE_STYLE], defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4, FIL: MOBILE ? 1 : 2, WO: MOBILE ? 3 : 4, TN: MOBILE ? 11 : 14, TN2: MOBILE ? 12 : 16, TS: MOBILE ? 8 : 12 }, ...PREMUL });
 const glowTex = new THREE.CanvasTexture(pc);
 function setEl(m, el) { const u = m.material.uniforms, E = EL[el]; ['c0', 'c1', 'c2', 'c3'].forEach((n, j) => u[n].value.setRGB(...E.sh[j])); m.userData.glow.material.color.setHex(E.glow); m.userData.el = el; }
@@ -4397,40 +4398,621 @@ const vAsp = () => (video.videoWidth && video.videoHeight ? video.videoWidth / v
 const monU = () => Math.min((ortho.top - ortho.bottom) / 2, ortho.right) * (MON.ar ? 0.09 : 0.12);   // 怪物的基本大小：螢幕短邊的 6%（直式手機也不會太大）
 const monRect = () => (MON.ar ? { x: ortho.right * 0.6, yt: ortho.bottom + (ortho.top - ortho.bottom) * 0.1, yb: ortho.bottom - 9 }
   : { x: 0.5 * vAsp() * (1 - 2 * MON_CLIP), yt: 0.5 - MON_CLIP, yb: -0.5 });   // 顯示的玩家框（左右、上緣；下緣貼螢幕底）
+// V0.1.2：怪物重做成低多邊形（一面一個顏色、有稜角），跟森林同一個風格；身上會顯示屬性狀態（火焰、冰殼、電弧、風環、碎石）
+const MG = { i1: new THREE.IcosahedronGeometry(1, 1), i0: new THREE.IcosahedronGeometry(1, 0), dd: new THREE.DodecahedronGeometry(1, 0), oc: new THREE.OctahedronGeometry(1, 0), c5: new THREE.ConeGeometry(1, 1, 5), c4: new THREE.ConeGeometry(1, 1, 4), cy6: new THREE.CylinderGeometry(1, 1, 1, 6), ring: new THREE.TorusGeometry(1, 0.035, 4, 28), smile: new THREE.TorusGeometry(1, 0.22, 4, 10, Math.PI) };
+// 燃燒：跟魔法的火同一套程序火焰（同樣的雜訊、細火絲、火元素的顏色），做成包住怪物、往上竄的火焰
+//   一片永遠面向鏡頭的板子，往鏡頭推一點（蓋在身體前面）；整片約 0.5 的半透明（中間也有火），頭頂竄出火舌
+const BURN_VS = `varying vec2 vUv; uniform float zoff;
+  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); float k = length(modelViewMatrix[0].xyz); mv.xy += position.xy * k; mv.z += zoff * k; gl_Position = projectionMatrix * mv; }`;
+const BURN_FS = FIRE_FS.slice(0, FIRE_FS.indexOf('  void main(){')).replace('uniform float time,', 'uniform float zoff, time,') + `
+  void main(){
+    vec2 p = vec2((vUv.x - 0.5) * 2.8, vUv.y * 3.3 - 1.15);          // 怪物的單位：身體大約是半徑 1 的圓，中心在 (0, 0)
+    float ax = abs(p.x), d = length(vec2(p.x / 0.98, (p.y + 0.05) / 0.88)) - 1.0;   // 到身體輪廓的距離（裡面是負的）
+    float top = sqrt(max(0.0, 1.0 - min(1.0, ax * ax))) * 0.88;
+    float n = fb2(vec2(p.x * 2.4 + seed, p.y * 1.6 - time * 3.2)), n2 = fb2(vec2(p.x * 5.0 - seed, p.y * 3.0 - time * 5.0));
+    float L = 0.55 + 1.1 * n;                                          // 這一條火舌有多高
+    float rise = 1.0 - smoothstep(0.0, L, p.y - top);                  // 頭頂往上竄的火舌
+    float side = smoothstep(1.25, 0.7, ax + max(0.0, p.y - top) * 0.35);   // 兩側收掉、越高越窄（火舌往中間收）
+    float shell = smoothstep(-0.32, 0.0, d) * smoothstep(0.32, 0.0, d);   // 貼著輪廓的一圈火
+    float body = smoothstep(0.05, -0.25, d) * (0.75 + 0.25 * n2);       // 身體前面也整片燒（半透明，透得到臉）
+    float bot = smoothstep(-0.95, -0.15, p.y);   // 下半圈淡掉（火往上燒，不會像一個圈圈）
+    float f = max(max(shell, rise * step(0.0, p.y - top + 0.15)), body) * side * max(bot, step(d, 0.0));
+    f *= 0.35 + 1.0 * n + 0.4 * (n2 - 0.5);
+    float fil = wisps(vec3(p.x * 1.8, p.y * 1.3 - time * 1.4, seed + time * 0.3));
+    float k = clamp(f * 1.35 - 0.25, 0.0, 1.0);
+    vec3 col = mix(c1, c2, k) + c3 * fil * k * 1.1;
+    float al = smoothstep(0.22, 0.6, f) * op * 0.6;   // 整體半透明（最濃約 0.5）
+    if (al < 0.01) discard;
+    gl_FragColor = vec4(col * al, al * 0.85);
+  }`;
+const BURN_MAT = new THREE.ShaderMaterial({ uniforms: { zoff: { value: 0.75 }, time: { value: 0 }, seed: { value: 0 }, life: { value: 0 }, heat: { value: 1 }, op: { value: 1 }, radial: { value: 0 }, trail: { value: 0 }, flow: { value: new THREE.Vector2(0, 1) },
+  c0: { value: new THREE.Color(...EL[0].sh[0]) }, c1: { value: new THREE.Color(...EL[0].sh[1]) }, c2: { value: new THREE.Color(...EL[0].sh[2]) }, c3: { value: new THREE.Color(...EL[0].sh[3]) } },
+  vertexShader: BURN_VS, fragmentShader: BURN_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4, WO: MOBILE ? 3 : 4 }, ...PREMUL, depthTest: true });
+const MBURN = new THREE.PlaneGeometry(2.8, 3.3).translate(0, 0.5, 0);
+// 燃燒的兩種樣子：粒子（預設；跟魔法同一套火粒子，從身上一直往上冒）／火焰板（網址加 ?burn=shader，會記住；?burn=part 換回來）
+// 燃燒特效：可以切換的樣式。每種樣式＝{ name, start(m, d), tick(m, dt, k, d), stop(m, d) }
+//   m＝怪物；d＝這隻怪物這次燃燒用的暫存物件；k＝強度（0～1，快熄的最後 0.4 秒從 1 降到 0）
+//   位置用 monLocal(m)（特效座標）、大小用 monR(m)；粒子一定要加 { nd: true }（不算傷害）；start 建的東西 stop 要收乾淨
+//   切換：網址加 ?burn=名字（會記住）
+const BURN_FX = {};
+BURN_FX.orb = { name: '火球上半圓', start(m, d) { d.orb = makeFire(30, 0); },
+  tick(m, dt, k, d) {   // 火球那團火（同一個程序火焰）燒在上半身＋外面的細火絲、火星往上竄
+    const p = monLocal(m), R = monR(m), up = new V3();
+    setFire(d.orb, p.clone().add(new V3(0, R * 0.12, R * 0.3)), R * 1.75, fxT + m.ph * 9, WUP, 0, 1); d.orb.material.uniforms.op.value = 0.59 * k; d.orb.material.uniforms.cut.value = 1;   // 透明度 0.5（輸出再乘 0.85）；只留上半圓
+    rate(d, 'b', (MOBILE ? 90 : 180) * k, dt, () => {   // 外面的細火絲
+      const a = rf() * 6.28, y = rf() * 1.7 - 0.75, rr = Math.sqrt(Math.max(0.05, 1 - y * y)), o = new V3(Math.cos(a) * rr * 0.95, y * 0.85, Math.sin(a) * rr * 0.6 + 0.25).multiplyScalar(R);
+      up.set(o.x * 0.6, R * (2.2 + rf() * 1.6), 0);
+      if (rf() < 0.12) emit(p.clone().add(o), up, 0.22 + rf() * 0.22, R * (0.1 + rf() * 0.08), 'fire', 1.5, 0, { nd: true });
+      else emit(p.clone().add(o), up.multiplyScalar(1.3 + rf() * 0.5), 0.25 + rf() * 0.3, R * (0.18 + rf() * 0.12), 'flame', 0.8, 0, { nd: true, hot: rf() < 0.4 });
+    });
+    rate(d, 'e', MOBILE ? 14 : 28, dt, () => emit(p.clone().add(rv3(R * 0.8)), new V3(rnd(R), R * (3 + rf() * 2), 0), 0.6 + rf() * 0.5, R * 0.035, 'ember', 0.5, 0, { nd: true }));   // 往上飄的火星
+  },
+  stop(m, d) { if (d.orb) killFire(d.orb); } };
+BURN_FX.shader = { name: '火焰板', tick() {} };   // 舊的：怪物身上的程序火焰板（在 monFxUpd 裡顯示）
+// ---- 以下 5 種燃燒樣式由 5 個 agent 各自設計（V0.1.2 讓使用者挑選）----
+// ── 燃燒樣式：火舌纏身（tongue） ──
+// 好幾條立體的火舌帶子貼著怪物身體表面，從腰部往上螺旋纏繞、一邊擺動一邊往上竄，
+// 到頭頂收向中間、合成一束最旺的火舌往上衝。帶子永遠側面朝鏡頭（沿著火舌的走向轉），
+// 用跟魔法同一套程序火焰上色（同樣的雜訊、細火絲、火元素 4 段色），邊緣被細火絲打散；身後的火舌會被身體擋住。
+// 所有火舌合成一個幾何（一隻怪物一次繪製），掛在 m.g 底下（會跟著怪物、會被樹擋住）。
+const TONGUE_N = MOBILE ? 8 : 15, TONGUE_TOP = MOBILE ? 3 : 5, TONGUE_SEG = MOBILE ? 10 : 18;   // 火舌條數（其中 TONGUE_TOP 條是頭頂那束）、每條分幾段（手機少一點）
+let TONGUE_GEO = null;
+function tongueGeo() {   // 所有火舌共用的帶狀幾何：每條火舌的走向參數放在 attribute 裡，形狀在 vertex shader 算
+  if (TONGUE_GEO) return TONGUE_GEO;
+  let sd = 7; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };   // 固定亂數（每隻怪物再用 seed、旋轉角度錯開）
+  const nv = TONGUE_N * (TONGUE_SEG + 1) * 2, aS = new Float32Array(nv * 2), aT = new Float32Array(nv * 4), aP = new Float32Array(nv * 3), idx = [];
+  let v = 0;
+  const NS = TONGUE_N - TONGUE_TOP;
+  for (let i = 0; i < TONGUE_N; i++) {
+    let th, y0, len, tw, w, ym = 1;
+    if (i < NS) {   // 纏身的火舌：六成從正面那半圈長出來（看得到的那面比較密），從腰部往上螺旋纏到頭頂
+      const fr = Math.ceil(NS * 0.6), front = i < fr;
+      th = front ? -1.2 + 2.4 * (i / Math.max(1, fr - 1)) + (r() - 0.5) * 0.3 : Math.PI + (r() - 0.5) * 2.6;   // 繞身體的角度（0＝正面 +z）
+      y0 = -0.6 + r() * 0.55; len = 1.5 + r() * 0.7 + (0.2 - y0) * 0.6; tw = (i % 2 ? -1 : 1) * (0.55 + r() * 0.7); w = 0.17 + r() * 0.1;   // 起點高度、長度、纏繞角度（左右交錯）、粗細
+      if (i % 3) ym = 0.45 + r() * 0.4;   // 三分之二的火舌爬到肩膀（ym）就離開身體直直往上竄；其他的一路纏到頭頂收向中間
+    } else {        // 頭頂那束：從頭頂一圈冒出來、往中間收、竄最高（最旺）
+      th = (i - NS) / TONGUE_TOP * 6.283 + r() * 0.6; y0 = 0.45 + r() * 0.3; len = 1.35 + r() * 0.6; tw = (r() - 0.5) * 0.8; w = 0.3 + r() * 0.1;
+    }
+    const ph = r() * 40;
+    for (let s = 0; s <= TONGUE_SEG; s++) for (const sd2 of [-1, 1]) {
+      aS[v * 2] = s / TONGUE_SEG; aS[v * 2 + 1] = sd2; aT.set([th, y0, len, tw], v * 4); aP.set([ph, w, ym], v * 3); v++;
+    }
+    const b = i * (TONGUE_SEG + 1) * 2;
+    for (let s = 0; s < TONGUE_SEG; s++) { const a = b + s * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));   // 位置在 shader 裡算，這裡只是佔位
+  g.setAttribute('aS', new THREE.BufferAttribute(aS, 2)); g.setAttribute('aT', new THREE.BufferAttribute(aT, 4)); g.setAttribute('aP', new THREE.BufferAttribute(aP, 3));
+  g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new V3(0, 0.8, 0), 3);
+  return (TONGUE_GEO = g);
+}
+const TONGUE_VS = `uniform float time, seed, kk, grow; attribute vec2 aS; attribute vec3 aP; attribute vec4 aT;
+  varying vec2 vUv; varying vec3 vP; varying float vS, vU, vPh;
+  vec3 tpath(float s){   // 火舌中心線：貼著身體（半徑約 1 的球）往上纏，過了頭頂收向中間、再往上竄
+    float L = aT.z * kk * grow, y = aT.y + L * s;
+    float yc = min(y, aP.z), rad = 1.03 * sqrt(max(0.0, 1.0 - yc * yc * 0.9)) * exp(-max(0.0, y - max(aP.z, 0.75)) * 1.6);   // 爬到 aP.z 的高度後離開身體往上竄、慢慢往中間收
+    float th = aT.x + aT.w * s + 0.28 * s * sin(time * 2.6 + aP.x + s * 4.0);   // 纏繞＋擺動（越上面擺越大）
+    vec3 p = vec3(sin(th) * rad, y, cos(th) * rad * 0.92);
+    p.xz += vec2(sin(time * 3.7 + aP.x * 1.3 + s * 6.0), cos(time * 3.1 + aP.x + s * 5.0)) * 0.09 * s * s;   // 尖端甩動
+    return p;
+  }
+  void main(){
+    float s = aS.x, side = aS.y;
+    vec3 p0 = tpath(s), p1 = tpath(s + 0.03);
+    vec4 m0 = modelViewMatrix * vec4(p0, 1.0), m1 = modelViewMatrix * vec4(p1, 1.0);
+    vec3 T = normalize(m1.xyz - m0.xyz + vec3(0.0, 1e-5, 0.0));
+    vec3 V = projectionMatrix[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-m0.xyz);   // 正交鏡頭（平面模式）／透視鏡頭（森林）
+    vec3 N = normalize(cross(T, V) + vec3(1e-5, 0.0, 0.0));   // 帶子的寬度方向：垂直火舌走向、側面朝鏡頭
+    float sc = length(modelViewMatrix[0].xyz);
+    float w = aP.y * smoothstep(0.0, 0.2, s) * pow(1.0 - s, 0.8) * (0.7 + 0.3 * sin(time * 5.0 + aP.x + s * 7.0) + 0.25 * sin(time * 8.3 - s * 13.0 + aP.x * 2.0)) * (0.6 + 0.4 * kk);   // 粗細：根部從身體冒出、中段最粗、尖端收尖
+    m0.xyz += N * side * w * sc;
+    vUv = vec2(side * 0.5 + 0.5, s); vP = p0; vS = s; vU = side; vPh = aP.x;
+    gl_Position = projectionMatrix * m0;
+  }`;
+const TONGUE_FS = FIRE_FS.slice(0, FIRE_FS.indexOf('  void main(){')).replace('uniform float time,', 'uniform float kk, grow, time,') + `
+  varying vec3 vP; varying float vS, vU, vPh;
+  void main(){
+    float s = vS, u = vU, t = time;
+    float n = fb2(vec2(u * 1.4 + vPh, s * 3.2 - t * 3.6)), n2 = fb2(vec2(u * 3.1 - vPh, s * 7.0 - t * 6.5));   // 往上流的雜訊
+    float e = abs(u) + (n - 0.5) * 1.2 + (n2 - 0.5) * 0.45 + s * s * 0.3;   // 到帶子邊緣的距離（被雜訊撕開）
+    float body = smoothstep(0.9, 0.6, e);                                     // 俐落的邊（不是一團光暈）
+    float tip = smoothstep(1.0, 0.6, s + (n2 - 0.5) * 0.6 + (n - 0.5) * 0.35);  // 尖端被燒斷、一截一截往上散
+    float base = smoothstep(0.0, 0.18, s + (n - 0.5) * 0.2);
+    float pulse = smoothstep(0.28, 0.5, fb2(vec2(vPh * 3.0 + u * 0.4, s * 2.6 - t * 3.0)) + 0.12);   // 一波一波往上舔（中間會斷開，看得到怪物）
+    float f = body * tip * base * pulse;
+    float fil = wisps(vec3(u * 1.6 + vPh, s * 1.1 - t * 1.4, vPh * 0.37 + t * 0.2));   // 順著火舌方向的細火絲（跟火球同一套稜線雜訊）
+    float core = smoothstep(0.5, 0.0, abs(u) + (n2 - 0.5) * 0.35) * (1.0 - s * 0.7);   // 中心線比較熱（白黃），外緣橘紅
+    vec3 col = mix(c1, c2, clamp(core * 1.1 + (n - 0.5) * 0.4, 0.0, 1.0)) + c3 * (fil * 0.9 * (0.3 + 0.7 * core) + core * core * 0.35);
+    float edgeFil = clamp(fil * 1.5 - 0.15, 0.0, 1.0) * smoothstep(1.3, 0.75, e) * tip * base;   // 邊緣外面那一圈只剩細火絲
+    float al = max(smoothstep(0.08, 0.45, f) * (0.72 + 0.28 * fil), edgeFil * 0.75) * op;
+    if (al < 0.01) discard;
+    gl_FragColor = vec4(col * al, al * 0.85);
+  }`;
+const TONGUE_MAT = new THREE.ShaderMaterial({ uniforms: { kk: { value: 1 }, grow: { value: 1 }, time: { value: 0 }, seed: { value: 0 }, life: { value: 0 }, heat: { value: 1 }, op: { value: 0.6 }, radial: { value: 0 }, trail: { value: 0 }, cut: { value: 0 }, flow: { value: new THREE.Vector2(0, 1) },
+  c0: { value: new THREE.Color(...EL[0].sh[0]) }, c1: { value: new THREE.Color(...EL[0].sh[1]) }, c2: { value: new THREE.Color(...EL[0].sh[2]).lerp(new THREE.Color(...EL[0].sh[1]), 0.3) }, c3: { value: new THREE.Color(1, 0.74, 0.4) } },   // 使用者要「橘一點點」：亮部從白黃往橘拉
+  vertexShader: TONGUE_VS, fragmentShader: TONGUE_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4, WO: MOBILE ? 3 : 4 }, ...PREMUL, depthTest: true, side: THREE.DoubleSide });
+BURN_FX.tongue = { name: '火舌纏身',
+  start(m, d) {
+    const mt = TONGUE_MAT.clone(); mt.uniforms.seed.value = Math.random() * 40;
+    d.mesh = new THREE.Mesh(tongueGeo(), mt); d.mesh.frustumCulled = false; d.mesh.renderOrder = 6; d.mesh.rotation.y = rnd(0.35);   // 每隻稍微轉一點，不會每隻都一樣
+    m.g.add(d.mesh); d.t = 0;
+  },
+  tick(m, dt, k, d) {
+    d.t += dt; const u = d.mesh.material.uniforms, grow = Math.min(1, d.t / 0.3);   // 剛點著：0.3 秒內火舌從身上長出來
+    u.time.value = fxT + m.ph * 9; u.kk.value = 0.35 + 0.65 * k; u.grow.value = 0.25 + 0.75 * grow * (2 - grow); u.op.value = 0.6 * Math.min(1, k * 1.4);   // 快熄：火舌縮短、變細、淡掉
+    const p = monLocal(m), R = monR(m), up = new V3();
+    rate(d, 'f', (MOBILE ? 35 : 70) * k * grow, dt, () => {   // 頭頂那束火舌往上甩出的細火絲
+      const o = new V3(rnd(0.45), 0.85 + rf() * 0.5, rnd(0.35) + 0.15).multiplyScalar(R);
+      up.set(rnd(0.5) * R, R * (2.6 + rf() * 1.8), 0);
+      emit(p.clone().add(o), up, 0.22 + rf() * 0.25, R * (0.14 + rf() * 0.1), 'flame', 0.8, 0, { nd: true, hot: rf() < 0.35 });
+    });
+    rate(d, 'e', (MOBILE ? 9 : 18) * k, dt, () => emit(p.clone().add(new V3(rnd(0.9), rf() * 1.2 - 0.2, rnd(0.5) + 0.3).multiplyScalar(R)), new V3(rnd(R * 0.8), R * (2.5 + rf() * 2), 0), 0.6 + rf() * 0.5, R * 0.03, 'ember', 0.5, 0, { nd: true }));   // 火星
+  },
+  stop(m, d) { if (d.mesh) { d.mesh.parent && d.mesh.parent.remove(d.mesh); d.mesh.material.dispose(); d.mesh = null; } } };
+// 火點附著（cling）：身上好幾處各自著火——幾團小火球（跟丟出去的火球同一個程序火焰）黏在頭頂、肩膀、側面、背後輪廓，
+//   各自大小不同、會跳動；每團有自己的壽命，燒完縮掉、在身上別處重新燒起來。每團往上竄細火舌，團與團之間有細火絲連著。
+const CLING_N = MOBILE ? 4 : 7;
+// 火點會落在哪裡（鏡頭座標系：x＝右、y＝上、z＝朝鏡頭；z 小＝在輪廓邊上，看起來像背後燒出來）。上半身多
+const CLING_SLOTS = [[0, 1, 0.15], [-0.68, 0.7, 0.2], [0.68, 0.7, 0.2], [-0.95, 0.15, 0.1], [0.95, 0.2, 0.1], [-0.35, 0.85, -0.3], [0.4, 0.8, -0.3],
+  [0.5, 0.3, 0.7], [-0.55, 0.4, 0.62], [-0.85, -0.25, 0.3], [0.8, -0.3, 0.3], [-0.2, 0.95, -0.25], [0.25, 0.95, 0.1]];
+// 火點用的火焰：跟火球同一個 shader，只把「切掉下半」改成貼著身體、波浪形的柔和底邊（不會像貼紙一樣平平一刀）
+const CLING_FS = FIRE_FS.replace('smoothstep(-0.12, 0.1, p.y)', 'smoothstep(-0.42, 0.06, p.y + 0.14 * sin(p.x * 7.0 + time * 2.6 + seed) - 0.08 * abs(p.x))');
+const clingF = new V3(), clingR = new V3(), clingU = new V3();
+function clingFrame(p) {   // 以怪物中心、面向鏡頭的座標軸
+  if (MON.vr && typeof vrEye !== 'undefined') clingF.copy(vrEye).sub(p); else clingF.set(0, 0, 1);
+  clingF.y = 0; if (clingF.lengthSq() < 1e-6) clingF.set(0, 0, 1); clingF.normalize();
+  clingR.crossVectors(WUP, clingF).normalize(); clingU.copy(WUP);
+}
+function clingPick(d, s) {   // 給火點 s 換一個（沒人用的）位置，重新開始燒
+  const oth = d.spots.filter(o => o !== s && o.dir); let i, dir, n = 0;   // 不要跟別團擠在一起（擠在一起會變回一整團）
+  do { i = Math.floor(rf() * CLING_SLOTS.length); const b = CLING_SLOTS[i]; dir = new V3(b[0] + rnd(0.12), b[1] + rnd(0.1), b[2]).normalize(); }
+  while (oth.some(o => o.slot === i || o.dir.dot(dir) > 0.86) && ++n < 24);
+  s.slot = i; s.dir = dir;
+  s.age = 0; s.life = 0.9 + rf() * 1.4; s.sz = 0.32 + rf() * 0.26; s.ph = rf() * 6.28; s.fq = 7 + rf() * 6;
+}
+BURN_FX.cling = { name: '火點附著',
+  start(m, d) {
+    d.spots = [];
+    for (let j = 0; j < CLING_N; j++) {
+      const s = { f: makeFire(30 + j, 0) }; if (CLING_FS !== FIRE_FS) { s.f.material.fragmentShader = CLING_FS; s.f.material.needsUpdate = true; }
+      if (j === 0) Object.assign(s, { slot: 0, dir: new V3(0, 1, 0.15).normalize(), life: 1.6 + rf() * 0.8, sz: 0.56, ph: rf() * 6.28, fq: 8 });   // 頭頂一定先有一團大的
+      else clingPick(d, s);
+      s.age = s.life * (j / CLING_N) * 0.7; d.spots.push(s);   // 壽命錯開，不會同時熄
+    }
+  },
+  tick(m, dt, k, d) {
+    const p = monLocal(m), R = monR(m), t = fxT + m.ph * 9;
+    clingFrame(p);
+    for (const s of d.spots) {
+      s.age += dt; if (s.age > s.life) clingPick(d, s);
+      const a = s.age / s.life, grow = Math.min(1, a / 0.18) * Math.min(1, (1 - a) / 0.25);   // 燒起來 → 燒旺 → 縮掉
+      const jump = 1 + 0.14 * Math.sin(t * s.fq + s.ph) + 0.08 * Math.sin(t * s.fq * 2.3 + s.ph * 2);   // 一跳一跳
+      const w = new V3().addScaledVector(clingR, s.dir.x).addScaledVector(clingU, s.dir.y).addScaledVector(clingF, s.dir.z).multiplyScalar(R * 0.86);
+      const c = p.clone().add(w); s.c = c; s.g = grow;
+      const D = R * s.sz * (0.35 + 0.65 * grow) * jump;
+      setFire(s.f, c.clone().add(new V3(0, D * 0.1, 0)), D, t * 1.3 + s.ph, WUP, 0, 0.95);
+      const u = s.f.material.uniforms; u.op.value = 0.5 * k * Math.min(1, grow * 1.6); u.cut.value = 1;
+      s.f.userData.glow.material.opacity *= 0.5;
+      // 每團往上竄的火舌（細火絲），旺的時候多
+      rate(s, 'b', (MOBILE ? 16 : 32) * k * grow * (s.sz / 0.45), dt, () => {
+        const o = rv3(D * 0.35); o.y = Math.abs(o.y) * 0.5;
+        emit(c.clone().add(o), new V3(rnd(R * 0.25) + w.x * 0.4, R * (2.2 + rf() * 1.8), 0), 0.18 + rf() * 0.22, R * (0.12 + rf() * 0.1), 'flame', 1.2, 0, { nd: true, hot: rf() < 0.45 });
+      });
+    }
+    // 火點之間的細火絲：沿著兩團之間的身體表面一條一條竄過去（燒成一片的感覺，但不是整團包住）
+    rate(d, 'l', (MOBILE ? 22 : 45) * k, dt, () => {
+      const A = d.spots[Math.floor(rf() * d.spots.length)], B = d.spots[Math.floor(rf() * d.spots.length)];
+      if (A === B || A.g < 0.3 || B.g < 0.3) return;
+      const f = rf(), q = A.c.clone().lerp(B.c, f), dq = q.clone().sub(p); dq.setLength(R * 0.9); q.copy(p).add(dq);   // 貼回身體表面
+      const v = B.c.clone().sub(A.c).multiplyScalar(1.6 + rf()); v.y += R * (0.8 + rf());
+      emit(q, v, 0.16 + rf() * 0.14, R * (0.08 + rf() * 0.06), 'flame', 2, 0, { nd: true, hot: rf() < 0.3 });
+    });
+    rate(d, 'e', (MOBILE ? 9 : 18) * k, dt, () => { const s = d.spots[Math.floor(rf() * d.spots.length)]; if (s.g > 0.3) emit(s.c.clone().add(rv3(R * 0.1)), new V3(rnd(R * 0.8), R * (2.5 + rf() * 2), 0), 0.5 + rf() * 0.5, R * 0.03, 'ember', 0.5, 0, { nd: true }); });   // 火星
+  },
+  stop(m, d) { if (d.spots) for (const s of d.spots) killFire(s.f); d.spots = null; } };
+// 烈焰火幕（curtain）：火從怪物下方燒起來，身體周圍一圈往上捲的火幕（錐形圓筒），像被火柱吞沒
+//   圓筒掛在怪物本體 m.g 底下（模型單位：身體約半徑 1、中心在原點）→ 會被樹擋住、跟著飛的蝙蝠／跳的史萊姆走
+//   程序火焰：跟魔法的火同一套雜訊（vn、fb2、wisps）和火元素的 4 段色；一條條火舌往上竄，下緣最亮、往上變細變透明
+//   火舌高度一直跳動、整圈慢慢轉；前面（正對鏡頭、臉的高度）淡一點，看得到怪物的臉
+//   畫的順序：外層背面 → 內層背面 → 內層正面 → 外層正面（半透明疊得對）
+const CURTAIN_VS = `uniform float time, spin; varying vec3 vP; varying float vH, vFace;
+  void main(){ vec3 p = position; vH = uv.y;
+    float w = vH * vH; p.x += sin(time * 2.3 + p.y * 2.0) * 0.07 * w; p.z += cos(time * 1.9 + p.y * 1.7) * 0.07 * w;   // 上面跟著火飄一點
+    float c = cos(spin), s = sin(spin); vP = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);   // 火的花紋整圈慢慢轉
+    vec4 mv = modelViewMatrix * vec4(p, 1.0); vFace = dot(normalize(normalMatrix * normal), normalize(-mv.xyz));   // 1＝正對鏡頭
+    gl_Position = projectionMatrix * mv; }`;
+const CURTAIN_FS = FIRE_FS.slice(0, FIRE_FS.indexOf('  void main(){')).replace('varying vec2 vUv;', 'uniform float spin, amp, lay; varying vec3 vP; varying float vH, vFace;') + `
+  void main(){
+    float h = vH, an = atan(vP.z, vP.x);
+    vec2 cs = vec2(cos(an), sin(an));
+    // 每一段火舌的高度：沿著圓周的低頻雜訊，時間走很快 → 高度一直跳
+    float L = (0.38 + 0.95 * fb2(vec2(an * 1.3 + seed, time * 1.6)) + 0.25 * n2d(vec2(an * 4.0 - seed, time * 4.0))) * amp;
+    // 一條條火舌：圓周方向高頻、高度方向低頻的稜線雜訊（往上捲）
+    float wv = (fb2(vec2(an * 2.5 + seed, h * 2.0 - time * 1.2)) - 0.5) * 0.5;   // 火舌左右扭
+    float s = vn(vec3(cs * (4.2 + lay * 1.6) + vec2(wv), h * 1.6 - time * 2.6 + seed));
+    float streak = pow(1.0 - abs(s * 2.0 - 1.0), 2.2);
+    float hw = h + (n2d(vec2(an * 9.0, h * 6.0 - time * 5.0)) - 0.5) * 0.08;
+    float Ls = L * (0.12 + 1.05 * pow(streak, 1.4));                              // 尖端分岔成一條一條
+    float f = 1.0 - smoothstep(Ls * 0.12, Ls, hw);
+    f *= smoothstep(0.0, 0.04 + 0.1 * n2d(vec2(an * 6.0 + seed, time * 3.0)), h);   // 下緣參差不齊（不是一個整齊的圓圈）
+    float fil = wisps(vec3(vP.x * 1.7, h * 3.4 - time * 1.6, vP.z * 1.7) + seed);
+    float t = clamp(f * (1.15 - h * 0.9) + fil * 0.25, 0.0, 1.0);       // 熱度：下緣最熱
+    vec3 col = mix(c1, c2, smoothstep(0.25, 0.75, t));
+    col = mix(col, c3, smoothstep(0.82, 1.0, t) * 0.55) + c3 * fil * smoothstep(0.15, 0.5, f) * 0.8;
+    float base = smoothstep(0.2, 0.0, h) * smoothstep(0.0, 0.03, h);   // 下緣一圈亮的火線
+    col += c2 * base * 0.3;
+    float al = smoothstep(0.12, 0.22, f) * (0.45 + 0.55 * smoothstep(0.2, 0.8, f));   // 邊緣俐落、裡面有濃淡
+    al = max(al, clamp(fil * 1.6, 0.0, 1.0) * smoothstep(0.05, 0.2, f));               // 細火絲把邊打亮
+    if (gl_FrontFacing) al *= mix(1.0, 0.3, smoothstep(0.35, 0.85, vFace) * smoothstep(0.12, 0.3, h));   // 前面那一面（臉的高度）淡一點
+    else col *= 0.8;                                                    // 後面那一面暗一點（有前後）
+    al *= op * 0.58;
+    if (al < 0.01) discard;
+    gl_FragColor = vec4(col * al, al * 0.85);
+  }`;
+const CURTAIN_GEO = new THREE.CylinderGeometry(0.78, 1.18, 2.7, MOBILE ? 28 : 40, 6, true).translate(0, 0.35, 0);   // 下緣在 y＝-1（身體底下）、往上收窄的錐形圓筒
+const CURTAIN_MAT = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, seed: { value: 0 }, spin: { value: 0 }, amp: { value: 1 }, lay: { value: 0 }, op: { value: 1 },
+  c0: { value: new THREE.Color(...EL[0].sh[0]) }, c1: { value: new THREE.Color(...EL[0].sh[1]) }, c2: { value: new THREE.Color(...EL[0].sh[2]) }, c3: { value: new THREE.Color(...EL[0].sh[3]) } },
+  vertexShader: CURTAIN_VS, fragmentShader: CURTAIN_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4, WO: MOBILE ? 3 : 4 }, ...PREMUL, depthTest: true });
+BURN_FX.curtain = { name: '烈焰火幕',
+  start(m, d) {
+    d.ls = [];
+    for (let i = 0; i < (MOBILE ? 1 : 2); i++) {   // 外層（大、慢）＋內層（小、快、反方向轉）；手機只有外層
+      const mB = CURTAIN_MAT.clone(); mB.side = THREE.BackSide; mB.uniforms.seed.value = Math.random() * 40; mB.uniforms.lay.value = i;
+      const mF = mB.clone(); mF.side = THREE.FrontSide; mF.uniforms = mB.uniforms;   // 正反兩面共用同一組 uniforms
+      const bk = new THREE.Mesh(CURTAIN_GEO, mB), fr = new THREE.Mesh(CURTAIN_GEO, mF);
+      bk.renderOrder = 5 + i; fr.renderOrder = 8 - i; bk.frustumCulled = fr.frustumCulled = false;
+      const s = i ? 0.86 : 1; bk.scale.set(s, i ? 0.92 : 1, s); fr.scale.copy(bk.scale);
+      m.g.add(bk, fr); d.ls.push({ bk, fr, u: mB.uniforms, sp: i ? -1.3 : 0.7 });
+    }
+  },
+  tick(m, dt, k, d) {
+    const t = fxT + m.ph * 9;
+    for (const l of d.ls) { const u = l.u; u.time.value = t * (1 + u.lay.value * 0.25); u.spin.value = t * l.sp; u.op.value = k; u.amp.value = 0.35 + 0.65 * k; }
+    const p = monLocal(m), R = monR(m), v = new V3();
+    rate(d, 'f', (MOBILE ? 40 : 80) * k, dt, () => {   // 從下緣那一圈往上竄的細火絲（往中間收）
+      const a = rf() * 6.28, rr = 1.05 + rf() * 0.15, o = new V3(Math.cos(a) * rr, -0.95 + rf() * 0.5, Math.sin(a) * rr).multiplyScalar(R);
+      v.set(-o.x * 0.35, R * (3.2 + rf() * 1.8), -o.z * 0.35);
+      emit(p.clone().add(o), v, 0.25 + rf() * 0.3, R * (0.16 + rf() * 0.12), 'flame', 0.8, 0, { nd: true, hot: rf() < 0.5 });
+    });
+    rate(d, 'e', (MOBILE ? 10 : 20) * k, dt, () => emit(p.clone().add(new V3(rnd(R), R * (0.6 + rf() * 0.8), rnd(R))), new V3(rnd(R * 0.8), R * (2.5 + rf() * 2), rnd(R * 0.5)), 0.6 + rf() * 0.5, R * 0.035, 'ember', 0.5, 0, { nd: true }));   // 火柱頂上飄出的火星
+  },
+  stop(m, d) {
+    for (const l of d.ls || []) { m.g.remove(l.bk, l.fr); l.bk.material.dispose(); l.fr.material.dispose(); }
+    d.ls = [];
+  } };
+// ── 螺旋火絲（spiral）：好幾條明亮的細火絲繞著身體螺旋往上捲，在頭頂收成一束、竄出一道火舌；身體表面一層很細很密的火絲網 ──
+//   全部是 3D 物件，掛在怪物本體 m.g 底下（會被身體、樹擋住 → 背面那半圈看不到，真的像纏在身上）
+//   1. 火絲：N 條帶狀細線，形狀在 vertex shader 算（螺旋、越往上越收、頭頂匯聚後往上竄），一直轉；線上有一段段亮的能量往上流
+//   2. 火絲網：貼著身體的一層殼，用火焰 shader 的 wisps（扭曲稜線雜訊）畫出細細的網，往上流動，只畫線、不填滿（看得到怪物）
+//   3. 頭頂火舌：一片面向鏡頭的窄長板子，同一套雜訊做成往上竄、邊緣被火絲打散的火舌
+//   4. 粒子：火舌尖端往上噴的細火絲（hot）＋從螺旋上被甩出去的火星
+const SPIRAL_N = MOBILE ? 5 : 8, SPIRAL_SEG = MOBILE ? 40 : 64, SPIRAL_T1 = 1.35;   // 條數、每條幾段、t 的範圍（0～1＝繞身體，1～1.35＝頭頂竄出去）
+const SPIRAL_NOISE = 'uniform float time, seed, op; uniform vec3 c0, c1, c2, c3;\n' + FIRE_FS.slice(FIRE_FS.indexOf('  float h3(vec3 p)'), FIRE_FS.indexOf('  mat3 ry('));
+const SPIRAL_COL = () => ({ c0: { value: new THREE.Color(...EL[0].sh[0]) }, c1: { value: new THREE.Color(...EL[0].sh[1]) }, c2: { value: new THREE.Color(...EL[0].sh[2]) }, c3: { value: new THREE.Color(...EL[0].sh[3]) } });
+const SPIRAL_DEF = { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 3, WO: MOBILE ? 3 : 4, SN: SPIRAL_N + '.0' };
+const SPIRAL_BLEND = { ...PREMUL, depthTest: true };
+// 火絲的幾何：每條 SEG+1 個點 × 左右兩邊；position＝(t, 左右 -1/1, 第幾條)，真正的位置在 shader 裡算
+const SPIRAL_GEO = (() => {
+  const pos = [], idx = [];
+  for (let i = 0; i < SPIRAL_N; i++) { const b = pos.length / 3;
+    for (let s = 0; s <= SPIRAL_SEG; s++) { const t = s / SPIRAL_SEG * SPIRAL_T1; pos.push(t, -1, i, t, 1, i); if (s) { const a = b + (s - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g; })();
+const SPIRAL_VS = `uniform float time, seed, op; varying float vT, vS, vI, vF;
+  float hs(float n){ return fract(sin(n * 91.7 + seed) * 43758.5); }
+  // 第 i 條火絲在 t 的位置（怪物模型座標：身體約半徑 1、中心原點、正面 +z）
+  vec3 helix(float t, float i){
+    float r0 = 1.04 + 0.16 * hs(i), tw = 0.85 + 0.4 * hs(i + 7.0);           // 每條離身體多遠、繞幾圈都不一樣（大約一圈：斜斜地往上捲，不會像彈簧）
+    float a = i / SN * 6.2832 + seed + t * tw * 6.2832 - time * (2.6 + 0.8 * hs(i + 3.0));   // 一直轉
+    float y = -0.9 + t * 2.05;                                                 // t＝1 的時候在頭頂（y≈1.15）
+    float body = sqrt(max(0.0, 1.0 - pow(clamp(y / 1.05, -1.0, 1.0), 2.0)));   // 跟著身體的圓弧
+    float r = r0 * max(body, 0.0) * (1.0 - smoothstep(0.55, 1.0, t) * 0.9) + 0.05;   // 越往上越收、在頭頂匯聚
+    r = max(r, 0.32 * (1.0 - smoothstep(0.0, 0.18, t)) + 0.05);              // 底部不要縮成一點
+    r *= 1.0 + 0.07 * sin(t * 11.0 + time * 6.0 + i * 2.3);                   // 有一點抖動（像火，不是死板的線圈）
+    vec3 p = vec3(cos(a) * r, y, sin(a) * r * 0.9);
+    if (t > 1.0) { float u = t - 1.0;                                          // 頭頂之後：一束火舌往上竄、左右擺
+      p.y = 1.15 + u * 3.2; float sw = sin(time * 7.0 + i * 1.7 + u * 9.0) * 0.06 * u * 4.0;
+      p.x = cos(a) * 0.05 * (1.0 + u * 3.0) + sw; p.z = sin(a) * 0.05 * (1.0 + u * 3.0); }
+    return p;
+  }
+  void main(){
+    float t = position.x, sd = position.y, i = position.z; vT = t; vS = sd; vI = i;
+    vec3 p = helix(t, i), p2 = helix(t + 0.01, i);
+    vec4 v = modelViewMatrix * vec4(p, 1.0), v2 = modelViewMatrix * vec4(p2, 1.0);
+    vec2 tg = v2.xy - v.xy; tg = length(tg) > 1e-6 ? normalize(tg) : vec2(0.0, 1.0);
+    float sc = length(modelViewMatrix[0].xyz);
+    float w = (hs(i + 11.0) > 0.7 ? 0.05 : 0.026) * (0.8 + 0.4 * hs(i + 13.0)) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(1.0, SPIRAL_T1, t) * 0.85);   // 兩頭尖
+    v.xy += vec2(-tg.y, tg.x) * sd * w * sc;
+    vF = normalize(normalMatrix * vec3(p.x, 0.0, p.z) + 1e-4).z;                // 轉到前面（朝鏡頭）＝亮，側面暗一點
+    gl_Position = projectionMatrix * v;
+  }`.replace('SPIRAL_T1', SPIRAL_T1.toFixed(2));
+const SPIRAL_FS = SPIRAL_NOISE + `
+  varying float vT, vS, vI, vF;
+  void main(){
+    float core = 1.0 - abs(vS), edge = smoothstep(0.0, 0.45, core);           // 線的橫切面：中間白熱、邊緣俐落收掉
+    float ph = fract(vT * 1.3 - time * 1.5 + vI * 0.618);                      // 一段段能量往上衝（前端最亮、後面拖長尾巴、前端俐落切斷）
+    float pulse = pow(smoothstep(0.3, 1.0, ph), 2.0) * smoothstep(1.0, 0.97, ph);
+    float flick = 0.75 + 0.25 * vn(vec3(vT * 14.0, vI * 3.0, time * 6.0));
+    float tip = 1.0 - smoothstep(1.05, ${SPIRAL_T1.toFixed(2)}, vT), base = smoothstep(0.0, 0.12, vT);
+    float face = 0.55 + 0.45 * clamp(vF * 0.5 + 0.5, 0.0, 1.0);
+    float b = (0.2 + 1.1 * pulse) * flick * face;
+    float al = edge * clamp(b, 0.0, 1.0) * tip * base * op;
+    vec3 col = mix(c1, c2, clamp(b, 0.0, 1.0)) + c3 * pow(core, 3.0) * (0.35 + 0.9 * pulse);
+    if (al < 0.01) discard;
+    gl_FragColor = vec4(col * al, al * 0.9);
+  }`;
+// 火絲網：貼著身體的殼，用 3D 位置算 wisps（細細的稜線網，往上流）
+const SPIRAL_NET_VS = `varying vec3 vP; varying float vR; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); vR = 1.0 - abs(n.z); gl_Position = projectionMatrix * mv; }`;
+const SPIRAL_NET_FS = SPIRAL_NOISE + `
+  varying vec3 vP; varying float vR;
+  void main(){
+    vec3 q = vP * 2.0 + vec3(0.0, -time * 1.6, seed);
+    float fil = wisps(q);                                                       // 細火絲網
+    float ln = smoothstep(0.32, 0.75, fil);                                    // 只留線，不填滿
+    float hi = smoothstep(-0.9, 0.6, vP.y);                                    // 下面淡、上面濃（火往上燒）
+    float rim = 0.45 + 0.75 * vR;                                              // 輪廓那圈比較密（看得出是一層殼）
+    float al = min(0.7, ln * hi * rim * 0.9) * op;
+    if (al < 0.01) discard;
+    vec3 col = mix(c1, c2, ln) + c3 * smoothstep(0.9, 1.4, fil) * 0.8;
+    gl_FragColor = vec4(col * al, al * 0.85);
+  }`;
+const SPIRAL_NET_GEO = new THREE.IcosahedronGeometry(1, MOBILE ? 3 : 4);
+// 頭頂火舌：面向鏡頭的窄長板子（板子中心在火舌底部）
+const SPIRAL_TONGUE_GEO = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+const SPIRAL_TONGUE_VS = `varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); float sx = length(modelViewMatrix[0].xyz), sy = length(modelViewMatrix[1].xyz); mv.xy += vec2(position.x * sx, position.y * sy); mv.z += 0.3 * sx; gl_Position = projectionMatrix * mv; }`;
+const SPIRAL_TONGUE_FS = SPIRAL_NOISE + `
+  varying vec2 vUv;
+  void main(){
+    float y = vUv.y, x = (vUv.x - 0.5) * 2.0;
+    float sway = (fb2(vec2(y * 2.0 - time * 2.5, seed)) - 0.5) * 0.7 * y;      // 越高擺越多
+    float w = mix(0.36, 0.03, pow(y, 0.7)) * (0.75 + 0.6 * fb2(vec2(y * 5.0 - time * 6.0, seed + 3.0)));
+    float ax = abs(x - sway);
+    float body = smoothstep(w, w * 0.35, ax) * smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.55, y + (fb2(vec2(x * 3.0, time * 3.0 + seed)) - 0.5) * 0.3);
+    float fil = wisps(vec3(x * 2.0, y * 3.0 - time * 3.0, seed + time * 0.4));
+    float k = clamp(body * 1.3 - 0.1, 0.0, 1.0);
+    float al = smoothstep(0.28, 0.5, body * (0.35 + 0.95 * fil)) * op * 0.85;   // 邊緣被火絲切開（俐落、不糊）
+    if (al < 0.01) discard;
+    vec3 col = mix(c1, c2, k * (0.5 + 0.5 * fil)) + c3 * (fil * k * 0.6 + smoothstep(0.4, 0.0, ax / max(w, 1e-3)) * k * 0.7);   // 外橘、中心一條白熱
+    gl_FragColor = vec4(col * al, al * 0.85);
+  }`;
+const SPIRAL_MAT = (() => {
+  const U = () => ({ time: { value: 0 }, seed: { value: 0 }, op: { value: 1 }, ...SPIRAL_COL() });
+  const mk = (vs, fs, side = THREE.FrontSide) => new THREE.ShaderMaterial({ uniforms: U(), vertexShader: vs, fragmentShader: fs, defines: SPIRAL_DEF, side, ...SPIRAL_BLEND });
+  return { strand: () => mk(SPIRAL_VS, SPIRAL_FS, THREE.DoubleSide), net: () => mk(SPIRAL_NET_VS, SPIRAL_NET_FS), tongue: () => mk(SPIRAL_TONGUE_VS, SPIRAL_TONGUE_FS, THREE.DoubleSide) };
+})();
+// 不同怪物的身體大小不太一樣（殼要貼著身體）
+const SPIRAL_SHELL = { slime: [1.06, 1.04, 0.94, 0], boss: [1.08, 1.06, 0.96, 0], bat: [0.82, 0.8, 0.7, 0], golem: [0.92, 1.0, 0.62, 0.08] };
+BURN_FX.spiral = { name: '螺旋火絲',
+  start(m, d) {
+    const seed = Math.random() * 40, g = new THREE.Group(); d.g = g; d.mats = [];
+    const add = (geo, mat, ro) => { const o = new THREE.Mesh(geo, mat); o.renderOrder = ro; o.frustumCulled = false; mat.uniforms.seed.value = seed; d.mats.push(mat); g.add(o); return o; };
+    const sh = SPIRAL_SHELL[m.type] || SPIRAL_SHELL.slime;
+    d.net = add(SPIRAL_NET_GEO, SPIRAL_MAT.net(), 6); d.net.scale.set(sh[0], sh[1], sh[2]); d.net.position.y = sh[3];
+    d.str = add(SPIRAL_GEO, SPIRAL_MAT.strand(), 7);
+    d.tg = add(SPIRAL_TONGUE_GEO, SPIRAL_MAT.tongue(), 8); d.tg.position.set(0, 0.85, 0); d.tg.scale.set(0.9, 1.9, 1);
+    m.g.add(g);
+  },
+  tick(m, dt, k, d) {
+    const t = fxT + m.ph * 9;
+    for (const mt of d.mats) { mt.uniforms.time.value = t; mt.uniforms.op.value = k; }
+    const p = monLocal(m), R = monR(m);
+    // 火舌尖端往上噴的細火絲（白熱）
+    rate(d, 'f', (MOBILE ? 22 : 45) * k, dt, () => {
+      const a = rf() * 6.28, o = new V3(Math.cos(a) * 0.12, 1.2 + rf() * 0.3, Math.sin(a) * 0.12).multiplyScalar(R);
+      emit(p.clone().add(o), new V3(Math.cos(a) * R * 0.5, R * (3 + rf() * 1.8), 0), 0.14 + rf() * 0.14, R * (0.06 + rf() * 0.05), 'flame', 2.2, 0, { nd: true, hot: rf() < 0.35 });
+    });
+    // 貼著身體、順著螺旋方向往上竄的細火絲（讓火夠密）
+    rate(d, 'b', (MOBILE ? 35 : 70) * k, dt, () => {
+      const a = rf() * 6.28, y = rf() * 1.5 - 0.6, r = 1.02 * Math.sqrt(Math.max(0.08, 1 - y * y));
+      const o = new V3(Math.cos(a) * r, y, Math.sin(a) * r * 0.9 + 0.1).multiplyScalar(R), v = new V3(-Math.sin(a) * 1.6, 2.6 + rf() * 1.4, Math.cos(a) * 1.6).multiplyScalar(R);
+      emit(p.clone().add(o), v, 0.2 + rf() * 0.2, R * (0.05 + rf() * 0.05), 'flame', 1.0, 0, { nd: true, hot: rf() < 0.3 });
+    });
+    // 從螺旋上被甩出去的火星（沿切線飛出、往上飄）
+    rate(d, 'e', (MOBILE ? 12 : 24) * k, dt, () => {
+      const a = rf() * 6.28, y = rf() * 1.6 - 0.7, r = 1.1 * Math.sqrt(Math.max(0.05, 1 - y * y));
+      const o = new V3(Math.cos(a) * r, y, Math.sin(a) * r * 0.9).multiplyScalar(R), tg = new V3(-Math.sin(a), 0.6, Math.cos(a)).multiplyScalar(R * (2 + rf() * 1.5));
+      emit(p.clone().add(o), tg, 0.35 + rf() * 0.3, R * 0.03, 'ember', 1.5, 0, { nd: true });
+    });
+  },
+  stop(m, d) { if (d.g) { d.g.parent && d.g.parent.remove(d.g); for (const mt of d.mats) mt.dispose(); d.g = null; } } };
+// ===== 焦裂餘燼（char）：從身體裡面燒起來 =====
+//   1. 熔岩裂紋殼：照著怪物身體的網格複製一層薄殼（放大 2%），shader 用 3D Voronoi 畫出裂縫網；
+//      裂縫中心白熱、往外橘紅，裡面的熔岩往上流動、每一塊明暗脈動；裂縫旁邊有一圈焦黑（讓亮色身體也看得清楚）。
+//      裂縫以外完全透明 → 身體顏色不變。點火時裂縫從下往上爬滿全身；快熄時裂縫變細、冷卻成暗紅。
+//   2. 裂縫裡竄出細小火舌（flame 粒子）、頭頂一束往上捲的火（自己的火舌 shader，用魔法火焰同一套雜訊和細火絲，半透明）
+//   3. 身邊一直飄出火星、頭頂一點薄煙；點火瞬間迸出一圈火花。
+const CHAR_NOISE = FIRE_FS.slice(FIRE_FS.indexOf('  float h3('), FIRE_FS.indexOf('  mat3 ry('));
+const CHAR_VS = `uniform mat4 gInv; varying vec3 vP, vN, vV;
+  void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = (gInv * w).xyz;   // 怪物本體的座標（半徑約 1）：每個部位的裂紋連在一起、怪物走動也不會滑動
+    vec4 mv = viewMatrix * w; vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
+const CHAR_FS = `uniform float time, seed, grow, k; uniform vec3 c0, c1, c2, c3; varying vec3 vP, vN, vV;
+` + CHAR_NOISE + `
+  vec3 charH(vec3 p){ p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
+  vec3 charVor(vec3 x){ vec3 i = floor(x), f = fract(x); float d1 = 8.0, d2 = 8.0, id = 0.0;   // 回傳 (最近, 第二近, 這一塊的編號)
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) {
+      vec3 g = vec3(float(a), float(b), float(c)), o = charH(i + g), r = g + o - f; float d = dot(r, r);
+      if (d < d1) { d2 = d1; d1 = d; id = o.x; } else if (d < d2) d2 = d; }
+    return vec3(sqrt(d1), sqrt(d2), id); }
+  void main(){
+    vec3 P = vP + vec3(seed);
+    vec3 q = P * 1.8 + 0.42 * (vec3(vn(P * 2.6), vn(P * 2.6 + 7.3), vn(P * 2.6 + 3.1)) - 0.5);   // 扭一下：裂縫不會是直直的多邊形
+    vec3 v = charVor(q); float e = v.y - v.x;                                  // e＝離裂縫多遠
+    float px = length(dFdx(vP)) + length(dFdy(vP)) + 1e-5;                     // 一個像素在身體上多長
+    float gs = (abs(dFdx(e)) + abs(dFdy(e))) / px;                             // 裂縫距離沿著表面變化多快（斜切過去的地方很慢 → 會變成一大片）
+    e *= clamp(2.6 / max(gs, 0.3), 1.0, 5.0);                                  // 補回來：斜切的地方線一樣細，不會糊成一片橘色
+    float w = (0.06 + 0.1 * vn(q * 1.7 + 2.0)) * (0.3 + 0.7 * k);           // 裂縫寬度（有粗有細；快熄的時候變細）
+    float spread = clamp(vn(vP * 1.6 + seed * 0.3) * 0.45 + (vP.y * 0.5 + 0.5) * 0.55, 0.0, 1.0);   // 從下面、從裡面開始裂
+    float vis = smoothstep(spread - 0.08, spread + 0.04, grow * 1.15);
+    float core = smoothstep(w * 0.42, w * 0.08, e), line = smoothstep(w, w * 0.4, e);
+    float e2 = vor2(q);
+    float fine = smoothstep(0.035, 0.008, e2) * smoothstep(0.52, 0.78, vn(q * 1.3 + 4.0)) * (0.4 + 0.6 * k);   // 旁邊再分岔出細裂紋
+    float edgeGlow = smoothstep(w * 2.0, w, e) * 0.22;                         // 裂縫邊緣窄窄的一圈亮（不是一團光暈）
+    float lava = 0.45 + 0.85 * vn(q * 2.8 + vec3(0.0, -time * 2.0, time * 0.5));   // 熔岩順著裂縫往上流
+    float pulse = 0.78 + 0.22 * sin(time * 5.5 + v.z * 6.283);                 // 每一塊各自明暗脈動
+    float heat = lava * pulse * (0.35 + 0.65 * k);
+    float fr = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), face = smoothstep(0.02, 0.3, fr);   // 側面斜著看的地方收掉（不會糊成一片）
+    float cov = smoothstep(0.3, 0.48, vn(q * 0.75 + 20.0) + 0.12 * k);           // 有些地方還沒裂開（裂紋一段一段，不會整隻變龜殼）
+    line *= cov; core *= cov; fine *= cov;
+    float L = max(line, fine) * vis * face;
+    vec3 hot = mix(c1 * 0.9, c2, clamp(heat, 0.0, 1.0));
+    hot = mix(hot, c3 * 1.15, core * clamp(heat * 1.2 - 0.35, 0.0, 1.0));     // 裂縫正中間白熱
+    hot = mix(c0 * 2.2, hot, smoothstep(0.0, 0.6, k));                         // 冷卻：變暗紅
+    float aC = clamp(L + edgeGlow * cov * vis * face * heat, 0.0, 1.0);
+    float aCh = smoothstep(w * 4.5, w * 1.1, e) * cov * 0.42 * vis * face * (1.0 - aC) * k;   // 裂縫旁邊燒焦的黑邊
+    float al = aC + aCh;
+    if (al < 0.01) discard;
+    gl_FragColor = vec4(hot * aC + vec3(0.035, 0.012, 0.0) * aCh, al);
+  }`.replace('float e2 = vor2(q);', 'vec3 v2 = charVor(q * 2.7 + 11.0); float e2 = v2.y - v2.x; e2 *= clamp(7.0 / max((abs(dFdx(e2)) + abs(dFdy(e2))) / px, 0.8), 1.0, 5.0);');
+const CHAR_MAT = new THREE.ShaderMaterial({ uniforms: { gInv: { value: new THREE.Matrix4() }, time: { value: 0 }, seed: { value: 0 }, grow: { value: 0 }, k: { value: 1 },
+  c0: { value: new THREE.Color(...EL[0].sh[0]) }, c1: { value: new THREE.Color(...EL[0].sh[1]) }, c2: { value: new THREE.Color(...EL[0].sh[2]) }, c3: { value: new THREE.Color(...EL[0].sh[3]) } },
+  vertexShader: CHAR_VS, fragmentShader: CHAR_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4, WO: MOBILE ? 3 : 4 }, ...PREMUL, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+// 頭頂的火：一片面向鏡頭的板子（掛在怪物身上，會被樹擋住），畫出往上捲、邊緣俐落的一束火舌＋裡面的細火絲（跟魔法同一套雜訊、同一組顏色）
+const CHAR_PL_VS = `varying vec2 vUv; uniform float zoff;
+  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); float k = length(modelViewMatrix[0].xyz); mv.xy += position.xy * k; mv.z += zoff * k; gl_Position = projectionMatrix * mv; }`;
+const CHAR_PL_FS = `uniform float time, seed, op; uniform vec3 c0, c1, c2, c3; varying vec2 vUv;
+` + CHAR_NOISE + `
+  void main(){
+    vec2 p = vec2((vUv.x - 0.5) * 1.8, vUv.y * 2.4);                         // y＝0 在怪物中心上方 0.4（身體半徑約 1）
+    float sway = (fb2(vec2(p.y * 0.8 - time * 1.3, seed)) - 0.5) * 0.55 * p.y; // 越高擺得越大
+    float x = p.x + sway;
+    float n = fb2(vec2(x * 2.6 + seed, p.y * 1.3 - time * 3.4)), n2 = fb2(vec2(x * 6.5 - seed, p.y * 3.2 - time * 6.0));
+    float hw = 0.6 * pow(clamp(1.0 - p.y / 2.3, 0.0, 1.0), 0.75);            // 越高越窄
+    float fall = 1.0 - p.y / (0.65 + 1.25 * n);                                  // 每一條火舌高度不一樣
+    float f = (hw - abs(x)) * 1.7 + fall * 0.65 + (n2 - 0.5) * 0.55 - 0.22;
+    float a = smoothstep(0.0, 0.07, f);                                        // 邊緣俐落（不是一團光暈）
+    float base = smoothstep(0.12, 0.5, p.y);                                   // 底部融進頭頂
+    float fil = wisps(vec3(x * 2.2, p.y * 1.5 - time * 1.7, seed + time * 0.3));
+    float kk = clamp(f * 1.5, 0.0, 1.0);
+    vec3 col = mix(c1 * 1.05, c2, kk * kk) + c3 * fil * (0.55 + 0.45 * kk);   // 細火絲（中間不會變成一團白光）
+    float al = a * base * op * (0.5 + 0.22 * kk);                             // 大約 0.5 的半透明
+    if (al < 0.01) discard;
+    gl_FragColor = vec4(col * al, al * 0.9);
+  }`;
+const CHAR_PL_GEO = new THREE.PlaneGeometry(1.8, 2.4).translate(0, 1.6, 0);
+const CHAR_PL_MAT = new THREE.ShaderMaterial({ uniforms: { zoff: { value: 0.55 }, time: { value: 0 }, seed: { value: 0 }, op: { value: 1 },
+  c0: { value: new THREE.Color(...EL[0].sh[0]) }, c1: { value: new THREE.Color(...EL[0].sh[1]) }, c2: { value: new THREE.Color(...EL[0].sh[2]) }, c3: { value: new THREE.Color(...EL[0].sh[3]) } },
+  vertexShader: CHAR_PL_VS, fragmentShader: CHAR_PL_FS, defines: { OCT1: MOBILE ? 3 : 4, OCT2: MOBILE ? 2 : 4, WO: MOBILE ? 3 : 4 }, ...PREMUL, depthTest: true });
+// 哪些部位要長裂紋：主要身體材質；石像的深色岩塊也算
+const charParts = m => { const ok = new Set([m.body]); if (m.type === 'golem' && m.mats[3]) ok.add(m.mats[3]); const out = [];
+  m.g.traverse(o => { if (o.isMesh && ok.has(o.material) && !m.FX.some(f => f === o.parent)) out.push(o); }); return out; };
+BURN_FX.char = { name: '焦裂餘燼',
+  start(m, d) {
+    d.mat = CHAR_MAT.clone(); d.mat.uniforms.seed.value = rf() * 30; d.age = 0; d.shells = [];
+    for (const o of charParts(m)) { const s = new THREE.Mesh(o.geometry, d.mat); s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale).multiplyScalar(1.02); s.renderOrder = 4; s.frustumCulled = false; o.parent.add(s); d.shells.push(s); }
+    d.head = new THREE.Mesh(CHAR_PL_GEO, CHAR_PL_MAT.clone()); d.head.material.uniforms.seed.value = rf() * 30; d.head.renderOrder = 5; d.head.frustumCulled = false; m.g.add(d.head);
+    // 點火的那一下：從身體裡迸出一圈火花
+    const p = monLocal(m), R = monR(m);
+    for (let i = 0; i < (MOBILE ? 8 : 16); i++) { const a = rf() * 6.28, dir = new V3(Math.cos(a), rf() * 0.9 - 0.2, Math.sin(a) * 0.6 + 0.35).normalize(); emit(p.clone().addScaledVector(dir, R * 0.8), dir.multiplyScalar(R * (3 + rf() * 3)), 0.25 + rf() * 0.2, R * 0.05, 'spark', 2.5, 0, { nd: true }); }
+  },
+  tick(m, dt, k, d) {
+    d.age += dt; const u = d.mat.uniforms; m.g.updateMatrixWorld(); u.gInv.value.copy(m.g.matrixWorld).invert();
+    u.time.value = fxT + m.ph * 7; u.grow.value = Math.min(1, d.age / 0.45); u.k.value = k;
+    const p = monLocal(m), R = monR(m), gr = u.grow.value, v = new V3();
+    // 頭頂往上捲的一束火（半透明）
+    const hu = d.head.material.uniforms; hu.time.value = fxT + m.ph * 9; hu.op.value = k * gr; d.head.scale.setScalar(0.7 + 0.3 * gr);
+    // 裂縫裡竄出的小火舌：身體表面（前半面多一點）往外、往上竄，很短
+    rate(d, 'f', (MOBILE ? 45 : 90) * k * gr, dt, () => {
+      const a = rf() * 6.28, y = rf() * 1.75 - 0.85, rr = Math.sqrt(Math.max(0.04, 1 - y * y)), o = new V3(Math.cos(a) * rr, y * 0.88, Math.abs(Math.sin(a)) * rr * 0.75 + 0.1);
+      v.copy(o).multiplyScalar(R * 0.9).add(new V3(0, R * (1.6 + rf() * 1.4), 0));
+      emit(p.clone().addScaledVector(o, R * 0.92), v, 0.14 + rf() * 0.18, R * (0.1 + rf() * 0.08), 'flame', 1.2, 0, { nd: true, hot: rf() < 0.55 });
+    });
+    // 火星：從身上飄出來，往上捲
+    rate(d, 'e', (MOBILE ? 12 : 24) * k, dt, () => { const o = rv3(R * 0.85); emit(p.clone().add(o), new V3(o.x * 0.8 + rnd(R * 0.6), R * (1.8 + rf() * 2.2), rnd(R * 0.3)), 0.7 + rf() * 0.7, R * (0.025 + rf() * 0.02), 'ember', 0.6, 0, { nd: true }); });
+    // 薄煙：頭頂上方慢慢散開
+    rate(d, 's', (MOBILE ? 2.5 : 5) * k, dt, () => emit(p.clone().add(new V3(rnd(R * 0.4), R * (1.2 + rf() * 0.4), rnd(R * 0.2))), new V3(rnd(R * 0.3), R * (0.6 + rf() * 0.4), 0), 1.1 + rf() * 0.5, R * 0.35, 'smoke', 0.6, 0, { nd: true }));
+  },
+  stop(m, d) {
+    for (const s of d.shells || []) s.parent && s.parent.remove(s);
+    if (d.mat) d.mat.dispose(); if (d.head) { d.head.parent && d.head.parent.remove(d.head); d.head.material.dispose(); } d.shells = []; d.mat = null; d.head = null;
+  } };
+// 1＋2 合體（使用者要求「1 和 2 合體」）：火舌纏身＋身上好幾處的小火點，兩個一起跑（各用自己的暫存）
+BURN_FX.combo = { name: '火舌纏身＋火點',
+  start(m, d) { d.a = {}; d.b = {}; BURN_FX.tongue.start && BURN_FX.tongue.start(m, d.a); BURN_FX.cling.start && BURN_FX.cling.start(m, d.b); },
+  tick(m, dt, k, d) { BURN_FX.tongue.tick(m, dt, k, d.a); BURN_FX.cling.tick(m, dt, k, d.b); },
+  stop(m, d) { BURN_FX.tongue.stop && BURN_FX.tongue.stop(m, d.a); BURN_FX.cling.stop && BURN_FX.cling.stop(m, d.b); } };
+// @@BURN_VARIANTS@@
+let BURN_STYLE = 'combo';   // 使用者從 6 種裡挑了 1 號「火舌纏身」，再要求跟 2 號「火點附著」合體
+try { const q = new URLSearchParams(location.search).get('burn'); if (q) localStorage.setItem('runeBurn', q); BURN_STYLE = localStorage.getItem('runeBurn') || 'combo'; } catch (e) {}
+function monBurnTick(m, dt) {
+  const S = BURN_FX[BURN_STYLE] || BURN_FX.combo;
+  if (m.bStyle !== S) { monBurnStop(m); m.bStyle = S; m.bData = {}; if (S.start) S.start(m, m.bData); }
+  S.tick(m, dt, Math.min(1, m.st.t / 0.4), m.bData);
+}
+function monBurnStop(m) { if (m.bStyle) { if (m.bStyle.stop) m.bStyle.stop(m, m.bData); m.bStyle = null; m.bData = null; } }
 function makeMon(type) {
   const T = MT[type], g = new THREE.Group(), mats = [], P = {};
-  const M = (col, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, ...o }); mats.push(m); return m; };
-  const add = (geo, mat, x, y, z, sx, sy = sx, sz = sx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
-  const eye = (x, y, s, iris = 0x1a1208, glow = 0) => {
-    if (glow) add(MSPH, M(glow, { emissive: glow, emissiveIntensity: 1.6 }), x, y, 0.62, s, s, s * 0.5);
-    else { add(MSPH, M(0xffffff, { roughness: 0.2 }), x, y, 0.6, s, s, s * 0.6); add(MSPH, M(iris, { roughness: 0.2 }), x + s * 0.12, y - s * 0.12, 0.6 + s * 0.5, s * 0.5, s * 0.5, s * 0.3); }
+  const M = (col, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, flatShading: true, ...o }); mats.push(m); return m; };
+  const B = (col, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: col, ...o }); mats.push(m); return m; };
+  const add = (geo, mat, x, y, z, sx, sy = sx, sz = sx, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); par.add(m); return m; };
+  const grp = (x, y, z, par = g) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
+  const white = M(0xffffff, { roughness: 0.25 }), black = M(0x14100c, { roughness: 0.3 });
+  const eye = (x, y, z, s, glow) => {
+    if (glow) { add(MG.oc, B(glow), x, y, z, s * 1.1, s * 0.7, s * 0.4); add(MG.oc, B(0xffffff), x, y, z + s * 0.25, s * 0.4, s * 0.25, s * 0.2); return; }
+    add(MG.i1, white, x, y, z, s, s * 1.1, s * 0.55); add(MG.i1, black, x + s * 0.1, y - s * 0.12, z + s * 0.42, s * 0.52, s * 0.6, s * 0.3); add(MG.i0, white, x - s * 0.12, y + s * 0.2, z + s * 0.62, s * 0.16);
   };
-  const body = M(T.col, type === 'golem' ? { roughness: 0.9 } : { roughness: 0.25 });
-  if (type === 'golem') {   // 石像：方塊身體、兩條手臂、發光的眼睛
-    P.body = add(MBOX, body, 0, -0.05, 0, 1.4, 1.6, 0.9);
-    P.al = add(MBOX, body, -0.98, 0.05, 0, 0.5, 1.0, 0.7); P.ar = add(MBOX, body, 0.98, 0.05, 0, 0.5, 1.0, 0.7);
-    add(MBOX, M(0x5b4e3f, { roughness: 0.9 }), 0, 0.42, 0.46, 1.05, 0.14, 0.06);
-    add(MBOX, M(0x5b4e3f, { roughness: 0.9 }), -0.25, -0.45, 0.46, 0.07, 0.45, 0.04); add(MBOX, M(0x5b4e3f, { roughness: 0.9 }), 0.3, -0.2, 0.46, 0.05, 0.3, 0.04);
-    eye(-0.32, 0.2, 0.13, 0, 0xffa030); eye(0.32, 0.2, 0.13, 0, 0xffa030);
-  } else if (type === 'bat') {   // 蝙蝠：小圓身體、尖耳朵、會拍的翅膀、紅眼睛
-    const wm = M(0x4a2c86, { side: THREE.DoubleSide, roughness: 0.6 });
-    P.wl = add(MWING, wm, -0.45, 0.05, -0.1, -1.1, 1.1, 1); P.wr = add(MWING, wm, 0.45, 0.05, -0.1, 1.1, 1.1, 1);
-    P.body = add(MSPH, body, 0, 0, 0, 0.75, 0.72, 0.6);
-    const e1 = add(MCONE, body, -0.35, 0.72, 0, 0.18, 0.45, 0.18); e1.rotation.z = 0.35; const e2 = add(MCONE, body, 0.35, 0.72, 0, 0.18, 0.45, 0.18); e2.rotation.z = -0.35;
-    eye(-0.25, 0.12, 0.13, 0, 0xff3030); eye(0.25, 0.12, 0.13, 0, 0xff3030);
-    add(MCONE, M(0xffffff), -0.12, -0.3, 0.5, 0.05, -0.14, 0.05); add(MCONE, M(0xffffff), 0.12, -0.3, 0.5, 0.05, -0.14, 0.05);
-  } else {   // 史萊姆（王）：半透明果凍、反光、大眼睛；王戴金冠
-    body.transparent = true; body.opacity = 0.9;
-    P.body = add(MSPH, body, 0, 0, 0, 1, 0.8, 0.7);
-    add(MSPH, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }), -0.45, 0.38, 0.55, 0.16, 0.1, 0.05);
-    eye(-0.3, 0.12, 0.2); eye(0.3, 0.12, 0.2);
-    if (type === 'boss') { const gold = M(0xffc83a, { metalness: 0.7, roughness: 0.3, emissive: 0x553300 }); add(MBOX, gold, 0, 0.82, 0, 0.9, 0.18, 0.4); for (const x of [-0.35, 0, 0.35]) add(MCONE, gold, x, 1.05, 0, 0.12, 0.35, 0.12); }
+  let body;
+  if (type === 'golem') {   // 石像：一塊塊的岩石疊起來；胸口和眼睛有發光的符文裂縫，肩上長青苔
+    body = M(0xc8b89c, { roughness: 0.95, emissive: 0x2e261c }); const dark = M(0x9c8c76, { roughness: 1, emissive: 0x201a12 }), moss = M(0x5d8a3a, { roughness: 1 }), rune = B(0xffa030);
+    P.body = grp(0, 0, 0);
+    add(MG.dd, body, 0, 0.05, 0, 0.72, 0.62, 0.5, P.body);   // 胸
+    add(MG.dd, dark, 0, -0.42, 0, 0.55, 0.3, 0.42, P.body);   // 腰
+    add(MG.dd, body, 0, 0.66, 0.05, 0.36, 0.32, 0.32, P.body);   // 頭
+    add(MG.i0, dark, -0.72, 0.42, 0, 0.3, 0.26, 0.3, P.body); add(MG.i0, dark, 0.72, 0.42, 0, 0.3, 0.26, 0.3, P.body);   // 肩
+    add(MG.i0, moss, -0.72, 0.62, 0, 0.26, 0.08, 0.24, P.body); add(MG.i0, moss, 0.1, 0.94, 0.02, 0.22, 0.06, 0.2, P.body);
+    eye(-0.13, 0.7, 0.32, 0.09, 0xffa030); eye(0.13, 0.7, 0.32, 0.09, 0xffa030);
+    for (const [x, y, a] of [[-0.09, 0.22, 0.75], [0.09, 0.22, -0.75], [-0.09, 0.02, -0.75], [0.09, 0.02, 0.75]]) add(MBOX, rune, x, y, 0.47, 0.04, 0.24, 0.04, P.body).rotation.z = a;   // 胸口：菱形的發光符文
+    add(MG.oc, rune, 0, 0.12, 0.46, 0.06, P.body);
+    for (const sd of [-1, 1]) { const a = grp(sd * 0.95, 0.05, 0); (sd < 0 ? (P.al = a) : (P.ar = a));   // 手臂：上臂＋大拳頭（左右擺動）
+      add(MG.dd, body, 0, 0.12, 0, 0.24, 0.34, 0.24, a); add(MG.dd, dark, sd * 0.04, -0.38, 0.06, 0.32, 0.3, 0.3, a); add(MG.i0, moss, 0, 0.36, 0, 0.18, 0.06, 0.16, a); }
+    for (const sd of [-1, 1]) add(MG.dd, dark, sd * 0.3, -0.7, 0, 0.24, 0.18, 0.26);   // 腳
+  } else if (type === 'bat') {   // 蝙蝠：圓滾滾的毛身體、淺色肚子、大尖耳、會拍的骨架翅膀、紅眼睛、小尖牙、腳爪
+    body = M(T.col, { roughness: 0.8 }); const belly = M(0xb79be8, { roughness: 0.8 }), wingM = M(0x3d2470, { side: THREE.DoubleSide, roughness: 0.7 }), bone = M(0x2a1650);
+    for (const sd of [-1, 1]) { const w = grp(sd * 0.42, 0.08, -0.1); (sd < 0 ? (P.wl = w) : (P.wr = w)); w.scale.x = sd * 1.1;
+      add(MWING, wingM, 0, 0, 0, 1, 1, 1, w);
+      for (const [l, a] of [[1.55, 0.18], [1.25, -0.25], [0.95, -0.7]]) { const b = add(MBOX, bone, l * 0.5 * Math.cos(a), 0.25 + l * 0.5 * Math.sin(a), 0.01, l, 0.05, 0.05, w); b.rotation.z = a; } }
+    P.body = add(MG.i1, body, 0, 0, 0, 0.72, 0.7, 0.6);
+    add(MG.i1, belly, 0, -0.12, 0.3, 0.45, 0.45, 0.32);
+    for (const sd of [-1, 1]) { const e = add(MG.c4, body, sd * 0.32, 0.78, 0, 0.2, 0.55, 0.16); e.rotation.z = -sd * 0.3; const ei = add(MG.c4, belly, sd * 0.31, 0.74, 0.06, 0.1, 0.36, 0.06); ei.rotation.z = -sd * 0.3; }
+    eye(-0.22, 0.18, 0.5, 0.14, 0xff3030); eye(0.22, 0.18, 0.5, 0.14, 0xff3030);
+    for (const sd of [-1, 1]) { add(MG.c4, white, sd * 0.1, -0.12, 0.56, 0.05, -0.16, 0.05); add(MG.c4, bone, sd * 0.2, -0.68, 0.05, 0.06, -0.18, 0.06); }
+  } else {   // 史萊姆（王）：多面體的半透明果凍、裡面有一顆核心、底下攤開一圈、頭上長小芽；王戴金冠、皺眉
+    const boss = type === 'boss';
+    body = M(T.col, { roughness: 0.15, transparent: true, opacity: 0.86 }); const core = M(boss ? 0x7a1208 : 0x2f8a22, { roughness: 0.4 });
+    P.body = grp(0, 0, 0);
+    add(MG.i1, body, 0, 0, 0, 1, 1, 0.85, P.body);
+    add(MG.i1, body, 0, -0.8, 0, 1.1, 0.24, 0.96, P.body);   // 底下攤開
+    add(MG.i0, core, 0.1, -0.1, -0.1, 0.34, P.body);   // 核心
+    add(MG.i0, B(0xffffff, { transparent: true, opacity: 0.75 }), -0.5, 0.42, 0.55, 0.16, 0.1, 0.06, P.body);   // 反光
+    eye(-0.3, 0.15, 0.62, 0.21); eye(0.3, 0.15, 0.62, 0.21);
+    const sm = add(MG.smile, black, 0, -0.12, 0.74, 0.16, 0.16, 0.12, P.body); sm.rotation.z = Math.PI;
+    if (boss) {
+      const gold = M(0xffc83a, { metalness: 0.7, roughness: 0.3, emissive: 0x553300 }), gem = B(0xff3355);
+      add(MG.cy6, gold, 0, 0.98, 0, 0.5, 0.24, 0.42, P.body);
+      for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.42; add(MG.c4, gold, Math.sin(a) * 0.48, 1.25, Math.cos(a) * 0.4, 0.1, 0.4, 0.1, P.body); add(MG.oc, gem, Math.sin(a) * 0.5, 1.0, Math.cos(a) * 0.43, 0.06, 0.075, 0.06, P.body); }
+      for (const sd of [-1, 1]) { const br = add(MBOX, black, sd * 0.3, 0.42, 0.68, 0.3, 0.06, 0.05); br.rotation.z = sd * 0.35; }
+    } else {
+      const leaf = M(0x3c9a2c); add(MG.cy6, M(0x5a7a2a), 0, 1.05, 0, 0.03, 0.22, 0.03, P.body);
+      for (const sd of [-1, 1]) { const l = add(MG.oc, leaf, sd * 0.12, 1.17, 0, 0.14, 0.05, 0.07, P.body); l.rotation.z = -sd * 0.4; }
+    }
   }
+  // 屬性狀態的外觀（平常藏起來；被打到才出現，3 秒後消失）
+  const fx = grp(0, 0, 0), FX = [];
+  { const f = grp(0, 0, 0, fx), bm = BURN_MAT.clone(); bm.uniforms.seed.value = Math.random() * 40; mats.push(bm);   // 火：跟魔法同風格的程序火焰包住整隻
+    const pl = new THREE.Mesh(MBURN, bm); pl.renderOrder = 5; pl.frustumCulled = false; f.add(pl); f.userData.bm = bm;
+    FX[0] = f; }
+  { const f = grp(0, 0, 0, fx), ic = M(0xcdeeff, { transparent: true, opacity: 0.5, roughness: 0.05, metalness: 0.1, emissive: 0x2a5a88, depthWrite: false });   // 冰：整隻包在冰塊裡、冒出冰晶
+    add(MG.i0, ic, 0, 0, 0, 1.22, 1.12, 1.05, f); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + 0.3, c = add(MG.oc, ic, Math.cos(a) * 0.95, 0.35 + 0.25 * Math.sin(k * 2.1), Math.sin(a) * 0.8, 0.12, 0.42, 0.12, f); c.rotation.z = -Math.cos(a) * 0.7; c.rotation.x = Math.sin(a) * 0.7; }
+    FX[1] = f; }
+  { const f = grp(0, 0, 0, fx), lm = B(0xe4d8ff); f.userData.bolts = [];   // 雷：身上跳的電弧
+    for (let k = 0; k < 4; k++) { const b = grp(0, 0, 0, f); let x = 0, y = 0.9; for (let s = 0; s < 4; s++) { const nx = (s % 2 ? 0.22 : -0.22), ny = y - 0.42, L = Math.hypot(nx - x, ny - y), seg = add(MBOX, lm, (x + nx) / 2, (y + ny) / 2, 0.75, 0.028, L, 0.028, b); seg.rotation.z = Math.atan2(nx - x, ny - y) * -1; x = nx; y = ny; } f.userData.bolts.push(b); }
+    FX[2] = f; }
+  { const f = grp(0, 0, 0, fx), wm = B(0xb8fff0, { transparent: true, opacity: 0.7, depthWrite: false }); for (let k = 0; k < 3; k++) { const r = add(MG.ring, wm, 0, -0.3 + k * 0.42, 0, 1.15 - k * 0.15, 1.15 - k * 0.15, 1.15 - k * 0.15, f); r.rotation.x = Math.PI / 2 + (k - 1) * 0.25; } FX[3] = f; }   // 風：繞著身體轉的風環
+  { const f = grp(0, 0, 0, fx), rm = M(0x8a6a44, { roughness: 1 }); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(MG.dd, rm, Math.cos(a) * 1.05, -0.2 + (k % 2) * 0.3, Math.sin(a) * 0.9, 0.16 + (k % 3) * 0.04, f); } FX[4] = f; }   // 土：身邊繞著碎石、身體被壓低
+  for (const f of FX) f.visible = false;
   // 血條：受傷後才出現
   const hb = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false })), hf = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0x6cff5a, depthTest: false }));
   hb.position.set(0, 1.25, 1); hb.scale.set(1.7, 0.2, 1); hf.position.set(0, 1.25, 1.01); hb.renderOrder = hf.renderOrder = 60; hb.visible = hf.visible = false; g.add(hb, hf); mats.push(hb.material, hf.material);
   g.renderOrder = 2; scene.add(g);
-  return { type, T, g, P, mats, body, hb, hf };
+  return { type, T, g, P, mats, body, hb, hf, FX };
 }
 function monSpawn(type, x, y) {
   const m = makeMon(type), T = m.T, U = monU(), w = MON.wave;
@@ -4445,10 +5027,10 @@ function monSpawn(type, x, y) {
     x = dx * t; y = dy * t;
   }
   if (MON.ar) m.r = m.rBase * 0.35;   // 對外模式：一出現就是遠處的大小
-  Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, burn: 0, slow: 0, stun: 0, lastEl: 0, pd: 0 });
+  Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, st: null, rcd: 0, kcd: 0, wcd: 0, zcd: 0, zapT: 0, stun: 0, lastEl: 0, pd: 0 });
   MON.list.push(m); return m;
 }
-function monFree(m) { (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
+function monFree(m) { monBurnStop(m); (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
 const monKd = () => k || 1;
 const monLocal = m => (MON.vr && m.l3 ? m.l3.clone() : new V3(m.x * monKd(), m.y * monKd(), 0));   // 森林：怪物真正的立體位置
 const monR = m => (MON.vr && m.wr ? m.wr * vrConv : m.r * monKd());
@@ -4456,16 +5038,116 @@ const vrDeep = p => MON.vr && p.z < -0.6 * vrConv;   // 這個位置已經離開
 // 特效（中心 p、半徑 R，特效座標）有沒有碰到怪物 m。貼著手那一層的特效：看畫面上有沒有重疊；飛進森林的：看立體距離
 const ancR = r => (ANC ? Math.max(ANC.minR, Math.min(r * ANC.G, 4.5 * vrConv)) : r);
 function monNear(m, p, R) { if (ANC) { p = ancP(p); R = ancR(R); } if (vrDeep(p)) return !!m.l3 && p.distanceTo(m.l3) < R + m.wr * vrConv * 1.15; const kd = monKd(); return Math.hypot(m.x * kd - p.x, m.y * kd - p.y) < R + m.r * kd; }
-// 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、麻痺；持續傷害只有燃燒、緩速）
-function monHurt(m, dmg, el, hit) {
+// 屬性狀態（V0.1.2）：被某個元素打到，身上就掛著那個元素 3 秒（ST_T），時間到就消失
+//   火＝燃燒（身上冒火、持續扣血）、冰＝凍結（完全停住、動作也停）、雷＝一道電流連到旁邊最多 2 隻、電一下、風＝把旁邊的怪物吸到一起、土＝擊退
+// 身上已經有一種屬性時，再被「另一種」元素打到 → 屬性反應（消耗掉身上的屬性；同一隻 0.5 秒內最多一次）
+const ST_T = 3, RX_CD = 0.5;
+const RX = {   // 兩種元素（小的編號在前）→ 反應
+  '0,1': { name: '融化', dmg: 3.5, col: 0xffc0a0 },                 // 火＋冰：大傷害、冒蒸氣
+  '0,2': { name: '超載', dmg: 2, aoe: 2.5, col: 0xff8a3a },          // 火＋雷：爆炸，旁邊的也受傷、被炸退
+  '0,3': { name: '火旋風', dmg: 1.5, spread: 0, col: 0xff6a20 },     // 火＋風：火焰擴散到旁邊的怪物
+  '0,4': { name: '熔岩', dmg: 3, keep: 0, col: 0xff5a10 },           // 火＋土：大傷害、繼續燒
+  '1,2': { name: '碎冰', dmg: 3.5, col: 0xb8e4ff },                 // 冰＋雷：冰塊炸碎
+  '1,3': { name: '暴風雪', dmg: 1.5, spread: 1, col: 0xd8f4ff },     // 冰＋風：凍結擴散
+  '1,4': { name: '凍土', dmg: 2, keep: 1, col: 0x9ac8e8 },           // 冰＋土：再凍住
+  '2,3': { name: '雷暴', dmg: 1.5, spread: 2, col: 0xc8b0ff },       // 雷＋風：電擊擴散（連鎖）
+  '2,4': { name: '落雷', dmg: 4, col: 0xd8c8ff },                   // 雷＋土：接地，一道大落雷
+  '3,4': { name: '沙暴', dmg: 2, aoe: 2.5, col: 0xd8b070 },          // 風＋土：一團沙暴，旁邊的也受傷
+};
+const monNb = (m, R) => { const p = monLocal(m); return MON.list.filter(o => o !== m && o.hp > 0 && monLocal(o).distanceTo(p) < R).sort((a, b) => monLocal(a).distanceTo(p) - monLocal(b).distanceTo(p)); };
+function monSt(m, el) {   // 掛上屬性（不會觸發反應）
+  m.st = { el, t: ST_T };
+  if (el === 1) m.stun = 0;
+  if (el === 2) m.stun = Math.max(m.stun, 0.35);
+}
+const LBL_TX = {};
+function monLabel(m, text, col) {   // 反應的名字：在怪物頭上浮起來、慢慢淡掉
+  let tx = LBL_TX[text];
+  if (!tx) { const c = document.createElement('canvas'); c.width = 256; c.height = 80; const x = c.getContext('2d'); x.font = 'bold 50px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 9; x.strokeStyle = 'rgba(0,0,0,0.75)'; x.strokeText(text, 128, 42); x.fillStyle = '#fff'; x.fillText(text, 128, 42); tx = LBL_TX[text] = new THREE.CanvasTexture(c); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, color: col, transparent: true, depthTest: false, fog: false })), sc = m.g.scale.x;
+  s.position.copy(m.g.position); s.position.y += sc * 1.7; s.scale.set(sc * 2.6, sc * 0.81, 1); s.renderOrder = 70; (m.g.parent || scene).add(s);
+  (MON.lbl || (MON.lbl = [])).push({ s, age: 0, sc });
+}
+function monLblTick(dt) {
+  const L = MON.lbl || []; for (let n = L.length - 1; n >= 0; n--) { const o = L[n]; o.age += dt; o.s.position.y += o.sc * 0.9 * dt; o.s.material.opacity = Math.min(1, (1 - o.age / 0.9) * 2.5);
+    if (o.age >= 0.9) { o.s.parent && o.s.parent.remove(o.s); o.s.material.dispose(); L.splice(n, 1); } }
+}
+function monReact(m, a, b) {   // m 身上有 a，被 b 打到
+  const k = a < b ? a + ',' + b : b + ',' + a, X = RX[k]; if (!X) return;
+  m.st = null; m.rcd = RX_CD; (MON.rx || (MON.rx = [])).push(X.name); if (MON.rx.length > 20) MON.rx.shift();
+  const p = monLocal(m), R = monR(m); fireLog.push('mrx:' + X.name);
+  monLabel(m, X.name, X.col); flash(p, R * 5, 0.25, X.col); sfx(SND_EL[b]);
+  for (let n = 0; n < 24; n++) emit(p, rv3(R * 6), 0.3 + rf() * 0.25, R * 0.14, 'spark', 2, a, { col: new THREE.Color(X.col).toArray(), nd: true });
+  if (X.name === '融化') for (let n = 0; n < 16; n++) emit(p, new V3(rnd() * R, R * (2 + rf() * 2), rnd() * R), 0.6, R * 0.5, 'steam', 1, 1, { nd: true });
+  if (X.name === '碎冰') for (let n = 0; n < 18; n++) emit(p, rv3(R * 8), 0.4, R * 0.2, 'shard', 2, 1, { nd: true });
+  if (X.name === '落雷') { const top = p.clone(); top.y += R * 14; boltBurst(() => [[top, p], [top, p], [top, p]], 0.3, 0xd8c8ff, 3, 10, 0.25, 0.03); shake(0.5); }
+  if (X.aoe) { const nb = monNb(m, R * X.aoe * 2); boom(p, 1, 0); for (const o of nb) { monHurt(o, X.dmg * 0.6, -1, true); const q = monLocal(o), d = q.clone().sub(p); d.z = 0; const L = d.length() || 1, U = monU(); o.kx += d.x / L * U * 8; o.ky += d.y / L * U * 8; } }
+  if (X.spread != null) for (const o of monNb(m, R * 5).slice(0, 4)) { monSt(o, X.spread); const q = monLocal(o); if (X.spread === 2) { monZap(m, o); o.zapT = 0.35; } else for (let n = 0; n < 8; n++) emit(p, q.clone().sub(p).multiplyScalar(2.5).add(rv3(R)), 0.4, R * 0.25, X.spread === 0 ? 'fire' : X.spread === 1 ? 'snow' : 'sand', 0, X.spread, { nd: true }); }
+  monHurt(m, X.dmg, -1, true);
+  if (X.keep != null && m.hp > 0) monSt(m, X.keep);
+}
+const ZAP_G = new THREE.BoxGeometry(1, 1, 1), ZAP_Y = new V3(0, 1, 0);
+function monZap(a, b) {   // 一道閃電連住兩隻怪物（0.35 秒，一直重新抖動形狀）
+  const par = a.g.parent; if (!par || b.g.parent !== par) return;
+  const grp = new THREE.Group(), core = new THREE.MeshBasicMaterial({ color: 0xf6f0ff, transparent: true, depthWrite: false, fog: false }), glow = new THREE.MeshBasicMaterial({ color: 0x8a64ff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const segs = []; for (let k = 0; k < 9; k++) { const c = new THREE.Mesh(ZAP_G, core), w = new THREE.Mesh(ZAP_G, glow); c.renderOrder = 66; w.renderOrder = 65; grp.add(c, w); segs.push([c, w]); }
+  par.add(grp); const z = { grp, a, b, core, glow, segs, age: 0, life: 0.35, rt: 0 }; zapShape(z); (MON.zaps || (MON.zaps = [])).push(z);
+  flash(monLocal(a), monR(a) * 3, 0.15, 0xc8b0ff); flash(monLocal(b), monR(b) * 3, 0.15, 0xc8b0ff); sfx('zap');
+}
+function zapShape(z) {
+  const A = z.a.g.position, B = z.b.g.position, n = z.segs.length, d = B.clone().sub(A), L = d.length(), w = Math.min(z.a.g.scale.x, z.b.g.scale.x) * 0.07;
+  const side = new V3().crossVectors(d, ZAP_Y); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); const up = new V3().crossVectors(side, d).normalize();
+  const pts = []; for (let k = 0; k <= n; k++) { const u = k / n, j = k === 0 || k === n ? 0 : L * 0.09; pts.push(A.clone().addScaledVector(d, u).addScaledVector(side, rnd(j)).addScaledVector(up, rnd(j))); }
+  for (let k = 0; k < n; k++) { const [c, g2] = z.segs[k], a = pts[k], b = pts[k + 1], dd = b.clone().sub(a), l = dd.length() || 1e-4; dd.divideScalar(l);
+    for (const o of [c, g2]) { o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(ZAP_Y, dd); }
+    c.scale.set(w, l, w); g2.scale.set(w * 3.5, l, w * 3.5); }
+}
+function monZapTick(dt) {
+  const Z = MON.zaps || []; for (let n = Z.length - 1; n >= 0; n--) { const z = Z[n]; z.age += dt; if ((z.rt -= dt) <= 0) { zapShape(z); z.rt = 0.045; }
+    const f = 0.6 + 0.4 * rf(), u = 1 - z.age / z.life; z.core.opacity = f * Math.min(1, u * 3); z.glow.opacity = 0.55 * f * Math.min(1, u * 3);
+    if (z.age >= z.life) { z.grp.parent && z.grp.parent.remove(z.grp); z.core.dispose(); z.glow.dispose(); Z.splice(n, 1); } }
+}
+function monChainHit(m, dmg) {   // 雷：打到一隻，一道電流連到旁邊最多 2 隻、電一下（連到的不會再往下傳）
+  m.zapT = 0.35; m.zcd = 0.8;
+  for (const o of monNb(m, monR(m) * 10).slice(0, 2)) { monZap(m, o); o.zapT = 0.35; monHurt(o, Math.max(dmg * 0.5, 0.5), 2, true, true); }
+}
+// 風：以這隻怪物為中心，把旁邊的怪物吸過來（1.2 秒）
+function monGather(m) { m.wcd = 1.2; (MON.gath || (MON.gath = [])).push({ m, t: 1.2, x: m.w ? m.w.x : m.x, z: m.w ? m.w.z : m.y }); }
+function monGatherTick(dt) {
+  const G = MON.gath || []; for (let n = G.length - 1; n >= 0; n--) { const q = G[n]; if ((q.t -= dt) <= 0) { G.splice(n, 1); continue; }
+    if (q.m.hp > 0) { q.x = q.m.w ? q.m.w.x : q.m.x; q.z = q.m.w ? q.m.w.z : q.m.y; }
+    const vr = !!q.m.w, U = monU(), R = vr ? 9 : U * 10, sp = vr ? 6 : U * 14;
+    for (const o of MON.list) { if (o === q.m || o.hp <= 0) continue; const ox = vr ? o.w.x : o.x, oz = vr ? o.w.z : o.y, dx = q.x - ox, dz = q.z - oz, d = Math.hypot(dx, dz), stop = vr ? (o.T.r + q.m.T.r) * VR_MON * 1.05 : (o.r + q.m.r) * 1.05;
+      if (d > R || d <= stop) continue; const mv = Math.min(d - stop, sp * dt); if (vr) { o.w.x += dx / d * mv; o.w.z += dz / d * mv; } else { o.x += dx / d * mv; o.y += dz / d * mv; } }
+    if (q.m.hp > 0 && rf() < dt * 30) { const p = monLocal(q.m), Rm = monR(q.m), a = rf() * 6.28; emit(p.clone().add(new V3(Math.cos(a) * Rm * 2.5, rnd(Rm * 0.6), Math.sin(a) * Rm * 2.5)), new V3(-Math.cos(a) * Rm * 6, 0, -Math.sin(a) * Rm * 6), 0.35, Rm * 0.18, 'spark', 0, 3, { nd: true }); }   // 往中心收的風
+  }
+}
+// 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、連鎖；持續傷害只掛屬性）；noChain：連鎖打到的不會再連鎖
+function monHurt(m, dmg, el, hit, noChain) {
   if (m.hp <= 0 || dmg <= 0) return;
   if (el === 4) dmg *= 1.4;   // 土：重擊
-  m.hp -= dmg; if (hit) m.flashT = 0.12; else m.dotT = 0.1; if (el >= 0) m.lastEl = el;   // 一次性的打擊才閃白光；持續傷害只微微泛紅
-  if (el === 0) m.burn = 2;   // 火：燒 2 秒
-  if (el === 1) m.slow = 2.5;   // 冰：變慢 2.5 秒
-  if (hit && el === 2) m.stun = Math.max(m.stun, 0.7);   // 雷：麻痺
-  if (hit && el === 3) { const d = Math.hypot(m.x, m.y) || 1, U = monU(); m.kx += m.x / d * U * 9; m.ky += m.y / d * U * 9; }   // 風：吹回去
-  if (m.hp <= 0) monKill(m, true);
+  m.hp -= dmg; if (hit) m.flashT = 0.12; else if (el >= 0) m.dotT = 0.1;   /* 燃燒的持續扣血（el -1）不泛紅 */ if (el >= 0) m.lastEl = el;   // 一次性的打擊才閃白光；持續傷害只微微泛紅
+  if (m.hp <= 0) { monKill(m, true); return; }
+  if (el < 0) return;
+  if (el === 4 && (hit || !(m.kcd > 0))) { const d = Math.hypot(m.x, m.y) || 1, U = monU(), K = hit ? 16 : 8; m.kx += m.x / d * U * K; m.ky += m.y / d * U * K; m.kcd = 0.6; m.stun = Math.max(m.stun, hit ? 0.3 : 0.1); }   // 土：擊退（往後被打飛、愣一下）
+  if (el === 3 && (hit || !(m.wcd > 0))) monGather(m);   // 風：把旁邊的怪物吸到這隻身邊
+  if (m.st && m.st.el !== el && !(m.rcd > 0)) { monReact(m, m.st.el, el); return; }
+  monSt(m, el);
+  if (el === 2 && !noChain && (hit || !(m.zcd > 0))) monChainHit(m, dmg);
+}
+const monSpd = m => (m.stun > 0 || (m.st && m.st.el === 1) ? 0 : 1);   // 凍結、麻痺：停住
+function monFxUpd(m, dt) {   // 身上屬性的外觀
+  const s = m.st, el = s ? s.el : -1, fd = s ? Math.min(1, s.t / 0.25) : 0;
+  if (el !== 0 && m.bStyle) monBurnStop(m);   // 不燒了：收掉燃燒特效
+  m.zapT = (m.zapT || 0) - dt; m.kcd -= dt; m.wcd -= dt; m.zcd -= dt;
+  for (let k = 0; k < 5; k++) { const f = m.FX[k], on = k === 2 ? m.zapT > 0 : k === el; f.visible = on; if (!on) continue;
+    f.scale.setScalar(0.85 + 0.15 * fd);
+    if (k === 0) { f.visible = BURN_STYLE === 'shader'; const u = f.userData.bm.uniforms; u.time.value += dt; u.op.value = fd; f.scale.setScalar(1); }   // 快熄的時候淡掉
+    if (k === 2 && rf() < dt * 25) for (const b of f.userData.bolts) { b.visible = rf() < 0.7; b.rotation.set(rnd() * 0.6, rf() * 6.28, rnd() * 0.8); }
+    if (k === 3) f.rotation.y += dt * 9;
+    if (k === 4) f.rotation.y += dt * 2.5;
+  }
+  if (m.zapT > 0) m.g.position.x += rnd() * m.g.scale.x * 0.05;   // 被電到的那一下：抖動
 }
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
   if (!MON.on || MON.over) return;
@@ -4495,13 +5177,13 @@ const PDMG = { fire: 1, spark: 0.6, shard: 1, rock: 1, streak: 0.7, orbit: 1, em
 function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的 n 隻怪物
   const kd = monKd(), x = from.x / kd, y = from.y / kd;
   const ts = MON.list.filter(m => m.hp > 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
-  for (const m of ts) { const p = monLocal(m); boltBurst(() => [[from, p], [from, p]], 0.3, 0xb89cff, 2, 12, 0.12, 0.02); monHurt(m, dmg, 2, true); }
+  for (const m of ts) { const p = monLocal(m); boltBurst(() => [[from, p], [from, p]], 0.3, 0xb89cff, 2, 12, 0.12, 0.02); monHurt(m, dmg, 2, true, true); }
 }
 function monKill(m, byPlayer) {
   m.hp = 0; const i = MON.list.indexOf(m); if (i >= 0) MON.list.splice(i, 1);
   const p = monLocal(m), R = monR(m), el = m.lastEl, c = new THREE.Color(m.T.col);
-  for (let n = 0; n < 40; n++) emit(p, rv3(R * 5), 0.5 + rf() * 0.4, R * (0.25 + rf() * 0.2), 'dust', 2, 3, { col: [c.r, c.g, c.b] });
-  for (let n = 0; n < 30; n++) emit(p, rv3(R * 7), 0.25 + rf() * 0.25, R * 0.12, 'spark', 2, el);
+  for (let n = 0; n < 40; n++) emit(p, rv3(R * 5), 0.5 + rf() * 0.4, R * (0.25 + rf() * 0.2), 'dust', 2, 3, { col: [c.r, c.g, c.b], nd: true });
+  for (let n = 0; n < 30; n++) emit(p, rv3(R * 7), 0.25 + rf() * 0.25, R * 0.12, 'spark', 2, el, { nd: true });
   flash(p, R * 4, 0.25, byPlayer ? EL[el].glow : 0xff3020);
   monFree(m);
   if (byPlayer) { MON.score += m.T.pts; MON.kills++; sfx(m.type === 'boss' ? 'mega' : 'shatter'); if (m.type === 'boss') shake(1); }
@@ -4513,7 +5195,7 @@ function monWaveStart() {
   MON.queue = q; MON.spawnT = 0.5; monBanner(w % 5 === 0 ? `第 ${w} 波・史萊姆王來了！` : `第 ${w} 波`);
 }
 function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-function monClear() { for (const m of MON.list) monFree(m); MON.list.length = 0; }
+function monClear() { for (const m of MON.list) monFree(m); MON.list.length = 0; for (const o of MON.lbl || []) { o.s.parent && o.s.parent.remove(o.s); o.s.material.dispose(); } MON.lbl = []; for (const z of MON.zaps || []) { z.grp.parent && z.grp.parent.remove(z.grp); z.core.dispose(); z.glow.dispose(); } MON.zaps = []; MON.gath = []; }
 function monReset() {
   monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '', freezeT: 0, shieldT: 0 });
   $('monOver').hidden = true; $('monFrame').classList.remove('hurt'); monBanner('怪物要來了！用魔法守住中間的畫面');
@@ -4727,8 +5409,8 @@ const VR_D = VR_REACH, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR
 const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
 function vrMon(m, dt, U) {
   const dx = VR.px - m.w.x, dz = VR.pz - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
-  let sp = m.sp * 2.2 * (m.slow > 0 ? 0.4 : 1) * (m.stun > 0 ? 0 : 1), hopS = 0;
-  if (m.type === 'slime' || m.type === 'boss') { hopS = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * hopS; if (m.stun > 0) hopS = 0; }   // 史萊姆：跳起來的時候才往前，落地就停
+  let sp = m.sp * 2.2 * monSpd(m), hopS = 0;
+  if (m.type === 'slime' || m.type === 'boss') { hopS = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * hopS; if (monSpd(m) === 0) hopS = 0; }   // 史萊姆：跳起來的時候才往前，落地就停
   const kb = Math.min(12, Math.hypot(m.kx, m.ky) / Math.max(1e-4, U) * 0.8), lat = m.type === 'bat' ? Math.sin(m.age * 3.5 + m.ph) * sp * 0.9 : 0;   // 被打到：往後退
   m.w.x += (ux * (sp - kb) - uz * lat) * dt; m.w.z += (uz * (sp - kb) + ux * lat) * dt;
   if (m.w.z > VR.pz - 0.5) m.w.z = VR.pz - 0.5;   // 怪物永遠在玩家「路的前方」那 180 度：玩家往前走也不會把怪物甩到背後（不用回頭找）
@@ -4822,7 +5504,7 @@ function tickMon(dt) {
   // 粒子傷害：每隻怪物身上碰到多少特效粒子
   for (const m of MON.list) m.pd = 0;
   if (MON.list.length) for (const q of parts) {
-    const w = PDMG[q.kind]; if (!w) continue;
+    const w = PDMG[q.kind]; if (!w || q.nd) continue;
     const qp = q.a3 ? ancTmp.copy(q.p).applyMatrix4(q.a3.g.matrix) : q.p, x = qp.x / kd, y = qp.y / kd;
     if (vrDeep(qp)) { for (const m of MON.list) if (m.l3 && qp.distanceToSquared(m.l3) < (m.wr * vrConv) ** 2) { m.pd += w; m.pel = q.el; } continue; }
     for (const m of MON.list) if (Math.abs(m.x - x) < m.r && Math.abs(m.y - y) < m.r && (m.x - x) ** 2 + (m.y - y) ** 2 < m.r * m.r) { m.pd += w; m.pel = q.el; }
@@ -4831,16 +5513,16 @@ function tickMon(dt) {
   for (const m of MON.list.slice()) {
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
-    if (m.burn > 0) { m.burn -= dt; monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; if (rf() < dt * 20) emit(monLocal(m).add(rv3(monR(m) * 0.6)), new V3(0, monR(m) * 2, 0), 0.4, monR(m) * 0.35, 'fire', 1, 0); }
+    m.rcd -= dt; if (m.st && !frz) { if ((m.st.t -= dt) <= 0) m.st = null; else if (m.st.el === 0) { monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; monBurnTick(m, dt); } }   // 屬性 3 秒後消失；燃燒中持續扣血（火粒子不算傷害，不然會一直續燒）
     m.flashT -= dt; if (frz) { m.body.emissive.setRGB(Math.max(m.flashT > 0 ? 1 : 0, 0.1), Math.max(m.flashT > 0 ? 1 : 0, 0.15), Math.max(m.flashT > 0 ? 1 : 0, 0.3)); if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); } continue; }   // 時間停止：定住
-    m.slow -= dt; m.stun -= dt; m.age += dt;
+    m.stun -= dt; if (!(m.st && m.st.el === 1)) m.age += dt;   // 凍結：動作也停住
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
     // 對外模式：往玩家（畫面下方中間）走，越近越大、看起來越快（假的透視）
     const vrS = MON.vr ? vrMon(m, dt, U) : null;
     let arP = 1; if (MON.ar && !MON.vr) { if (m.ar0 === undefined) m.ar0 = m.y; arP = clamp((m.ar0 - m.y) / Math.max(0.01, m.ar0 - ortho.bottom), 0, 1); m.r = m.rBase * (0.35 + 1.4 * arP); }
     const tx = MON.ar ? -m.x : -m.x, ty = MON.ar ? ortho.bottom - 0.2 - m.y : -m.y;
     const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
-    let sp = m.sp * U * (m.slow > 0 ? 0.4 : 1) * (m.stun > 0 ? 0 : 1) * (MON.ar ? 0.5 + arP : 1), hop = 0;
+    let sp = m.sp * U * monSpd(m) * (MON.ar ? 0.5 + arP : 1), hop = 0;
     if (m.type === 'slime' || m.type === 'boss') { const s = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * s; hop = s * m.r * 0.35; }
     let vx = ux * sp, vy = uy * sp;
     if (m.type === 'bat') { const wv = Math.sin(m.age * 3.5 + m.ph) * sp * 1.1; vx += -uy * wv; vy += ux * wv; }
@@ -4861,9 +5543,11 @@ function tickMon(dt) {
     if (m.type === 'bat') { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
     if (m.type === 'golem') { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
     m.dotT = (m.dotT || 0) - dt; const fl = m.flashT > 0 ? 1 : 0;
-    m.body.emissive.setRGB(Math.max(fl, m.burn > 0 ? 0.3 : 0, m.dotT > 0 ? 0.25 : 0, m.stun > 0 ? 0.4 * rf() : 0), Math.max(fl, m.burn > 0 ? 0.15 : 0, m.stun > 0 ? 0.35 * rf() : 0, m.slow > 0 ? 0.2 : 0), Math.max(fl, m.slow > 0 ? 0.45 : 0, m.stun > 0 ? 0.6 * rf() : 0));
+    { const e = m.st ? m.st.el : -1, z = m.zapT > 0 ? rf() : 0; m.body.emissive.setRGB(Math.max(fl, m.dotT > 0 ? 0.25 : 0, 0.4 * z), Math.max(fl, e === 1 ? 0.3 : 0, 0.35 * z), Math.max(fl, e === 1 ? 0.6 : 0, 0.7 * z)); }
+    monFxUpd(m, dt);
     if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); m.hf.material.color.setHex(u > 0.5 ? 0x6cff5a : u > 0.25 ? 0xffd23a : 0xff4a3a); }
   }
+  monLblTick(dt); monZapTick(dt); if (!frz) monGatherTick(dt);
   if (MON.hurtT > 0 && (MON.hurtT -= dt) <= 0) $('monFrame').classList.remove('hurt');
   const tx = `❤ ${MON.hp}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}`;
   if (tx !== MON.hudTx) { MON.hudTx = tx; $('monHud').textContent = tx; }
@@ -5007,7 +5691,11 @@ if (new URLSearchParams(location.search).has('sim')) {
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
     monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
-    mon: () => ({ hp: MON.hp, score: MON.score, kills: MON.kills, wave: MON.wave, over: MON.over, queue: MON.queue.length, breakT: +MON.breakT.toFixed(2), list: MON.list.map(m => ({ type: m.type, x: +m.x.toFixed(3), y: +m.y.toFixed(3), hp: +m.hp.toFixed(2), r: +m.r.toFixed(3), slow: m.slow > 0, stun: m.stun > 0, burn: m.burn > 0 })), top: ortho.top, right: ortho.right, U: monU() }),
+    monHit: (i, el, dmg = 0.01, hit = true) => { const m = MON.list[i]; if (m) monHurt(m, dmg, el, hit); return m ? { hp: m.hp, st: m.st ? m.st.el : -1 } : null; },   // 測試屬性和反應
+    burnFx: () => Object.fromEntries(Object.entries(BURN_FX).map(([k, v]) => [k, v.name])),   // 測試用：有哪些燃燒樣式
+    objN: () => space.children.length + scene.children.length + (VR.scene ? VR.scene.children.length : 0),   // 測試用：場景裡的物件數（看特效有沒有收乾淨）
+    monAt: (i, x, z) => { const m = MON.list[i]; if (m && m.w) { m.w.x = x; m.w.z = z; } },
+    mon: () => ({ hp: MON.hp, score: MON.score, kills: MON.kills, wave: MON.wave, over: MON.over, queue: MON.queue.length, breakT: +MON.breakT.toFixed(2), list: MON.list.map(m => ({ type: m.type, x: +m.x.toFixed(3), y: +m.y.toFixed(3), hp: +m.hp.toFixed(2), r: +m.r.toFixed(3), st: m.st ? m.st.el : -1, stT: m.st ? +m.st.t.toFixed(2) : 0, stun: m.stun > 0, fx: m.FX.findIndex(f => f.visible) })), rx: (MON.rx || []).slice(), zaps: (MON.zaps || []).length, gath: (MON.gath || []).length, top: ortho.top, right: ortho.right, U: monU() }),
     boom: (x, y, big = 1, el = 0) => boom(new V3(x, y, 0), big, el),
     // 特效圖鑑：在 (x, y) 直接放出某一招（假的手：食指往右上指）
     dbg(src) { return eval(src); },
