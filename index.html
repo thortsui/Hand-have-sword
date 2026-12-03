@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.6","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.6","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.6","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.6","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.6","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.6","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.6","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.6","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.6"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.7","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.7","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.7","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.7","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.7","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.7","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.7","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.7","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.7"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.6 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.7 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.6';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.7';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -506,6 +506,7 @@ for (let i = 0; i < MAXH; i++) {
 }
 function updateDots(hands) {
   for (let i = 0; i < MAXH; i++) {
+    dots[i].visible = skel[i].visible = handsShown && !MON.vr;   // 森林模式：只畫 3D 的手，不畫骨骼線（V0.1.7）
     const m = dots[i], h = hands[i], g = G[i], col = g.fist ? 0xffa531 : g.sword ? 0xfff1c4 : 0xffd27a;
     m.material.color.set(col); skel[i].material.color.set(col);
     JOINTS.forEach((n, k) => { const p = vis(h) && h.get(n); M4.compose(p || ZERO, QI, p ? ONE : ZERO); m.setMatrixAt(k, M4); });
@@ -519,7 +520,8 @@ function updateDots(hands) {
     skel[i].geometry.attributes.position.needsUpdate = true;
   }
 }
-function showHands(on) { dots.forEach(d => (d.visible = on)); skel.forEach(l => (l.visible = on)); }
+let handsShown = true;
+function showHands(on) { handsShown = on; dots.forEach(d => (d.visible = on)); skel.forEach(l => (l.visible = on)); }
 
 // ---------- 骨架式手勢判定 ----------
 const DEG = 180 / Math.PI, HAND_REF = 0.09;
@@ -837,6 +839,15 @@ function badFrame(h, Fm, dt) {
   const l0 = dirV(f[1].x, f[3].x).normalize(), l1 = dirV(r[1], r[3]).normalize();
   const ang = Math.acos(clamp(l0.dot(l1), -1, 1));
   return (move > 0.6 * hs || ang > 40 * Math.PI / 180) ? { ang } : null;
+}
+// 防誤判（V0.1.7）：新偵測到的手要「連續被判定成手」0.5 秒，才會出現在畫面上、才能觸發技能（背景裡一閃而過的誤判不會變成手）。
+//   已經算進來的手如果只是短暫追丟（0.25 秒內又找回來），不用重新等 0.5 秒；不見超過 0.25 秒就重新計時（一閃一閃的誤判累積不起來）
+const HAND_DEB = 0.5, HAND_GRACE = 0.25, handAge = [], handGone = [];
+function debounceHands(hs, dt) {
+  return hs.map((h, i) => {
+    if (h && h.visible) { handGone[i] = 0; handAge[i] = (handAge[i] || 0) + dt; return handAge[i] >= HAND_DEB ? h : { ...h, visible: false }; }
+    handGone[i] = (handGone[i] || 0) + dt; if (handGone[i] >= HAND_GRACE - 1e-6) handAge[i] = 0; return h;
+  });
 }
 function smoothHands(hands, dt) {
   dt = Math.max(dt, 1 / 120);
@@ -2156,8 +2167,27 @@ function castSkill(i, c, sk, hands) {
   else if (sk.kind === 'cannon') castCannon(i, sk, spot);
 }
 // 偵測一幀更新一次（手勢、連招、推、握拳）
+// 彈指偵測（V0.1.7 試做）：MediaPipe 的模型沒辦法在網頁裡重新訓練，所以用它給的 21 個關節點自己判斷：
+//   ① 拇指尖和中指尖碰在一起（距離 < 0.4 個手掌）至少 0.06 秒 → ② 0.25 秒內兩個指尖快速分開（≥ 1.0 個手掌），而且中指尖彈到掌心（離手腕 < 0.95 個手掌）
+//   ＝彈指一次：指尖迸出金色火花、輕輕一聲（fireLog 記 snap）。還沒接任何招式
+const SNAP = Array.from({ length: 8 }, () => ({ on: 0, rel: -1, n: 0 })), SNAP_ON = new URLSearchParams(location.search).has('snap') || new URLSearchParams(location.search).has('sim');   // 實驗功能：網址加 ?snap 才開（正式遊戲不受影響）
+function snapTick(dt, hands) {
+  if (!SNAP_ON) return;
+  for (let i = 0; i < Math.min(hands.length, SNAP.length); i++) { const h = hands[i], S = SNAP[i];
+    if (!vis(h)) { S.on = 0; S.rel = -1; continue; }
+    const w = h.get('wrist'), m0 = h.get('middle-finger-phalanx-proximal'), tt = h.get('thumb-tip'), mt = h.get('middle-finger-tip'); if (!w || !m0 || !tt || !mt) continue;
+    const L = w.distanceTo(m0) || 1e-4, d = tt.distanceTo(mt) / L, curl = mt.distanceTo(w) / L;
+    if (d < 0.4) { S.on += dt; S.rel = -1; S.pt = tt.clone().add(mt).multiplyScalar(0.5); continue; }
+    if (S.on >= 0.06 && S.rel < 0) S.rel = 0;   // 剛放開：開始計時
+    S.on = 0; if (S.rel < 0) continue; S.rel += dt;
+    if (S.rel > 0.25) { S.rel = -1; continue; }
+    if (d >= 1.0 && curl < 0.95) { S.rel = -1; S.n++; fireLog.push('snap:' + i);   // 彈到了
+      const p = S.pt || tt.clone(), u = L * 0.5; flash(p, u * 1.6, 0.12, 0xffe6a0); sfx('tick');
+      for (let k = 0; k < 14; k++) emit(p, rv3(u * 9), 0.18 + rf() * 0.12, u * 0.12, 'spark', 2, 0, { col: [1, 0.9, 0.55], nd: true }); }
+  }
+}
 function tickFire(dt, hands) {
-  lastHands = hands;
+  lastHands = hands; snapTick(dt, hands);
   if (dt <= 0) return;
   for (let i = 0; i < MAXH; i++) {
     const c = C[i], g = G[i], h = hands[i], r = g.raw, on = vis(h) && r;
@@ -4106,7 +4136,7 @@ function pairWants(i, j, list) {
   if (!vis(list[i]) || !vis(list[j])) return null;
   const a = palmSpot(i), b = palmSpot(j); if (!a || !b) return null;
   const d = phoneLike() ? Math.hypot(a.x - b.x, a.y - b.y) : a.distanceTo(b), gi = G[i], gj = G[j];
-  const stc = STANCES.some(x => !x.motion && ((gi.ps === x.L && gj.ps === x.R) || (gi.ps === x.R && gj.ps === x.L)));
+  const stc = STANCES.some(x => !x.motion && (x.any ? x.any.includes(gi.ps) && x.any.includes(gj.ps) : (gi.ps === x.L && gj.ps === x.R) || (gi.ps === x.R && gj.ps === x.L)));
   const bl = C[i].st === 'ball' && C[j].st === 'ball' && d < 0.28;
   const sw = ((gi.fist && gj.sword) || (gj.fist && gi.sword)) && d < 0.35;
   return stc || bl || sw ? d : null;
@@ -4263,7 +4293,7 @@ function magDraw(i, t) {   // 彈匣：手掌周圍轉著的小光點（下一�
 // 不用先做元素球。發動後兩手的連招紀錄清掉，而且這個手勢要先換掉才會再被記錄 → 不會接著變成單手元素招式（例如六＝土的起手式）
 const STANCE_HOLD = 0.45;
 const STANCES = [
-  { key: 'open+open', L: 'open', R: 'open', still: true, hold: 0.6, name: '光之盾', desc: '兩手張開、停住 0.6 秒：兩隻手掌前面各撐開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
+  { key: 'open+open', L: 'open', R: 'open', any: ['open', 'four'], still: true, hold: 0.6, name: '光之盾', desc: '兩手張開、停住 0.6 秒：兩隻手掌前面各撐開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
   { key: 'six7', motion: true, name: '六七', hidden: true, desc: '隱藏彩蛋：兩手攤開、一上一下輪流搖（像網路上的 6 7 迷因）', fn: castSixSeven },
 ];
 const stance = { key: '', t: 0, cd: 0, lock: '', hist: [], now: 0 };
@@ -4272,8 +4302,8 @@ function stancePalms(hands) {
   const P = h => { const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); return w && m ? { p: w.clone().add(m).multiplyScalar(0.5), s: Math.max(1e-4, w.distanceTo(m)) } : null; };
   const a = P(hands[0]), b = P(hands[1]); return a && b ? { a, b, s: (a.s + b.s) / 2 } : null;
 }
-// 兩手 0.35 秒內幾乎沒動（每隻手移動 < 0.45 個手掌）
-function stanceStill() { const H = stance.hist, t1 = stance.now; let mx = 0; for (const q of H) if (t1 - q.t <= 0.35) { const L = H[H.length - 1]; mx = Math.max(mx, q.a.distanceTo(L.a) / L.s, q.b.distanceTo(L.b) / L.s); } return H.length > 2 && mx < 0.45; }
+// 兩手 0.35 秒內幾乎沒動（每隻手移動 < 0.7 個手掌；鏡頭的手本來就會抖，太嚴會一直發不出來）
+function stanceStill() { const H = stance.hist, t1 = stance.now; let mx = 0; for (const q of H) if (t1 - q.t <= 0.35) { const L = H[H.length - 1]; mx = Math.max(mx, q.a.distanceTo(L.a) / L.s, q.b.distanceTo(L.b) / L.s); } return H.length > 2 && mx < 0.7; }
 // 六七：兩手的高低差（左高右低 ↔ 左低右高）在 2 秒內交換至少 3 次，每次差距超過 0.6 個手掌；兩手要左右分開
 function six7Now() {
   const H = stance.hist; if (H.length < 8) return false; let sg = 0, sw = 0, amp = 0;
@@ -4292,7 +4322,7 @@ function stanceFire(s, hands) {
 function stanceAt(hands) {
   if (!vis(hands[0]) || !vis(hands[1])) return null;
   const a = G[0].ps, b = G[1].ps;
-  const s = STANCES.find(s => !s.motion && ((a === s.L && b === s.R) || (a === s.R && b === s.L))) || null;
+  const s = STANCES.find(s => !s.motion && (s.any ? s.any.includes(a) && s.any.includes(b) : (a === s.L && b === s.R) || (a === s.R && b === s.L))) || null;   // any：兩手比清單裡任何一個都算
   return s;
 }
 const stanceName = () => { const s = STANCES.find(x => x.key === stance.key); return s ? (s.hidden ? '？？？' : s.name) : ''; };
@@ -5361,6 +5391,16 @@ function vrhMake(i) {
   }).catch(e => { VRH.st = 3; console.warn('手部模型解析失敗，改用圓球手', e); });
   return H;
 }
+// 畫出來的手指加長（V0.1.7）：從指根往外，四指的每一節都拉長 18%、拇指 10%。只用來畫森林裡的 3D 手，手勢判定用的還是真的位置——比的動作一樣，看起來手指比較修長
+const VRH_LONG = 1.18, VRH_LONG_T = 1.1, vrlP = new V3();
+function longHand(h) {
+  const out = {};
+  for (const n of JOINTS) { const p = h.get(n); if (!p) continue; let base = null, k = 1;
+    if (n.startsWith('thumb-') && (n.endsWith('distal') || n.endsWith('tip'))) { base = h.get('thumb-phalanx-proximal'); k = VRH_LONG_T; }
+    else { const f = FINGERS.find(f => n.startsWith(f)); if (f && !n.endsWith('metacarpal') && !n.endsWith('proximal')) { base = h.get(f + '-phalanx-proximal'); k = VRH_LONG; } }
+    out[n] = base ? base.clone().add(vrlP.subVectors(p, base).multiplyScalar(k)) : p; }
+  return { ...h, get: n => out[n] || null };
+}
 // 把第 i 隻手的模型擺成 h 的姿勢；成功回傳 true（失敗就讓圓球手來畫）
 function vrhPose(i, h) {
   const H = VRH.pool[i] || vrhMake(i); if (!H.ok) return false;
@@ -5393,7 +5433,7 @@ const VR_STEPS = 9, vrHand = new THREE.InstancedMesh(new THREE.SphereGeometry(1,
 vrHand.renderOrder = 1; vrHand.frustumCulled = false; vrHand.count = 0; vrHand.visible = false; space.add(vrHand);
 function updateVrHands(hands) {
   let n = 0;
-  for (let i = 0; i < MAXH; i++) { const h = hands[i], on = MON.vr && vis(h), H = VRH.pool[i];
+  for (let i = 0; i < MAXH; i++) { const on = MON.vr && vis(hands[i]), h = on ? longHand(hands[i]) : hands[i], H = VRH.pool[i];
     if (on && VRH.st === 2 && vrhPose(i, h)) continue;
     if (H && H.ok) H.root.visible = false;
     if (!on) continue; const hs = G[i].scale || 1;
@@ -5627,15 +5667,15 @@ let last = 0;
 renderer.setAnimationLoop(ms => {
   const t = ms / 1000, dt = Math.min(0.05, Math.max(0, t - last)); last = t;
   if (mode === 'xr') {
-    const hands = smoothHands(slotHands(xrHands.map(xrIface)), dt);
+    const hands = debounceHands(smoothHands(slotHands(xrHands.map(xrIface)), dt), dt);
     tickState(dt, hands); tickFire(dt, hands); updateDots(hands); updateOcc(hands); drawHud(hudText(hands)); updateHum();
     animFire(dt, t); updateSwordVisual(t); renderer.render(scene, camera);
   } else if (mode === 'phone') {
     const det = detectPhone();
     if (det) {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
-      const hands = smoothHands(det, ddt);
-      tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det); updateVrHands(hands);
+      const hands = debounceHands(smoothHands(det, ddt), ddt), det2 = det.map((h, i) => (vis(hands[i]) ? h : h && { ...h, visible: false }));   // 還沒滿 0.5 秒的手：不畫、不算
+      tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands);
       let tx = hudText(hands);
       if (DEBUG) tx += `
 辨識：${WK.st === 'on' ? '另一條執行緒' : '主執行緒'}（${WK.st}${WK.why ? ' ' + WK.why : ''}）${WK.hzW ? ' ' + WK.hzW.toFixed(0) + '/秒' : ''}${WK.hzM ? '（原本 ' + WK.hzM.toFixed(0) + '/秒）' : ''}　著色器保留 ${PIN.n}`;
@@ -5713,6 +5753,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
     monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
     ebForce: el => { MON.ebForce = el; },   // 測試用：下一隻魔像固定是哪個屬性（null＝隨機）
+    debounce: (frames, dt = 1 / 30) => { handAge.length = 0; handGone.length = 0; return frames.map(f => debounceHands(f.map(v => (v ? { visible: true, get: () => null } : null)), dt).map(h => !!(h && h.visible))); },   // 測試用：每格哪幾隻手有被偵測到 → 哪幾隻手算數
+    snaps: () => SNAP.map(x => x.n),   // 測試用：每隻手彈指了幾次
     monInn: (i, el) => { const m = MON.list[i]; if (m && m.inn != null) { m.inn = el; m.st = { el, t: 1e9 }; } },   // 測試用：指定魔像的屬性
     monHit: (i, el, dmg = 0.01, hit = true) => { const m = MON.list[i]; if (m) monHurt(m, dmg, el, hit); return m ? { hp: m.hp, st: m.st ? m.st.el : -1 } : null; },   // 測試屬性和反應
     burnFx: () => Object.fromEntries(Object.entries(BURN_FX).map(([k, v]) => [k, v.name])),   // 測試用：有哪些燃燒樣式
@@ -6146,10 +6188,12 @@ function bookBuild() {
   g.traverse(o => { o.frustumCulled = false; }); g.visible = false; scene.add(g);
 }
 function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BOOK.tex[a].needsUpdate = true; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }
-// 森林模式（V0.1.3 起）：書是森林裡真的一本書，放在玩家前面（V0.1.6：高 85 公分、離身體 1.2 公尺，書頁 45 度面向玩家）；
+// 森林模式（V0.1.3 起）：書是森林裡真的一本書，放在玩家前面（V0.1.7：以鏡頭為球心、半徑是 V0.1.6 的兩倍——離身體 2.4 公尺、離地約 22 公分，書頁 45 度面向玩家）；
 //   往前看看不到，低頭就看到；書跟著玩家的身體轉向。翻頁用遊戲裡的手：從眼睛經過手掌往前延伸，看手掌壓在書頁哪個位置，
 //   握拳或捏著（只是攤開手摸書沒有效果），從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過垂直就直接翻過去，沒過垂直就放手會落回來
-const BOOK_VR = { fwd: 1.2, h: 0.85, S: 0.8, tilt: -Math.PI / 4 };   // 使用者要求再遠一點：離身體 1.2 公尺（離鏡頭約 1.4 公尺）、高度 85 公分（往前看只露出上緣，不擋畫面）；書頁 45 度面向玩家；攤開約 83 × 55 公分（遠了也讀得到）
+// 書的位置以鏡頭（眼睛）為球心：V0.1.6 的書離鏡頭約 1.4 公尺、在視線下方約 31 度；使用者要求「方向和角度一樣、半徑變兩倍」→ 沿同一條視線推到約 2.8 公尺。
+//   照算的話書的中心只離地 12 公分、書的下緣會插進地面，所以高度最少留到書不碰地（約 22 公分，方向差約 2 度）；書頁一樣 45 度面向玩家、大小不變
+const BOOK_VR = (() => { const f0 = 1.2, h0 = 0.85, k = 2, S = 0.8, tilt = -Math.PI / 4, fwd = f0 * k, hmin = 0.34 * S * Math.sin(-tilt) + 0.03; return { fwd, h: Math.max(VR_EYE - (VR_EYE - h0) * k, hmin), S, tilt }; })();
 function bookFitVR() {
   const g = BOOK.g; if (g.parent !== VR.scene) { VR.scene.add(g); BOOK.body.rotation.x = 0; }
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
