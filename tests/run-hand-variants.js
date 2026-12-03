@@ -1,6 +1,7 @@
 // 手形 × 角度 × 手勢 的整批測試（每次改到手部偵測、骨骼、平滑、手勢判定都要跑）
 // 用法（在專案資料夾）：node tests/run-hand-variants.js [port] [model]
 //   model: gr (default), hl, mp-full, mp-lite, tf-full, tf-lite (see tests/hand-rig.html)
+//   第 3 個參數（選填）：傳給遊戲的網址參數，例如 fm=1（打開手指小模型，要先把 finger-model.json 放在遊戲根目錄）、fm=1&fmmix=0.5
 //   需要 Node 和 Playwright（找不到 playwright 時會用全域安裝的位置）。會開一個本機伺服器，載入 tests/hand-rig.html（3D 手模型 → 真的 MediaPipe → 遊戲 ?sim）。
 // 量的東西（標準答案＝測試用 3D 手模型真正的關節位置，投影到鏡頭畫面上）：
 //   手勢：在遊戲裡認成的手勢對不對（每種手勢 × 每個角度）
@@ -10,7 +11,7 @@
 // 結果寫到 tests/hand-variants-results.md（附日期和遊戲版本）
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('path').join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), port = +(process.argv[2] || 8791), model = process.argv[3] || 'gr';
+const root = path.join(__dirname, '..'), port = +(process.argv[2] || 8791), model = process.argv[3] || 'gr', gameQ = process.argv[4] || '';
 const SHAPES = [
   ['標準', {}], ['長手指', { finger: 1.25 }], ['短胖手', { finger: 0.8, palmW: 1.2, thick: 1.4 }], ['寬手掌', { palmW: 1.25 }],
   ['小手', { size: 0.75 }], ['大手', { size: 1.25 }], ['細長手', { finger: 1.2, palmW: 0.85, thick: 0.85 }], ['短拇指', { thumb: 0.8 }],
@@ -21,7 +22,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u === '/') u = '/index.html'; fs.readFile(path.join(root, decodeURIComponent(u)), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(u)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port);
 (async () => {
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage({ viewport: { width: 1000, height: 500 } });
-  await pg.goto(`http://localhost:${port}/tests/hand-rig.html?model=${model}&t=` + Date.now(), { timeout: 120000 });
+  await pg.goto(`http://localhost:${port}/tests/hand-rig.html?model=${model}${gameQ ? '&game=' + encodeURIComponent(gameQ) : ''}&t=` + Date.now(), { timeout: 120000 });
   await pg.waitForFunction(() => window.ready && document.getElementById('game').contentWindow.__sim, null, { timeout: 180000 });
   const ver = await pg.evaluate(() => document.getElementById('game').contentWindow.document.getElementById('ver').textContent.replace('⟳', '').trim());
   await pg.evaluate(() => { const S = document.getElementById('game').contentWindow.__sim; S.phoneLike(true); S.monster(true); S.dbg('MON.queue = []; MON.breakT = 1e9;'); });
@@ -59,12 +60,12 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
   }
   const ms = await pg.evaluate(() => window.detMs), dlg = await pg.evaluate(() => window.delegate || '?');
   const date = new Date().toISOString().slice(0, 10);
-  let md = `\n## ${date}（遊戲 ${ver}，模型 ${model}，${dlg}，平均每次偵測 ${ms ? ms.toFixed(1) : '?'} 毫秒）\n\n手形 × ${ANGLES.length} 個角度 × ${POSES.length} 種手勢（${POSES.join('、')}）。像素＝鏡頭畫面 640×480；「中位／最差」。\n\n| 手形 | 參數 | 手勢認對 | 沒偵測到 | MediaPipe 誤差 | 遊戲骨骼誤差（靜止） | 遊戲骨骼誤差（移動中） | 認錯最多的 |\n|---|---|---|---|---|---|---|---|\n`;
+  let md = `\n## ${date}（遊戲 ${ver}，模型 ${model}${gameQ ? '，遊戲參數 ' + gameQ : ''}，${dlg}，平均每次偵測 ${ms ? ms.toFixed(1) : '?'} 毫秒）\n\n手形 × ${ANGLES.length} 個角度 × ${POSES.length} 種手勢（${POSES.join('、')}）。像素＝鏡頭畫面 640×480；「中位／最差」。\n\n| 手形 | 參數 | 手勢認對 | 沒偵測到 | MediaPipe 誤差 | 遊戲骨骼誤差（靜止） | 遊戲骨骼誤差（移動中） | 認錯最多的 |\n|---|---|---|---|---|---|---|---|\n`;
   md += rows.map(r => '| ' + r.join(' | ') + ' |').join('\n') + '\n\n各角度（所有手形合計）：\n\n| 角度 | 手勢認對 | 沒偵測到 | 遊戲骨骼誤差 中位／最差 |\n|---|---|---|---|\n';
   md += Object.entries(angleAgg).map(([an, g]) => `| ${an} | ${g.ok}/${g.tot} | ${g.miss} | ${Math.round(med(g.game))}／${Math.round(mx(g.game))} |`).join('\n') + '\n';
   const f = path.join(__dirname, 'hand-variants-results.md'); if (!fs.existsSync(f)) fs.writeFileSync(f, '# 手形 × 角度測試結果\n\n用 `node tests/run-hand-variants.js` 產生，每跑一次在下面加一段。\n');
   fs.appendFileSync(f, md); console.log(md);
   const all = rows.map(r => r[2].split('/').map(Number)); const okA = all.reduce((t, x) => t + x[0], 0), totA = all.reduce((t, x) => t + x[1], 0);
-  console.log('SUMMARY ' + JSON.stringify({ model, ms, okA, totA, miss: rows.reduce((t, r) => t + r[3], 0), mp: rows.map(r => r[4]), game: rows.map(r => r[5]), move: rows.map(r => r[6]) }));
+  console.log('SUMMARY ' + JSON.stringify({ model, gameQ, ms, okA, totA, miss: rows.reduce((t, r) => t + r[3], 0), mp: rows.map(r => r[4]), game: rows.map(r => r[5]), move: rows.map(r => r[6]) }));
   await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

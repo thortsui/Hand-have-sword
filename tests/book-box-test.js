@@ -1,0 +1,58 @@
+// 森林模式魔法書的透明判定框（V0.1.19）測試：3D 測試手 → 真的 MediaPipe → 遊戲（VR 森林、看著書）
+// 用法：node tests/book-box-test.js [port]（建議在 DGX 的 Docker 裡跑）
+// 量的東西：
+//   1. 手在鏡頭畫面不同位置時，遊戲裡的手掌落在書的哪裡（書的座標，框＝左右 ±0.62、上下 ±0.45、離書頁 -0.35～0.55）
+//   2. 手從右邊 1/3 移到中間 → 有沒有翻下一頁；從左邊 1/3 移到中間 → 有沒有翻上一頁
+//   3. 拿著元素球的手伸進框裡：球不能丟出去
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('path').join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), port = +(process.argv[2] || 8930);
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u === '/') u = '/index.html'; fs.readFile(path.join(root, decodeURIComponent(u)), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(u)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port);
+(async () => {
+  const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage({ viewport: { width: 1000, height: 500 } });
+  const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  await pg.goto(`http://localhost:${port}/tests/hand-rig.html?model=gr&game=fm%3D0&t=` + Date.now(), { timeout: 120000 });
+  await pg.waitForFunction(() => window.ready && document.getElementById('game').contentWindow.__sim, null, { timeout: 180000 });
+  const res = await pg.evaluate(async () => {
+    const S = document.getElementById('game').contentWindow.__sim, gw = document.getElementById('game').contentWindow;
+    S.phoneLike(true); S.vr(true); S.dbg('MON.queue = []; MON.breakT = 1e9; tutShow(true);');
+    const look = p => S.dbg(`VR.pitch = ${p}; VR.yaw = 0;`);
+    const frame = async (pose, o) => { applyPose(POSES[pose], o); const r = await detectA(); S.mpFrame(r, 640 / 480, 1 / 30, true); S.dbg('vrTick(1/30); bookTick(1/30);'); };
+    const probe = () => S.dbg(`(() => { const out = []; for (let i = 0; i < MAXH; i++) { const h = lastHands[i]; if (!vis(h)) continue; const hh = longHand(h), w = hh.get('wrist'), m = hh.get('middle-finger-phalanx-proximal');
+      const p = w.clone().add(m).multiplyScalar(0.5); space.localToWorld(p); BOOK.body.worldToLocal(p); out.push({ i, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), inBox: bookIn(i), bx: bookBoxX(hh) == null ? null : +bookBoxX(hh).toFixed(2) }); } return { hands: out, page: BOOK.page, flip: !!BOOK.flip }; })()`);
+    const out = {};
+    // 1. 看著書（往下約 45°）時，手在鏡頭畫面各位置 → 書的座標
+    look(-0.75); resetGame(); for (let i = 0; i < 6; i++) await frame('open', { x: 0, y: -0.01 });
+    out.grid = [];
+    for (const y of [0.03, -0.03]) for (const x of [-0.24, -0.18, -0.12, -0.06, 0, 0.06, 0.12, 0.18, 0.24]) { for (let i = 0; i < 6; i++) await frame('open', { x, y }); const p = probe(), hh = p.hands[0] || {}; out.grid.push({ rx: x, ry: y, bx: hh.bx, by: hh.y, bz: hh.z, inBox: hh.inBox }); }
+    // 2. 翻頁：右 1/3 → 中間、左 1/3 → 中間（先找出框裡右邊、左邊、中間各是鏡頭畫面的哪個 x）
+    const inside = out.grid.filter(g => g.inBox); out.inside = inside.length;
+    const pickX = want => { const c = inside.filter(g => (want === 'R' ? g.bx > 0.28 : want === 'L' ? g.bx < -0.28 : Math.abs(g.bx) < 0.1)); return c.length ? { x: c[0].rx, y: c[0].ry, bx: c[0].bx } : null; };
+    const R = pickX('R'), L = pickX('L'), M = pickX('M'); out.pick = { R, L, M };
+    const move = async (a, bb, n = 8) => { for (let i = 0; i <= n; i++) { const u = i / n; await frame('open', { x: a.x + (bb.x - a.x) * u, y: a.y + (bb.y - a.y) * u }); } for (let i = 0; i < 18; i++) await frame('open', { x: bb.x, y: bb.y }); };
+    if (R && M && L) {
+      S.dbg('BOOK.page = 1; bookRedraw && bookRedraw();');
+      const away = () => { resetGame(); S.dbg('vrTick(1/30); bookTick(1/30);'); };   // 手先離開鏡頭（不然從上一個位置跳過來也算移動）
+      away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); const p0 = probe().page; await move(R, M); const p1 = probe().page;
+      away(); for (let i = 0; i < 6; i++) await frame('open', { x: L.x, y: L.y }); const p2 = probe().page; await move(L, M); const p3 = probe().page;
+      away(); for (let i = 0; i < 6; i++) await frame('open', { x: M.x, y: M.y }); await move(M, R); const p4 = probe().page;
+      out.flip = { start: p0, afterRtoM: p1, beforeL: p2, afterLtoM: p3, afterMtoR: p4 };
+      out.flipInfo = S.dbg(`({ pages: BOOK_PAGES.length, log: fireLog.filter(x => x.startsWith('book')) })`);
+      out.pass = p1 === p0 + 1 && p3 === p2 - 1 && p4 === p3;
+      // 3. 框裡的手：放招被擋（canCast）
+      out.block = S.dbg(`({ inBox: bookIn(0) || bookIn(1), canCast0: canCast(0, lastHands), canCast1: canCast(1, lastHands) })`);
+    }
+    // 4. 拿著元素球的手在框裡快速揮（平常會丟出去）→ 不能丟；對照：往前看（不在框裡）同樣揮 → 會丟
+    const ballSwing = async (pitch) => { look(pitch); resetGame(); for (let i = 0; i < 8; i++) await frame('open', { x: 0.1, y: 0 }); S.fireReset();
+      S.dbg(`(() => { for (let i = 0; i < MAXH; i++) if (vis(lastHands[i])) { const c = C[i], p = palmSpot(i); c.st = 'ball'; c.el = 0; c.age = 1; c.lostT = 0; c.hist.length = 0; c.anc = null; c.multi = 1; c.mix = 0; if (p) { c.pos.copy(p); c.tgt.copy(p); } } })()`);
+      for (let i = 0; i < 4; i++) await frame('open', { x: 0.1, y: 0 }); for (let i = 0; i <= 8; i++) await frame('open', { x: 0.1, y: 0, z: 0.025 * i }); for (let i = 0; i < 8; i++) await frame('open', { x: 0.1, y: 0, z: 0.2 });   // 手往鏡頭推（森林模式丟球的方式）
+      return S.dbg(`({ throws: fireLog.filter(x => x === 'throw' || x === 'grow-throw').length, log: fireLog.slice(-6), st: C.slice(0, 2).map(c => c.st), inBox: [bookIn(0), bookIn(1)], vis: lastHands.slice(0, 2).map(h => vis(h)) })`); };
+    out.ballInBox = await ballSwing(-0.75); out.ballOutside = await ballSwing(-0.12);
+    // 對照：往前看（書在畫面下緣外）時，手在畫面中間不應該在框裡
+    look(-0.12); for (let i = 0; i < 8; i++) await frame('open', { x: 0, y: 0 }); out.lookFwd = probe();
+    return out;
+  });
+  console.log(JSON.stringify(res, null, 1)); if (errs.length) console.log('PAGEERRORS', errs.slice(0, 5));
+  await b.close(); srv.close();
+})().catch(e => { console.error('ERROR', e); process.exit(1); });

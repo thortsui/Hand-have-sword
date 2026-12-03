@@ -2,6 +2,7 @@
 <style>body{margin:0;background:#222}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <iframe id="game" src="../index.html?sim" width="320" height="240" style="position:absolute;left:640px;top:0"></iframe>
+<script>{ const g = new URLSearchParams(location.search).get('game'); if (g) document.getElementById('game').src = '../index.html?sim&' + g; }</script><!-- ?game=fm=0 之類：傳給遊戲的額外網址參數 -->
 <script type="module">
 // 3D 手部模型（WebXR generic-hand，有皮膚的網格）：用正向運動學一節一節彎手指，畫成影像後丟給 MediaPipe
 import * as THREE from 'three';
