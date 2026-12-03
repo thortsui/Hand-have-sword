@@ -110,13 +110,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.17","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.17","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.17","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.17","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.17","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.17","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.17","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.17","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.17"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.18","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.18","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.18","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.18","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.18","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.18","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.18","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.18","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.18"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.17 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.18 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -198,7 +198,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.17';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.18';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3932,7 +3932,7 @@ async function startCamAR() {
   await playCam(video);
   fitOrtho(); lastVT = -1;
 }
-let camPort = null, rotT = 0, stream2 = null;
+let camPort = null, rotT = 0, stream2 = null; const camTry = [];   // camTry：手機直拿時試過哪些鏡頭尺寸（?debug 會顯示）
 // 播放鏡頭畫面：iPhone 上 play() 偶爾會被打斷（AbortError：The operation was aborted）→ 等一下重試；等不到畫面尺寸最多等 8 秒，不會永遠卡在「載入中」
 async function playCam(v) {
   for (let n = 0; ; n++) {
@@ -3949,7 +3949,16 @@ async function startCam() {
   const port = innerHeight > innerWidth; camPort = port;
   const v = MOBILE ? { facingMode: facing, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 }, aspectRatio: { ideal: port ? 3 / 4 : 4 / 3 } }
     : { ...(camDev ? { deviceId: { exact: camDev } } : {}), width: { ideal: 1280 }, height: { ideal: 720 } };
-  stream = await navigator.mediaDevices.getUserMedia({ video: v });
+  // V0.1.18：手機直拿時一定要拿到「直的」畫面（判定範圍最大）：依序試 720×960（指定 3:4）→ 480×640（指定 3:4）→ 480×640（建議 3:4）（拍到的範圍只看直或橫，解析度太高手機會變慢），拿到直的就用；
+  //   都拿不到直的（有些 iPhone 只給橫的 4:3）才用最後拿到的。以前只「建議」3:4，iPhone 常照樣給橫的，直拿時只剩中間一條
+  stream = null;
+  if (MOBILE && port) for (const [w, h, ex] of [[720, 960, true], [480, 640, true], [480, 640, false]]) {
+    try { const st2 = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: w }, height: { ideal: h }, aspectRatio: ex ? { exact: 3 / 4 } : { ideal: 3 / 4 } } });
+      const se = st2.getVideoTracks()[0]?.getSettings() || {}; camTry.push(`${w}x${h}→${se.width}x${se.height}`);
+      if (se.width && se.height && se.height > se.width) { stream = st2; break; }
+      if (stream) stream.getTracks().forEach(t => t.stop()); stream = st2;   // 先留著（萬一都拿不到直的）
+    } catch (e) { camTry.push(`${w}x${h}→失敗`); } }
+  if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: v });
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
   video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
@@ -5732,7 +5741,7 @@ renderer.setAnimationLoop(ms => {
       tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands);
       let tx = hudText(hands);
       if (DEBUG) { const fi = window.__fitInfo(); tx += `
-鏡頭 ${fi.vw}×${fi.vh}　顯示 ${fi.video ? fi.video.join(',') : '公式'}　1 單位＝${fi.vhPx}px　辨識用的畫面 ${WK.bw || fi.vw}×${WK.bh || fi.vh}`; }
+鏡頭 ${fi.vw}×${fi.vh}（試過 ${camTry.slice(-3).join('、') || '—'}）　顯示 ${fi.video ? fi.video.join(',') : '公式'}　1 單位＝${fi.vhPx}px　辨識用的畫面 ${WK.bw || fi.vw}×${WK.bh || fi.vh}`; }
       if (DEBUG) tx += `
 辨識：${WK.st === 'on' ? '另一條執行緒' : '主執行緒'}（${WK.st}${WK.why ? ' ' + WK.why : ''}）${WK.hzW ? ' ' + WK.hzW.toFixed(0) + '/秒' : ''}${WK.hzM ? '（原本 ' + WK.hzM.toFixed(0) + '/秒）' : ''}　著色器保留 ${PIN.n}`;
       if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
