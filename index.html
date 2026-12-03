@@ -42,7 +42,7 @@ body.ar #video.pip{top:calc(96px + env(safe-area-inset-top))}
 #tutNav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
 @media (min-width:700px){#tut{width:340px;font-size:14px}#tutCv{height:160px}}
 /* VR 森林模式：看不到鏡頭畫面（只用來偵測手）；左下角搖桿 */
-body.vr #video{opacity:0;pointer-events:none}
+body.vr #video{opacity:1!important;pointer-events:none;inset:auto!important;top:calc(52px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(28vw,180px)!important;height:min(21vw,135px)!important;object-fit:cover!important;clip-path:none!important;z-index:3;border-radius:10px;box-shadow:0 0 0 2px #f3c45a,0 0 14px rgba(0,0,0,.6)}   /* 森林模式（V0.1.12）：左上角小視窗看鏡頭拍到的真實畫面 */
 body.vr canvas{touch-action:none}
 body.vr #flipBtn{display:none}
 #gyroBtn{display:none}body.vr #gyroBtn{display:inline-block}
@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.11","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.11","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.11","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.11","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.11","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.11","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.11","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.11","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.11"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.13","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.13","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.13","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.13","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.13","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.13","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.13","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.13","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.13"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.11 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.13 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.11';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.13';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -5445,9 +5445,9 @@ function updateVrHands(hands) {
   vrHand.count = n; vrHand.visible = n > 0; if (n) vrHand.instanceMatrix.needsUpdate = true;
 }
 function vrSetup(on) {
-  document.body.classList.toggle('vr', on); $('vrStick').hidden = !on; VR.jx = VR.jy = 0; VR.keys = {};
+  document.body.classList.toggle('vr', on); $('vrStick').hidden = !on || !MOBILE; VR.jx = VR.jy = 0; VR.keys = {};   // 電腦版不顯示搖桿（用鍵盤）
   if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
-  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.3; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast('左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.3; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟' : '電腦版：W A S D 移動、Q E 轉頭、滑鼠拖曳看四周；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
   gyroTick(); vrAreaTick(dt); if (VR.anim) VR.anim(dt);
@@ -5543,7 +5543,11 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   cv.addEventListener('pointerdown', e => { if (MON.vr && mode === 'phone' && !bookHit(e.clientX, e.clientY)) VR.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   addEventListener('pointermove', e => { const d = VR.drag; if (!d || d.id !== e.pointerId || !MON.vr) return; VR.yaw -= (e.clientX - d.x) * 0.005; VR.pitch = clamp(VR.pitch - (e.clientY - d.y) * 0.004, -1.1, 0.7); d.x = e.clientX; d.y = e.clientY; });
   const end = e => { if (VR.drag && VR.drag.id === e.pointerId) VR.drag = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
-  addEventListener('keydown', e => { if (MON.vr) VR.keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { delete VR.keys[e.key.toLowerCase()]; });
+  // 電腦版（V0.1.13）：W A S D 移動、Q E 轉頭（方向鍵也可以）。用按鍵的「位置」（e.code）判斷，開著注音輸入法也能用；視窗失去焦點時全部放開，不會一直走
+  const vrKey = e => (e.code && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : (e.key || '').toLowerCase());
+  addEventListener('keydown', e => { if (!MON.vr) return; const k2 = vrKey(e); VR.keys[k2] = 1; if ('wasdqe'.includes(k2) && k2.length === 1 && !e.ctrlKey && !e.metaKey) e.preventDefault(); });
+  addEventListener('keyup', e => { delete VR.keys[vrKey(e)]; delete VR.keys[(e.key || '').toLowerCase()]; });
+  addEventListener('blur', () => { VR.keys = {}; }); document.addEventListener('visibilitychange', () => { if (document.hidden) VR.keys = {}; });
 }
 // 新手教學（V0.1.11）：開局時（進鏡頭／AR／森林模式）先教 ① 看魔法書 ② 做出第一顆火球 ③ 丟出去；成功丟出第一顆之後怪物才開始來。右上「略過」可以跳過
 const NEWBIE = { on: false, step: 0, t: 0, look: 0, lt0: null };
@@ -5552,7 +5556,7 @@ const newbieBox = (() => { const d = document.createElement('div'); d.id = 'newb
   d.innerHTML = '<div style="flex:1"><b id="nbStep" style="color:#ffcf6a"></b><div id="nbTxt"></div></div><button id="nbSkip" style="flex:none;background:#3a2a12;color:#ffe9b8;border:1px solid #c79a3a;border-radius:8px;padding:4px 10px;font:14px sans-serif">略過</button>';
   document.body.appendChild(d); return d; })();
 const NB_TXT = () => [
-  ['① 魔法書', MON.vr ? '低頭看看你前下方的魔法書，裡面有所有招式。翻頁：手伸到書頁上握拳，往書背拉。' : '畫面下方是魔法書，裡面有所有招式。翻頁：手在書上左右揮（或用手指滑）。'],
+  ['① 魔法書', MON.vr ? '低頭看看你前下方的魔法書，裡面有所有招式。翻頁：手在書上從右撥到左＝下一頁，從左撥到右＝上一頁。左上角的小視窗是鏡頭拍到的你。' : '畫面下方是魔法書，裡面有所有招式。翻頁：手在書上左右揮（或用手指滑）。'],
   ['② 做出第一顆火球', '比「劍指」（食指＋中指伸直）停一下，再把手張開 → 手上出現火球。'],
   ['③ 丟出去', '拿著火球大力往前一甩（或把手往鏡頭推）→ 火球飛出去。丟出第一顆，怪物就開始來了！'],
 ];
@@ -6154,7 +6158,7 @@ function bookData() {
     demos: [{ seq: ['sword', 'rock', 'open'], el: 0, name: '火＋雷＝電漿爆' }, { seq: ['sword', START[1], 'three', 'rock', 'open'], el: 2, name: '火冰雷・三柱陣' }] });
   pages.push({ title: '⑨ 奧義', lines: ['奧義（7 個手勢）：', '起手式→握拳→3→握拳→4→1→張開', '', ...OUGI_NAME.map((n, el) => `${EL_NAME[el]}：${n.replace('奧義・', '')}`), '', '強化奧義（加另一種屬性，威力 2 倍）：', '主屬性→握拳→3→另一屬性→握拳→4→張開', '例：火＋土＝炎帝焚天・熔岩爆'], small: true,
     demos: [{ seq: SKILLS.find(sk => sk.kind === 'ougi' && sk.el === 0 && !sk.ougi2).seq, el: 0, name: '奧義・炎帝焚天' }, { seq: SKILLS.find(sk => sk.ougi2 && sk.el === 0 && sk.sub === 4).seq, el: 4, name: '炎帝焚天・熔岩爆' }] });
-  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '手往鏡頭推＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '翻書：手在書上往左揮＝下一頁', '往右揮＝上一頁', '森林裡：手伸到書頁上握拳（或比 OK），', '往書背拉＝翻頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
+  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '手往鏡頭推＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '翻書：手在書上往左揮＝下一頁', '往右揮＝上一頁', '森林裡也一樣：手在書上撥過去就翻頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
     demos: [{ seq: ['open', 'fist'], el: 0, name: '握拳＝引爆' }] });
   return pages;
 }
@@ -6297,27 +6301,14 @@ function bookPalmVR(h) {
 }
 // 書頁的提示顏色：手在書頁上＝淡黃、抓住了＝橘（看得出是「沒碰到」還是「沒抓住」）
 function bookTint(side, st) { const E = BOOK.edge; if (!E) return; E.visible = st > 0; if (st) E.material.color.setHex(st === 2 ? 0xff9a2a : 0xffe04a); }   // 手在書上＝書的邊框發黃光；抓住了＝橘
-// 手有沒有「抓住」：只認握拳或 OK（拇指食指捏圈），而且要維持 0.12 秒——攤開手撥過去、手側著經過都不算
-function bookGrip(i, h) { const ps = G[i] && G[i].ps, ok = ps === 'fist' || ps === 'ok'; BOOK.gripT = BOOK.gripT || []; BOOK.gripT[i] = ok ? (BOOK.gripT[i] || 0) + BOOK.dt : 0; return BOOK.gripT[i] >= 0.12; }
-function bookHandVR(dt) {
-  BOOK.dt = dt;
-  const hs = []; for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (vis(h)) { const L = bookPalmVR(h); if (L) hs.push([i, L, bookGrip(i, h)]); } }
-  BOOK.vrHand = hs.length ? hs[0][1] : null;   // 測試用
-  const g = BOOK.grab, f = BOOK.flip;
-  { const o = g ? hs.find(q => q[0] === g.i) : hs[0]; bookTint(o ? Math.sign(o[1].x) : 0, g ? 2 : o ? (o[2] ? 2 : 1) : 0); }
-  if (g) {   // 正在拉一頁
-    const cur = hs.find(o => o[0] === g.i); if (cur && cur[2]) { g.lost = 0; g.x = cur[1].x; } else g.lost += dt;   // 手離開書、或手放開（不再握拳／捏著）＝放手
-    const u = clamp(g.dir > 0 ? (g.x0 - g.x) / (g.x0 + 0.42) : (g.x - g.x0) / (-g.x0 + 0.42), 0, 1);
-    if (!f && u > 0.06) { if (!bookFlip(g.dir)) { BOOK.grab = null; return; } BOOK.flip.hand = true; }
-    if (BOOK.flip && BOOK.flip.hand) BOOK.flip.u = u;
-    if (g.lost > 0.12 || (BOOK.flip && u >= 0.5)) {   // 書頁拉過垂直（一半）＝直接翻過去；還沒過垂直就放手＝落回來
-      if (BOOK.flip && BOOK.flip.hand) { const F = BOOK.flip; F.hand = false; F.from = true; F.tgt = F.u >= 0.5 ? 1 : 0; }
-      BOOK.grab = null; BOOK.cd = 0.3; }
-    return; }
-  if (f || BOOK.cd > 0 || !hs.length) return;
-  const o = hs.find(q => q[2]); if (!o) return;   // 要握拳或捏著才會拿起書頁；只是摸書沒有效果
-  const [i, L] = o; if (Math.abs(L.x) < 0.08 || Math.abs(L.x) > 0.55) return;   // 從書頁上（不是書背、不是外面）開始拉
-  BOOK.grab = { i, x0: L.x, x: L.x, dir: L.x > 0 ? 1 : -1, lost: 0 };
+function bookHandVR(dt) {   // V0.1.12：手在書上撥過去就翻頁（任何角度、任何手勢）：0.4 秒內從右往左移動超過書寬的 3 成＝下一頁，從左往右＝上一頁
+  BOOK.dt = dt; const now = (BOOK.clk = (BOOK.clk || 0) + dt); let on = null;   // 自己的時鐘（BOOK.t 翻完頁會歸零，不能拿來算撥的速度）
+  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i], L = vis(h) ? bookPalmVR(h) : null;
+    if (!L) { delete BOOK.hist[i]; continue; } if (!on) on = L;
+    const hi = BOOK.hist[i] || (BOOK.hist[i] = []); hi.push([now, L.x]); while (hi.length && now - hi[0][0] > 0.4) hi.shift();
+    const dx = L.x - hi[0][1];
+    if (!BOOK.flip && BOOK.cd <= 0 && hi.length >= 3 && Math.abs(dx) > 0.3) { BOOK.cd = bookFlip(dx < 0 ? 1 : -1) ? 0.7 : 0.5; BOOK.hist = {}; } }
+  bookTint(on ? Math.sign(on.x) : 0, on ? 1 : 0);   // 手在書上：書的邊框發黃光
 }
 // 用手指在螢幕上的書左右滑也可以翻頁
 { const cv = renderer.domElement;
@@ -6329,7 +6320,7 @@ function tutShow(force) {
   if (off && !force) return; const vrAuto = force === 'vr'; if (vrAuto) force = false;
   if (!BOOK.g) bookBuild(); BOOK.on = true; BOOK.g.visible = true; BOOK.flip = null; BOOK.pv.visible = false; if (force) BOOK.page = 0; BOOK.t = 0; BOOK.hist = {};
   BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); $('tutBtn').textContent = '略過教學';
-  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你前下方：低頭就看得到；手伸到書頁上握拳（或比 OK 捏住），往書背拉就能翻頁', 4500); }
+  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你前下方：低頭就看得到；手在書上從右撥到左＝下一頁、從左撥到右＝上一頁', 4500); }
   else toast('魔法書：手在書上往左揮＝下一頁、往右揮＝上一頁；按「略過教學」收起來', 4000);
 }
 function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
