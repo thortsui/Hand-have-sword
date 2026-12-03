@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.10","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.10","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.10","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.10","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.10","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.10","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.10","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.10","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.10"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.11","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.11","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.11","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.11","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.11","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.11","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.11","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.11","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.11"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.10 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.11 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.10';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.11';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -506,8 +506,8 @@ for (let i = 0; i < MAXH; i++) {
 }
 function updateDots(hands) {
   for (let i = 0; i < MAXH; i++) {
-    dots[i].visible = skel[i].visible = handsShown && !MON.vr;   // 森林模式：只畫 3D 的手，不畫骨骼線（V0.1.7）
-    const m = dots[i], h = hands[i], g = G[i], col = g.fist ? 0xffa531 : g.sword ? 0xfff1c4 : 0xffd27a;
+    dots[i].visible = skel[i].visible = handsShown;   // 森林模式也畫骨骼線（V0.1.7 拿掉，V0.1.11 使用者要看骨骼對不對 → 加回來）
+    const m = dots[i], h = MON.vr && vis(hands[i]) ? longHand(hands[i]) : hands[i], g = G[i], col = g.fist ? 0xffa531 : g.sword ? 0xfff1c4 : 0xffd27a;
     m.material.color.set(col); skel[i].material.color.set(col);
     JOINTS.forEach((n, k) => { const p = vis(h) && h.get(n); M4.compose(p || ZERO, QI, p ? ONE : ZERO); m.setMatrixAt(k, M4); });
     m.instanceMatrix.needsUpdate = true;
@@ -822,7 +822,7 @@ function updG(g, h, dt) {
 }
 
 // 關節平滑（One Euro 濾波）：手不動時濾掉抖動，移動時幾乎不延遲，劍才不會落後飄在手外
-const OE_MIN = 1.2, OE_BETA = 12, OE_D = 1.0, OE_ZMIN = 0.5, OE_ZBETA = 4, filt = Array.from({ length: 10 }, () => new Map());
+const OE_LEAD = 0.02, vLead = new V3(), OE_MIN = 2.0, OE_BETA = 20,   /* V0.1.11：骨骼跟手對不上 → 平滑減輕、跟得更快（原本 1.2／12：慢慢移動也落後 6～12 像素） */ OE_D = 1.0, OE_ZMIN = 0.5, OE_ZBETA = 4, filt = Array.from({ length: 10 }, () => new Map());
 const oeAlpha = (dt, fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
 // 整幀偵測錯誤檢查：手掌四個穩定點（手腕、食指根、中指根、小指根）一幀內跳超過 0.6 個手長、或指根連線轉超過 40°
 // → 真人做不到，這一幀整隻手不採用（沿用上一幀），最多 3 幀；持續出現才當作真的移動
@@ -863,7 +863,7 @@ function smoothHands(hands, dt) {
         && rawPalm.reduce((t, p, j) => t + dirV(p, lr.pts[j]).length() / 4, 0) < 2 * hs;
       // 轉動速度要是人做得到的（每秒 20 弧度 ≈ 1150° 以內）；做不到的就算連續出現也當偵測錯誤，最多擋 8 幀（約 0.27 秒）
       const plausible = bad.ang / (dt * (gateN[i] + 1)) < 20;
-      if ((!consistent || !plausible) && gateN[i] < (plausible ? 3 : 8)) {   // 先沿用上一幀的平滑結果
+      if ((!consistent || !plausible) && gateN[i] < (plausible ? 1 : 3)) {   /* V0.1.11：最多擋 1 幀（不合理的轉動擋 3 幀）；原本 3／8 幀，快速揮手時骨骼會停在原地 5 幀、差 48 像素 */   // 先沿用上一幀的平滑結果
         gateN[i]++; lastRaw[i] = { pts: rawPalm.map(p => p.clone()), bad: true };
         const P0 = {}; for (const [n, f] of Fm) P0[n] = f.x;
         return { ...h, get: n => P0[n] || null, rawGet: h.get, gated: true };
@@ -891,7 +891,7 @@ function smoothHands(hands, dt) {
         // 手機的深度是單一鏡頭推測的，每幀亂跳；真正的前後移動比較慢 → 深度另外用更強的平滑
         if (phoneLike()) f.x.z = z0 + (r.z - z0) * oeAlpha(dt, OE_ZMIN + OE_ZBETA * Math.abs(f.dx.z));
       }
-      P[n] = f.x;
+      P[n] = OE_LEAD > 0 ? f.x.clone().addScaledVector(vLead.set(f.dx.x, f.dx.y, 0), OE_LEAD) : f.x;   // 往前預測一點點（照目前速度），補回平滑造成的落後
     }
     return { ...h, get: n => P[n] || null, rawGet: h.get };
   });
@@ -4096,9 +4096,12 @@ function handsFromResult(r, asp, front) {
     if (!k || st === 'idle') k = k ? 0.85 * k + 0.15 * kn : kn;   // 握劍期間凍結換算比例，劍在畫面上不會忽大忽小
   }
   const kk = k || 1;
+  // 鏡頭模式（有怪物時用透視鏡頭畫）：點有深度就會被透視推離中心，骨骼、特效跟鏡頭畫面裡的手對不上（手斜的時候指尖差 20～40 像素）。
+  //   V0.1.11：先把 xy 往透視中心縮回去，投影之後剛好落在 MediaPipe 偵測到的位置（深度照留，手指還是能擋在劍柄前後）
+  const persp = PCAM_ON && MON.on && !MON.vr; let pcx = 0, pcy = 0, pD = 1; if (persp) { pcamFit(); pcx = pcam.position.x; pcy = pcam.position.y; pD = pcam.position.z; }
   const list = raw.slice(0, MAXH).map(h => {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
-    const P = h.pts.map((p, j) => new V3(p.x * kk, p.y * kk, h.wl[j].z));
+    const P = h.pts.map((p, j) => { const z = h.wl[j].z; if (!persp) return new V3(p.x * kk, p.y * kk, z); const f = (pD - z / kk) / pD; return new V3((pcx + (p.x - pcx) * f) * kk, (pcy + (p.y - pcy) * f) * kk, z); });
     return {
       visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
@@ -5054,7 +5057,7 @@ function makeMon(type, inn = 0) {
 function monSpawn(type, x, y) {
   const inn = type === 'eboss' ? (MON.ebForce ?? Math.floor(Math.random() * 5)) : 0, m = makeMon(type, inn), T = m.T, U = monU(), w = MON.wave;
   if (type === 'eboss') { m.inn = inn; m.name = EB_NAME[inn]; }
-  m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1));
+  m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1)) * (w <= 5 ? 0.75 : 1); if (w <= 5 && type === 'boss') m.maxHp = m.hp = m.hp * 0.6;   // 前 5 波：走慢 25%、第 5 波的史萊姆王血少 40%
   if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = 24 + Math.random() * 10; m.w = { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
     x = 9e3; y = 9e3;
     VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
@@ -5235,10 +5238,10 @@ function monKill(m, byPlayer) {
   if (byPlayer) { MON.score += m.T.pts; MON.kills++; sfx(m.type === 'boss' ? 'mega' : 'shatter'); if (m.type === 'boss') shake(1); }
 }
 function monWaveStart() {
-  const w = ++MON.wave, n = 4 + 2 * w, q = [];
-  for (let j = 0; j < n; j++) { const r = Math.random(); q.push(w >= 3 && r < 0.18 ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
+  const w = ++MON.wave, easy = w <= 5, n = easy ? 3 + w : Math.round(3 + w + 1.5 * (w - 5)), q = [];   /* 第 6 波起慢慢加：6 波 11 隻、8 波 16 隻、10 波 21 隻（不會從 9 隻一下跳到 17 隻） */   // 前 5 波（V0.1.11）：怪物少一點（4～8 隻）、走慢一點、間隔長一點、石像少，只靠基礎魔法慢慢打也能過
+  for (let j = 0; j < n; j++) { const r = Math.random(); q.push(w >= 3 && r < (easy ? 0.1 : 0.18) ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
   if (w % 5 === 0) q.push('boss');
-  if (w % 3 === 0) q.push('eboss');   // 元素魔像：第 3、6、9… 波
+  if (w % 3 === 0 && w >= 6) q.push('eboss');   // 元素魔像：第 6、9、12… 波（要用屬性反應打，前 5 波不出現）
   MON.queue = q; MON.spawnT = 0.5; monBanner(w % 5 === 0 ? `第 ${w} 波・史萊姆王來了！` : `第 ${w} 波`);
 }
 function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
@@ -5542,9 +5545,30 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   const end = e => { if (VR.drag && VR.drag.id === e.pointerId) VR.drag = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
   addEventListener('keydown', e => { if (MON.vr) VR.keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { delete VR.keys[e.key.toLowerCase()]; });
 }
+// 新手教學（V0.1.11）：開局時（進鏡頭／AR／森林模式）先教 ① 看魔法書 ② 做出第一顆火球 ③ 丟出去；成功丟出第一顆之後怪物才開始來。右上「略過」可以跳過
+const NEWBIE = { on: false, step: 0, t: 0, look: 0, lt0: null };
+const newbieBox = (() => { const d = document.createElement('div'); d.id = 'newbie'; d.hidden = true;
+  d.style.cssText = 'position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;max-width:min(92vw,560px);background:rgba(20,14,6,.82);color:#ffe9b8;border:1px solid #c79a3a;border-radius:12px;padding:10px 14px 10px 16px;font:15px/1.55 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;gap:10px;align-items:flex-start';
+  d.innerHTML = '<div style="flex:1"><b id="nbStep" style="color:#ffcf6a"></b><div id="nbTxt"></div></div><button id="nbSkip" style="flex:none;background:#3a2a12;color:#ffe9b8;border:1px solid #c79a3a;border-radius:8px;padding:4px 10px;font:14px sans-serif">略過</button>';
+  document.body.appendChild(d); return d; })();
+const NB_TXT = () => [
+  ['① 魔法書', MON.vr ? '低頭看看你前下方的魔法書，裡面有所有招式。翻頁：手伸到書頁上握拳，往書背拉。' : '畫面下方是魔法書，裡面有所有招式。翻頁：手在書上左右揮（或用手指滑）。'],
+  ['② 做出第一顆火球', '比「劍指」（食指＋中指伸直）停一下，再把手張開 → 手上出現火球。'],
+  ['③ 丟出去', '拿著火球大力往前一甩（或把手往鏡頭推）→ 火球飛出去。丟出第一顆，怪物就開始來了！'],
+];
+function newbieStart() { Object.assign(NEWBIE, { on: true, step: 0, t: 0, look: 0, lt0: lastThrow }); MON.breakT = 1e9; newbieShow(); }
+function newbieShow() { const T = NB_TXT()[NEWBIE.step]; $('nbStep').textContent = '新手教學 ' + T[0]; $('nbTxt').textContent = T[1]; newbieBox.hidden = false; }
+function newbieEnd(done) { NEWBIE.on = false; newbieBox.hidden = true; MON.breakT = 2; monBanner(done ? '教學完成！怪物要來了' : '怪物要來了！'); }
+function newbieTick(dt) {
+  if (!NEWBIE.on) return; NEWBIE.t += dt; const S = NEWBIE;
+  if (lastThrow !== S.lt0) { sfx('done'); newbieEnd(true); return; }   // 任何時候丟出第一顆技能＝教學完成
+  if (S.step === 0) { const look = MON.vr ? VR.pitch < -0.4 : true; S.look = look ? S.look + dt : 0; if (S.look > (MON.vr ? 1.2 : 4)) { S.step = 1; newbieShow(); sfx('tick'); } }
+  else if (S.step === 1) { if (C.some(c => c.st === 'ball')) { S.step = 2; newbieShow(); sfx('tick'); } }
+}
+$('nbSkip').onclick = () => newbieEnd(false);
 function monSetup(on) {
   MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
-  if (on) monReset(); else { monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); }
+  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim')) newbieStart(); } else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); }
 }
 function monOver() {
   MON.over = true; if (MON.score > MON.best) { MON.best = MON.score; try { localStorage.setItem('runeMonBest', MON.best); } catch (e) {} }
@@ -5557,8 +5581,9 @@ function tickMon(dt) {
   const U = monU(), R = monRect(), kd = monKd();
   MON.freezeT = Math.max(0, MON.freezeT - dt); MON.shieldT = Math.max(0, MON.shieldT - dt); const frz = MON.freezeT > 0;
   // 波次：休息 → 一隻隻出場 → 全部打倒 → 休息
+  newbieTick(dt);
   if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
-  else if (MON.queue.length) { if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8); } }
+  else if (MON.queue.length) { if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8) * (MON.wave <= 5 ? 1.4 : 1); } }
   else if (!MON.list.length) { MON.breakT = 3; MON.score += 20 * MON.wave; monBanner(`第 ${MON.wave} 波清除！+${20 * MON.wave}`); sfx('done'); }
   // 粒子傷害：每隻怪物身上碰到多少特效粒子
   for (const m of MON.list) m.pd = 0;
@@ -5756,6 +5781,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     ebForce: el => { MON.ebForce = el; },   // 測試用：下一隻魔像固定是哪個屬性（null＝隨機）
     debounce: (frames, dt = 1 / 30) => { handAge.length = 0; handGone.length = 0; return frames.map(f => debounceHands(f.map(v => (v ? { visible: true, get: () => null } : null)), dt).map(h => !!(h && h.visible))); },   // 測試用：每格哪幾隻手有被偵測到 → 哪幾隻手算數
     snaps: () => SNAP.map(x => x.n),   // 測試用：每隻手彈指了幾次
+    newbie: (on) => { if (on === true) newbieStart(); else if (on === false) newbieEnd(false); return { on: NEWBIE.on, step: NEWBIE.step, breakT: MON.breakT, box: !newbieBox.hidden }; },   // 測試用
     monInn: (i, el) => { const m = MON.list[i]; if (m && m.inn != null) { m.inn = el; m.st = { el, t: 1e9 }; } },   // 測試用：指定魔像的屬性
     monHit: (i, el, dmg = 0.01, hit = true) => { const m = MON.list[i]; if (m) monHurt(m, dmg, el, hit); return m ? { hp: m.hp, st: m.st ? m.st.el : -1 } : null; },   // 測試屬性和反應
     burnFx: () => Object.fromEntries(Object.entries(BURN_FX).map(([k, v]) => [k, v.name])),   // 測試用：有哪些燃燒樣式
@@ -6199,6 +6225,9 @@ function bookBuild() {
   const pv = BOOK.pv = new THREE.Group(); pv.position.set(0, 0, 0.012); body.add(pv); pv.visible = false;
   const fg = new THREE.PlaneGeometry(PW, PH, 10, 1).translate(PW / 2 + 0.003, 0, 0), bg = fg.clone(); { const uv = bg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
   BOOK.fF = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: BOOK.tex[1], side: THREE.FrontSide })); BOOK.fB = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ map: BOOK.tex[2], side: THREE.BackSide })); pv.add(BOOK.fF, BOOK.fB);
+  { const em = new THREE.MeshBasicMaterial({ color: 0xffe04a, transparent: true, opacity: 0.95, depthWrite: false }), eg = BOOK.edge = new THREE.Group(), T = 0.022, W2 = 1.07, H2 = 0.74;   // 書的邊框（手在書上時發光）
+    for (const [w, h, x, y] of [[W2 + T, T, 0, H2 / 2], [W2 + T, T, 0, -H2 / 2], [T, H2, -W2 / 2, 0], [T, H2, W2 / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.01), em); m.position.set(x, y, 0.02); eg.add(m); }
+    eg.material = em; eg.visible = false; body.add(eg); }
   body.rotation.x = -0.42;   // 上緣往後倒：像攤開拿在肚子前面往下看
   g.traverse(o => { o.frustumCulled = false; }); g.visible = false; scene.add(g);
 }
@@ -6206,9 +6235,9 @@ function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BO
 // 森林模式（V0.1.3 起）：書是森林裡真的一本書，放在玩家前面（V0.1.7：以鏡頭為球心、半徑是 V0.1.6 的兩倍——離身體 2.4 公尺、離地約 22 公分，書頁 45 度面向玩家）；
 //   往前看看不到，低頭就看到；書跟著玩家的身體轉向。翻頁用遊戲裡的手：從眼睛經過手掌往前延伸，看手掌壓在書頁哪個位置，
 //   手要真的碰到書、握拳或比 OK 捏住 0.12 秒（只是攤開手摸書、撥過去都沒有效果），從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過垂直就直接翻過去，沒過垂直就放手會落回來
-// 書的位置（V0.1.9 起）：放在手伸得到的地方——眼睛前下方約 0.6 公尺（V0.1.10 從 0.7 拉近）（往下約 35 度），跟手那一層差不多深，手真的碰得到書；書頁 45 度面向玩家、攤開約 46 × 31 公分
+// 書的位置（V0.1.9 起）：放在手伸得到的地方——眼睛前下方約 0.78 公尺（V0.1.10 是 0.6，V0.1.11 使用者說太近、難翻 → 拉遠 1.3 倍）（往下約 35 度），跟手那一層差不多深，手真的碰得到書；書頁 45 度面向玩家、攤開約 46 × 31 公分
 //   （之前試過 0.36～2.4 公尺：太近很難翻、太遠看不到也碰不到）
-const BOOK_VR = (() => { const d = 0.6, a = 35 * Math.PI / 180; return { fwd: d * Math.cos(a), h: VR_EYE - d * Math.sin(a), S: 0.45, tilt: -Math.PI / 4 }; })();
+const BOOK_VR = (() => { const d = 0.6 * 1.3, a = 45 * Math.PI / 180;   /* V0.1.11：再放低（往下 35 → 45 度） */ return { fwd: d * Math.cos(a), h: VR_EYE - d * Math.sin(a), S: 0.45, tilt: -Math.PI / 4 }; })();
 function bookFitVR() {
   const g = BOOK.g; if (g.parent !== VR.scene) { VR.scene.add(g); BOOK.body.rotation.x = 0; }
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
@@ -6245,6 +6274,7 @@ function bookTick(dt) {
     else if (!f.hand && f.u >= 1) { BOOK.page = f.np; BOOK.cur = f.b; BOOK.pL.material.map = BOOK.tex[f.b]; BOOK.pR.material.map = BOOK.tex[f.b + 1]; BOOK.pv.visible = false; BOOK.flip = null; BOOK.t = 0; bookRedraw(); } }
   else if ((BOOK.texT += dt) >= 0.06) { BOOK.texT = 0; const a = BOOK.cur; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }   // 右頁的動畫：每秒約 16 次重畫
   if (MON.vr && BOOK.g.parent === VR.scene) { bookHandVR(dt); return; }
+  if (BOOK.edge && BOOK.edge.visible) bookTint(0, 0);
   // 手在書上左右揮＝翻頁
   const kd = k || 1, S = BOOK.S, now = BOOK.t;
   for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (!vis(h)) { delete BOOK.hist[i]; continue; }
@@ -6253,14 +6283,20 @@ function bookTick(dt) {
     const hi = BOOK.hist[i] || (BOOK.hist[i] = []); hi.push([now, px]); while (hi.length && now - hi[0][0] > 0.35) hi.shift();
     const dx = px - hi[0][1]; if (BOOK.cd <= 0 && hi.length >= 3 && Math.abs(dx) > 0.2 * S) { if (bookFlip(dx < 0 ? 1 : -1)) BOOK.cd = 0.75; else BOOK.cd = 0.5; BOOK.hist = {}; } }
 }
-// 森林模式：手掌（手腕和中指根部的中間）碰到書頁的位置（書的座標：x 左右 ±0.5、y 上下 ±0.34）；手掌要真的貼著書頁（前後 13 公分內），只是從眼睛看過去疊在書上不算
-const bkP = new V3();
+// 森林模式：手掌（手腕和中指根部的中間）在書頁上的位置（書的座標：x 左右 ±0.5、y 上下 ±0.34）——從眼睛看過去手掌疊在書頁哪裡。
+//   V0.1.11 用真的 MediaPipe 測：手掌的深度（離鏡頭多遠）很不準，同一個位置只換手勢就差 30 公分，實機還會隨手離鏡頭遠近變化，
+//   所以 V0.1.9 要求「手掌貼著書頁 13～22 公分內」常常判成沒碰到 → 翻不了書。改回只看畫面上疊在哪裡（不看深度），防誤翻靠「要握拳／比 OK 0.12 秒」
+const bkRay = new THREE.Ray(), bkPl = new THREE.Plane(), bkN = new V3(), bkP = new V3(), bkQ = new V3();
 function bookPalmVR(h) {
   const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); if (!w || !m) return null; const kd = k || 1;
-  bkP.set((w.x + m.x) / 2 / kd, (w.y + m.y) / 2 / kd, (w.z + m.z) / 2 / kd).applyMatrix4(scene.matrixWorld);   // 手掌在森林裡的位置
-  const L = BOOK.body.worldToLocal(bkP.clone()), zTol = 0.13 / BOOK_VR.S;
-  return Math.abs(L.x) < 0.6 && Math.abs(L.y) < 0.42 && Math.abs(L.z) < zTol ? L : null;
+  bkP.set((w.x + m.x) / 2 / kd, (w.y + m.y) / 2 / kd, (w.z + m.z) / 2 / kd).applyMatrix4(scene.matrixWorld);
+  bkRay.origin.copy(VR.cam.position); bkRay.direction.copy(bkP).sub(VR.cam.position).normalize();
+  bkN.set(0, 0, 1).transformDirection(BOOK.body.matrixWorld); bkQ.set(0, 0, 0.01).applyMatrix4(BOOK.body.matrixWorld); bkPl.setFromNormalAndCoplanarPoint(bkN, bkQ);
+  if (!bkRay.intersectPlane(bkPl, bkQ)) return null; const L = BOOK.body.worldToLocal(bkQ.clone());
+  return Math.abs(L.x) < 0.6 && Math.abs(L.y) < 0.42 ? L : null;
 }
+// 書頁的提示顏色：手在書頁上＝淡黃、抓住了＝橘（看得出是「沒碰到」還是「沒抓住」）
+function bookTint(side, st) { const E = BOOK.edge; if (!E) return; E.visible = st > 0; if (st) E.material.color.setHex(st === 2 ? 0xff9a2a : 0xffe04a); }   // 手在書上＝書的邊框發黃光；抓住了＝橘
 // 手有沒有「抓住」：只認握拳或 OK（拇指食指捏圈），而且要維持 0.12 秒——攤開手撥過去、手側著經過都不算
 function bookGrip(i, h) { const ps = G[i] && G[i].ps, ok = ps === 'fist' || ps === 'ok'; BOOK.gripT = BOOK.gripT || []; BOOK.gripT[i] = ok ? (BOOK.gripT[i] || 0) + BOOK.dt : 0; return BOOK.gripT[i] >= 0.12; }
 function bookHandVR(dt) {
@@ -6268,6 +6304,7 @@ function bookHandVR(dt) {
   const hs = []; for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (vis(h)) { const L = bookPalmVR(h); if (L) hs.push([i, L, bookGrip(i, h)]); } }
   BOOK.vrHand = hs.length ? hs[0][1] : null;   // 測試用
   const g = BOOK.grab, f = BOOK.flip;
+  { const o = g ? hs.find(q => q[0] === g.i) : hs[0]; bookTint(o ? Math.sign(o[1].x) : 0, g ? 2 : o ? (o[2] ? 2 : 1) : 0); }
   if (g) {   // 正在拉一頁
     const cur = hs.find(o => o[0] === g.i); if (cur && cur[2]) { g.lost = 0; g.x = cur[1].x; } else g.lost += dt;   // 手離開書、或手放開（不再握拳／捏著）＝放手
     const u = clamp(g.dir > 0 ? (g.x0 - g.x) / (g.x0 + 0.42) : (g.x - g.x0) / (-g.x0 + 0.42), 0, 1);

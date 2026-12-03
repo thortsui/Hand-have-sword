@@ -14,13 +14,29 @@ const cam = new THREE.PerspectiveCamera(55, W / H, 0.01, 10); cam.position.set(0
 scene.add(new THREE.HemisphereLight(0xfff4ea, 0x3a3028, 1.5)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(0.4, 0.6, 1); scene.add(dl);
 const dl2 = new THREE.DirectionalLight(0xffe0c8, 0.6); dl2.position.set(-0.6, -0.2, 0.4); scene.add(dl2);
 const g = await new GLTFLoader().loadAsync('https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/right.glb');
-const arm = g.scene; const pivot = new THREE.Group(), holder = new THREE.Group(); holder.add(arm); pivot.add(holder); scene.add(pivot);
+const arm = g.scene; const pivot = new THREE.Group(), shapeG = new THREE.Group(), holder = new THREE.Group(); holder.add(arm); shapeG.add(holder); pivot.add(shapeG); scene.add(pivot);   // shapeG：整隻手的大小、厚度（手形測試用）
 // 把手轉成：手指朝上、掌心朝鏡頭，手掌中心在原點
 holder.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)));
 const bones = {}; arm.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh || o.isSkinnedMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xd9a07a, roughness: 0.55 }); o.frustumCulled = false; } });
 holder.updateMatrixWorld(true);
 { const c = new THREE.Vector3(); for (const n of ['wrist', 'middle-finger-phalanx-proximal']) c.add(bones[n].getWorldPosition(new THREE.Vector3()).multiplyScalar(0.5)); holder.position.sub(c); }
 const REST = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, { p: b.position.clone(), q: b.quaternion.clone() }]));
+// ---------- 手形（每個人的手不一樣）：手指長短、手掌長寬、拇指長短、手掌厚度、整隻手大小 ----------
+// 骨頭全部是同一層（位置都在同一個座標裡），所以直接改每根骨頭的靜止位置：手掌的點沿著「手腕→中指根」和「小指根→食指根」兩個方向縮放，
+// 手指從指根往外、拇指從拇指根往外整段縮放；厚度和整體大小用 shapeG（掌心朝鏡頭＝z 方向是厚度）
+const REST0 = Object.fromEntries(Object.entries(REST).map(([n, r]) => [n, { p: r.p.clone(), q: r.q.clone() }]));
+window.setHandShape = (o = {}) => {
+  const { finger = 1, palmL = 1, palmW = 1, thumb = 1, thick = 1, size = 1 } = o, w = REST0.wrist.p;
+  const Ly = REST0['middle-finger-phalanx-proximal'].p.clone().sub(w).normalize(), Lx0 = REST0['index-finger-phalanx-proximal'].p.clone().sub(REST0['pinky-finger-phalanx-proximal'].p);
+  const Lx = Lx0.sub(Ly.clone().multiplyScalar(Lx0.dot(Ly))).normalize();
+  const palm = p => { const v = p.clone().sub(w), a = v.dot(Ly), b = v.dot(Lx), rest = v.clone().sub(Ly.clone().multiplyScalar(a)).sub(Lx.clone().multiplyScalar(b)); return w.clone().addScaledVector(Ly, a * palmL).addScaledVector(Lx, b * palmW).add(rest); };
+  for (const fn of ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) {
+    const mc = fn + '-metacarpal', pr = fn + '-phalanx-proximal'; REST[mc].p.copy(palm(REST0[mc].p)); const base0 = REST0[pr].p, base = palm(base0); REST[pr].p.copy(base);
+    for (const sg of ['phalanx-intermediate', 'phalanx-distal', 'tip']) { const n = fn + '-' + sg; REST[n].p.copy(base).add(REST0[n].p.clone().sub(base0).multiplyScalar(finger)); } }
+  const tb0 = REST0['thumb-metacarpal'].p, tb = palm(tb0); REST['thumb-metacarpal'].p.copy(tb);
+  for (const n of ['thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip']) REST[n].p.copy(tb).add(REST0[n].p.clone().sub(tb0).multiplyScalar(thumb));
+  shapeG.scale.set(size, size, size * thick);
+};
 const FN = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'], SEG = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
 const TS = ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
 const D2R = Math.PI / 180, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -40,7 +56,7 @@ function setPose(f, t) {
   bendChain(TS, 0, Y, (t.abd || 0) * D2R); bendChain(TS, 0, X, -(t.cmc || 0) * D2R); bendChain(TS, 0, Z, (t.twist || 0) * D2R);
   bendChain(TS, 1, X, -(t.mcp || 0) * D2R); bendChain(TS, 2, X, -(t.ip || 0) * D2R);
 }
-window.rig = { THREE, R, scene, cam, pivot, bones, setPose, render: () => R.render(scene, cam), canvas: R.domElement };
+window.rig = { THREE, R, scene, cam, pivot, shapeG, bones, setPose, render: () => R.render(scene, cam), canvas: R.domElement };
 setPose([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], {}); rig.render();
 // 手勢庫（度）：E 伸直、C 握緊；拇指：side 往外張、tuck 扣在掌心／壓住手指、up 比讚、wrap 包住握拳
 const E = [0, 0, 0, 0], C = [85, 100, 55, 0], HALF = [45, 50, 25, 0];
