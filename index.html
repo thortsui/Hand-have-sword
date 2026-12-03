@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.4","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.4","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.4","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.4","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.4","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.4","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.4","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.4","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.4"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.5","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.5","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.5","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.5","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.5","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.5","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.5","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.5","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.5"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.4 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.5 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.4';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.5';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -2722,9 +2722,8 @@ function wardSpot(i, sp, R2d) {   // 結界放在哪裡（特效座標）；森�
   if (MON.vr) { const pw = sp.clone().applyMatrix4(space.matrixWorld), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
     const W = pw.add(new V3(-sn, 0, -cs).multiplyScalar(WARD_DIST)); W.y = clamp(W.y, 0.75, 1.5);   // 手的正前方 1 公尺（盾的高度不會鑽到地下）
     return { pos: space.worldToLocal(W.clone()), W }; }
-  if (phoneLike() && MON.on && !MON.ar) {   // 手機鏡頭（平面、怪物從畫面邊緣進來）：從畫面下方中間（玩家）往手的方向延伸，盾立在玩家框的邊上——怪物還沒碰到框就先撞到盾
-    const kd = monKd(), Rc = monRect(), by = scrB() / kd, hx = sp.x / kd, hy = sp.y / kd; let dx = hx, dy = Math.max(0.08 * Rc.yt, hy - by); const L = Math.hypot(dx, dy); dx /= L; dy /= L;
-    const t = Math.min(Math.abs(dx) > 1e-4 ? Rc.x / Math.abs(dx) : 1e9, (Rc.yt - by) / dy); return { pos: new V3(dx * t * kd, (by + dy * t) * kd, 0) }; }
+  if (phoneLike() && MON.on && !MON.ar) {   // 手機鏡頭（平面、怪物從畫面上方和兩側進來）：盾在手的正上方、立在玩家框的上緣（跟著手左右移動）——從上面來的怪物還沒碰到框就先撞到盾
+    const kd = monKd(), Rc = monRect(), x = clamp(sp.x / kd, -Rc.x, Rc.x), y = Math.max(sp.y / kd + R2d / kd, Rc.yt - R2d / kd * 0.2); return { pos: new V3(x * kd, y * kd, 0) }; }
   if (phoneLike()) { const p = sp.clone().add(new V3(0, hhK() * 0.42, 0)); p.y = Math.min(p.y, scrT() - R2d * 0.6); return { pos: p }; }   // 其他平面（AR 對外、沒有怪物）：往畫面上方推出去
   return { pos: sp.clone().addScaledVector(palmNrm(i) || fwdDir(sp), WARD_DIST) };   // MR：手掌前方 1 公尺
 }
@@ -6147,10 +6146,10 @@ function bookBuild() {
   g.traverse(o => { o.frustumCulled = false; }); g.visible = false; scene.add(g);
 }
 function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BOOK.tex[a].needsUpdate = true; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }
-// 森林模式（V0.1.3）：書是森林裡真的一本書，攤開拿在玩家腰前面（離眼睛約 58 公分下、36 公分前，書頁朝上偏向玩家）；
+// 森林模式（V0.1.3 起）：書是森林裡真的一本書，放在玩家前面（V0.1.5：離眼睛約 58 公分下、72 公分前，書頁 45 度面向玩家）；
 //   往前看看不到，低頭就看到；書跟著玩家的身體轉向。翻頁用遊戲裡的手：從眼睛經過手掌往前延伸，看手掌壓在書頁哪個位置，
 //   握拳或捏著（只是攤開手摸書沒有效果），從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過垂直就直接翻過去，沒過垂直就放手會落回來
-const BOOK_VR = { fwd: 0.36, h: 1.0, S: 0.48, tilt: -1.02 };   // 書攤開約 50 × 33 公分
+const BOOK_VR = { fwd: 0.72, h: 1.0, S: 0.6, tilt: -Math.PI / 4 };   // 使用者要求：V0.1.4 的距離（36 公分）拉遠兩倍＝離身體 72 公分；書頁 45 度面向玩家；攤開約 62 × 41 公分
 function bookFitVR() {
   const g = BOOK.g; if (g.parent !== VR.scene) { VR.scene.add(g); BOOK.body.rotation.x = 0; }
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
