@@ -42,7 +42,8 @@ body.ar #video.pip{top:calc(96px + env(safe-area-inset-top))}
 #tutNav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
 @media (min-width:700px){#tut{width:340px;font-size:14px}#tutCv{height:160px}}
 /* VR 森林模式：看不到鏡頭畫面（只用來偵測手）；左下角搖桿 */
-body.vr #video{opacity:1!important;pointer-events:none;inset:auto!important;top:calc(52px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(28vw,180px)!important;height:min(21vw,135px)!important;object-fit:cover!important;clip-path:none!important;z-index:3;border-radius:10px;box-shadow:0 0 0 2px #f3c45a,0 0 14px rgba(0,0,0,.6)}   /* 森林模式（V0.1.12）：左上角小視窗看鏡頭拍到的真實畫面 */
+body.vr #video{opacity:1!important;pointer-events:none;inset:auto!important;top:calc(140px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(26vw,150px)!important;height:auto!important;max-height:42vh;object-fit:contain!important;clip-path:none!important;z-index:3;border-radius:10px;box-shadow:0 0 0 2px #f3c45a,0 0 14px rgba(0,0,0,.6)}   /* 森林模式（V0.1.12）：左上角小視窗看鏡頭拍到的真實畫面；V0.1.16 改成照鏡頭的比例（手機直拿＝直的），整張顯示不裁切 */
+@media (max-width:640px){body.vr #video{top:calc(190px + env(safe-area-inset-top))!important}}
 body.vr canvas{touch-action:none}
 body.vr #flipBtn{display:none}
 #gyroBtn{display:none}body.vr #gyroBtn{display:inline-block}
@@ -109,13 +110,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.15","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.15","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.15","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.15","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.15","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.15","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.15","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.15","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.15"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.17","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.17","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.17","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.17","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.17","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.17","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.17","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.17","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.17"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.15 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.17 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +198,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.15';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.17';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3902,7 +3903,7 @@ function wkStart() {
 }
 function wkSend(full) {
   WK.busy = true; WK.sentT = performance.now();
-  createImageBitmap(video).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); },
+  createImageBitmap(video).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); },
     () => { WK.busy = false; WK.cmp = null; if (++WK.ibFail > 8) wkFail('bitmap'); });
 }
 function stopCam() { for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
@@ -3956,15 +3957,27 @@ async function startCam() {
   fitOrtho(); lastVT = -1;
 }
 let fitKey = '';
+// 鏡頭畫面實際顯示的位置：影片元素的方框（getBoundingClientRect）＋「整張塞進方框」（object-fit:contain）的縮放；只在手機鏡頭模式用（森林、AR 的影片是角落的小視窗）
+function vidRect() {
+  if (MON.on || MON.ar || MON.vr || video.hidden || video.classList.contains('pip') || !video.videoWidth || !video.videoHeight) return null;
+  const r = video.getBoundingClientRect(), cr = renderer.domElement.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return null;
+  return { r, cr, s: Math.min(r.width / video.videoWidth, r.height / video.videoHeight) };
+}
+const vidKey = () => { const v = vidRect(); return v ? [v.r.left, v.r.top, v.r.width, v.r.height, v.cr.width, v.cr.height].map(Math.round).join('x') : ''; };
+window.__fitInfo = () => { const v = vidRect(); return { vhPx: +vhPx.toFixed(1), ortho: [ortho.left, ortho.right, ortho.top, ortho.bottom].map(x => +x.toFixed(3)), video: v ? [v.r.left, v.r.top, v.r.width, v.r.height].map(Math.round) : null, vw: video.videoWidth, vh: video.videoHeight }; };   // 除錯用
 function fitOrtho() {
   const W = innerWidth, H = innerHeight, asp = (video.videoWidth / video.videoHeight) || 4 / 3;
-  fitKey = [W, H, video.videoWidth, video.videoHeight, MON.on, MON.ar].join();
+  fitKey = [W, H, video.videoWidth, video.videoHeight, MON.on, MON.ar, vidKey()].join();
   const monBox = MON.on && !MON.ar;
   vhPx = Math.min(H, W / asp) * (monBox ? MZ : 1);
   // 怪物模式：玩家畫面貼著螢幕下緣，怪物從上方 270 度過來（座標原點＝玩家畫面中心，所以上下邊界不對稱）
   if (monBox) { const vw = vhPx * asp, c = MON_CLIP * 100; Object.assign(video.style, { width: vw + 'px', height: vhPx + 'px', left: (W - vw) / 2 + 'px', top: (H - vhPx) + 'px', clipPath: `inset(${c}% ${c}% 0 ${c}% round 6px)` });
     Object.assign($('monFrame').style, { width: vw * (1 - 2 * MON_CLIP) + 'px', height: vhPx * (1 - MON_CLIP) + 'px', left: (W - vw) / 2 + vw * MON_CLIP + 'px', top: (H - vhPx) + vhPx * MON_CLIP + 'px' }); }
   else Object.assign(video.style, { width: '', height: '', left: '', top: '', clipPath: '' });
+  // V0.1.17：手機鏡頭模式（鏡頭畫面整張顯示的時候）改成「量」鏡頭畫面實際顯示在哪、多大，骨骼和特效照這個對齊。
+  //   以前用公式算（假設影片元素佔滿整個螢幕、置中）：實機 iPhone 上影片實際只顯示成算出來的 3/4 大，骨骼就被放大 4/3 倍（比手大一圈）
+  const vr0 = vidRect(); if (vr0) { const { r, cr, s } = vr0; vhPx = video.videoHeight * s; const cx = r.left + r.width / 2 - cr.left, cy = r.top + r.height / 2 - cr.top;
+    ortho.left = -cx / vhPx; ortho.right = (cr.width - cx) / vhPx; ortho.top = cy / vhPx; ortho.bottom = -(cr.height - cy) / vhPx; ortho.updateProjectionMatrix(); return; }
   ortho.left = -W / vhPx / 2; ortho.right = W / vhPx / 2;
   if (monBox) { ortho.bottom = -0.5; ortho.top = H / vhPx - 0.5; } else { ortho.top = H / vhPx / 2; ortho.bottom = -H / vhPx / 2; }
   ortho.updateProjectionMatrix();
@@ -4046,7 +4059,7 @@ function detectPhone() {
   }
   if (!r && video.currentTime === lastVT) return null;
   // 鏡頭畫面的長寬比可能在開始後才變（手機轉向、鏡頭先給橫的再給直的）：沒重新換算的話，骨架、特效會比手大或小很多
-  if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on, MON.ar].join() !== fitKey) fitOrtho();
+  if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on, MON.ar, vidKey()].join() !== fitKey) fitOrtho();
   if (!r) {
     lastVT = video.currentTime;
     const t0 = performance.now(), src = detSource(video); if (WK.mT) { const iv = t0 - WK.mT; if (iv < 500) WK.mIv = WK.mIv ? WK.mIv * 0.9 + iv * 0.1 : iv; if (WK.mIv) WK.hzM = 1000 / WK.mIv; } WK.mT = t0;   /* 主執行緒每秒辨識幾次（之後跟 Worker 比） */
@@ -4205,7 +4218,7 @@ async function startCamMode(mon, ar = false, vr = false) {
     monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
-    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); tutShow(MON.vr ? 'vr' : false);
+    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); if (MON.vr) tutShow('vr'); else tutHide(false); $('tutBtn').hidden = !MON.vr;   // V0.1.16：手機鏡頭、AR 模式不放魔法書（只有森林有）
     showHands(true); sword.rotation.set(0, 0, 0);
     if (!MOBILE) listCams();
   } catch (e) {
@@ -5458,7 +5471,7 @@ function updateVrHands(hands) {
 function vrSetup(on) {
   document.body.classList.toggle('vr', on); $('vrStick').hidden = !on || !MOBILE; VR.jx = VR.jy = 0; VR.keys = {};   // 電腦版不顯示搖桿（用鍵盤）
   if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
-  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.3; VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟' : '電腦版：W A S D 移動、Q E 轉頭、滑鼠拖曳看四周；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.12;   /* V0.1.16：一開始稍微往下看就好，書只露出上緣（-0.3 時直拿手機書會蓋住下半個畫面） */ VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟' : '電腦版：W A S D 移動、Q E 轉頭、滑鼠拖曳看四周；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
   gyroTick(); vrAreaTick(dt); if (VR.anim) VR.anim(dt);
@@ -5563,7 +5576,7 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
 // 新手教學（V0.1.11）：開局時（進鏡頭／AR／森林模式）先教 ① 看魔法書 ② 做出第一顆火球 ③ 丟出去；成功丟出第一顆之後怪物才開始來。右上「略過」可以跳過
 const NEWBIE = { on: false, step: 0, t: 0, look: 0, lt0: null };
 const newbieBox = (() => { const d = document.createElement('div'); d.id = 'newbie'; d.hidden = true;
-  d.style.cssText = 'position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;max-width:min(92vw,560px);background:rgba(20,14,6,.82);color:#ffe9b8;border:1px solid #c79a3a;border-radius:12px;padding:10px 14px 10px 16px;font:15px/1.55 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;gap:10px;align-items:flex-start';
+  d.style.cssText = 'position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;width:min(92vw,560px);box-sizing:border-box;background:rgba(20,14,6,.82);color:#ffe9b8;border:1px solid #c79a3a;border-radius:12px;padding:10px 14px 10px 16px;font:15px/1.55 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;gap:10px;align-items:flex-start';
   d.innerHTML = '<div style="flex:1"><b id="nbStep" style="color:#ffcf6a"></b><div id="nbTxt"></div></div><button id="nbSkip" style="flex:none;background:#3a2a12;color:#ffe9b8;border:1px solid #c79a3a;border-radius:8px;padding:4px 10px;font:14px sans-serif">略過</button>';
   document.body.appendChild(d); return d; })();
 const NB_TXT = () => [
@@ -5571,7 +5584,7 @@ const NB_TXT = () => [
   ['② 做出第一顆火球', '比「劍指」（食指＋中指伸直）停一下，再把手張開 → 手上出現火球。'],
   ['③ 丟出去', '拿著火球大力往前一甩（或把手往鏡頭推）→ 火球飛出去。丟出第一顆，怪物就開始來了！'],
 ];
-function newbieStart() { Object.assign(NEWBIE, { on: true, step: 0, t: 0, look: 0, lt0: lastThrow }); MON.breakT = 1e9; newbieShow(); }
+function newbieStart() { Object.assign(NEWBIE, { on: true, step: MON.vr ? 0 : 1,   /* 沒有魔法書的模式直接從「做出火球」開始 */ t: 0, look: 0, lt0: lastThrow }); MON.breakT = 1e9; newbieShow(); }
 function newbieShow() { const T = NB_TXT()[NEWBIE.step]; $('nbStep').textContent = '新手教學 ' + T[0]; $('nbTxt').textContent = T[1]; newbieBox.hidden = false; }
 function newbieEnd(done) { NEWBIE.on = false; newbieBox.hidden = true; MON.breakT = 2; monBanner(done ? '教學完成！怪物要來了' : '怪物要來了！'); }
 function newbieTick(dt) {
@@ -5718,6 +5731,8 @@ renderer.setAnimationLoop(ms => {
       const hands = debounceHands(smoothHands(det, ddt), ddt), det2 = det.map((h, i) => (vis(hands[i]) ? h : h && { ...h, visible: false }));   // 還沒滿 0.5 秒的手：不畫、不算
       tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands);
       let tx = hudText(hands);
+      if (DEBUG) { const fi = window.__fitInfo(); tx += `
+鏡頭 ${fi.vw}×${fi.vh}　顯示 ${fi.video ? fi.video.join(',') : '公式'}　1 單位＝${fi.vhPx}px　辨識用的畫面 ${WK.bw || fi.vw}×${WK.bh || fi.vh}`; }
       if (DEBUG) tx += `
 辨識：${WK.st === 'on' ? '另一條執行緒' : '主執行緒'}（${WK.st}${WK.why ? ' ' + WK.why : ''}）${WK.hzW ? ' ' + WK.hzW.toFixed(0) + '/秒' : ''}${WK.hzM ? '（原本 ' + WK.hzM.toFixed(0) + '/秒）' : ''}　著色器保留 ${PIN.n}`;
       if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
