@@ -1122,6 +1122,8 @@
 
 - 2026-12-03：推上線（837d518），確認 https://thortsui.github.io/Hand-have-sword/ 打得開（HTTP 200）、線上版本是 V0.1.18。
 
+- 2026-12-03：手部模型比較（不改遊戲）。另外 4 個模型（舊版 MediaPipe Hands full／lite、TF.js hand-pose-detection full／lite）改到 DGX 的 Docker 裡跑（筆電會過熱），結果補進 `tests/hand-variants-results.md`，最後一段是六個模型的比較表：遊戲現在用的 gr 判對 480/512 最準，hl 475、mp-lite 388、mp-full 386、tf-lite 327、tf-full 305，所以不換模型。另外整理資料夾：沒進 git 的舊測試截圖／log（`.playwright-mcp/`，166 個）和 `符文劍特效圖鑑_V0.0.6.html` 搬到 `ThorWorkSpace/還原用資料夾/MR Sword game/`，沒有刪除。
+
 ## 技能列表
 
 ### 單手技（每個手勢停一下再換下一個）
