@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.3","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.3","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.3","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.3","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.3","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.3","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.3","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.3","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.3"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.4","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.4","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.4","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.4","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.4","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.4","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.4","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.4","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.4"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.3 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.4 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -172,7 +172,7 @@ button:disabled{opacity:.55}
     <li>・握拳要維持 0.5 秒才算（連招裡的握拳、引爆都一樣；揮動中的手不算引爆）</li>
     <li>雙手合體：兩手都拿著球，雙手比三角形（兩隻拇指指尖相碰、兩隻食指指尖相碰）</li>
     <li>・不同元素：一合在一起就融合成「二合一」，不會再分開，大揮＝丟出去、握拳＝原地炸開；同元素：放開、或合體 3 秒自動發動。雙手合成的威力是單手的 1.5 倍（同元素：超大火球、下雪、電弧、龍捲風、巨岩爆；不同元素：火龍捲、蒸氣爆炸、雷雲、暴風雪、電漿爆、冰晶雷暴、熔岩爆、冰岩崩、磁暴岩、沙塵暴）</li>
-    <li>雙手架式（不用元素球）：左右手同時比、一起停 0.5 秒　手槍＋三＝雙槍連射　四＋搖滾＝光之盾　三＋六＝時間停止　四＋六＝重力井（兩手比不同的手勢）（還有隱藏彩蛋）</li>
+    <li>雙手架式（不用元素球）：兩手張開、停住 0.6 秒＝光之盾（兩隻手掌前面各一面金色盾）（還有隱藏彩蛋）</li>
     <li>・完整列表與示範動畫請看「單手技／雙手技／劍＋魔法」分頁</li>
   </ol>
   <button id="skClose">關閉</button>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.3';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.4';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1084,11 +1084,11 @@ const START = { 0: 'sword', 1: 'mr', 2: 'rock', 3: 'thumb', 4: 'call' };   // �
 // 張開＝球　握拳＝原地爆　手槍＝射擊　手槍→三＝散射　手槍→握拳＝環繞球　倒讚＝天降　倒讚→握拳＝漩渦
 // 三→張開＝三連球　三→握拳＝流星雨　四→張開＝結界　四→握拳＝元素柱（每個手勢都是「→張開」「→握拳→張開」兩種）
 const SK_NAMES = [
-  ['火球', '爆炎', '火焰彈', '天火隕石', '三連火球', '流星火雨', '火焰結界', '火柱', '環繞火球', '炎獄漩渦', '散射火焰'],
-  ['冰球', '冰霜爆發', '冰錐', '冰隕石', '三連冰球', '冰雹', '冰晶護盾', '冰柱', '環繞冰晶', '絕對零度', '冰針散射'],
-  ['雷球', '雷霆爆', '雷射', '天雷', '三連雷球', '落雷雨', '雷電護盾', '雷柱', '環繞雷球', '雷渦', '連鎖閃電'],
-  ['風球', '颶風爆', '風刃', '下擊暴流', '三連風球', '風刃雨', '風之結界', '龍捲柱', '環繞風球', '真空漩渦', '散射風刃'],
-  ['土球', '碎岩爆', '岩彈', '落石', '三連土球', '隕石雨', '岩石護盾', '石柱', '環繞岩石', '重力漩渦', '碎石散射'],
+  ['火球', '爆炎', '火焰彈', '天火隕石', '三連火球', '流星火雨', '火焰魔法結界', '火柱', '環繞火球', '炎獄漩渦', '散射火焰'],
+  ['冰球', '冰霜爆發', '冰錐', '冰隕石', '三連冰球', '冰雹', '冰晶魔法結界', '冰柱', '環繞冰晶', '絕對零度', '冰針散射'],
+  ['雷球', '雷霆爆', '雷射', '天雷', '三連雷球', '落雷雨', '雷電魔法結界', '雷柱', '環繞雷球', '雷渦', '連鎖閃電'],
+  ['風球', '颶風爆', '風刃', '下擊暴流', '三連風球', '風刃雨', '疾風魔法結界', '龍捲柱', '環繞風球', '真空漩渦', '散射風刃'],
+  ['土球', '碎岩爆', '岩彈', '落石', '三連土球', '隕石雨', '岩石魔法結界', '石柱', '環繞岩石', '重力漩渦', '碎石散射'],
 ];
 // 終極大招：依序比出五系的起手式，再張開（共 6 個手勢）
 const ULT_SEQ = ['sword', 'mr', 'rock', 'thumb', 'call', 'open'], ULT_NAME = '元素崩壞・終焉';
@@ -1110,7 +1110,7 @@ const MULTI = [0, 1, 2, 3, 4].flatMap(a => [0, 1, 2, 3, 4].filter(b => b !== a).
 // 前兩個數字決定招式（每種組合一招固定的），第 3～5 個數字是奧義：每多一個數字升一階（破→極→神），而且依數字加強：1＝威（變大變強）、3＝連（多發一次）、4＝廣（範圍更大）
 // 兩個不同屬性的起手式後面接數字＝雙屬性：兩種元素輪流發動（最多 3 個數字）
 const NUMG = { 1: 'point', 3: 'three', 4: 'four' };
-const NUM_BASE = { '1': ['bolt', 2, '射擊'], '3': ['orb', 4, '三連'], '4': ['ward', 6, '結界'], '13': ['spread', 10, '散射'], '14': ['meteor', 3, '天降'], '31': ['orbit', 8, '環繞'], '34': ['rain', 5, '流星雨'], '41': ['pillar', 7, '元素柱'], '43': ['vortex', 9, '漩渦'] };
+const NUM_BASE = { '1': ['bolt', 2, '射擊'], '3': ['orb', 4, '三連'], '4': ['ward', 6, '魔法結界'], '13': ['spread', 10, '散射'], '14': ['meteor', 3, '天降'], '31': ['orbit', 8, '環繞'], '34': ['rain', 5, '流星雨'], '41': ['pillar', 7, '元素柱'], '43': ['vortex', 9, '漩渦'] };
 const NUM_TIER = ['', '', '', '破', '極', '神'], NUM_MOD = { 1: '威', 3: '連', 4: '廣' };
 const NUM_SEQS = (() => { const out = [], go = q => { if (q.length) out.push(q.slice()); if (q.length === 5) return; for (const d of [1, 3, 4]) if (q[q.length - 1] !== d) { q.push(d); go(q); q.pop(); } }; go([]); return out; })();
 function numSkill(digits, el, el2) {
@@ -2712,22 +2712,57 @@ function makeSeal(el, order = 33, dome = true) {   // el：0～4 元素；5 = �
 }
 // 手掌朝外的方向（MR）：右手 nrm 朝掌心、左手相反 → 盾面往掌心那一側鼓出
 function palmNrm(i) { const p = G[i] && G[i].pose; if (!p) return null; const n = p.pf.nrm.clone().multiplyScalar(i === 1 ? 1 : -1); return n.lengthSq() > 1e-6 ? n.normalize() : null; }
-// 結界：手掌前展開守護符陣＋弧形盾，持續 6 秒（跟著手走）。結界還在的時候，丟出去的攻擊都會帶上這個元素（A＋B 照融合表）
+// 魔法結界（V0.1.4）：在手前方約 1 公尺處立起一面元素符陣盾（約 1.2 公尺寬、面向玩家、跟著手移動），持續 6 秒。
+//   像真的盾牌：走到盾前面的怪物被擋住過不來；碰到盾的怪物會被掛上這個元素（一樣可以觸發屬性反應），每隻每 0.8 秒一次。
+//   森林模式：真的在森林裡、手的正前方 1 公尺；手機鏡頭（平面）：從畫面下方中間往手的方向，立在玩家框的邊上（手往左上舉＝擋左上來的怪物）；AR 對外：手的上方；MR：手掌前方 1 公尺。
+//   結界還在的時候，丟出去的攻擊都會帶上這個元素（A＋B 照融合表）；大力一甩可以把結界丟出去
+const WARDS = [];   // 正在擋怪物的結界：{ el, W（森林座標）, n（朝玩家的方向）, Rw（公尺）, x, y, R（平面怪物座標）, alive }
+const WARD_DIST = 1.0, WARD_RW = 0.6;
+function wardSpot(i, sp, R2d) {   // 結界放在哪裡（特效座標）；森林模式另外回傳森林座標
+  if (MON.vr) { const pw = sp.clone().applyMatrix4(space.matrixWorld), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
+    const W = pw.add(new V3(-sn, 0, -cs).multiplyScalar(WARD_DIST)); W.y = clamp(W.y, 0.75, 1.5);   // 手的正前方 1 公尺（盾的高度不會鑽到地下）
+    return { pos: space.worldToLocal(W.clone()), W }; }
+  if (phoneLike() && MON.on && !MON.ar) {   // 手機鏡頭（平面、怪物從畫面邊緣進來）：從畫面下方中間（玩家）往手的方向延伸，盾立在玩家框的邊上——怪物還沒碰到框就先撞到盾
+    const kd = monKd(), Rc = monRect(), by = scrB() / kd, hx = sp.x / kd, hy = sp.y / kd; let dx = hx, dy = Math.max(0.08 * Rc.yt, hy - by); const L = Math.hypot(dx, dy); dx /= L; dy /= L;
+    const t = Math.min(Math.abs(dx) > 1e-4 ? Rc.x / Math.abs(dx) : 1e9, (Rc.yt - by) / dy); return { pos: new V3(dx * t * kd, (by + dy * t) * kd, 0) }; }
+  if (phoneLike()) { const p = sp.clone().add(new V3(0, hhK() * 0.42, 0)); p.y = Math.min(p.y, scrT() - R2d * 0.6); return { pos: p }; }   // 其他平面（AR 對外、沒有怪物）：往畫面上方推出去
+  return { pos: sp.clone().addScaledVector(palmNrm(i) || fwdDir(sp), WARD_DIST) };   // MR：手掌前方 1 公尺
+}
 function castWard(i, el, spot, hs) {
-  const R = FB_D * hs * (G[i].vs || 1) * 2.4, ph = phoneLike(), seal = makeSeal(el, 33), E = EL[el];
+  const ph = phoneLike(), seal = makeSeal(el, 33), E = EL[el];
+  const Rd = () => MON.vr ? WARD_RW * vrConv : ph ? hhK() * 0.3 : WARD_RW;   // 盾的半徑（特效座標）
   sfx(SND_EL[el]); sfx('arm');
-  addLfx({ name: 'ward', el, dur: 6, pos: spot.clone(), fade: 0, upd(f, dt, t) {
-    const sp = palmSpot(i); if (sp) f.pos.lerp(sp, 1 - Math.exp(-dt / 0.06));
+  const st0 = wardSpot(i, palmSpot(i) || spot, Rd()), wd = { el, alive: true, W: st0.W || null, n: new V3(), Rw: WARD_RW, x: 0, y: 0, R: 0 }; WARDS.push(wd);
+  addLfx({ name: 'ward', el, dur: 6, pos: st0.pos.clone(), fade: 0, upd(f, dt, t) {
+    const sp = palmSpot(i), R = Rd();
+    if (sp) { const ws = wardSpot(i, sp, R); f.pos.lerp(ws.pos, 1 - Math.exp(-dt / 0.1)); if (ws.W) wd.W = wd.W ? wd.W.lerp(ws.W, 1 - Math.exp(-dt / 0.1)) : ws.W; }
+    else if (wd.W) f.pos.copy(space.worldToLocal(wd.W.clone()));   // 手不見了：盾留在原地
     f.fade = Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.5);
-    const nrm = ph ? null : (palmNrm(i) || f.nrm || fwdDir(f.pos)); if (nrm) f.nrm = nrm;
+    const nrm = ph ? null : (MON.vr ? vrEye.clone().sub(f.pos) : (f.nrm || camLocal().sub(f.pos))); if (nrm) f.nrm = nrm;   // 盾面朝玩家
     seal.upd(f.pos, R, nrm, t, f.t, f.fade, dt);
+    if (wd.W) wd.n.set(VR.px - wd.W.x, 0, VR.pz - wd.W.z).normalize();
+    const kd = monKd(); wd.x = f.pos.x / kd; wd.y = f.pos.y / kd; wd.R = R / kd;
     const [ax, ay] = seal.axes(), rim = (a, r) => f.pos.clone().addScaledVector(ax, Math.cos(a) * r).addScaledVector(ay, Math.sin(a) * r);
     // 沿著盾的外緣飄起的元素光點（少量、乾淨）
-    rate(f.em, 'o', 18 * f.fade, dt, () => { const a = rf() * 6.283, p = rim(a, R * (0.95 + rf() * 0.06)), tan = ax.clone().multiplyScalar(-Math.sin(a)).addScaledVector(ay, Math.cos(a));
-      emit(p, tan.multiplyScalar(R * 0.6).add(rv3(R * 0.1)), 0.45 + rf() * 0.3, R * (0.04 + rf() * 0.03), el === 0 ? 'fire' : el === 1 ? 'snow' : 'spark', 1.5, el, { col: el === 4 ? [1, 0.72, 0.38] : el === 3 ? [0.85, 1, 0.95] : E.em }); });
+    rate(f.em, 'o', 24 * f.fade, dt, () => { const a = rf() * 6.283, p = rim(a, R * (0.95 + rf() * 0.06)), tan = ax.clone().multiplyScalar(-Math.sin(a)).addScaledVector(ay, Math.cos(a));
+      emit(p, tan.multiplyScalar(R * 0.6).add(rv3(R * 0.1)), 0.45 + rf() * 0.3, R * (0.03 + rf() * 0.02), el === 0 ? 'fire' : el === 1 ? 'snow' : 'spark', 1.5, el, { col: el === 4 ? [1, 0.72, 0.38] : el === 3 ? [0.85, 1, 0.95] : E.em, nd: true }); });
     if (el === 2 && rf() < dt * 5) { const a = rf() * 6.283, b = a + 0.5 + rf() * 0.6; boltBurst(() => [[rim(a, R), rim(b, R)]], 0.1, 0x8a6cff, 1, 6, 0.15, 0.008); }
-    if (sp && f.t > 0.6 && C[i].st === 'none') { const pv = tether(f, sp, (G[i].scale || 1) * (G[i].vs || 1), dt, 1.6); if (pv) { throwSeal(seal, el, f.pos, pv.dir, R, hs); f.thrown = true; f.dur = f.t; } }   // 大力一甩：結界丟出去
-  }, kill(f) { if (!f.thrown) seal.kill(); } });
+    if (sp && f.t > 0.6 && C[i].st === 'none') { const pv = tether(f, sp, (G[i].scale || 1) * (G[i].vs || 1), dt, 1.6); if (pv) { wd.alive = false; throwSeal(seal, el, f.pos, pv.dir, R, hs); f.thrown = true; f.dur = f.t; } }   // 大力一甩：結界丟出去
+  }, kill(f) { wd.alive = false; const n = WARDS.indexOf(wd); if (n >= 0) WARDS.splice(n, 1); if (!f.thrown) seal.kill(); } });
+}
+// 怪物碰到結界：被擋住（推回盾的外側）＋掛上結界的元素（每隻每 0.8 秒一次）
+function wardTouch(m, wd) {
+  if (!(m.wardCd > fxT)) { m.wardCd = fxT + 0.8; monHurt(m, 0.3 * FX_BOOST, wd.el, true); const p = monLocal(m); flash(p, monR(m) * 2.5, 0.12, EL[wd.el].glow); for (let k2 = 0; k2 < 10; k2++) emit(p, rv3(monR(m) * 4), 0.3, monR(m) * 0.1, 'spark', 2, wd.el, { nd: true }); }
+}
+function wardBlockVR(m) {   // 森林：盾是一面直立的圓盾（朝玩家），怪物走到盾前面就停住
+  for (const wd of WARDS) { if (!wd.alive || !wd.W) continue;
+    const rx = m.w.x - wd.W.x, rz = m.w.z - wd.W.z, along = -(rx * wd.n.x + rz * wd.n.z), lat = Math.abs(rx * wd.n.z - rz * wd.n.x), wr = m.T.r * VR_MON;
+    if (lat < wd.Rw + wr * 0.7 && along < wr * 1.25 && along > -0.8) { const push = wr * 1.25 - along;   /* 停在盾後面一點（身體不會穿進盾裡） */ m.w.x -= wd.n.x * push; m.w.z -= wd.n.z * push; m.kx *= 0.3; m.ky *= 0.3; wardTouch(m, wd); } }
+}
+function wardBlock2D(m) {   // 平面：盾是一個圓，怪物碰到就被推回圓的外面
+  for (const wd of WARDS) { if (!wd.alive || wd.W) continue;
+    const dx = m.x - wd.x, dy = m.y - wd.y, d = Math.hypot(dx, dy) || 1e-4, rr = wd.R + m.r * 0.8;
+    if (d < rr) { m.x = wd.x + dx / d * rr; m.y = wd.y + dy / d * rr; m.kx *= 0.3; m.ky *= 0.3; wardTouch(m, wd); } }
 }
 // 丟出去的結界：符陣變成旋轉的飛盤，越飛越大，沿路碰到的怪物都扣血，飛 1.4 秒（或飛出畫面外）後炸開
 function throwSeal(seal, el, pos, dir, R, hs) {
@@ -4072,7 +4107,7 @@ function pairWants(i, j, list) {
   if (!vis(list[i]) || !vis(list[j])) return null;
   const a = palmSpot(i), b = palmSpot(j); if (!a || !b) return null;
   const d = phoneLike() ? Math.hypot(a.x - b.x, a.y - b.y) : a.distanceTo(b), gi = G[i], gj = G[j];
-  const stc = STANCES.some(x => (gi.ps === x.L && gj.ps === x.R) || (gi.ps === x.R && gj.ps === x.L));
+  const stc = STANCES.some(x => !x.motion && ((gi.ps === x.L && gj.ps === x.R) || (gi.ps === x.R && gj.ps === x.L)));
   const bl = C[i].st === 'ball' && C[j].st === 'ball' && d < 0.28;
   const sw = ((gi.fist && gj.sword) || (gj.fist && gi.sword)) && d < 0.35;
   return stc || bl || sw ? d : null;
@@ -4229,17 +4264,37 @@ function magDraw(i, t) {   // 彈匣：手掌周圍轉著的小光點（下一�
 // 不用先做元素球。發動後兩手的連招紀錄清掉，而且這個手勢要先換掉才會再被記錄 → 不會接著變成單手元素招式（例如六＝土的起手式）
 const STANCE_HOLD = 0.45;
 const STANCES = [
-  { key: 'gun+three', L: 'gun', R: 'three', name: '雙槍連射', desc: '一手比手槍、另一手比三，同時停 0.5 秒：3 秒內兩支食指連續射出金色子彈，往食指指的方向飛（怪物模式：每發 1 點傷害）', fn: castTwinGuns },
-  { key: 'four+rock', L: 'four', R: 'rock', name: '光之盾', desc: '一手比四、另一手比搖滾，同時停 0.5 秒：兩手之間張開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
-  { key: 'three+call', L: 'three', R: 'call', name: '時間停止', desc: '一手比三、另一手比六，同時停 0.5 秒：畫面變成灰藍色、時鐘指針倒轉，4 秒內時間靜止（怪物模式：怪物全部定住，可以盡情攻擊）', fn: castTimeStop },
-  { key: 'four+call', L: 'four', R: 'call', name: '重力井', desc: '一手比四、另一手比六，同時停 0.5 秒：兩手上方出現黑洞，3 秒內把四周的東西吸進去，最後塌縮炸開（怪物模式：把怪物吸過來壓碎）', fn: castGravity },
-  { key: 'call+gun', L: 'call', R: 'gun', name: '六七衝鋒', hidden: true, desc: '隱藏彩蛋', fn: castSixSeven },
+  { key: 'open+open', L: 'open', R: 'open', still: true, hold: 0.6, name: '光之盾', desc: '兩手張開、停住 0.6 秒：兩隻手掌前面各撐開一面金色六角護盾，持續 6 秒、跟著手移動（怪物模式：這段時間怪物碰到畫面會被彈開、不扣血）', fn: castShield },
+  { key: 'six7', motion: true, name: '六七', hidden: true, desc: '隱藏彩蛋：兩手攤開、一上一下輪流搖（像網路上的 6 7 迷因）', fn: castSixSeven },
 ];
-const stance = { key: '', t: 0, cd: 0, lock: '' };
+const stance = { key: '', t: 0, cd: 0, lock: '', hist: [], now: 0 };
+// 兩隻手掌（手腕和中指根部的中間）的位置，用手的大小（手腕到中指根部）當單位
+function stancePalms(hands) {
+  const P = h => { const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); return w && m ? { p: w.clone().add(m).multiplyScalar(0.5), s: Math.max(1e-4, w.distanceTo(m)) } : null; };
+  const a = P(hands[0]), b = P(hands[1]); return a && b ? { a, b, s: (a.s + b.s) / 2 } : null;
+}
+// 兩手 0.35 秒內幾乎沒動（每隻手移動 < 0.45 個手掌）
+function stanceStill() { const H = stance.hist, t1 = stance.now; let mx = 0; for (const q of H) if (t1 - q.t <= 0.35) { const L = H[H.length - 1]; mx = Math.max(mx, q.a.distanceTo(L.a) / L.s, q.b.distanceTo(L.b) / L.s); } return H.length > 2 && mx < 0.45; }
+// 六七：兩手的高低差（左高右低 ↔ 左低右高）在 2 秒內交換至少 3 次，每次差距超過 0.6 個手掌；兩手要左右分開
+function six7Now() {
+  const H = stance.hist; if (H.length < 8) return false; let sg = 0, sw = 0, amp = 0;
+  for (const q of H) { if (stance.now - q.t > 2) continue; const d = (q.a.y - q.b.y) / q.s; amp = Math.max(amp, Math.abs(d));
+    if (Math.abs(d) > 0.6) { const n = Math.sign(d); if (sg && n !== sg) sw++; sg = n; } }
+  const L = H[H.length - 1], apart = Math.abs(L.a.x - L.b.x) / L.s > 1.5;
+  return sw >= 3 && apart;
+}
+function stanceFire(s, hands) {
+  stance.lock = s.key; stance.key = ''; stance.t = 0; stance.cd = 1.5; stance.hist.length = 0;
+  for (let i = 0; i < 2; i++) { const c = C[i]; c.seq.length = 0; c.hint = []; c.muteP = G[i].ps; }
+  fireLog.push('stance:' + s.name); monBanner(s.hidden ? '６　７　！' : s.name);
+  palmSealSpawn(0, 5, 'stance'); palmSealSpawn(1, 5, 'stance');
+  s.fn(hands);
+}
 function stanceAt(hands) {
   if (!vis(hands[0]) || !vis(hands[1])) return null;
   const a = G[0].ps, b = G[1].ps;
-  return STANCES.find(s => (a === s.L && b === s.R) || (a === s.R && b === s.L)) || null;
+  const s = STANCES.find(s => !s.motion && ((a === s.L && b === s.R) || (a === s.R && b === s.L))) || null;
+  return s;
 }
 const stanceName = () => { const s = STANCES.find(x => x.key === stance.key); return s ? (s.hidden ? '？？？' : s.name) : ''; };
 function tickStance(dt, hands) {
@@ -4247,93 +4302,33 @@ function tickStance(dt, hands) {
   // 發動過的架式：那隻手換成別的手勢之前，一直清掉連招紀錄
   for (let i = 0; i < 2; i++) { const c = C[i]; if (c.muteP) { if (G[i].ps === c.muteP || !vis(hands[i])) { c.seq.length = 0; c.hint = []; } else c.muteP = null; } }
   const free = st === 'idle' && duo.st === 'none' && C[0].st === 'none' && C[1].st === 'none';
+  stance.now += dt; const pp = vis(hands[0]) && vis(hands[1]) ? stancePalms(hands) : null;
+  if (pp) { stance.hist.push({ t: stance.now, a: pp.a.p, b: pp.b.p, s: pp.s }); while (stance.hist.length && stance.now - stance.hist[0].t > 2) stance.hist.shift(); } else stance.hist.length = 0;
+  if (free && stance.cd <= 0 && six7Now()) { const s7 = STANCES.find(x => x.key === 'six7'); if (s7) { stanceFire(s7, hands); return; } }   // 六七：一上一下輪流搖
   const s = free ? stanceAt(hands) : null;
   if (!s || s.key !== stance.lock) stance.lock = '';
   if (!s) { stance.key = ''; stance.t = 0; return; }
   if (stance.lock) return;   // 同一個架式要先放開才能再發動
   if (s.key !== stance.key) { stance.key = s.key; stance.t = 0; }
+  if (s.still && !stanceStill()) { stance.t = 0; return; }   // 光之盾：兩手要停住（在動＝可能是在搖六七或在比別的招式）
   stance.t += dt;
-  if (stance.t < STANCE_HOLD || stance.cd > 0) return;
-  stance.lock = s.key; stance.key = ''; stance.t = 0; stance.cd = 1.5;
-  for (let i = 0; i < 2; i++) { const c = C[i]; c.seq.length = 0; c.hint = []; c.muteP = G[i].ps; }
-  fireLog.push('stance:' + s.name); monBanner(s.hidden ? '６　７　！' : s.name);
-  palmSealSpawn(0, 5, 'stance'); palmSealSpawn(1, 5, 'stance');
-  s.fn(hands);
+  if (stance.t < (s.hold || STANCE_HOLD) || stance.cd > 0) return;
+  stanceFire(s, hands);
 }
 const stanceMid = () => { const a = palmSpot(0), b = palmSpot(1); return a && b ? a.clone().add(b).multiplyScalar(0.5) : (a || b || new V3()).clone(); };
 const inScreen = p => !phoneLike() || (Math.abs(p.x) < hwK() * 1.05 && p.y < scrT() * 1.05 && p.y > scrB() * 1.05);
-// ① 雙槍連射：兩支食指輪流射出金色子彈
-function castTwinGuns(hands) {
-  for (const c of [C[0], C[1]]) c.mag = [];   // 兩手彈匣裡的子彈一起在這波連射裡打出去
-  const bullets = [], ph = phoneLike(), sp = ph ? 3.2 : 14, D = FB_D * 0.45;
-  sfx('arm');
-  const aim = i => { const h = hands[i] && vis(hands[i]) ? hands[i] : null; const a0 = h && h.get('index-finger-phalanx-proximal'), a1 = h && h.get('index-finger-tip'); if (!a0 || !a1) return null;
-    const d = a1.clone().sub(a0); if (ph) d.z = 0; if (d.lengthSq() < 1e-8) d.set(0, 1, 0); return { p: a1.clone(), d: d.normalize() }; };
-  addLfx({ name: 'twinguns', dur: 3.6, acc: 0, side: 0, upd(f, dt) {
-    if (f.t < 3) { f.acc -= dt; while (f.acc <= 0) { f.acc += 0.09; f.side = 1 - f.side; const a = aim(f.side); if (!a) continue;
-      const m = new THREE.Mesh(glowGeo, spriteMat(0xffd860, 1)); m.renderOrder = 36; m.scale.setScalar(D * 2.2); m.position.copy(a.p); space.add(m);
-      const b3 = FX3D_ON && FX3X.stance ? fx3dAdd(FX3X.stance.createGoldBullet({ mobile: MOBILE, dir: a.d.clone(), selfMove: false, speed: sp / (D * 6) }), a.p, D * 6, { max: 1.6, lit: [0.7, { col: 0xffd060, a: 0.25 }] }) : null;
-      if (b3) { m.visible = false; fx3dAdd(FX3X.stance.createMuzzleFlash({ mobile: MOBILE, dir: a.d.clone() }), a.p, D * 5, { max: 0.6, lit: [1.2, { col: 0xffd060, a: 0.4, flash: true }] }); } else flash(a.p, D * 3, 0.06, 0xfff0b0);
-      bullets.push({ m, b3, v: a.d.multiplyScalar(sp), age: 0 }); sfx('pew'); } }
-    for (let n = bullets.length - 1; n >= 0; n--) { const b = bullets[n]; b.age += dt; b.m.position.addScaledVector(b.v, dt); if (b.b3) b.b3.h.obj.position.copy(b.m.position);
-      if (!b.b3) rate(b, 'e', 60, dt, () => emit(b.m.position, b.v.clone().multiplyScalar(-0.05), 0.15, D * 0.5, 'spark', 0, 0, { col: [1, 0.85, 0.4] }));
-      const hit = MON.on && monTouch(b.m.position, D);
-      if (hit || b.age > 1.2 || !inScreen(b.m.position)) {
-        if (hit) { monBlast(b.m.position, D * 2, 1, -1); flash(b.m.position, D * 5, 0.12, 0xffe080); for (let k = 0; k < 8; k++) emit(b.m.position, rv3(D * 12), 0.2, D * 0.4, 'spark', 2, 0, { col: [1, 0.9, 0.5] }); }
-        space.remove(b.m); b.m.material.dispose(); if (b.b3) fx3dKill(b.b3); bullets.splice(n, 1); }
-    }
-  }, kill() { for (const b of bullets) { space.remove(b.m); b.m.material.dispose(); } bullets.length = 0; } });
-}
-// ② 光之盾：兩手中間撐開一面金色守護盾，盾的直徑＝兩隻手掌之間的距離（兩手拉開盾就變大、靠近就變小），中心在兩手正中間
-function shieldSpan() { const a = palmSpot(0), b = palmSpot(1); if (!a || !b) return null; const d = a.clone().sub(b); if (phoneLike()) d.z = 0; return { mid: a.clone().add(b).multiplyScalar(0.5), R: d.length() / 2 }; }
+// ② 光之盾（V0.1.4）：兩手張開停住 → 兩隻手掌前面各撐開一面金色六角護盾（跟著各自的手掌移動），持續 6 秒
 function castShield() {
-  const u = FXU(), ph = phoneLike(), seal = makeSeal(5, 33), s0 = shieldSpan();
+  const u = FXU(), ph = phoneLike(), R0 = u * (ph ? 0.32 : 0.28);
   sfx('arm'); sfx('done'); if (MON.on) { MON.shieldT = 6; $('monFrame').classList.add('shield'); }
-  addLfx({ name: 'shield', dur: 6, pos: s0 ? s0.mid : stanceMid(), R: Math.max(u * 0.25, s0 ? s0.R : u * 0.6), upd(f, dt, t) {
-    const sp = shieldSpan(), k2 = 1 - Math.exp(-dt / 0.08);
-    if (sp) { f.pos.lerp(sp.mid, k2); f.R += (Math.max(u * 0.25, sp.R) - f.R) * k2; }
-    const fade = Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.6), nrm = ph ? null : f.pos.clone().sub(camLocal());   // MR：盾面朝前（往玩家前方鼓出），符陣正對玩家
-    seal.upd(f.pos, f.R, nrm && nrm.lengthSq() > 1e-6 ? nrm : null, t, f.t, fade, dt);
-    const [ax, ay] = seal.axes(), R = f.R;
-    rate(f.em, 's', 30 * fade, dt, () => { const a = rf() * 6.283; emit(f.pos.clone().addScaledVector(ax, Math.cos(a) * R).addScaledVector(ay, Math.sin(a) * R), ax.clone().multiplyScalar(-Math.sin(a)).addScaledVector(ay, Math.cos(a)).multiplyScalar(R * 0.8), 0.45, Math.max(R * 0.04, u * 0.012), 'spark', 0, 0, { col: [1, 0.88, 0.5] }); });
-  }, kill() { seal.kill(); $('monFrame').classList.remove('shield'); } });
-}
-// ③ 時間停止：畫面變灰藍、時鐘指針倒轉
-function castTimeStop() {
-  const u = FXU(), ph = phoneLike(), c0 = ph ? new V3(0, hhK() * 0.25, 0) : frontPoint(0, stanceMid(), 1.0), R = u * 0.6;
-  const rm = new THREE.Mesh(fireGeo, ringMat0.clone()); rm.material.uniforms.col.value.setHex(0xcfe6ff); rm.material.uniforms.W.value = 0.04; rm.material.uniforms.R.value = 0.62; rm.frustumCulled = false; rm.renderOrder = 35; rm.position.copy(c0); rm.scale.setScalar(2 * R / 0.62); space.add(rm);
-  const hands2 = makeBolts(2, 1, 0xe8f2ff, space, 36, u * 0.03), ticks = makeBolts(12, 1, 0xcfe6ff, space, 36, u * 0.012);
-  if (!ph) rm.lookAt(camLocal());
-  const [vx, vy] = viewAxes();
-  video.style.filter = 'grayscale(1) sepia(.35) hue-rotate(175deg) brightness(.85)'; ultOverlay(0.25, 0, 0, 0x1c2c4a);   // MR：整個房間蒙上一層灰藍
-  if (MON.on) MON.freezeT = 4; sfx('whoosh');
-  const ts3 = FX3D_ON && FX3X.stance ? fx3dAdd(FX3X.stance.createTimeStop({ mobile: MOBILE }), c0, R * 3.3, { rot: fx3dFace(c0), max: 4.3, lit: [0.75, { dark: true, a: 0.5 }] }) : null;
-  if (ts3) { rm.visible = false; hands2.visible = false; ticks.visible = false; }
-  addLfx({ name: 'timestop', dur: 4, upd(f, dt, t) {
-    const fade = Math.min(1, f.t / 0.25, (f.dur - f.t) / 0.4), spin = f.t < 1 ? -f.t * 12 : -12 - (f.t - 1) * 0.3;
-    rm.material.uniforms.op.value = fade;
-    const P = (a, r) => c0.clone().addScaledVector(vx, Math.sin(a) * r).addScaledVector(vy, Math.cos(a) * r);
-    setPaths(hands2, [[c0, P(spin, R * 0.8)], [c0, P(spin / 12, R * 0.5)]]); hands2.material.uniforms.op.value = fade;
-    setPaths(ticks, Array.from({ length: 12 }, (_, j) => [P(j * 0.5236, R * 0.85), P(j * 0.5236, R * 0.97)])); ticks.material.uniforms.op.value = fade * 0.8;
-    if ((f.tk = (f.tk || 0) - dt) <= 0) { f.tk = f.t < 1 ? 0.12 : 0.5; sfx('tick'); }
-  }, kill() { space.remove(rm); rm.material.dispose(); for (const l of [hands2, ticks]) { space.remove(l); l.geometry.dispose(); l.material.dispose(); } video.style.filter = ''; ultOverlay(0, 0); if (MON.on) MON.freezeT = 0; sfx('whoosh'); } });
-}
-// ④ 重力井：黑洞把四周吸進去，最後塌縮炸開
-function castGravity() {
-  const u = FXU(), ph = phoneLike(), c0 = ph ? keepIn(stanceMid().add(new V3(0, hhK() * 0.35, 0)), u * 0.5) : frontPoint(0, stanceMid(), 1.0), R = u * 0.7;
-  const hole = new THREE.Mesh(fireGeo, holeMat0.clone()); hole.frustumCulled = false; hole.renderOrder = 39; hole.position.copy(c0); space.add(hole); if (!ph) hole.lookAt(camLocal());
-  const gw3 = FX3D_ON && FX3X.stance ? fx3dAdd(FX3X.stance.createGravityWell({ mobile: MOBILE }), c0, R * 3.2, { rot: fx3dFace(c0), max: 3.5, lit: [0.8, { dark: true, a: 0.6 }] }) : null;
-  if (gw3) hole.visible = false;
-  sfx('rumble'); sfx('whoosh');
-  addLfx({ name: 'gravity', dur: 3.2, upd(f, dt, t) {
-    const g = f.t / f.dur, s = Math.min(1, f.t / 0.5) * (g > 0.9 ? Math.max(0.05, (1 - g) / 0.1) : 1);
-    hole.scale.setScalar(R * 1.6 * s); hole.material.uniforms.time.value = t; hole.material.uniforms.op.value = Math.min(1, s * 1.5); shake(0.1 + 0.25 * g);
-    if (!gw3) rate(f.em, 'p', 220, dt, () => { const a = rf() * 6.283, r = R * (1.4 + rf()), d = ph ? new V3(Math.cos(a), Math.sin(a), 0) : rv3(1).normalize();
-      emit(c0.clone().addScaledVector(d, r), d.clone().multiplyScalar(-r * 1.6).add(new V3(-d.y, d.x, 0).multiplyScalar(r * 0.8)), 0.6, u * 0.03, 'spark', 0, 2, { col: rf() < 0.5 ? [0.7, 0.5, 1] : [1, 1, 1] }); });
-    if (MON.on) { const kd = monKd(), x = c0.x / kd, y = c0.y / kd, Rs = R * 3.5 / kd;
-      for (const m of MON.list) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < Rs && d > 1e-4) { const pull = Math.min(d, Rs * 0.6 * dt); m.x += dx / d * pull; m.y += dy / d * pull; if (d < R / kd) monHurt(m, 3 * dt, -1, false); } } }
-  }, end() { shake(1); sfx('mega'); if (!gw3) { flash(c0, R * 3, 0.35, 0xffffff); ring(c0, R * 2.5, 0.6, 0xb89cff, 0.06); } for (let k = 0; k < (gw3 ? 0 : 120); k++) emit(c0, rv3(R * 4), 0.4 + rf() * 0.3, u * 0.035, 'spark', 2, 2, { col: [0.8, 0.6, 1] }); if (MON.on) monBlast(c0, R * 1.6, 8, -1); },
-  kill() { space.remove(hole); hole.material.dispose(); } });
+  for (let i = 0; i < 2; i++) { const seal = makeSeal(5, 33), p0 = palmSpot(i) || stanceMid();
+    addLfx({ name: 'shield', dur: 6, pos: p0.clone(), R: R0, em: {}, upd(f, dt, t) {
+      const sp = palmSpot(i), k2 = 1 - Math.exp(-dt / 0.06); if (sp) f.pos.lerp(sp, k2);
+      const fade = Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.6), nrm = ph ? null : f.pos.clone().sub(camLocal()), R = f.R * (0.92 + 0.08 * Math.sin(t * 5 + i * 2));   // MR：盾面朝前、符陣正對玩家
+      seal.upd(f.pos, R, nrm && nrm.lengthSq() > 1e-6 ? nrm : null, t + i * 1.7, f.t, fade, dt);
+      const [ax, ay] = seal.axes();
+      rate(f.em, 's', 18 * fade, dt, () => { const a = rf() * 6.283; emit(f.pos.clone().addScaledVector(ax, Math.cos(a) * R).addScaledVector(ay, Math.sin(a) * R), ax.clone().multiplyScalar(-Math.sin(a)).addScaledVector(ay, Math.cos(a)).multiplyScalar(R * 0.8), 0.45, Math.max(R * 0.05, u * 0.01), 'spark', 0, 0, { col: [1, 0.88, 0.5] }); });
+    }, kill() { seal.kill(); if (i === 0) $('monFrame').classList.remove('shield'); } }); }
 }
 // ⑤ 隱藏彩蛋「六七衝鋒」：一個黑色的人，兩手掌心朝上一上一下搖擺，往鏡頭衝過來
 function castSixSeven() {
@@ -4369,15 +4364,12 @@ function castSixSeven() {
 // 技能表示範
 function stanceItem(s) {
   const L = { p: s.L, x: -120, y: 5 }, R = { p: s.R, x: 120, y: 5 };
-  const fx = st => {
-    const { x2, S, fxU, cx, Wc } = st, A = st.hands.L, B = st.hands.R; if (!A || !B || fxU < 0) return;
-    const mx = (A.palm[0] + B.palm[0]) / 2, my = Math.min(A.palm[1], B.palm[1]) - 60 * S;
-    if (s.key === 'gun+three') for (const H of [A, B]) for (let j = 0; j < 5; j++) { const q = (fxU * 4 + j / 5) % 1; glowBall(x2, H.tip[0], H.tip[1] - q * 180 * S, 4 * S, 0xffd860, 1 - q); }
-    else if (s.key === 'four+rock') { ringFx(x2, mx, my + 30 * S, 70 * S, 0xffcc55, 0.9); x2.strokeStyle = hexCss(0xffe9a0, 0.9); x2.lineWidth = 3; x2.beginPath(); for (let j = 0; j <= 6; j++) { const a = fxU * 3 + j * Math.PI / 3; x2[j ? 'lineTo' : 'moveTo'](mx + Math.cos(a) * 66 * S, my + 30 * S + Math.sin(a) * 66 * S); } x2.stroke(); }
-    else if (s.key === 'three+call') { x2.fillStyle = 'rgba(120,140,170,.35)'; x2.fillRect(0, 0, Wc, st.Hc); ringFx(x2, mx, my, 50 * S, 0xcfe6ff, 1); const a = -fxU * 14; x2.strokeStyle = '#e8f2ff'; x2.lineWidth = 3; x2.beginPath(); x2.moveTo(mx, my); x2.lineTo(mx + Math.sin(a) * 42 * S, my - Math.cos(a) * 42 * S); x2.stroke(); }
-    else { const r = 40 * S * (fxU < 0.9 ? Math.min(1, fxU * 3) : (1 - fxU) * 10); x2.fillStyle = '#000'; x2.beginPath(); x2.arc(mx, my, Math.max(0, r), 0, 7); x2.fill(); ringFx(x2, mx, my, r * 1.3 + 4, 0xb89cff, 0.9); for (let j = 0; j < 10; j++) { const a = j * 0.628 + fxU * 5, q = (fxU * 3 + j / 10) % 1; glowBall(x2, mx + Math.cos(a) * 110 * S * (1 - q), my + Math.sin(a) * 110 * S * (1 - q), 3 * S, 0xb89cff, q); } }
+  const fx = st => {   // 光之盾：兩隻手掌前面各一面金色六角盾
+    const { x2, S, fxU } = st, A = st.hands.L, B = st.hands.R; if (!A || !B || fxU < 0) return;
+    for (const H of [A, B]) { const mx = H.palm[0], my = H.palm[1]; ringFx(x2, mx, my, 48 * S, 0xffcc55, 0.9); x2.strokeStyle = hexCss(0xffe9a0, 0.9); x2.lineWidth = 3; x2.beginPath();
+      for (let j = 0; j <= 6; j++) { const a = fxU * 3 + j * Math.PI / 3; x2[j ? 'lineTo' : 'moveTo'](mx + Math.cos(a) * 44 * S, my + Math.sin(a) * 44 * S); } x2.stroke(); }
   };
-  return { name: s.name, steps: [{ label: `左手${POSE_NAME[s.L]}＋右手${POSE_NAME[s.R]}`, L, R }, { label: '同時停 0.5 秒', L: { ...L }, R: { ...R } }], fx, move: null, fxT: 2.2, desc: s.desc };
+  return { name: s.name, steps: [{ label: '兩手張開', L, R }, { label: '停住 0.6 秒', L: { ...L }, R: { ...R } }], fx, move: null, fxT: 2.2, desc: s.desc };
 }
 
 // ---------- 怪物模式：玩家畫面縮小放在正中間，怪物從四周慢慢走過來，用魔法打倒它們 ----------
@@ -5439,6 +5431,7 @@ function vrMon(m, dt, U) {
   if (m.type === 'slime' || m.type === 'boss') { hopS = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * hopS; if (monSpd(m) === 0) hopS = 0; }   // 史萊姆：跳起來的時候才往前，落地就停
   const kb = Math.min(12, Math.hypot(m.kx, m.ky) / Math.max(1e-4, U) * 0.8), lat = m.type === 'bat' ? Math.sin(m.age * 3.5 + m.ph) * sp * 0.9 : 0;   // 被打到：往後退
   m.w.x += (ux * (sp - kb) - uz * lat) * dt; m.w.z += (uz * (sp - kb) + ux * lat) * dt;
+  if (WARDS.length) wardBlockVR(m);   // 魔法結界擋住
   if (m.w.z > VR.pz - 0.5) m.w.z = VR.pz - 0.5;   // 怪物永遠在玩家「路的前方」那 180 度：玩家往前走也不會把怪物甩到背後（不用回頭找）
   let reach = dd < 1.4;
   if (reach && MON.shieldT > 0) { m.w.x -= ux * 4; m.w.z -= uz * 4; monHurt(m, 1, -1, true); reach = false; }   // 光之盾：彈開
@@ -5552,7 +5545,7 @@ function tickMon(dt) {
     if (m.type === 'slime' || m.type === 'boss') { const s = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * s; hop = s * m.r * 0.35; }
     let vx = ux * sp, vy = uy * sp;
     if (m.type === 'bat') { const wv = Math.sin(m.age * 3.5 + m.ph) * sp * 1.1; vx += -uy * wv; vy += ux * wv; }
-    if (!MON.vr) { m.x += (vx + m.kx) * dt; m.y += (vy + m.ky) * dt; } const kdmp = Math.exp(-dt / 0.15); m.kx *= kdmp; m.ky *= kdmp;
+    if (!MON.vr) { m.x += (vx + m.kx) * dt; m.y += (vy + m.ky) * dt; if (WARDS.length) wardBlock2D(m); } const kdmp = Math.exp(-dt / 0.15); m.kx *= kdmp; m.ky *= kdmp;
     // 碰到玩家畫面：扣血、怪物消失
     if (MON.vr ? vrS.reach : (Math.abs(m.x) < R.x + m.r * 0.55 && m.y < R.yt + m.r * 0.55 && m.y > R.yb - m.r)) {
       if (MON.shieldT > 0) { const d2 = Math.hypot(m.x, m.y) || 1; m.x += m.x / d2 * U * 0.8; m.y += m.y / d2 * U * 0.8; m.kx += m.x / d2 * U * 10; m.ky += m.y / d2 * U * 10; flash(monLocal(m), m.r * kd * 3, 0.15, 0xffd86a); monHurt(m, 1, -1, true); continue; }   // 光之盾：彈開
@@ -6013,7 +6006,7 @@ function skRender() {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
     const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
     add('融合（不同元素）', pairs.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
-    add('雙手架式（不用元素球：兩手同時比兩個不同的手勢、一起停 0.5 秒）', STANCES.filter(x => !x.hidden).map(x => [`${POSE_NAME[x.L]}＋${POSE_NAME[x.R]}＝${x.name}`, () => stanceItem(x)]));
+    add('雙手架式（不用元素球）', STANCES.filter(x => !x.hidden).map(x => [`兩手張開停住＝${x.name}`, () => stanceItem(x)]));
   } else add('劍＋魔法（一手握劍、另一手做出元素球）', [0, 1, 2, 3, 4].map(el => [`${EL_NAME[el]}之劍`, () => swordItem(el)]));
   const first = box.querySelector('button'); if (first) first.click();
 }
@@ -6156,7 +6149,7 @@ function bookBuild() {
 function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BOOK.tex[a].needsUpdate = true; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }
 // 森林模式（V0.1.3）：書是森林裡真的一本書，攤開拿在玩家腰前面（離眼睛約 58 公分下、36 公分前，書頁朝上偏向玩家）；
 //   往前看看不到，低頭就看到；書跟著玩家的身體轉向。翻頁用遊戲裡的手：從眼睛經過手掌往前延伸，看手掌壓在書頁哪個位置，
-//   從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過一半放開就翻過去，不到一半就落回來
+//   握拳或捏著（只是攤開手摸書沒有效果），從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過垂直就直接翻過去，沒過垂直就放手會落回來
 const BOOK_VR = { fwd: 0.36, h: 1.0, S: 0.48, tilt: -1.02 };   // 書攤開約 50 × 33 公分
 function bookFitVR() {
   const g = BOOK.g; if (g.parent !== VR.scene) { VR.scene.add(g); BOOK.body.rotation.x = 0; }
@@ -6212,21 +6205,28 @@ function bookPalmVR(h) {
   if (!bkRay.intersectPlane(bkPl, bkQ)) return null; const L = BOOK.body.worldToLocal(bkQ.clone());
   return Math.abs(L.x) < 0.62 && Math.abs(L.y) < 0.44 ? L : null;
 }
+// 手有沒有「抓著」：握拳，或拇指和食指捏在一起（指尖距離 < 0.45 個手掌）。只是攤開手摸書不算
+function bookGrip(i, h) {
+  const ps = G[i] && G[i].ps; if (ps === 'fist' || ps === 'ok') return true;
+  const a = h.get('thumb-tip'), b = h.get('index-finger-tip'), w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal');
+  return !!(a && b && w && m && a.distanceTo(b) < 0.45 * w.distanceTo(m));
+}
 function bookHandVR(dt) {
-  const hs = []; for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (vis(h)) { const L = bookPalmVR(h); if (L) hs.push([i, L]); } }
+  const hs = []; for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (vis(h)) { const L = bookPalmVR(h); if (L) hs.push([i, L, bookGrip(i, h)]); } }
   BOOK.vrHand = hs.length ? hs[0][1] : null;   // 測試用
   const g = BOOK.grab, f = BOOK.flip;
   if (g) {   // 正在拉一頁
-    const cur = hs.find(o => o[0] === g.i); if (cur) { g.lost = 0; g.x = cur[1].x; } else g.lost += dt;
+    const cur = hs.find(o => o[0] === g.i); if (cur && cur[2]) { g.lost = 0; g.x = cur[1].x; } else g.lost += dt;   // 手離開書、或手放開（不再握拳／捏著）＝放手
     const u = clamp(g.dir > 0 ? (g.x0 - g.x) / (g.x0 + 0.42) : (g.x - g.x0) / (-g.x0 + 0.42), 0, 1);
     if (!f && u > 0.06) { if (!bookFlip(g.dir)) { BOOK.grab = null; return; } BOOK.flip.hand = true; }
     if (BOOK.flip && BOOK.flip.hand) BOOK.flip.u = u;
-    if (g.lost > 0.15 || (BOOK.flip && u >= 0.98)) {   // 放開（手離開書）或拉到底
-      if (BOOK.flip && BOOK.flip.hand) { const F = BOOK.flip; F.hand = false; F.from = true; F.tgt = F.u > 0.45 ? 1 : 0; }
+    if (g.lost > 0.12 || (BOOK.flip && u >= 0.5)) {   // 書頁拉過垂直（一半）＝直接翻過去；還沒過垂直就放手＝落回來
+      if (BOOK.flip && BOOK.flip.hand) { const F = BOOK.flip; F.hand = false; F.from = true; F.tgt = F.u >= 0.5 ? 1 : 0; }
       BOOK.grab = null; BOOK.cd = 0.3; }
     return; }
   if (f || BOOK.cd > 0 || !hs.length) return;
-  const [i, L] = hs[0]; if (Math.abs(L.x) < 0.08 || Math.abs(L.x) > 0.55) return;   // 從書頁上（不是書背、不是外面）開始拉
+  const o = hs.find(q => q[2]); if (!o) return;   // 要握拳或捏著才會拿起書頁；只是摸書沒有效果
+  const [i, L] = o; if (Math.abs(L.x) < 0.08 || Math.abs(L.x) > 0.55) return;   // 從書頁上（不是書背、不是外面）開始拉
   BOOK.grab = { i, x0: L.x, x: L.x, dir: L.x > 0 ? 1 : -1, lost: 0 };
 }
 // 用手指在螢幕上的書左右滑也可以翻頁
@@ -6239,7 +6239,7 @@ function tutShow(force) {
   if (off && !force) return; const vrAuto = force === 'vr'; if (vrAuto) force = false;
   if (!BOOK.g) bookBuild(); BOOK.on = true; BOOK.g.visible = true; BOOK.flip = null; BOOK.pv.visible = false; if (force) BOOK.page = 0; BOOK.t = 0; BOOK.hist = {};
   BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); $('tutBtn').textContent = '略過教學';
-  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你腰前面：低頭就看得到，用手把書頁往書背拉來翻頁', 4500); }
+  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你腰前面：低頭就看得到；握拳或捏住書頁、往書背拉就能翻頁', 4500); }
   else toast('魔法書：手在書上往左揮＝下一頁、往右揮＝上一頁；按「略過教學」收起來', 4000);
 }
 function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
