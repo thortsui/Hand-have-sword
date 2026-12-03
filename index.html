@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.7","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.7","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.7","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.7","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.7","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.7","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.7","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.7","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.7"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.8","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.8","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.8","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.8","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.8","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.8","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.8","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.8","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.8"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.7 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.8 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.7';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.8';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -5456,13 +5456,14 @@ function vrTick(dt) {
   c.position.set(VR.px, VR_EYE, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭＝玩家的眼睛（身高 170 公分 → 1.58 公尺），預設稍微往下看
   // 手、特效那個場景整個搬進森林：原本「螢幕那一層」放在鏡頭前面 VR_D 公尺、跟鏡頭垂直，大小剛好蓋滿畫面；離開這一層的東西（往前丟的魔法）就有真的遠近
   { const sH = ortho.top - ortho.bottom, sc = 2 * VR_D * Math.tan(c.fov * Math.PI / 360) / sH; scene.quaternion.copy(c.quaternion); scene.scale.setScalar(sc);
-    scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D).applyQuaternion(c.quaternion).add(c.position);
+    scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D * VR_HAND_K).applyQuaternion(c.quaternion).add(c.position);   // 這一層再往外推 VR_HAND_K 倍、大小不放大：手和手上的魔法看起來比較遠（V0.1.8）
     scene.updateMatrix(); scene.matrixWorld.copy(scene.matrix); space.updateMatrix(); space.matrixWorld.multiplyMatrices(scene.matrixWorld, space.matrix);
     vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); }
   const lp = VR.lamp, want = Math.min(26, litE * 22); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); if (litW > 0) lp.position.set(litP.x / litW, Math.max(1.2, litP.y / litW + 0.8), litP.z / litW);
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
-const VR_D = VR_REACH, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
+const VR_D = VR_REACH, VR_HAND_K = 1.5, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_HAND_K：使用者要求「手平均離鏡頭太近，往外拉 1.5 倍」——手那一層離鏡頭 0.65 → 0.97 公尺
+   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
 const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
 function vrMon(m, dt, U) {
   const dx = VR.px - m.w.x, dz = VR.pz - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
@@ -5479,7 +5480,7 @@ function vrMon(m, dt, U) {
   vrV.set(m.w.x, m.wy, m.w.z).applyMatrix4(c.matrixWorldInverse);
   const zc = -vrV.z; if (zc < 0.4) { m.x = 9e3; m.y = 9e3; return { reach, vis: false, near: 0 }; }   // 在背後或貼太近：不畫、也打不到
   const th = Math.tan(c.fov * Math.PI / 360), hh = (ortho.top - ortho.bottom) / 2, ny = vrV.y / (zc * th), nx = vrV.x / (zc * th * c.aspect);
-  m.x = nx * ortho.right; m.y = (ortho.top + ortho.bottom) / 2 + ny * hh; m.r = Math.max(1e-3, wr / (zc * th) * hh);
+  m.x = nx * ortho.right * VR_HAND_K; m.y = (ortho.top + ortho.bottom) / 2 + ny * hh * VR_HAND_K; m.r = Math.max(1e-3, wr / (zc * th) * hh * VR_HAND_K);   // 換算到手那一層的座標（那一層推遠了，畫面上的一點對應到那一層要乘 VR_HAND_K）
   return { reach, vis: Math.abs(nx) < 1.6 && Math.abs(ny) < 1.6, near: clamp(1 - zc / 40, 0, 1) };
 }
 // 落點在地上畫的大圈（元素色，慢慢淡掉）
