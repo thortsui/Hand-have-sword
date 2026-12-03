@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.2","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.2","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.2","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.2","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.2","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.2","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.2","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.2","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.2"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.3","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.3","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.3","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.3","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.3","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.3","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.3","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.3","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.3"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.2 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.3 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.2';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.3';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4127,7 +4127,7 @@ async function startCamMode(mon, ar = false, vr = false) {
     monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
-    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); tutShow(false);
+    $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); tutShow(MON.vr ? 'vr' : false);
     showHands(true); sword.rotation.set(0, 0, 0);
     if (!MOBILE) listCams();
   } catch (e) {
@@ -4390,8 +4390,12 @@ const MT = {
   slime: { name: '史萊姆', r: 1, hp: 3, sp: 0.8, dmg: 1, pts: 10, col: 0x5fd84a },
   bat: { name: '蝙蝠', r: 0.72, hp: 2, sp: 1.6, dmg: 1, pts: 15, col: 0x7a4fd0 },
   golem: { name: '石像', r: 1.45, hp: 9, sp: 0.45, dmg: 2, pts: 30, col: 0x8c7b66 },
-  boss: { name: '史萊姆王', r: 2.5, hp: 45, sp: 0.32, dmg: 5, pts: 200, col: 0xe0452e },
+  boss: { name: '史萊姆王', r: 2.5, hp: 45, sp: 0.32, dmg: 5, pts: 200, col: 0xe0452e, heavy: true },
+  eboss: { name: '元素魔像', r: 2.1, hp: 80, sp: 0.3, dmg: 4, pts: 300, col: 0x9a9aa8, heavy: true },   // 自帶屬性的魔王：一般攻擊幾乎打不動，要用屬性反應打（弱點反應傷害最高）
 };
+const EB_NAME = ['炎之魔像', '冰之魔像', '雷之魔像', '風之魔像', '岩之魔像'], EB_COL = [0xff5a1a, 0x7fd4ff, 0xa07cff, 0x6fffe0, 0xc8823a];
+const EB_WEAK = [1, 0, 4, 2, 3];   // 弱點：炎←冰（融化）、冰←火（融化）、雷←土（落雷）、風←雷（雷暴）、岩←風（沙暴）
+const EB_NORMAL = 0.1, EB_RX = 2.5, EB_WEAKK = 2;   // 一般屬性攻擊只打 1 成；反應傷害 ×2.5；弱點反應再 ×2
 const MSPH = new THREE.SphereGeometry(1, 22, 16), MBOX = new THREE.BoxGeometry(1, 1, 1), MPL = new THREE.PlaneGeometry(1, 1), MCONE = new THREE.ConeGeometry(1, 1, 12);
 const MWING = (() => { const s = new THREE.Shape(); s.moveTo(0, 0.25); s.lineTo(0.55, 0.6); s.lineTo(1.6, 0.55); s.lineTo(1.35, 0.05); s.lineTo(1.05, 0.25); s.lineTo(0.8, -0.15); s.lineTo(0.5, 0.1); s.lineTo(0, -0.25); return new THREE.ShapeGeometry(s); })();
 const vAsp = () => (video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 4 / 3);
@@ -4938,7 +4942,7 @@ function monBurnTick(m, dt) {
   S.tick(m, dt, Math.min(1, m.st.t / 0.4), m.bData);
 }
 function monBurnStop(m) { if (m.bStyle) { if (m.bStyle.stop) m.bStyle.stop(m, m.bData); m.bStyle = null; m.bData = null; } }
-function makeMon(type) {
+function makeMon(type, inn = 0) {
   const T = MT[type], g = new THREE.Group(), mats = [], P = {};
   const M = (col, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, flatShading: true, ...o }); mats.push(m); return m; };
   const B = (col, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: col, ...o }); mats.push(m); return m; };
@@ -4950,7 +4954,19 @@ function makeMon(type) {
     add(MG.i1, white, x, y, z, s, s * 1.1, s * 0.55); add(MG.i1, black, x + s * 0.1, y - s * 0.12, z + s * 0.42, s * 0.52, s * 0.6, s * 0.3); add(MG.i0, white, x - s * 0.12, y + s * 0.2, z + s * 0.62, s * 0.16);
   };
   let body;
-  if (type === 'golem') {   // 石像：一塊塊的岩石疊起來；胸口和眼睛有發光的符文裂縫，肩上長青苔
+  if (type === 'eboss') {   // 元素魔像：浮在半空的元素水晶身體、深色岩石護甲、頭上一圈水晶角、身邊繞著水晶碎片；顏色看屬性
+    const ec = EB_COL[inn], crys = M(ec, { roughness: 0.2, metalness: 0.3, emissive: ec, emissiveIntensity: 0.35 }), dark = M(0x3b3a46, { roughness: 0.9 }), glow = B(ec), wht = B(0xffffff);
+    body = crys; P.body = grp(0, 0, 0);
+    add(MG.oc, crys, 0, -0.05, 0, 0.62, 0.9, 0.5, P.body);   // 水晶身體
+    add(MG.i0, glow, 0, 0.05, 0.32, 0.2, P.body); add(MG.i0, wht, 0, 0.05, 0.42, 0.09, P.body);   // 發光的核心
+    for (const sd of [-1, 1]) { add(MG.dd, dark, sd * 0.62, 0.42, 0, 0.32, 0.26, 0.3, P.body); add(MG.dd, dark, sd * 0.32, -0.55, 0.05, 0.26, 0.22, 0.26, P.body); }   // 肩甲、腰甲
+    add(MG.dd, dark, 0, 0.78, 0.02, 0.34, 0.3, 0.3, P.body);   // 頭
+    for (const sd of [-1, 1]) { add(MG.oc, glow, sd * 0.13, 0.8, 0.27, 0.07, 0.05, 0.04, P.body); }   // 眼睛
+    for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.45, c = add(MG.c4, crys, Math.sin(a) * 0.26, 1.08 + (k === 2 ? 0.08 : 0), Math.cos(a) * 0.1, 0.07, 0.36 + (k === 2 ? 0.14 : 0), 0.07, P.body); c.rotation.z = -a * 0.6; }   // 水晶角
+    for (const sd of [-1, 1]) { const a = grp(sd * 1.0, 0.05, 0); (sd < 0 ? (P.al = a) : (P.ar = a)); add(MG.oc, crys, 0, 0, 0, 0.22, 0.48, 0.22, a); add(MG.dd, dark, 0, 0.42, 0, 0.2, 0.14, 0.2, a); }   // 浮空的水晶手臂
+    P.orb = grp(0, 0, 0); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, c = add(MG.oc, crys, Math.cos(a) * 1.35, 0.1 * Math.sin(k * 2), Math.sin(a) * 1.35, 0.09, 0.18, 0.09, P.orb); c.rotation.z = a; }   // 繞著轉的水晶碎片
+    add(MG.ring, B(ec, { transparent: true, opacity: 0.55, depthWrite: false }), 0, -0.9, 0, 1.3, 1.3, 1.3).rotation.x = Math.PI / 2;   // 腳下的元素光環
+  } else if (type === 'golem') {   // 石像：一塊塊的岩石疊起來；胸口和眼睛有發光的符文裂縫，肩上長青苔
     body = M(0xc8b89c, { roughness: 0.95, emissive: 0x2e261c }); const dark = M(0x9c8c76, { roughness: 1, emissive: 0x201a12 }), moss = M(0x5d8a3a, { roughness: 1 }), rune = B(0xffa030);
     P.body = grp(0, 0, 0);
     add(MG.dd, body, 0, 0.05, 0, 0.72, 0.62, 0.5, P.body);   // 胸
@@ -5015,7 +5031,8 @@ function makeMon(type) {
   return { type, T, g, P, mats, body, hb, hf, FX };
 }
 function monSpawn(type, x, y) {
-  const m = makeMon(type), T = m.T, U = monU(), w = MON.wave;
+  const inn = type === 'eboss' ? (MON.ebForce ?? Math.floor(Math.random() * 5)) : 0, m = makeMon(type, inn), T = m.T, U = monU(), w = MON.wave;
+  if (type === 'eboss') { m.inn = inn; m.name = EB_NAME[inn]; }
   m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1));
   if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = 24 + Math.random() * 10; m.w = { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
     x = 9e3; y = 9e3;
@@ -5028,6 +5045,7 @@ function monSpawn(type, x, y) {
   }
   if (MON.ar) m.r = m.rBase * 0.35;   // 對外模式：一出現就是遠處的大小
   Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, st: null, rcd: 0, kcd: 0, wcd: 0, zcd: 0, zapT: 0, stun: 0, lastEl: 0, pd: 0 });
+  if (m.inn != null) { m.st = { el: m.inn, t: 1e9 }; monBanner(`${m.name}出現！弱點：${EL_NAME[EB_WEAK[m.inn]]}（用屬性反應打它）`); }
   MON.list.push(m); return m;
 }
 function monFree(m) { monBurnStop(m); (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
@@ -5056,6 +5074,7 @@ const RX = {   // 兩種元素（小的編號在前）→ 反應
 };
 const monNb = (m, R) => { const p = monLocal(m); return MON.list.filter(o => o !== m && o.hp > 0 && monLocal(o).distanceTo(p) < R).sort((a, b) => monLocal(a).distanceTo(p) - monLocal(b).distanceTo(p)); };
 function monSt(m, el) {   // 掛上屬性（不會觸發反應）
+  if (m.inn != null) return;   // 元素魔像身上永遠是自己的屬性
   m.st = { el, t: ST_T };
   if (el === 1) m.stun = 0;
   if (el === 2) m.stun = Math.max(m.stun, 0.35);
@@ -5083,6 +5102,9 @@ function monReact(m, a, b) {   // m 身上有 a，被 b 打到
   if (X.name === '落雷') { const top = p.clone(); top.y += R * 14; boltBurst(() => [[top, p], [top, p], [top, p]], 0.3, 0xd8c8ff, 3, 10, 0.25, 0.03); shake(0.5); }
   if (X.aoe) { const nb = monNb(m, R * X.aoe * 2); boom(p, 1, 0); for (const o of nb) { monHurt(o, X.dmg * 0.6, -1, true); const q = monLocal(o), d = q.clone().sub(p); d.z = 0; const L = d.length() || 1, U = monU(); o.kx += d.x / L * U * 8; o.ky += d.y / L * U * 8; } }
   if (X.spread != null) for (const o of monNb(m, R * 5).slice(0, 4)) { monSt(o, X.spread); const q = monLocal(o); if (X.spread === 2) { monZap(m, o); o.zapT = 0.35; } else for (let n = 0; n < 8; n++) emit(p, q.clone().sub(p).multiplyScalar(2.5).add(rv3(R)), 0.4, R * 0.25, X.spread === 0 ? 'fire' : X.spread === 1 ? 'snow' : 'sand', 0, X.spread, { nd: true }); }
+  if (m.inn != null) {   // 元素魔像：反應傷害放大，打中弱點再加倍；反應完身上的屬性馬上回來
+    const weak = EB_WEAK[m.inn] === b; if (weak) { monLabel(m, '弱點！', 0xffe060); shake(0.6); }
+    monHurt(m, (weak ? Math.max(X.dmg, 3) * EB_WEAKK : X.dmg) * EB_RX, -1, true);   /* 弱點反應保底：一定是最痛的 */ if (m.hp > 0) m.st = { el: m.inn, t: 1e9 }; return; }
   monHurt(m, X.dmg, -1, true);
   if (X.keep != null && m.hp > 0) monSt(m, X.keep);
 }
@@ -5125,22 +5147,25 @@ function monGatherTick(dt) {
 // 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、連鎖；持續傷害只掛屬性）；noChain：連鎖打到的不會再連鎖
 function monHurt(m, dmg, el, hit, noChain) {
   if (m.hp <= 0 || dmg <= 0) return;
+  if (m.inn != null && el >= 0) {   // 元素魔像：同屬性完全無效；其他屬性的一般傷害只打 1 成（要靠反應）
+    if (el === m.inn) { if (hit && !(m.immT > fxT)) { monLabel(m, '無效', 0xb0b0b0); m.immT = fxT + 0.8; } return; }
+    dmg *= EB_NORMAL; }
   if (el === 4) dmg *= 1.4;   // 土：重擊
   m.hp -= dmg; if (hit) m.flashT = 0.12; else if (el >= 0) m.dotT = 0.1;   /* 燃燒的持續扣血（el -1）不泛紅 */ if (el >= 0) m.lastEl = el;   // 一次性的打擊才閃白光；持續傷害只微微泛紅
   if (m.hp <= 0) { monKill(m, true); return; }
   if (el < 0) return;
-  if (el === 4 && (hit || !(m.kcd > 0))) { const d = Math.hypot(m.x, m.y) || 1, U = monU(), K = hit ? 16 : 8; m.kx += m.x / d * U * K; m.ky += m.y / d * U * K; m.kcd = 0.6; m.stun = Math.max(m.stun, hit ? 0.3 : 0.1); }   // 土：擊退（往後被打飛、愣一下）
+  if (el === 4 && (hit || !(m.kcd > 0))) { const d = Math.hypot(m.x, m.y) || 1, U = monU(), K = (hit ? 16 : 8) * (m.T.heavy ? 0.25 : 1); m.kx += m.x / d * U * K; m.ky += m.y / d * U * K; m.kcd = 0.6; m.stun = Math.max(m.stun, hit ? 0.3 : 0.1); }   // 土：擊退（往後被打飛、愣一下）
   if (el === 3 && (hit || !(m.wcd > 0))) monGather(m);   // 風：把旁邊的怪物吸到這隻身邊
   if (m.st && m.st.el !== el && !(m.rcd > 0)) { monReact(m, m.st.el, el); return; }
   monSt(m, el);
   if (el === 2 && !noChain && (hit || !(m.zcd > 0))) monChainHit(m, dmg);
 }
-const monSpd = m => (m.stun > 0 || (m.st && m.st.el === 1) ? 0 : 1);   // 凍結、麻痺：停住
+const monSpd = m => (m.stun > 0 || (m.st && m.st.el === 1 && m.inn == null) ? 0 : 1);   // 凍結、麻痺：停住
 function monFxUpd(m, dt) {   // 身上屬性的外觀
   const s = m.st, el = s ? s.el : -1, fd = s ? Math.min(1, s.t / 0.25) : 0;
   if (el !== 0 && m.bStyle) monBurnStop(m);   // 不燒了：收掉燃燒特效
   m.zapT = (m.zapT || 0) - dt; m.kcd -= dt; m.wcd -= dt; m.zcd -= dt;
-  for (let k = 0; k < 5; k++) { const f = m.FX[k], on = k === 2 ? m.zapT > 0 : k === el; f.visible = on; if (!on) continue;
+  for (let k = 0; k < 5; k++) { const f = m.FX[k], on = k === 2 ? m.zapT > 0 : k === el && m.inn !== el; f.visible = on; if (!on) continue;
     f.scale.setScalar(0.85 + 0.15 * fd);
     if (k === 0) { f.visible = BURN_STYLE === 'shader'; const u = f.userData.bm.uniforms; u.time.value += dt; u.op.value = fd; f.scale.setScalar(1); }   // 快熄的時候淡掉
     if (k === 2 && rf() < dt * 25) for (const b of f.userData.bolts) { b.visible = rf() < 0.7; b.rotation.set(rnd() * 0.6, rf() * 6.28, rnd() * 0.8); }
@@ -5192,6 +5217,7 @@ function monWaveStart() {
   const w = ++MON.wave, n = 4 + 2 * w, q = [];
   for (let j = 0; j < n; j++) { const r = Math.random(); q.push(w >= 3 && r < 0.18 ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
   if (w % 5 === 0) q.push('boss');
+  if (w % 3 === 0) q.push('eboss');   // 元素魔像：第 3、6、9… 波
   MON.queue = q; MON.spawnT = 0.5; monBanner(w % 5 === 0 ? `第 ${w} 波・史萊姆王來了！` : `第 ${w} 波`);
 }
 function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
@@ -5406,7 +5432,7 @@ function vrTick(dt) {
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
 const VR_D = VR_REACH, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
-const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
+const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
 function vrMon(m, dt, U) {
   const dx = VR.px - m.w.x, dz = VR.pz - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
   let sp = m.sp * 2.2 * monSpd(m), hopS = 0;
@@ -5479,7 +5505,7 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   st.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   const cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => { if (MON.vr && mode === 'phone' && !bookHit(e.clientX, e.clientY)) VR.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-  addEventListener('pointermove', e => { const d = VR.drag; if (!d || d.id !== e.pointerId || !MON.vr) return; VR.yaw -= (e.clientX - d.x) * 0.005; VR.pitch = clamp(VR.pitch - (e.clientY - d.y) * 0.004, -0.7, 0.7); d.x = e.clientX; d.y = e.clientY; });
+  addEventListener('pointermove', e => { const d = VR.drag; if (!d || d.id !== e.pointerId || !MON.vr) return; VR.yaw -= (e.clientX - d.x) * 0.005; VR.pitch = clamp(VR.pitch - (e.clientY - d.y) * 0.004, -1.1, 0.7); d.x = e.clientX; d.y = e.clientY; });
   const end = e => { if (VR.drag && VR.drag.id === e.pointerId) VR.drag = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
   addEventListener('keydown', e => { if (MON.vr) VR.keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', e => { delete VR.keys[e.key.toLowerCase()]; });
 }
@@ -5513,7 +5539,7 @@ function tickMon(dt) {
   for (const m of MON.list.slice()) {
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
-    m.rcd -= dt; if (m.st && !frz) { if ((m.st.t -= dt) <= 0) m.st = null; else if (m.st.el === 0) { monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; monBurnTick(m, dt); } }   // 屬性 3 秒後消失；燃燒中持續扣血（火粒子不算傷害，不然會一直續燒）
+    m.rcd -= dt; if (m.st && !frz) { if ((m.st.t -= dt) <= 0) m.st = null; else if (m.st.el === 0) { if (m.inn == null) { monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; } monBurnTick(m, dt); } }   // 屬性 3 秒後消失；燃燒中持續扣血（火粒子不算傷害，不然會一直續燒）
     m.flashT -= dt; if (frz) { m.body.emissive.setRGB(Math.max(m.flashT > 0 ? 1 : 0, 0.1), Math.max(m.flashT > 0 ? 1 : 0, 0.15), Math.max(m.flashT > 0 ? 1 : 0, 0.3)); if (m.hp < m.maxHp) { const u = Math.max(0, m.hp / m.maxHp); m.hb.visible = m.hf.visible = true; m.hf.scale.set(1.6 * u, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); } continue; }   // 時間停止：定住
     m.stun -= dt; if (!(m.st && m.st.el === 1)) m.age += dt;   // 凍結：動作也停住
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
@@ -5539,7 +5565,9 @@ function tickMon(dt) {
       g.position.set(m.w.x, m.wy, m.w.z); g.scale.setScalar(m.wr); g.rotation.y = Math.atan2(VR.px - m.w.x, VR.pz - m.w.z); g.visible = true;
       const sh = m.sh, sk = m.type === 'bat' ? 0.55 : 1 - 0.3 * m.hopS; sh.position.set(m.w.x, 0.03, m.w.z); sh.scale.setScalar(m.wr * (m.type === 'golem' ? 1.25 : 1.05) * sk); sh.material.opacity = (m.type === 'bat' ? 0.2 : 0.36) * (1 - 0.35 * m.hopS); sh.visible = true;
     } else { g.position.set(m.x, m.y + hop, PCAM_ON ? -0.02 - (m.r % 0.01) - (MON.ar ? 0.3 * (1 - arP) * m.r : m.r * 0.7) : -3 - (m.r % 0.01) + (MON.ar ? arP : 0)); g.scale.setScalar(m.r); g.visible = true; }
-    if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
+    if (m.type === 'eboss') { m.P.orb.rotation.y += dt * 1.4; m.P.body.position.y = 0.06 * Math.sin(m.age * 2 + m.ph); const s = Math.sin(m.age * 2.5 + m.ph) * 0.1; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s;
+      if (m.inn > 0) rate(m, 'ia', MOBILE ? 8 : 16, dt, () => { const p = monLocal(m), R = monR(m), e = m.inn; emit(p.clone().add(rv3(R * 1.1)), e === 1 ? new V3(rnd(R * 0.3), -R * 0.4, 0) : e === 3 ? new V3(-R * 2.5, R * 0.3, 0).applyAxisAngle(WUP, rf() * 6.28) : new V3(rnd(R * 0.6), R * (e === 4 ? -0.5 : 0.8), 0), 0.5 + rf() * 0.4, R * (e === 2 ? 0.08 : 0.12), e === 1 ? 'snow' : e === 4 ? 'sand' : 'spark', 1, e, { nd: true }); }); }   // 身邊飄著自己元素的粒子（冰：雪花、雷：電火花、風：風痕、岩：砂）
+    else if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
     if (m.type === 'bat') { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
     if (m.type === 'golem') { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
     m.dotT = (m.dotT || 0) - dt; const fl = m.flashT > 0 ? 1 : 0;
@@ -5549,7 +5577,8 @@ function tickMon(dt) {
   }
   monLblTick(dt); monZapTick(dt); if (!frz) monGatherTick(dt);
   if (MON.hurtT > 0 && (MON.hurtT -= dt) <= 0) $('monFrame').classList.remove('hurt');
-  const tx = `❤ ${MON.hp}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}`;
+  const eb = MON.list.find(m => m.inn != null);
+  const tx = `❤ ${MON.hp}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}` + (eb ? `　${eb.name}弱點：${EL_NAME[EB_WEAK[eb.inn]]}` : '');
   if (tx !== MON.hudTx) { MON.hudTx = tx; $('monHud').textContent = tx; }
 }
 $('monAgain').onclick = () => { monReset(); };
@@ -5691,11 +5720,13 @@ if (new URLSearchParams(location.search).has('sim')) {
     monster(on, kk = 0.45) { if (mode !== 'sim') { mode = 'sim'; resetState(); } simPhone = true; k = kk; space.scale.setScalar(1 / kk); MON.on = !!on; fitOrtho(); monSetup(!!on); scene.background = on ? null : BG; renderer.setClearColor(0x000000, 0); },
     monTick(dt = 1 / 60) { animFire(dt, simT += dt); tickMon(dt); },
     monSpawn: (type, x, y) => { const m = monSpawn(type, x, y); return MON.list.length; },
+    ebForce: el => { MON.ebForce = el; },   // 測試用：下一隻魔像固定是哪個屬性（null＝隨機）
+    monInn: (i, el) => { const m = MON.list[i]; if (m && m.inn != null) { m.inn = el; m.st = { el, t: 1e9 }; } },   // 測試用：指定魔像的屬性
     monHit: (i, el, dmg = 0.01, hit = true) => { const m = MON.list[i]; if (m) monHurt(m, dmg, el, hit); return m ? { hp: m.hp, st: m.st ? m.st.el : -1 } : null; },   // 測試屬性和反應
     burnFx: () => Object.fromEntries(Object.entries(BURN_FX).map(([k, v]) => [k, v.name])),   // 測試用：有哪些燃燒樣式
     objN: () => space.children.length + scene.children.length + (VR.scene ? VR.scene.children.length : 0),   // 測試用：場景裡的物件數（看特效有沒有收乾淨）
     monAt: (i, x, z) => { const m = MON.list[i]; if (m && m.w) { m.w.x = x; m.w.z = z; } },
-    mon: () => ({ hp: MON.hp, score: MON.score, kills: MON.kills, wave: MON.wave, over: MON.over, queue: MON.queue.length, breakT: +MON.breakT.toFixed(2), list: MON.list.map(m => ({ type: m.type, x: +m.x.toFixed(3), y: +m.y.toFixed(3), hp: +m.hp.toFixed(2), r: +m.r.toFixed(3), st: m.st ? m.st.el : -1, stT: m.st ? +m.st.t.toFixed(2) : 0, stun: m.stun > 0, fx: m.FX.findIndex(f => f.visible) })), rx: (MON.rx || []).slice(), zaps: (MON.zaps || []).length, gath: (MON.gath || []).length, top: ortho.top, right: ortho.right, U: monU() }),
+    mon: () => ({ hp: MON.hp, score: MON.score, kills: MON.kills, wave: MON.wave, over: MON.over, queue: MON.queue.length, breakT: +MON.breakT.toFixed(2), list: MON.list.map(m => ({ type: m.type, x: +m.x.toFixed(3), y: +m.y.toFixed(3), hp: +m.hp.toFixed(2), r: +m.r.toFixed(3), inn: m.inn ?? -1, st: m.st ? m.st.el : -1, stT: m.st ? +m.st.t.toFixed(2) : 0, stun: m.stun > 0, fx: m.FX.findIndex(f => f.visible) })), rx: (MON.rx || []).slice(), zaps: (MON.zaps || []).length, gath: (MON.gath || []).length, top: ortho.top, right: ortho.right, U: monU() }),
     boom: (x, y, big = 1, el = 0) => boom(new V3(x, y, 0), big, el),
     // 特效圖鑑：在 (x, y) 直接放出某一招（假的手：食指往右上指）
     dbg(src) { return eval(src); },
@@ -6123,7 +6154,18 @@ function bookBuild() {
   g.traverse(o => { o.frustumCulled = false; }); g.visible = false; scene.add(g);
 }
 function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BOOK.tex[a].needsUpdate = true; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }
+// 森林模式（V0.1.3）：書是森林裡真的一本書，攤開拿在玩家腰前面（離眼睛約 58 公分下、36 公分前，書頁朝上偏向玩家）；
+//   往前看看不到，低頭就看到；書跟著玩家的身體轉向。翻頁用遊戲裡的手：從眼睛經過手掌往前延伸，看手掌壓在書頁哪個位置，
+//   從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過一半放開就翻過去，不到一半就落回來
+const BOOK_VR = { fwd: 0.36, h: 1.0, S: 0.48, tilt: -1.02 };   // 書攤開約 50 × 33 公分
+function bookFitVR() {
+  const g = BOOK.g; if (g.parent !== VR.scene) { VR.scene.add(g); BOOK.body.rotation.x = 0; }
+  const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
+  g.position.set(VR.px - sn * BOOK_VR.fwd, BOOK_VR.h, VR.pz - cs * BOOK_VR.fwd); g.rotation.set(BOOK_VR.tilt, VR.yaw, 0, 'YXZ'); g.scale.setScalar(BOOK_VR.S); g.updateMatrixWorld(true);
+}
 function bookFit() {   // 大小、位置：畫面下方中間，寬度不超過畫面
+  if (MON.vr && VR.scene) { bookFitVR(); return; }
+  if (BOOK.g.parent !== scene) { scene.add(BOOK.g); BOOK.body.rotation.x = -0.42; BOOK.g.rotation.set(0, 0, 0); }
   const w = ortho.right - ortho.left, h = ortho.top - ortho.bottom, S = BOOK.S = Math.min(0.94 * w, 1.0 * h) * (MON.vr ? 0.8 : 1); BOOK.bx = (ortho.left + ortho.right) / 2; BOOK.by = ortho.bottom + 0.37 * S;
   BOOK.g.position.set(BOOK.bx, BOOK.by, 0.05 * S); BOOK.g.scale.setScalar(S);
 }
@@ -6132,19 +6174,26 @@ function bookFlip(dir) {   // dir：+1 下一頁、-1 上一頁
   const a = BOOK.cur, b = a ? 0 : 2; bookDrawL(BOOK.cv[b], np); bookDrawR(BOOK.cv[b + 1], np, 0); BOOK.tex[b].needsUpdate = BOOK.tex[b + 1].needsUpdate = true;
   if (dir > 0) { BOOK.pR.material.map = BOOK.tex[b + 1]; BOOK.fF.material.map = BOOK.tex[a + 1]; BOOK.fB.material.map = BOOK.tex[b]; }   // 往前翻：右頁掀起來翻到左邊
   else { BOOK.pL.material.map = BOOK.tex[b]; BOOK.fB.material.map = BOOK.tex[a]; BOOK.fF.material.map = BOOK.tex[b + 1]; }   // 往回翻：左頁掀起來翻到右邊
-  BOOK.flip = { dir, u: 0, np, b }; BOOK.pv.visible = true; BOOK.pv.rotation.y = dir > 0 ? 0 : -Math.PI; sfx('whoosh'); fireLog.push('book:' + (np + 1)); return true;
+  BOOK.flip = { dir, u: 0, np, b, tgt: 1 }; BOOK.pv.visible = true; BOOK.pv.rotation.y = dir > 0 ? 0 : -Math.PI; sfx('whoosh'); fireLog.push('book:' + (np + 1)); return true;
 }
 function bookHit(cx, cy) {   // 螢幕上的點（像素）有沒有在書上
-  if (!BOOK.on || !BOOK.g) return false; const x = ortho.left + cx / innerWidth * (ortho.right - ortho.left), y = ortho.top - cy / innerHeight * (ortho.top - ortho.bottom);
+  if (!BOOK.on || !BOOK.g) return false;
+  if (MON.vr && BOOK.g.parent === VR.scene) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, front = false;
+    for (const [x, y] of [[-0.52, -0.35], [0.52, -0.35], [-0.52, 0.35], [0.52, 0.35]]) { const v = BOOK.body.localToWorld(new V3(x, y, 0)); if (v.clone().applyMatrix4(VR.cam.matrixWorldInverse).z < 0) front = true; v.project(VR.cam);
+      const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+    return front && cx > x0 && cx < x1 && cy > y0 && cy < y1; } const x = ortho.left + cx / innerWidth * (ortho.right - ortho.left), y = ortho.top - cy / innerHeight * (ortho.top - ortho.bottom);
   return Math.abs(x - BOOK.bx) < 0.56 * BOOK.S && Math.abs(y - BOOK.by) < 0.34 * BOOK.S;
 }
 function bookTick(dt) {
   if (!BOOK.on || !BOOK.g) return; bookFit(); BOOK.t += dt; BOOK.cd = Math.max(0, BOOK.cd - dt);
   BOOK.body.position.y = 0.006 * Math.sin(BOOK.t * 1.6);   // 輕輕浮動
   const f = BOOK.flip;
-  if (f) { f.u = Math.min(1, f.u + dt / 0.45); const e = f.u * f.u * (3 - 2 * f.u); BOOK.pv.rotation.y = -(f.dir > 0 ? e : 1 - e) * Math.PI; BOOK.pv.position.z = 0.012 + 0.03 * Math.sin(e * Math.PI);
-    if (f.u >= 1) { BOOK.page = f.np; BOOK.cur = f.b; BOOK.pL.material.map = BOOK.tex[f.b]; BOOK.pR.material.map = BOOK.tex[f.b + 1]; BOOK.pv.visible = false; BOOK.flip = null; BOOK.t = 0; bookRedraw(); } }
+  if (f) { if (!f.hand) f.u = f.tgt === 0 ? Math.max(0, f.u - dt / 0.3) : Math.min(1, f.u + dt / (f.from ? 0.3 : 0.45));
+    const e = f.hand || f.from ? f.u : f.u * f.u * (3 - 2 * f.u); BOOK.pv.rotation.y = -(f.dir > 0 ? e : 1 - e) * Math.PI; BOOK.pv.position.z = 0.012 + 0.03 * Math.sin(e * Math.PI);
+    if (!f.hand && f.tgt === 0 && f.u <= 0) { const a = BOOK.cur; BOOK.pL.material.map = BOOK.tex[a]; BOOK.pR.material.map = BOOK.tex[a + 1]; BOOK.pv.visible = false; BOOK.flip = null; }   // 沒拉過一半：書頁落回來
+    else if (!f.hand && f.u >= 1) { BOOK.page = f.np; BOOK.cur = f.b; BOOK.pL.material.map = BOOK.tex[f.b]; BOOK.pR.material.map = BOOK.tex[f.b + 1]; BOOK.pv.visible = false; BOOK.flip = null; BOOK.t = 0; bookRedraw(); } }
   else if ((BOOK.texT += dt) >= 0.06) { BOOK.texT = 0; const a = BOOK.cur; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }   // 右頁的動畫：每秒約 16 次重畫
+  if (MON.vr && BOOK.g.parent === VR.scene) { bookHandVR(dt); return; }
   // 手在書上左右揮＝翻頁
   const kd = k || 1, S = BOOK.S, now = BOOK.t;
   for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (!vis(h)) { delete BOOK.hist[i]; continue; }
@@ -6153,6 +6202,33 @@ function bookTick(dt) {
     const hi = BOOK.hist[i] || (BOOK.hist[i] = []); hi.push([now, px]); while (hi.length && now - hi[0][0] > 0.35) hi.shift();
     const dx = px - hi[0][1]; if (BOOK.cd <= 0 && hi.length >= 3 && Math.abs(dx) > 0.2 * S) { if (bookFlip(dx < 0 ? 1 : -1)) BOOK.cd = 0.75; else BOOK.cd = 0.5; BOOK.hist = {}; } }
 }
+// 森林模式：手掌（手腕和中指根部的中間）在書頁上的位置（書的座標：x 左右 ±0.5、y 上下 ±0.34），看不到／不在書上＝null
+const bkRay = new THREE.Ray(), bkPl = new THREE.Plane(), bkN = new V3(), bkP = new V3(), bkQ = new V3();
+function bookPalmVR(h) {
+  const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); if (!w || !m) return null; const kd = k || 1;
+  bkP.set((w.x + m.x) / 2 / kd, (w.y + m.y) / 2 / kd, (w.z + m.z) / 2 / kd).applyMatrix4(scene.matrixWorld);   // 手掌在森林裡的位置
+  bkRay.origin.copy(VR.cam.position); bkRay.direction.copy(bkP).sub(VR.cam.position).normalize();
+  bkN.set(0, 0, 1).transformDirection(BOOK.body.matrixWorld); bkQ.set(0, 0, 0.01).applyMatrix4(BOOK.body.matrixWorld); bkPl.setFromNormalAndCoplanarPoint(bkN, bkQ);
+  if (!bkRay.intersectPlane(bkPl, bkQ)) return null; const L = BOOK.body.worldToLocal(bkQ.clone());
+  return Math.abs(L.x) < 0.62 && Math.abs(L.y) < 0.44 ? L : null;
+}
+function bookHandVR(dt) {
+  const hs = []; for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (vis(h)) { const L = bookPalmVR(h); if (L) hs.push([i, L]); } }
+  BOOK.vrHand = hs.length ? hs[0][1] : null;   // 測試用
+  const g = BOOK.grab, f = BOOK.flip;
+  if (g) {   // 正在拉一頁
+    const cur = hs.find(o => o[0] === g.i); if (cur) { g.lost = 0; g.x = cur[1].x; } else g.lost += dt;
+    const u = clamp(g.dir > 0 ? (g.x0 - g.x) / (g.x0 + 0.42) : (g.x - g.x0) / (-g.x0 + 0.42), 0, 1);
+    if (!f && u > 0.06) { if (!bookFlip(g.dir)) { BOOK.grab = null; return; } BOOK.flip.hand = true; }
+    if (BOOK.flip && BOOK.flip.hand) BOOK.flip.u = u;
+    if (g.lost > 0.15 || (BOOK.flip && u >= 0.98)) {   // 放開（手離開書）或拉到底
+      if (BOOK.flip && BOOK.flip.hand) { const F = BOOK.flip; F.hand = false; F.from = true; F.tgt = F.u > 0.45 ? 1 : 0; }
+      BOOK.grab = null; BOOK.cd = 0.3; }
+    return; }
+  if (f || BOOK.cd > 0 || !hs.length) return;
+  const [i, L] = hs[0]; if (Math.abs(L.x) < 0.08 || Math.abs(L.x) > 0.55) return;   // 從書頁上（不是書背、不是外面）開始拉
+  BOOK.grab = { i, x0: L.x, x: L.x, dir: L.x > 0 ? 1 : -1, lost: 0 };
+}
 // 用手指在螢幕上的書左右滑也可以翻頁
 { const cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => { if (bookHit(e.clientX, e.clientY)) BOOK.drag = { id: e.pointerId, x: e.clientX }; });
@@ -6160,10 +6236,11 @@ function bookTick(dt) {
   addEventListener('pointercancel', () => { BOOK.drag = null; }); }
 function tutShow(force) {
   let off = false; try { off = localStorage.getItem('runeTutOff') === '1'; } catch (e) {}
-  if (off && !force) return;
+  if (off && !force) return; const vrAuto = force === 'vr'; if (vrAuto) force = false;
   if (!BOOK.g) bookBuild(); BOOK.on = true; BOOK.g.visible = true; BOOK.flip = null; BOOK.pv.visible = false; if (force) BOOK.page = 0; BOOK.t = 0; BOOK.hist = {};
   BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); $('tutBtn').textContent = '略過教學';
-  toast('魔法書：手在書上往左揮＝下一頁、往右揮＝上一頁；按「略過教學」收起來', 4000);
+  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你腰前面：低頭就看得到，用手把書頁往書背拉來翻頁', 4500); }
+  else toast('魔法書：手在書上往左揮＝下一頁、往右揮＝上一頁；按「略過教學」收起來', 4000);
 }
 function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
 $('tutBtn').onclick = () => { if (BOOK.on) tutHide(true); else { try { localStorage.removeItem('runeTutOff'); } catch (e) {} tutShow(true); } };   // 書開著：按＝略過（之後不再自動出現）；書收著：按＝重新打開
