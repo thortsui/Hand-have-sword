@@ -89,8 +89,37 @@ window.mixPose = (a, b, u, fu) => ({ f: a.f.map((x, i) => lerpA(x, b.f[i], fu ? 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const vision = await import(MP); const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
 const GMODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
-let rec = null; for (const d of ['GPU', 'CPU']) { try { rec = await vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }); window.delegate = d; break; } catch (e) { window.mpErr = String(e); } }
-let ts = 0; window.detect = () => { ts += 33; return rec.recognizeForVideo(rig.canvas, ts); };
+// ---------- 偵測模型（網址 ?model=…，預設 gr）：每個都轉成 MediaPipe Tasks 的結果格式（landmarks 0～1、worldLandmarks 公尺、handedness、gestures），遊戲用同一條路處理 ----------
+//   gr       MediaPipe Tasks GestureRecognizer（遊戲現在用的）
+//   hl       MediaPipe Tasks HandLandmarker（新版關節模型單獨用）
+//   mp-full  舊版 @mediapipe/hands（modelComplexity 1）      mp-lite  舊版 @mediapipe/hands（modelComplexity 0）
+//   tf-full  TensorFlow.js hand-pose-detection（tfjs runtime, full）  tf-lite  同上 lite
+// detectA()：非同步版本（每個模型都可以用）；detect()：只有 gr、hl 能同步用。window.detMs＝每次偵測平均花幾毫秒
+const MODEL = new URLSearchParams(location.search).get('model') || 'gr'; window.MODEL = MODEL;
+let rec = null, ts = 0, detN = 0, detT = 0; const tic = () => performance.now();
+const mk = async (fn) => { for (const d of ['GPU', 'CPU']) { try { const r = await fn(d); window.delegate = d; return r; } catch (e) { window.mpErr = String(e); } } };
+const fromTasks = r => ({ landmarks: r.landmarks || [], worldLandmarks: r.worldLandmarks || [], handedness: r.handedness || r.handednesses || [], gestures: r.gestures || [] });
+if (MODEL === 'gr') rec = await mk(d => vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }));
+if (MODEL === 'hl') rec = await mk(d => vision.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 }));
+const syncDetect = () => { ts += 33; const t0 = tic(); const r = MODEL === 'gr' ? rec.recognizeForVideo(rig.canvas, ts) : rec.detectForVideo(rig.canvas, ts); detT += tic() - t0; detN++; window.detMs = detT / detN; return fromTasks(r); };
+let asyncDetect = null;
+if (MODEL.startsWith('mp-')) {   // 舊版 MediaPipe Hands（UMD 腳本）
+  await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const H = new window.Hands({ locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f }); let last = null; H.onResults(r => { last = r; });
+  H.setOptions({ maxNumHands: 2, modelComplexity: MODEL === 'mp-full' ? 1 : 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.3 }); await H.initialize();
+  asyncDetect = async () => { const t0 = tic(); await H.send({ image: rig.canvas }); detT += tic() - t0; detN++; window.detMs = detT / detN; const r = last || {};
+    return { landmarks: r.multiHandLandmarks || [], worldLandmarks: r.multiHandWorldLandmarks || [], handedness: (r.multiHandedness || []).map(h => [{ categoryName: h.label, score: h.score }]), gestures: [] }; };
+}
+if (MODEL.startsWith('tf-')) {   // TensorFlow.js hand-pose-detection（tfjs runtime）
+  const load = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  for (const u of ['https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.22.0/dist/tf-core.min.js', 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.22.0/dist/tf-converter.min.js', 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.22.0/dist/tf-backend-webgl.min.js', 'https://cdn.jsdelivr.net/npm/@tensorflow-models/hand-pose-detection@2.0.1/dist/hand-pose-detection.min.js']) await load(u);
+  await window.tf.ready(); const hpd = window.handPoseDetection;
+  const det = await hpd.createDetector(hpd.SupportedModels.MediaPipeHands, { runtime: 'tfjs', modelType: MODEL === 'tf-full' ? 'full' : 'lite', maxHands: 2 }); window.delegate = window.tf.getBackend();
+  asyncDetect = async () => { const t0 = tic(); const hs = await det.estimateHands(rig.canvas, { flipHorizontal: false }); detT += tic() - t0; detN++; window.detMs = detT / detN;
+    return { landmarks: hs.map(h => h.keypoints.map(k => ({ x: k.x / W, y: k.y / H, z: 0 }))), worldLandmarks: hs.map(h => (h.keypoints3D || h.keypoints.map(() => ({ x: 0, y: 0, z: 0 }))).map(k => ({ x: k.x, y: k.y, z: k.z || 0 }))), handedness: hs.map(h => [{ categoryName: h.handedness, score: h.score }]), gestures: [] }; };
+}
+window.detect = () => { if (asyncDetect) throw new Error('這個模型要用 detectA()'); return syncDetect(); };
+window.detectA = async () => (asyncDetect ? asyncDetect() : syncDetect());
 
 // ---------- 測試：隨機轉手＋不標準的銜接 ----------
 let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, U = a => (rnd() * 2 - 1) * a;

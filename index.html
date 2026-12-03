@@ -109,13 +109,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.13","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.13","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.13","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.13","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.13","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.13","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.13","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.13","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.13"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.15","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.15","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.15","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.15","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.15","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.15","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.15","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.15","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.15"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.13 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.15 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -197,7 +197,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.13';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.15';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3973,6 +3973,7 @@ function fitOrtho() {
 // 手掌長度（手腕到中指根）＝身高 × 0.056；怪物（史萊姆）高約 1 公尺。
 const VR_BODY = 1.70, VR_EYE = VR_BODY * 0.93, VR_REACH = VR_BODY * 0.38, VR_NEAR = VR_BODY * 0.15, VR_PALM = VR_BODY * 0.056, VR_TAN = Math.tan(31 * Math.PI / 180) /* 鏡頭上下視角 62 度的一半 */, VR_MON = 0.65 /* 怪物半徑＝種類的大小 × 這個（公尺）：史萊姆寬 1.3、高約 1 公尺 */;
 const VR_HANDK = 0.5;   // 使用者實機看過：手離鏡頭的距離要再除以 2，手的大小才對（手看起來是原本的 2 倍）
+const VR_EXT0 = 0.35, VR_D0 = 0.45, VR_ARM = 0.4, HBASE = [];   // 跟基礎大小比的距離換算（V0.1.15）：剛出現＝手臂伸 35%、手機約 45 公分外、手臂伸直範圍 40 公分
 const VR_LMIN = 0.10, VR_LMAX = 0.45;   // 鏡頭裡手掌長度佔畫面高度的比例：0.45＝手貼到螢幕（＝手臂完全伸直）、0.10＝手收到最靠近身體
 const KH_C = 0.0817;   // 手心朝鏡頭時跟舊方法（3D 骨頭）的平均值對齊，距離、深度的數字維持原本的大小
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
@@ -4077,10 +4078,20 @@ function handsFromResult(r, asp, front) {
   }
   // VR 森林：手的大小和遠近照真人尺寸。玩家把手往鏡頭（螢幕）伸＝手臂伸直 → 森林裡的手離眼睛 65 公分（看起來小）；手收回來 → 離眼睛 25 公分（看起來大）。
   // 做法：從鏡頭裡手的大小推出「手離眼睛幾公尺」，再照真的手掌長度（9.5 公分）算出畫面上該畫多大，以手掌中心為準縮放；原本的大小另外記在 khRaw（「往鏡頭推＝往前丟」還是看真的手）
+  // V0.1.15：距離改成「跟自己比」——手剛出現時前 8 幀（約 0.27 秒）的大小取中間值當基礎大小，之後用「現在大小 ÷ 基礎大小」換算往鏡頭推了多少：
+  //   鏡頭到手的距離跟大小成反比 → 往鏡頭移動了 d0 ×（1 − 1/倍率）（d0＝手機大約在 45 公分外），手臂伸直的範圍約 40 公分；剛出現時當成手臂伸到 35%。
+  //   以前用固定比例（手掌佔畫面 10%＝收回、45%＝伸直），手大手小、手機放多遠都會讓距離偏掉。每隻手各自一個基礎大小，離開畫面 1 秒以上回來會重新量
+  const nowB = performance.now() / 1000; for (let n = HBASE.length - 1; n >= 0; n--) if (nowB - HBASE[n].t > 1) HBASE.splice(n, 1);
+  if (MON.vr) { const used = new Set(); for (const h of raw) {
+    const L0 = Math.max(1e-4, h.pts[0].distanceTo(h.pts[9]), h.pts[5].distanceTo(h.pts[17]) * 1.6), c0 = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
+    let e = null, bd = 0.3; for (const q of HBASE) if (!used.has(q)) { const d = Math.hypot(q.x - c0.x, q.y - c0.y); if (d < bd) { bd = d; e = q; } }
+    if (!e) { e = { x: c0.x, y: c0.y, s: [], base: L0, t: nowB }; HBASE.push(e); } used.add(e); e.x = c0.x; e.y = c0.y; e.t = nowB;
+    if (e.s.length < 8) { e.s.push(L0); const so = e.s.slice().sort((a, b) => a - b); e.base = so[so.length >> 1]; }
+    h.vrExt = clamp(VR_EXT0 + (VR_D0 / VR_ARM) * (1 - e.base / L0), 0, 1); h.vrBase = e.base; } }
   if (MON.vr) for (const h of raw) {
     const L = Math.max(1e-4, h.pts[0].distanceTo(h.pts[9]), h.pts[5].distanceTo(h.pts[17]) * 1.6); h.khRaw = KH_C / L;
-    const dist = VR_HANDK * (VR_NEAR + (VR_REACH - VR_NEAR) * clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1));   /* 手離眼睛幾公尺：手越靠近鏡頭＝手臂伸得越直＝離眼睛越遠 */
-    h.vrDist = dist; const f = VR_PALM / (2 * dist * VR_TAN) / L, c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
+    const dist = VR_HANDK * (VR_NEAR + (VR_REACH - VR_NEAR) * (h.vrExt ?? clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1)));   /* 手離眼睛幾公尺：手越靠近鏡頭＝手臂伸得越直＝離眼睛越遠（伸直的程度看 vrExt：跟自己的基礎大小比） */
+    h.vrDist = dist; h.vrDistOld = VR_HANDK * (VR_NEAR + (VR_REACH - VR_NEAR) * clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1));   /* 舊方法的數字（測試比較用） */ const f = VR_PALM / (2 * dist * VR_TAN) / L, c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25);
     for (const q of h.pts) q.sub(c).multiplyScalar(f).add(c);
   }
   // 畫面單位 → 公尺：看手掌在畫面上多大（手腕～中指根的長度、食指根～小指根的寬度 × 1.6，取大的那個；手轉側面時通常只有一邊變短）
@@ -4103,7 +4114,7 @@ function handsFromResult(r, asp, front) {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => { const z = h.wl[j].z; if (!persp) return new V3(p.x * kk, p.y * kk, z); const f = (pD - z / kk) / pD; return new V3((pcx + (p.x - pcx) * f) * kk, (pcy + (p.y - pcy) * f) * kk, z); });
     return {
-      visible: true, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
+      visible: true, vrDist: h.vrDist, vrDistOld: h.vrDistOld, vrBase: h.vrBase, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
@@ -5556,7 +5567,7 @@ const newbieBox = (() => { const d = document.createElement('div'); d.id = 'newb
   d.innerHTML = '<div style="flex:1"><b id="nbStep" style="color:#ffcf6a"></b><div id="nbTxt"></div></div><button id="nbSkip" style="flex:none;background:#3a2a12;color:#ffe9b8;border:1px solid #c79a3a;border-radius:8px;padding:4px 10px;font:14px sans-serif">略過</button>';
   document.body.appendChild(d); return d; })();
 const NB_TXT = () => [
-  ['① 魔法書', MON.vr ? '低頭看看你前下方的魔法書，裡面有所有招式。翻頁：手在書上從右撥到左＝下一頁，從左撥到右＝上一頁。左上角的小視窗是鏡頭拍到的你。' : '畫面下方是魔法書，裡面有所有招式。翻頁：手在書上左右揮（或用手指滑）。'],
+  ['① 魔法書', MON.vr ? '低頭看看你前下方的魔法書，裡面有所有招式。翻頁：看著書，手從畫面右邊滑到左邊＝下一頁、左邊滑到右邊＝上一頁（不管快慢）。左上角的小視窗是鏡頭拍到的你。' : '畫面下方是魔法書，裡面有所有招式。翻頁：手在書上左右揮（或用手指滑）。'],
   ['② 做出第一顆火球', '比「劍指」（食指＋中指伸直）停一下，再把手張開 → 手上出現火球。'],
   ['③ 丟出去', '拿著火球大力往前一甩（或把手往鏡頭推）→ 火球飛出去。丟出第一顆，怪物就開始來了！'],
 ];
@@ -6158,7 +6169,7 @@ function bookData() {
     demos: [{ seq: ['sword', 'rock', 'open'], el: 0, name: '火＋雷＝電漿爆' }, { seq: ['sword', START[1], 'three', 'rock', 'open'], el: 2, name: '火冰雷・三柱陣' }] });
   pages.push({ title: '⑨ 奧義', lines: ['奧義（7 個手勢）：', '起手式→握拳→3→握拳→4→1→張開', '', ...OUGI_NAME.map((n, el) => `${EL_NAME[el]}：${n.replace('奧義・', '')}`), '', '強化奧義（加另一種屬性，威力 2 倍）：', '主屬性→握拳→3→另一屬性→握拳→4→張開', '例：火＋土＝炎帝焚天・熔岩爆'], small: true,
     demos: [{ seq: SKILLS.find(sk => sk.kind === 'ougi' && sk.el === 0 && !sk.ougi2).seq, el: 0, name: '奧義・炎帝焚天' }, { seq: SKILLS.find(sk => sk.ougi2 && sk.el === 0 && sk.sub === 4).seq, el: 4, name: '炎帝焚天・熔岩爆' }] });
-  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '手往鏡頭推＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '翻書：手在書上往左揮＝下一頁', '往右揮＝上一頁', '森林裡也一樣：手在書上撥過去就翻頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
+  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '手往鏡頭推＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '翻書：手在書上往左揮＝下一頁', '往右揮＝上一頁', '森林裡：看著書，手從右滑到左＝翻頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
     demos: [{ seq: ['open', 'fist'], el: 0, name: '握拳＝引爆' }] });
   return pages;
 }
@@ -6301,14 +6312,21 @@ function bookPalmVR(h) {
 }
 // 書頁的提示顏色：手在書頁上＝淡黃、抓住了＝橘（看得出是「沒碰到」還是「沒抓住」）
 function bookTint(side, st) { const E = BOOK.edge; if (!E) return; E.visible = st > 0; if (st) E.material.color.setHex(st === 2 ? 0xff9a2a : 0xffe04a); }   // 手在書上＝書的邊框發黃光；抓住了＝橘
-function bookHandVR(dt) {   // V0.1.12：手在書上撥過去就翻頁（任何角度、任何手勢）：0.4 秒內從右往左移動超過書寬的 3 成＝下一頁，從左往右＝上一頁
-  BOOK.dt = dt; const now = (BOOK.clk = (BOOK.clk || 0) + dt); let on = null;   // 自己的時鐘（BOOK.t 翻完頁會歸零，不能拿來算撥的速度）
-  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i], L = vis(h) ? bookPalmVR(h) : null;
-    if (!L) { delete BOOK.hist[i]; continue; } if (!on) on = L;
-    const hi = BOOK.hist[i] || (BOOK.hist[i] = []); hi.push([now, L.x]); while (hi.length && now - hi[0][0] > 0.4) hi.shift();
-    const dx = L.x - hi[0][1];
-    if (!BOOK.flip && BOOK.cd <= 0 && hi.length >= 3 && Math.abs(dx) > 0.3) { BOOK.cd = bookFlip(dx < 0 ? 1 : -1) ? 0.7 : 0.5; BOOK.hist = {}; } }
-  bookTint(on ? Math.sign(on.x) : 0, on ? 1 : 0);   // 手在書上：書的邊框發黃光
+// V0.1.14：畫面看著書（書在畫面裡）時，用「鏡頭拍得到的整個畫面」（左上角黃框小視窗那個範圍）判斷手的位置——手不用對準書、也不管速度：
+//   手從畫面右邊（右側 1/3）一路滑到左邊（左側 1/3）＝下一頁；從左邊滑到右邊＝上一頁。翻完手要先回到那一側才會再翻。
+//   拿著元素球或劍的手不算（丟球、揮劍不會順便翻書）。書在畫面裡而且看得到手時，書的邊框發黃光（表示可以翻）
+const BOOK_ZONE = 0.35;   // 鏡頭畫面左右 -1～1：> 0.35＝右邊、< -0.35＝左邊
+function bookOnScreenVR() { const v = BOOK.body.localToWorld(new V3(0, 0, 0)), c = v.clone().applyMatrix4(VR.cam.matrixWorldInverse); if (c.z > 0) return false; v.project(VR.cam); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }
+function bookHandVR(dt) {
+  BOOK.dt = dt; const kd = k || 1, half = vAsp() / 2, onScr = bookOnScreenVR(); let any = false; BOOK.side = BOOK.side || {};
+  for (const i in BOOK.side) if (!vis(lastHands[i])) delete BOOK.side[i];   // 手離開鏡頭畫面＝重新開始（不會因為從另一邊回來就翻頁）
+  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i], w = vis(h) && onScr && C[i] && C[i].st !== 'ball' && !(G[i] && G[i].sword) ? h.get('wrist') : null, m = w && h.get('middle-finger-phalanx-proximal');
+    if (!w || !m) { delete BOOK.side[i]; continue; } any = true;
+    const x = clamp((w.x + m.x) / 2 / kd / half, -1.5, 1.5);   // 手掌在鏡頭畫面上的左右位置（-1＝最左、1＝最右）
+    const sd = x > BOOK_ZONE ? 'R' : x < -BOOK_ZONE ? 'L' : null, st = BOOK.side[i];
+    if (sd && st && sd !== st && !BOOK.flip) { bookFlip(sd === 'L' ? 1 : -1); BOOK.side[i] = sd; }   // 從一邊滑到另一邊＝翻頁（右→左＝下一頁）；到了那一側就當新的起點
+    else if (sd && !st) BOOK.side[i] = sd; }
+  bookTint(any ? 1 : 0, any ? 1 : 0);
 }
 // 用手指在螢幕上的書左右滑也可以翻頁
 { const cv = renderer.domElement;
@@ -6320,7 +6338,7 @@ function tutShow(force) {
   if (off && !force) return; const vrAuto = force === 'vr'; if (vrAuto) force = false;
   if (!BOOK.g) bookBuild(); BOOK.on = true; BOOK.g.visible = true; BOOK.flip = null; BOOK.pv.visible = false; if (force) BOOK.page = 0; BOOK.t = 0; BOOK.hist = {};
   BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); $('tutBtn').textContent = '略過教學';
-  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你前下方：低頭就看得到；手在書上從右撥到左＝下一頁、從左撥到右＝上一頁', 4500); }
+  if (MON.vr) { if (!vrAuto || !off) toast('魔法書在你前下方：低頭看著書，手從畫面右邊滑到左邊＝下一頁、左滑到右＝上一頁（不管快慢）', 4500); }
   else toast('魔法書：手在書上往左揮＝下一頁、往右揮＝上一頁；按「略過教學」收起來', 4000);
 }
 function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
