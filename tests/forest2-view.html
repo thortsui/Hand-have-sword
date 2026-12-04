@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>寫實森林預覽</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#lb{position:fixed;left:8px;top:6px;color:#fff;font:13px sans-serif;text-shadow:0 0 3px #000}</style></head>
+<body><div id="lb"></div>
+<script type="module">
+// fx3d/forest2.js 的預覽：玩家視角（眼睛 1.58 公尺、fov 62，跟遊戲一樣）
+// 網址參數：?mobile（手機版 390×844）、?shadows（桌機開陰影）、?proc（不載照片貼圖，只看程式產生的）
+// window.shot(名稱) 擺好鏡頭畫一張，回傳這一張的 draw call / 三角形；window.info＝整個場景的三角形數、建構時間
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { buildForest } from '../fx3d/forest2.js';
+const q = new URLSearchParams(location.search), mobile = q.has('mobile'), shadows = q.has('shadows');
+const W = mobile ? 390 : 1280, H = mobile ? 844 : 720;
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(1); ren.setSize(W, H); ren.shadowMap.enabled = shadows; ren.shadowMap.type = THREE.PCFSoftShadowMap; document.body.appendChild(ren.domElement);
+const sc = new THREE.Scene(), t0 = performance.now();
+const F = buildForest(sc, { mobile, renderer: ren, seed: 12345, shadows, base: q.has('proc') ? './nothing/' : '../assets/forest/' });
+const buildMs = Math.round(performance.now() - t0); const loaded = await F.ready;
+sc.fog = F.fog; sc.background = F.background; ren.toneMapping = F.renderer.toneMapping;
+// 假怪物（看 45～55 公尺外的東西在霧和背景前面清不清楚）：藍色史萊姆、紫色石像
+const mon = new THREE.Group(); sc.add(mon);
+for (const [x, z, c, r] of [[-3, -46, 0x5fc8ff, 0.65], [6, -52, 0xb07cff, 0.8], [1, -24, 0x5fc8ff, 0.65], [-9, -34, 0xff6fb0, 0.55]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshLambertMaterial({ color: c })); m.scale.y = 0.8; m.position.set(x, r * 0.8, z); mon.add(m); }
+const cam = new THREE.PerspectiveCamera(62, W / H, 0.1, 140);
+let tris = 0, draws = 0; sc.traverse(o => { if (!o.isMesh && !o.isPoints) return; const g = o.geometry, n = g.index ? g.index.count / 3 : g.attributes.position.count / 3, k = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1; if (o.isMesh && o.parent !== mon) { tris += n * k; draws++; } });
+window.info = { buildMs, loaded, sceneTris: Math.round(tris), meshes: draws, mobile };
+const V = { fwd: [0, 0, 0, -0.05], down: [0, 0, 0, -Math.PI / 6], camp: [0, 0, Math.atan2(-6, 7), -0.12], cabin: [0, 0, Math.atan2(-13.5, 14), -0.06], back: [0, 0, Math.PI, -0.05],
+  campnear: [3.2, -2.6, Math.atan2(-2.8, 4.4), -0.25], cabnear: [7.5, -6.5, Math.atan2(-6, 7.5), -0.08], left: [0, 0, Math.PI / 2, -0.05] };
+window.shot = (name) => { const [x, z, yaw, pitch] = V[name]; cam.position.set(x, 1.58, z); cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.updateMatrixWorld(true);
+  for (let i = 0; i < 3; i++) F.update(1 / 60, 3 + i / 60); ren.render(sc, cam); const r = { calls: ren.info.render.calls, tris: ren.info.render.triangles };
+  document.getElementById('lb').textContent = `${name}${mobile ? '（手機）' : ''}　畫面 ${r.calls} draw call、${r.tris} 三角形　場景 ${window.info.sceneTris} 三角形　照片貼圖 ${loaded} 組`; ren.render(sc, cam); return r; };
+window.done = true;
+</script></body></html>

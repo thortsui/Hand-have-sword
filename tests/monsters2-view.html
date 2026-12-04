@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><title>新怪物預覽</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}.lb{position:fixed;color:#fff;font:15px sans-serif;text-shadow:0 0 3px #000,0 0 2px #000}</style></head>
+<body><div id="labels"></div>
+<script type="module">
+// 8 種新怪物預覽：暗綠地面＋黃昏光（偏暖方向光＋冷色環境光＋霧）
+// window.showAt(view, o)：view = 'front' 正面一排 | 'three' 三分之二側面 | 'far' 8 公尺外玩家視角 | 'grid' 8 格近照 | 'single' 單隻近照（o.idx）
+//   o = { special: 特殊動作, walk: 走路中, attack: 攻擊進度, mobile: 用手機版模型, t: 模擬幾秒 }
+// window.info = 每種的三角形數（電腦／手機）
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { TYPES, createMonster } from '../fx3d/monsters2.js';
+const W = 1600, H = 900, NAMES = { icehog: '冰晶刺蝟', crow: '骷髏烏鴉', knight: '暗影騎士', fairy: '治療精靈', lizard: '火焰蜥蜴', mole: '殭屍鼴鼠', mirror: '鏡面魔像', mimic: '寶箱怪' };
+const SPV = { icehog: 0.85, crow: 0.6, knight: 1, fairy: 0.7, lizard: 1, mole: 0.55, mirror: 1, mimic: 1 };
+const WID = { icehog: 0.7, crow: 1.15, knight: 1.3, fairy: 0.85, lizard: 1.1, mole: 1.0, mirror: 1.75, mimic: 1.0 };
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); ren.setScissorTest(true);
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; document.body.appendChild(ren.domElement);
+const sc = new THREE.Scene(), bg = 0x3b4858; sc.background = new THREE.Color(bg); sc.fog = new THREE.Fog(bg, 14, 55);
+sc.add(new THREE.HemisphereLight(0x8aa4d6, 0x22301e, 1.0));
+const sun = new THREE.DirectionalLight(0xffc08a, 2.5); sun.position.set(-6, 7, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 5, bottom: -3, near: 1, far: 30 }); sun.shadow.bias = -0.0005; sc.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x1e3420, roughness: 1 })); ground.rotation.x = -PI2(); ground.receiveShadow = true; sc.add(ground);
+function PI2() { return Math.PI / 2; }
+const tm = new THREE.MeshLambertMaterial({ color: 0x23472b, flatShading: true });
+for (let i = 0; i < 30; i++) { const a = i * 2.4, r = 12 + (i * 3.7) % 16, t = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4, 6), tm); t.position.set(Math.cos(a) * r, 2, -Math.abs(Math.sin(a) * r) - 6); sc.add(t); }
+const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 200);
+let mons = [], X = [];
+function build(mobile) {
+  mons.forEach(m => m.dispose()); mons = []; X = [];
+  const tot = TYPES.reduce((s, k) => s + WID[k], 0); let x = -tot / 2;
+  TYPES.forEach((k, i) => { const m = createMonster(k, { mobile, seed: i + 1 }); x += WID[k] / 2; m.obj.position.set(x, 0, 0); X.push(x); x += WID[k] / 2; sc.add(m.obj); mons.push(m); });
+}
+const info = {}; for (const k of TYPES) { const a = createMonster(k, {}), b = createMonster(k, { mobile: true }); info[k] = { tris: a.tris, trisMobile: b.tris, height: a.height, radius: a.radius }; a.dispose(); b.dispose(); }
+window.info = info;
+let curMobile = null;
+const box = new THREE.Box3(), ctr = new THREE.Vector3(), sz = new THREE.Vector3();
+function frame(i, yaw, dist, fov) {
+  box.setFromObject(mons[i].obj); box.getCenter(ctr); box.getSize(sz);
+  const r = Math.max(sz.y, sz.x * 0.75, sz.z * 0.75) * 0.5; cam.fov = fov; const d = dist || r / Math.tan(fov * Math.PI / 360) * 1.45;
+  cam.position.set(ctr.x + Math.sin(yaw) * d, ctr.y + d * 0.18, ctr.z + Math.cos(yaw) * d); cam.lookAt(ctr); cam.updateProjectionMatrix();
+}
+const labels = document.getElementById('labels');
+function label(txt, x, y) { const d = document.createElement('div'); d.className = 'lb'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.textContent = txt; labels.appendChild(d); }
+window.showAt = (view, o = {}) => {
+  const mob = !!o.mobile; if (curMobile !== mob) { build(mob); curMobile = mob; }
+  labels.innerHTML = '';
+  const T = o.t || 1.6, dt = 1 / 60;
+  mons.forEach((m, i) => m.dispose && (m.obj.rotation.y = 0));
+  for (let t = 0; t < T; t += dt) mons.forEach((m, i) => {
+    const k = TYPES[i], st = { moving: !!o.walk, speed: o.walk ? 1.3 : 0, attack: o.attack || 0, special: o.special ? Math.min(SPV[k], t / T * 1.3 * SPV[k]) : 0, hurt: o.hurt || 0 };
+    m.update(dt, st); m.setFlash(o.flash || 0); if (o.tint !== undefined) m.setTint(o.tint);
+  });
+  if (view === 'grid') {
+    const cw = W / 4, ch = H / 2; cam.aspect = cw / ch;
+    mons.forEach((m, i) => { const cx = (i % 4) * cw, cy = (1 - Math.floor(i / 4)) * ch; mons.forEach((n, j) => n.obj.visible = j === i); frame(i, 0.6, 0, 32);
+      ren.setViewport(cx, cy, cw, ch); ren.setScissor(cx, cy, cw, ch); ren.render(sc, cam); label(NAMES[TYPES[i]], cx + 8, H - cy - ch + 6); }); mons.forEach(n => n.obj.visible = true);
+  } else {
+    cam.aspect = W / H; ren.setViewport(0, 0, W, H); ren.setScissor(0, 0, W, H);
+    if (view === 'single') { mons.forEach((n, j) => n.obj.visible = j === o.idx); frame(o.idx, o.yaw ?? 0.6, 0, 30); label(NAMES[TYPES[o.idx]], 10, 8); }
+    else if (view === 'front') { cam.fov = 40; cam.position.set(0, 1.6, 8.5); cam.lookAt(0, 1.0, 0); }
+    else if (view === 'three') { cam.fov = 40; cam.position.set(6.2, 2.0, 6.5); cam.lookAt(0.3, 0.9, 0); }
+    else if (view === 'far') { cam.fov = 60; cam.position.set(0, 1.6, 8); cam.lookAt(0, 1.0, 0); }
+    cam.updateProjectionMatrix(); ren.render(sc, cam); mons.forEach(n => n.obj.visible = true);
+  }
+  return true;
+};
+window.done = true;
+</script></body></html>

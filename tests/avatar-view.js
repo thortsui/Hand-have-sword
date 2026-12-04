@@ -8,6 +8,7 @@ const SHOTS = ['front', 'side', 'back', 'fp', 'handsL', 'handsR'];
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
   pg.on('pageerror', e => console.log('ERR', e.message)); pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('CONSOLE', m.text().slice(0, 600)); });
   await pg.goto(`http://localhost:${port}/tests/avatar-view.html${mob ? '?mobile' : ''}`); await pg.waitForFunction(() => window.done, null, { timeout: 60000 });
-  console.log('info', JSON.stringify(await pg.evaluate(() => window.info)));
+  console.log('info', JSON.stringify(await pg.evaluate(() => [window.info, window.texMs])));
   for (const n of SHOTS) { await pg.evaluate(v => window.view(v), n); await pg.screenshot({ path: path.join(OUT, `avatar-${n}${mob ? '-m' : ''}.png`) }); console.log('shot', n); }
+  await pg.evaluate(() => window.bright(true)); for (const n of ['front', 'handsL']) { await pg.evaluate(v => window.view(v), n); await pg.screenshot({ path: path.join(OUT, `avatar-${n}-bright${mob ? '-m' : ''}.png`) }); }
   await b.close(); srv.close(); console.log('ok'); })();

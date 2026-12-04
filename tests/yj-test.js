@@ -17,7 +17,7 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; fs.readFi
     const hps = () => S.dbg('MON.list.map(m => Math.round(m.maxHp - m.hp))');
     const out = {};
     const run = async (name, act) => { resetGame(); S.yj(true); S.dbg('YJ.dmax = 0; YJ.last = null;'); mons(); for (let i = 0; i < 14; i++) await frame('sword', { x: 0, y: -0.01 }); const info0 = S.yjInfo();
-      await act(); for (let i = 0; i < 50; i++) await frame('sword', out.__end || { x: 0, y: -0.01 }); const info = S.yjInfo(); out[name] = { dmax: info.dmax, last: info.last, summoned: info0.log.some(l => l.startsWith('summon')), log: info.log, dmg: hps(), st: info.st }; out.__end = null; };
+      await act(); for (let i = 0; i < 90; i++) await frame('sword', out.__end || { x: 0, y: -0.01 }); const info = S.yjInfo(); out[name] = { dmax: info.dmax, last: info.last, summoned: info0.log.some(l => l.startsWith('summon')), log: info.log, dmg: hps(), st: info.st }; out.__end = null; };
     // 往左揮（畫面左＝測試手 x 變大）
     await run('往左揮', async () => { for (let k = 1; k <= 4; k++) await frame('sword', { x: 0.12 * k / 4, y: -0.01 }); out.__end = { x: 0.12, y: -0.01 }; });
     await run('往右揮', async () => { for (let k = 1; k <= 4; k++) await frame('sword', { x: -0.12 * k / 4, y: -0.01 }); out.__end = { x: -0.12, y: -0.01 }; });

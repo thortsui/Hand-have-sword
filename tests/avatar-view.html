@@ -5,7 +5,7 @@
 // 連機隊友人形預覽：四種職業站一排（法師、魔法戰士、御劍師、村民），兩手擺不同姿勢，黃昏森林的燈光
 // 截圖腳本用 window.view(名稱) 切鏡頭；window.info 是三角形數；網址加 ?mobile 看手機版；?anim 會自己動（看平滑）
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import { createAvatar, handPoints } from '../fx3d/avatar.js';
+import { createAvatar, handPoints, warmAvatarTextures } from '../fx3d/avatar.js';
 const q = new URLSearchParams(location.search), mobile = q.has('mobile');
 const W = innerWidth, H = innerHeight;
 const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); document.body.appendChild(ren.domElement);
@@ -18,6 +18,7 @@ for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 7 + (i * 3.7) % 9, x = Mat
   const t = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.2, 5), trunkM); t.position.set(x, 0.6, z); sc.add(t);
   const l = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 6), leafM); l.position.set(x, 2.3, z); sc.add(l); }
 
+const tt0 = performance.now(); warmAvatarTextures(mobile); window.texMs = Math.round(performance.now() - tt0);
 const PEOPLE = [
   { name: '小明', cls: 'mage', color: 0x7a4cff, busy: 0.85, hp: 1,
     hands: [handPoints('open', 0, [-0.2, -0.12, -0.42], [-0.15, 0, 0.12]), handPoints('sword', 1, [0.18, -0.22, -0.34], [-Math.PI / 2, 0, 0])] },
@@ -40,6 +41,8 @@ const VIEWS = {
   handsL: [[-1.75, 1.5, -1.25], [-1.95, 1.4, -0.35]],
   handsR: [[1.45, 1.42, -1.25], [1.25, 1.22, -0.3]],
 };
+const hemi = sc.children.find(o => o.isHemisphereLight);
+window.bright = on => { sc.background.set(on ? 0xd8dadd : FOGC); sc.fog.color.set(on ? 0xd8dadd : FOGC); ground.material.color.set(on ? 0xb8b8b4 : 0x3d5a2e); hemi.intensity = on ? 2.4 : 1.35; sun.intensity = on ? 2.2 : 1.5; };
 window.view = n => { const v = VIEWS[n]; cam.position.set(...v[0]); cam.lookAt(...v[1]); cam.updateMatrixWorld(); ren.render(sc, cam);
   document.getElementById('lb').textContent = `${n}　法師（施法中）｜魔法戰士（擋怪值 55%）｜御劍師（30%）｜村民（擋怪值用完）${mobile ? '　手機版' : ''}`; };
 window.view('front');

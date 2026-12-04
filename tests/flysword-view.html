@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><title>飛劍預覽</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#lb{position:fixed;left:8px;top:6px;color:#fff;font:14px sans-serif;text-shadow:0 0 3px #000}</style></head>
+<body><div id="lb"></div>
+<script type="module">
+// 御劍飛劍預覽：上半＝黃昏暗綠森林（有霧）、下半＝亮灰背景
+// window.showAt(模式, 秒數)：hover＝6 把懸停（無元素＋火冰雷風土）、near＝劍柄近看、fly＝沿弧線飛（上：無/火/冰，下：雷/風/土）、
+//   stop＝飛到 0.3 秒停下（看軌跡收掉）、pov＝玩家視角往前飛出去
+// window.info＝三角形數
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { createFlySword } from '../fx3d/flysword.js';
+const W = 1500, H = 900, mobile = new URLSearchParams(location.search).has('mobile');
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); ren.setScissorTest(true); document.body.appendChild(ren.domElement);
+const EL = [-1, 0, 1, 2, 3, 4], NM = ['無', '火', '冰', '雷', '風', '土'];
+function makeScene(light) {
+  const sc = new THREE.Scene(), bgc = light ? 0xdfe5ec : 0x2a4f58; sc.background = new THREE.Color(bgc); if (!light) sc.fog = new THREE.Fog(bgc, 16, 82);
+  sc.add(new THREE.HemisphereLight(light ? 0xffffff : 0xa9cbee, light ? 0x888888 : 0x2c3d24, light ? 2.2 : 1.35));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: light ? 0xc4c6c8 : 0x1f3a22 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+  if (!light) { const tm = new THREE.MeshLambertMaterial({ color: 0x2f6a3a, flatShading: true });
+    for (let i = 0; i < 30; i++) { const a = i * 2.4, r = 9 + (i * 3.7) % 14, t = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3, 6), tm); t.position.set(Math.cos(a) * r, 1.5, -Math.abs(Math.sin(a) * r) - 4); sc.add(t); } }
+  return { sc, sw: [] };
+}
+const A = makeScene(false), B = makeScene(true);
+const cam = new THREE.PerspectiveCamera(40, W / (H / 2), 0.02, 200);
+function clear(s) { s.sw.forEach(x => x.dispose()); s.sw = []; }
+function add(s, el) { const f = createFlySword({ el, mobile }); s.sc.add(f.obj); s.sw.push(f); return f; }
+const UP = new THREE.Vector3(0, 1, 0), tv = new THREE.Vector3();
+// 弧線：中心 c、半徑 r，從 a0 角度開始以 spd 公尺/秒繞
+function arc(c, r, a0, spd, t, out, tan) { const a = a0 + spd / r * t; out.set(c.x + r * Math.sin(a), c.y + 0.35 * Math.sin(a * 0.8), c.z - r * Math.cos(a)); tan.set(r * Math.cos(a), 0.28 * Math.cos(a * 0.8), r * Math.sin(a)).normalize(); }
+let info = null;
+window.showAt = (mode, tt) => {
+  const dt = 1 / 60;
+  for (const [s, half] of [[A, 0], [B, 1]]) {
+    clear(s);
+    if (mode === 'hover' || mode === 'near') {
+      EL.forEach((el, i) => { const f = add(s, el); f.obj.position.set((i - 2.5) * 0.17, 1.0, 0); f.obj.rotation.set(0.12, 0.55 + i * 0.05, -0.1); });
+      for (let t = 0; t <= tt; t += dt) s.sw.forEach(f => f.update(t, dt, { flying: false, speed: 0 }));
+    } else if (mode === 'fly' || mode === 'stop') {
+      const els = half ? [2, 3, 4] : [-1, 0, 1];
+      els.forEach((el, i) => { const f = add(s, el); f.c = new THREE.Vector3((i - 1) * 3.2, 1.1, -3.5); f.a0 = -2.0 + i * 0.3; });
+      for (let t = 0; t <= tt; t += dt) s.sw.forEach(f => { const fly = mode === 'fly' || t < 0.3; if (fly) { arc(f.c, 1.4, f.a0, 14, t, f.obj.position, tv); f.obj.quaternion.setFromUnitVectors(UP, tv); } f.update(t, dt, { flying: fly, speed: fly ? 14 : 0 }); });
+    } else if (mode === 'flynear') {   // 近看一把沿弧線飛（看劍、殘影、光帶細節）：上＝火、下＝雷
+      const f = add(s, half ? 2 : 0); f.c = new THREE.Vector3(0, 1.1, -1.7);
+      for (let t = 0; t <= tt; t += dt) { arc(f.c, 0.9, -1.9, 10, t, f.obj.position, tv); f.obj.quaternion.setFromUnitVectors(UP, tv); f.update(t, dt, { flying: true, speed: 10 }); }
+    } else if (mode === 'pov') {   // 從手邊往前飛向 8 公尺外的怪物，稍微往左彎
+      const els = half ? [3, 2] : [0, 1];
+      els.forEach((el, i) => { const f = add(s, el); f.side = i ? 1 : -1; });
+      for (let t = 0; t <= tt; t += dt) s.sw.forEach(f => { const u = Math.min(1, t * 18 / 8), x = f.side * (0.25 + 1.6 * u * u) , y = 1.25 + 0.15 * u, z = -0.45 - 8 * u;
+        const nx = f.side * 3.2 * u, ny = 0.15, nz = -8; tv.set(nx * 18 / 8, ny, nz).normalize();
+        f.obj.position.set(x, y, z); f.obj.quaternion.setFromUnitVectors(UP, tv); f.update(t, dt, { flying: true, speed: 18 }); });
+    }
+    info = s.sw[0] ? s.sw[0].info : null;
+  }
+  if (mode === 'hover') { cam.fov = 40; cam.position.set(0.05, 1.32, 1.2); cam.lookAt(0, 1.28, 0); }
+  else if (mode === 'near') { cam.fov = 30; cam.position.set(-0.05, 1.08, 0.36); cam.lookAt(-0.17, 1.03, 0); }
+  else if (mode === 'flynear') { cam.fov = 50; cam.position.set(0, 1.75, 0.5); cam.lookAt(0, 1.0, -1.7); }
+  else if (mode === 'pov') { cam.fov = 60; cam.position.set(0, 1.6, 0.2); cam.lookAt(0, 1.2, -6); }
+  else { cam.fov = 45; cam.position.set(0, 3.2, 3.6); cam.lookAt(0, 1.0, -3.2); }
+  cam.updateProjectionMatrix();
+  for (const [s, y] of [[A, H / 2], [B, 0]]) { ren.setViewport(0, y, W, H / 2); ren.setScissor(0, y, W, H / 2); ren.render(s.sc, cam); }
+  window.info = info;
+  document.getElementById('lb').textContent = `${mode} t=${tt.toFixed(2)}s　${mode === 'hover' || mode === 'near' ? '無 火 冰 雷 風 土（左→右）' : mode === 'pov' ? '上：火 冰　下：風 雷' : mode === 'flynear' ? '上：火　下：雷' : '上：無 火 冰　下：雷 風 土'}　劍 ${info ? info.tris : '?'} 三角形`;
+};
+window.showAt('hover', 0.5);
+window.done = true;
+</script></body></html>

@@ -25,7 +25,10 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
     out.dome = { made: d0, aliveFrames: life.filter(Boolean).length, err: S.dbg('fx3dErr.slice(0, 3)'), why: S.dbg('[MON.vr, !!VR.scene, !!FX3X.dome, typeof (FX3X.dome && FX3X.dome.createDome)]') };
     return out;
   });
-  if (SHOT) {   // 截圖：6 種元素各一個半球排在前方地上
+  if (SHOT) {   // 史萊姆新顏色：前方排 6 隻
+    await pg.evaluate(() => { const S = window.__sim; S.dbg(`MON.list.length = 0; MON.packing = true; for (let k = 0; k < 6; k++) { const m = monSpawn('slime'); m.w.x = VR.px - 6 + k * 2.4; m.w.z = VR.pz - 9; m.sp = 0; } MON.packing = false;`); for (let i = 0; i < 5; i++) { S.monTick(1 / 30); S.dbg('vrTick(1/30)'); } });
+    await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOT, 'slimes.png') }); await pg.evaluate(() => window.__sim.dbg('for (const m of MON.list.slice()) monKill(m, false)'));
+   // 截圖：6 種元素各一個半球排在前方地上
     await pg.evaluate(() => { const S = window.__sim; S.dbg(`for (let e = 0; e < 6; e++) { const w = new V3(VR.px - 7.5 + e * 3, 0.05, VR.pz - 11); domeAt(space.worldToLocal(w.clone()), 0.25 * fxS() * 1.4 * FX_K, e); }`); for (let i = 0; i < 10; i++) S.dbg('vrTick(1/30); tickFx3d(1/30);'); });
     await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOT, 'forest-dome.png') });
   }

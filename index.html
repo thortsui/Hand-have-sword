@@ -49,6 +49,8 @@ body.ar #video.pip{top:calc(96px + env(safe-area-inset-top))}
 body.vr #video{opacity:1!important;pointer-events:none;inset:auto!important;top:calc(140px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(26vw,150px)!important;height:auto!important;max-height:42vh;object-fit:contain!important;clip-path:none!important;z-index:3;border-radius:10px;box-shadow:0 0 0 2px #f3c45a,0 0 14px rgba(0,0,0,.6)}   /* 森林模式（V0.1.12）：左上角小視窗看鏡頭拍到的真實畫面；V0.1.16 改成照鏡頭的比例（手機直拿＝直的），整張顯示不裁切 */
 @media (max-width:640px){body.vr #video{top:calc(190px + env(safe-area-inset-top))!important}}
 body.vr canvas{touch-action:none}
+#arPick{z-index:5}#arPick .hint{max-width:440px;margin:0 auto 12px;line-height:1.6}
+body.vr.arpass #video:not(.pip){inset:0!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;z-index:0!important}
 body.vr #flipBtn{display:none}
 #gyroBtn{display:none}body.vr #gyroBtn{display:inline-block}
 #vrStick{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;z-index:4;background:rgba(20,14,6,.35);border:2px solid rgba(243,196,90,.7);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -88,6 +90,10 @@ button:disabled{opacity:.55}
 #skills.pick{background:linear-gradient(to bottom,rgba(18,13,7,.96) 0,rgba(18,13,7,.96) 96px,rgba(18,13,7,0) 170px,rgba(18,13,7,0) 52%,rgba(18,13,7,.97) 70%)}
 #swPane{flex:1;width:100%;max-width:340px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;text-align:center}
 #swPane p{margin:0}
+#skSet{flex:1;width:100%;max-width:440px;text-align:left;font-size:15px}
+.setRow{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:10px;background:rgba(255,255,255,.06);cursor:pointer}
+.setRow input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:#f3c45a}
+.setRow small{opacity:.75;line-height:1.5}
 #skHelp{flex:1;overflow-y:auto;width:100%;max-width:440px;list-style:none;margin:0;padding:0;font-size:14px;line-height:1.6;text-align:left}
 #skTabs button.on{background:#f3c45a;color:#2a1a06}
 #skList{flex:1;overflow-y:auto;width:100%;max-width:440px;text-align:left}
@@ -114,13 +120,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.24","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.24","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.24","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.24","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.24","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.24","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.24","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.24","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.24","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.24"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.25","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.25","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.25","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.25","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.25","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.25","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.25","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.25","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.25","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.25"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.24 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.25 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -148,16 +154,21 @@ button:disabled{opacity:.55}
 <div id="monHud" hidden></div>
 <div id="monFrame" hidden></div>
 <div id="monBanner" hidden></div>
+<div id="arPick" class="sheet" hidden>
+  <h1>AR 對外模式</h1>
+  <p class="hint">要不要開啟 VR 視角？開啟後怪物固定在你周圍的空間裡：轉動手機就能看左右（陀螺儀），也能用搖桿走動。手機沒有陀螺儀、或沒有允許的話，就改成<b>左右滑螢幕轉視角</b>、搖桿（電腦：W A S D）移動。</p>
+  <div class="btns"><button id="arVR" class="primary">開啟 VR 視角（可以轉身、移動）</button><button id="arFlat">不用，一般 AR（怪物從前方走過來）</button><button id="arCancel">返回</button></div>
+</div>
 <div id="coopLobby" class="sheet" hidden>
   <h1>連機模式</h1>
   <p class="hint">1～8 人一起守住後面那面牆。房主的手機當伺服器，大家先選職業再開房或加入。</p>
   <div id="coopStep1">
     <div class="btns"><input id="coopName" maxlength="10" placeholder="你的名字" autocomplete="off"></div>
     <div id="coopCls">
-      <button data-c="mage"><b>法師</b><br>擋怪值低；所有法術＋魔法劍；魔法 2 倍、劍 0.5 倍</button>
-      <button data-c="warrior"><b>魔法戰士</b><br>擋怪值高；魔法劍砍到帶魔法的怪就附魔、打劍氣；劍 2 倍、單手魔法 0.5 倍</button>
-      <button data-c="swordmaster"><b>御劍師</b><br>拉出的劍放手後變飛劍，往左右揮自動攻擊；碰到魔法會附上效果（沒有劍氣）</button>
-      <button data-c="villager" class="on"><b>村民</b><br>除了御劍以外的技能都能用；傷害都 1 倍、擋怪值中等</button>
+      <button data-c="mage"><b>法師</b><br>魔法最強的遠程輸出，但劍很弱、比較脆</button>
+      <button data-c="warrior"><b>魔法戰士</b><br>拿劍站前面擋怪的坦克，砍到魔法怪會附魔</button>
+      <button data-c="swordmaster"><b>御劍師</b><br>放出飛劍，揮手指揮它去砍怪</button>
+      <button data-c="villager" class="on"><b>村民</b><br>什麼都會一點，平衡好上手（新手推薦）</button>
     </div>
     <div class="btns"><button id="coopHost" class="primary">開房（我當房主）</button>
       <input id="coopCode" inputmode="numeric" maxlength="4" placeholder="房號（4 位數）" autocomplete="off"><button id="coopJoin">加入</button><button id="coopBack">返回</button></div>
@@ -177,7 +188,7 @@ button:disabled{opacity:.55}
 </div>
 <div id="skills" hidden>
   <h1>選劍・技能表</h1>
-  <div id="skTabs"><button data-t="pick">選劍</button><button data-t="one" class="on">單手技</button><button data-t="duo">雙手技</button><button data-t="sword">劍＋魔法</button><button data-t="help">說明</button></div>
+  <div id="skTabs"><button data-t="pick">選劍</button><button data-t="one" class="on">單手技</button><button data-t="duo">雙手技</button><button data-t="sword">劍＋魔法</button><button data-t="help">說明</button><button data-t="set">設定</button></div>
   <canvas id="skDemo"></canvas>
   <div id="skCap"></div>
   <div id="skList"></div>
@@ -186,6 +197,9 @@ button:disabled{opacity:.55}
     <p class="hint" id="swDesc"></p>
     <div class="row"><button id="prevSw" class="nav">‹</button><button id="pickSw" class="primary">選用這把</button><button id="nextSw" class="nav">›</button></div>
     <p class="hint">左右滑、或按 ‹ › 換下一把</p>
+  </div>
+  <div id="skSet" hidden>
+    <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光是真的光源，會照亮地面、樹、怪物、史萊姆，並投出即時陰影（森林模式）。比較吃效能，手機可能變卡、發燙。</small></span></label>
   </div>
   <ol id="skHelp" hidden>
     <li>拔劍方式（每把劍都通用）</li>
@@ -226,7 +240,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.24';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.25';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1824,6 +1838,11 @@ function makeOrb(el, order = 32) {
 // 背景載入（不拖慢開遊戲）；還沒載好、或網址加 ?fx2d 就用原本的特效
 const FX3D = [null, null, null, null, null], FX3X = { fuse: null, storm: null, stance: null, seal: null, dome: null };
 const FX3D_ON = !new URLSearchParams(location.search).has('fx2d');
+// V0.1.25 寫實怪物模型：新的 8 種（monsters2.js）、原本的 5 種（monsters1.js）；載不到就用舊的程式模型
+const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'];
+let MON2 = null, MON1 = null, FOREST2 = null;
+import('./fx3d/forest2.js?v=' + APP_VER).then(m => { FOREST2 = m; }).catch(e => console.warn('forest2 載入失敗', e));
+if (FX3D_ON) { import('./fx3d/monsters2.js?v=' + APP_VER).then(m => { MON2 = m; setTimeout(() => { for (const t of m.TYPES) { try { m.createMonster(t, { mobile: MOBILE, seed: 1 }).dispose(); } catch (e) {} } }, 1500); }).catch(e => console.warn('monsters2', e)); import('./fx3d/monsters1.js?v=' + APP_VER).then(m => { MON1 = m; try { m.preload && m.preload(MOBILE); } catch (e) {} }).catch(e => console.warn('monsters1', e)); }
 const fx3dErr = [];   // 3D 特效出過的錯（不讓遊戲當掉；測試時查這裡）
 function fx3dSafe(m, name) {   // 模組的每個 create*：出錯就回傳 null（改用舊特效），update 出錯就讓那個特效結束
   const o = {};
@@ -1882,16 +1901,16 @@ function fxLit(tgt, k, o = {}) {
 }
 // 光的最大半徑＝丟出去的法陣飛到最後的大小（使用者：最大不能超過丟出去的圈圈）
 function litMax() { let hs = 0; for (const g of G) if (g.pose) hs = Math.max(hs, (g.scale || 1) * (g.vs || 1)); return TETHER_R * (hs || 1); }   // ＝丟球那個圈的半徑
-const litC = new THREE.Color(), litP = new THREE.Vector3(); let litE = 0, litW = 0;
+const litC = new THREE.Color(), litP = new THREE.Vector3(); let litE = 0, litW = 0; const litList = [];   // litList：這一格每個技能光（森林座標、顏色、強度）→ 真實光影的點光源
 function tickLits(dt) {
-  litE = 0; litW = 0; litC.setRGB(0, 0, 0); litP.set(0, 0, 0);
+  litE = 0; litW = 0; litC.setRGB(0, 0, 0); litP.set(0, 0, 0); litList.length = 0;
   for (let n = lits.length - 1; n >= 0; n--) {
     const L = lits[n], gone = !L.tgt.parent; L.age += dt; if (gone) L.out += dt / 0.3;
     if (L.out >= 1) { space.remove(L.m); L.m.material.dispose(); lits.splice(n, 1); continue; }
     if (!gone) { L.m.position.copy(L.tgt.position); const want = L.tgt.scale.x * L.k, cap = litMax() * (L.orb ? 1 : 3) /* 手上的元素球：光不超過丟球的圈；大招：最多 3 倍 */; L.R = Math.min(want, cap); L.cut = want > cap ? Math.max(0.6, cap / want) : 1; L.vis = L.tgt.visible; }   // 光的範圍不超過丟出去的法陣
     const env = L.flash ? (0.15 + 0.85 * Math.exp(-L.age * 2.6)) * Math.min(1, L.age / 0.05) : Math.min(1, L.age / 0.25), fl = 0.92 + 0.08 * Math.sin(L.age * 21 + L.ph) * Math.sin(L.age * 13.7);
     const op = L.vis ? L.a * env * (1 - L.out) * fl * (L.cut || 1) : 0; L.m.visible = op > 0.004 && L.R > 0 && !MON.vr;
-    if (MON.vr && op > 0.004 && !L.dark) { L.m.getWorldPosition(ancTmp); litP.addScaledVector(ancTmp, op); litE += op * (L.orb ? 1 : 2.2); litC.r += L.col.r * op; litC.g += L.col.g * op; litC.b += L.col.b * op; litW += op; } L.m.material.uniforms.uA.value = op; L.m.scale.setScalar(Math.max(1e-4, L.R * (1 + 0.25 * L.out)));
+    if (MON.vr && op > 0.004 && !L.dark) { L.m.getWorldPosition(ancTmp); litP.addScaledVector(ancTmp, op); litList.push({ x: ancTmp.x, y: ancTmp.y, z: ancTmp.z, col: L.col, e: op * (L.orb ? 1 : 2.2) }); litE += op * (L.orb ? 1 : 2.2); litC.r += L.col.r * op; litC.g += L.col.g * op; litC.b += L.col.b * op; litW += op; } L.m.material.uniforms.uA.value = op; L.m.scale.setScalar(Math.max(1e-4, L.R * (1 + 0.25 * L.out)));
   }
 }
 function fx3dAdd(h, pos, scale = 1, o = {}) {
@@ -1968,6 +1987,7 @@ const balls = Array(10).fill(null);
 function ballOrb(i, el) { let b = balls[i]; if (!b || b.userData.el !== el) { if (b) b.userData.kill(); b = balls[i] = makeOrb(el); } return b; }
 const rf = () => Math.random();
 function boom(pos, big = 1, el = 0) {
+  if (BUFF.el >= 0 && el === BUFF.el) big *= 1.5;   // 寶箱怪的強化：範圍 1.5 倍
   const S = fxS() * big * FX_K; pos = keepIn(pos.clone(), 0.7 * S);
   shake(Math.min(1, 0.35 * big)); flash(pos, 0.6 * S, 0.08, 0xffffff);   // 先一道很短的白光（太大太久會整片洗白）
   if (MON.on) monBlast(pos, 0.25 * S, (1.5 + 1.5 * big) * FX_BOOST, el);   // 怪物模式：爆炸範圍內的怪物扣血
@@ -2168,7 +2188,7 @@ const VR_AK = { ougi: [1.0, 1], combo: [0.9, 0.9], chain: [0.7, 0.6], ring: [0.8
 function vrArea(spot, sk, fn) {
   const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
   const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
-  for (const m of MON.list) if (m.hp > 0 && m.w) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
+  for (const m of MON.list) if (m.hp > 0 && m.w && !m.under) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
   const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : VR_MON);
   const Gs = Rw * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
   g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
@@ -2270,7 +2290,7 @@ function castSkill0(i, c, sk, hands) {
   if (!sk.sub && sk.kind !== 'ward') { const tg = sk._tg;   // 拿著元素球、或這招的特效還在（使用者選「只看特效」：每招都用張開收尾，看手勢的話張開就永遠不消失）
     palmSealSpawn(i, sk.el, sk.kind, sk.el2, () => (sk.kind === 'orb' && C[i].st === 'ball') || (!!tg && tagAlive(tg))); }
   if (sk.kind === 'orb') {
-    c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
+    c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = (sk.multi || 1) + (BUFF.el >= 0 && (sk.el === BUFF.el || sk.el2 === BUFF.el || (sk.els || []).includes(BUFF.el)) ? 1 : 0);   // 寶箱怪的強化：數量 +1 c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
     for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), PK_EL[sk.el], 3, sk.el);
   } else if (sk.kind === 'nova' && fx3dHas(sk.el, 'createNova')) {   // 3D 爆發：一圈往外擴的立體衝擊波（傷害照舊）
@@ -4103,7 +4123,7 @@ async function playCam(v) {
 }
 async function startCam() {
   stopCam();
-  if (MON.ar && !MON.vr && MOBILE) return startCamAR();
+  if (MON.ar && (!MON.vr || VR.arPass) && MOBILE) return startCamAR();   // AR＋VR 視角也用 AR 的鏡頭（後鏡頭當背景、前鏡頭偵測手）
   // 電腦：沒有前後鏡頭之分，用裝置 ID 指定網路攝影機（有多支就能切換）；解析度高一點，大螢幕背景才不會糊
   // 手機：依螢幕方向要直的或橫的畫面（以前固定要 640×480，有些手機直拿也給橫的畫面，或轉向後畫面變橫）
   const port = innerHeight > innerWidth; camPort = port;
@@ -4411,9 +4431,16 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
   } finally { clearInterval(progT); camStarting = false; for (const b of all) b.disabled = false; btn.textContent = label; }
 }
 camBtn.onclick = () => startCamMode(false);
-$('arBtn').onclick = () => startCamMode(true, true);
-$('vrBtn').onclick = () => { if (GYRO.want) gyroStart(); startCamMode(true, true, true); };
-$('yjBtn').onclick = () => { if (GYRO.want) gyroStart(); startCamMode(true, true, true, true); };   // 御劍模式（V0.1.22）：森林＋劍指召喚飛劍   // VR 森林：怪物模式＋全螢幕版面＋森林場景
+$('arBtn').onclick = () => { $('arPick').hidden = false; $('panel').hidden = true; };   // V0.1.25（使用者）：進 AR 先問要不要開 VR 視角
+$('arFlat').onclick = () => { $('arPick').hidden = true; $('panel').hidden = false; VR.arPass = false; startCamMode(true, true); };
+$('arCancel').onclick = () => { $('arPick').hidden = true; $('panel').hidden = false; };
+$('arVR').onclick = () => {   // AR＋VR 視角：就是森林模式的 3D 世界（怪物在你周圍、可以轉身走動），但不畫森林，背景換成後鏡頭的畫面
+  $('arPick').hidden = true; $('panel').hidden = false; VR.arPass = true;
+  if (MOBILE) { GYRO.want = true; try { localStorage.setItem('runeGyro', '1'); } catch (e) {} $('gyroBtn').textContent = '陀螺儀：開'; GYRO.ly = null; gyroStart(); }   // 要在點擊裡呼叫（iPhone）；不能用會提示改用滑螢幕
+  startCamMode(true, true, true);
+};
+$('vrBtn').onclick = () => { VR.arPass = false; if (GYRO.want) gyroStart(); startCamMode(true, true, true); };
+$('yjBtn').onclick = () => { VR.arPass = false; if (GYRO.want) gyroStart(); startCamMode(true, true, true, true); };   // 御劍模式（V0.1.22）：森林＋劍指召喚飛劍   // VR 森林：怪物模式＋全螢幕版面＋森林場景
 // 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
 let cams = [];
 async function listCams() {
@@ -4447,10 +4474,14 @@ $('endBtn').onclick = () => { const co = COOP.on; stopCam(); video.hidden = true
 // 比劍指停 0.25 秒 → 食指、中指指尖前方浮出一把飛劍（跟著手指的方向）。
 // 往哪揮（手掌在鏡頭畫面上 0.2 秒內移動超過約半個手掌長，約 10 公分的快速揮動）或劍指轉向哪（3D 骨骼：手腕→食指尖的方向，跟召喚時比轉超過 30°）＝飛劍飛去打那個方向最近的怪物；
 //   畫面上左右最接近那個方向的怪物；那邊沒怪物就往那個方向飛一段再飛回來。打完飛回手上，可以再揮。手放開劍指 0.4 秒＝飛劍消失
-const YJ = [], YJ_HOLD = 0.25, YJ_SWING = 0.45, YJ_SWING_T = 0.2, YJ_TURN = 30 * Math.PI / 180, YJ_CONE = 40 * Math.PI / 180, YJ_SPD = 18, YJ_BACK = 22, YJ_DMG = 3;
+const YJ = [], YJ_HOLD = 0.25, YJ_SWING = 0.45, YJ_SWING_T = 0.2, YJ_TURN = 30 * Math.PI / 180, YJ_CONE = 40 * Math.PI / 180, YJ_SPD = 8, YJ_BACK = 6, YJ_DMG = 3;
 const yjV = new V3(), yjU = new V3(), yjQ = new THREE.Quaternion(), YJ_UP = new V3(0, 1, 0);
 let yjLog = [];
-function yjReset() { for (const y of YJ) if (y && y.m) { y.m.parent && y.m.parent.remove(y.m); } YJ.length = 0; yjLog = []; }
+function yjReset() { for (const y of YJ) if (y && y.m) yjDrop(y); YJ.length = 0; yjLog = []; }
+// V0.1.25（使用者：飛劍更精美、飛的時候有明顯軌跡、速度約火球一半、打完不要馬上飛回來）：fx3d/flysword.js 的寫實飛劍＋沿路徑的光帶；模組還沒載好時先用舊的方塊劍
+let FLYSWORD = null; if (FX3D_ON) import('./fx3d/flysword.js?v=' + APP_VER).then(m => { FLYSWORD = m; }).catch(e => console.warn('flysword', e));
+function yjMake(y) { if (FLYSWORD) { try { y.fs = FLYSWORD.createFlySword({ el: y.el ?? -1, mobile: MOBILE }); y.m = y.fs.obj; } catch (e) { y.fs = null; } } if (!y.fs) y.m = yjMesh(); VR.scene.add(y.m); }
+function yjDrop(y) { if (y.fs) { try { y.fs.dispose(); } catch (e) {} } y.m && y.m.parent && y.m.parent.remove(y.m); y.m = null; y.fs = null; }
 function yjMesh() {
   const g = new THREE.Group(), gold = new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), dark = new THREE.MeshBasicMaterial({ color: 0x6b4a1c });
   const blade = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.5, 0.006), gold); blade.position.y = 0.3; g.add(blade);
@@ -4472,12 +4503,19 @@ function yjTick(dt, hands) {
     // 飛劍要停的位置：食指、中指指尖的中間，再往手指方向前面 8 公分；劍身沿著手指方向
     let anchor = null, fdir = null;
     if (h) { const a = yjWorld(h, 'index-finger-tip'), b = yjWorld(h, 'middle-finger-tip'), m = yjWorld(h, 'middle-finger-phalanx-proximal'); if (a && b && m) { anchor = a.add(b).multiplyScalar(0.5); fdir = anchor.clone().sub(m).normalize(); anchor.addScaledVector(fdir, 0.08); } }
-    if (y.st === 'none') { if (MON.yj && y.hold >= YJ_HOLD && anchor) { y.m = yjMesh(); VR.scene.add(y.m); y.pos = anchor.clone(); y.st = 'hover'; y.aim0 = yjAimLocal(hRaw); y.hist = []; sfx('start'); yjLog.push('summon:' + i); } continue; }
+    if (y.st === 'none') { if (MON.yj && y.hold >= YJ_HOLD && anchor) { yjMake(y); y.pos = anchor.clone(); y.st = 'hover'; y.aim0 = yjAimLocal(hRaw); y.hist = []; sfx('start'); yjLog.push('summon:' + i); } continue; }
     if (y.st === 'hover') {
       if (y.keep) { if (!anchor) { y.lost = (y.lost || 0) + dt; if (y.lost > 3) y.st = 'gone'; } else y.lost = 0; }   // 連機・御劍師的飛劍：手不見 3 秒才消失，手勢不管
       if (y.keep ? !anchor : (y.off > 0.4 || !anchor)) { if (!y.keep) y.st = 'gone'; }
       else {
-        y.pos.lerp(anchor, Math.min(1, dt * 18)); yjQ.setFromUnitVectors(YJ_UP, fdir); y.m.quaternion.slerp(yjQ, Math.min(1, dt * 14));
+        // V0.1.25（使用者：劍朝向玩家、在空中稍微旋轉懸浮抖動，像武俠小說／AI 劇裡的飛劍）：劍身大致直立、往手指方向斜一點，刃面轉向玩家；
+        //   上下慢慢浮（約 2.5 公分）、左右慢慢擺（±22°）、劍身輕輕傾（±7°），再加一點很細的高頻抖動
+        const ht = now + i * 1.7, bob = Math.sin(ht * 2.2) * 0.025, jit = (Math.sin(ht * 47) + Math.sin(ht * 61.3)) * 0.0015;
+        yjV.copy(anchor); yjV.y += bob + 0.06; yjV.x += jit; yjV.z += jit * 0.7; y.pos.lerp(yjV, Math.min(1, dt * 10));
+        const ax = yjU.copy(YJ_UP).lerp(fdir, 0.3).normalize(), toCam = VR.cam.position.clone().sub(y.pos); toCam.addScaledVector(ax, -toCam.dot(ax)).normalize();
+        const xb = new V3().crossVectors(ax, toCam).normalize(), basis = new THREE.Matrix4().makeBasis(xb, ax, toCam);
+        yjQ.setFromRotationMatrix(basis).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.sin(ht * 1.3) * 0.38, Math.sin(ht * 0.9 + 1) * 0.12)));
+        y.m.quaternion.slerp(yjQ, Math.min(1, dt * 8));
         // 手掌在畫面上的位置（-1～1）：揮的方向
         // 揮：鏡頭畫面上真的手（pc，沒放大過）0.2 秒內移動超過 1.5 個手掌長（KH_C ÷ kz ≈ 手掌在畫面上的長度），跟手離鏡頭遠近無關
         let dir = null, why = ''; { const pw = yjWorld(h, 'wrist'), pm = yjWorld(h, 'middle-finger-phalanx-proximal'); if (pw && pm) y.palmS = pw.add(pm).multiplyScalar(0.5).project(VR.cam).x * VR.cam.aspect; }
@@ -4492,25 +4530,26 @@ function yjTick(dt, hands) {
       const m = y.tgt; let to = y.dest;
       if (m) { if (m.hp <= 0 || !m.w) { y.st = 'back'; } else to = yjV.set(m.w.x, m.wy || 1, m.w.z); }
       if (y.st === 'fly') { yjU.subVectors(to, y.pos); const d = yjU.length(), step = YJ_SPD * dt;
-        if (m && d < (m.wr || 0.6) + 0.25) { DMG_SWORD = true; try { monHurt(m, YJ_DMG * FX_BOOST, y.el ?? -1, true); } finally { DMG_SWORD = false; } sfx('iai'); shake(0.2); yjLog.push('hit:' + i); y.st = 'back'; }
+        if (m && d < (m.wr || 0.6) + 0.25) { DMG_SWORD = true; try { monHurt(m, YJ_DMG * FX_BOOST, y.el ?? -1, true); } finally { DMG_SWORD = false; } sfx('iai'); shake(0.2); yjLog.push('hit:' + i); y.st = 'pause'; y.pt = 0; y.pv = yjU.clone().normalize().multiplyScalar(YJ_SPD); }   // 打中：不馬上回來，先順著衝出去慢慢停（0.6 秒）
         else if (!m && d < step) { y.st = 'back'; yjLog.push('miss:' + i); }
         else { y.pos.addScaledVector(yjU.normalize(), Math.min(step, d)); yjQ.setFromUnitVectors(YJ_UP, yjU); y.m.quaternion.slerp(yjQ, Math.min(1, dt * 20)); }
         if ((y.ft += dt) > 3) y.st = 'back'; }
     }
+    if (y.st === 'pause') { y.pt += dt; y.pv.multiplyScalar(Math.exp(-dt * 4)); y.pos.addScaledVector(y.pv, dt); if (y.pt > 0.6) y.st = 'back'; }
     if (y.st === 'back') {
       const to = anchor || (y.pos.clone()); yjU.subVectors(to, y.pos); const d = yjU.length(), step = YJ_BACK * dt;
       if (d <= step + 0.05 || !anchor) { if (anchor && (sword || y.keep)) { y.st = 'hover'; y.pos.copy(to); y.aim0 = yjAimLocal(hRaw); y.hist = []; y.cd = 0.3; yjLog.push('back:' + i); } else y.st = 'gone'; }
       else { y.pos.addScaledVector(yjU.normalize(), step); yjQ.setFromUnitVectors(YJ_UP, yjU.clone().negate()); y.m.quaternion.slerp(yjQ, Math.min(1, dt * 20)); }
     }
-    if (y.st === 'gone') { if (y.m) VR.scene.remove(y.m); y.m = null; y.st = 'none'; y.hold = 0; yjLog.push('gone:' + i); continue; }
-    if (y.m) { y.m.position.copy(y.pos); if (y.keep) coopSwordTouch(y); }
+    if (y.st === 'gone') { if (y.m) yjDrop(y); y.st = 'none'; y.hold = 0; yjLog.push('gone:' + i); continue; }
+    if (y.m) { y.m.position.copy(y.pos); if (y.fs) { try { y.fs.update(now, dt, { flying: y.st === 'fly' || y.st === 'back' || y.st === 'pause', speed: y.st === 'fly' ? YJ_SPD : y.st === 'back' ? YJ_BACK : y.st === 'pause' ? y.pv.length() : 0 }); } catch (e) {} } if (y.keep) coopSwordTouch(y); }
   }
 }
 function yjLaunch(y, i, dir, why) {
   // 怪物都在地平線附近（畫面上看起來都在手的「上面」），所以主要比左右：瞄準點＝手掌在畫面上的位置往 dir 推 0.8 個畫面高（往上＝手正前方那條線）；往左／右揮只挑手那一側的怪物；
   //   離瞄準點左右最近（差 0.5 以內）、在鏡頭前面的怪物；往下揮沒有目標（飛出去再回來）
   const s0 = y.pos.clone().project(VR.cam), ax = VR.cam.aspect, px = y.palmS ?? s0.x * ax, aimX = px + dir[0] * 0.8; let best = null, bd = 0.5;
-  if (dir[1] > -0.6) for (const m of MON.list) { if (m.hp <= 0 || !m.w) continue; const p = new V3(m.w.x, m.wy || 1, m.w.z), c = p.clone().applyMatrix4(VR.cam.matrixWorldInverse); if (c.z > 0) continue;
+  if (dir[1] > -0.6) for (const m of MON.list) { if (m.hp <= 0 || !m.w || m.under) continue; const p = new V3(m.w.x, m.wy || 1, m.w.z), c = p.clone().applyMatrix4(VR.cam.matrixWorldInverse); if (c.z > 0) continue;
     const sp = p.project(VR.cam), mx = sp.x * ax; if (Math.abs(dir[0]) > 0.4 && Math.sign(mx - px) !== Math.sign(dir[0])) continue;   // 往左揮只打手左邊的
     const dx = Math.abs(mx - aimX) + 0.002 * Math.hypot(m.w.x - VR.px, m.w.z - VR.pz); if (dx < bd) { bd = dx; best = m; } }
   YJ.last = { s0: +(s0.x * ax).toFixed(2), aimX: +aimX.toFixed(2), mons: MON.list.map(m => { const p = new V3(m.w.x, m.wy || 1, m.w.z), c = p.clone().applyMatrix4(VR.cam.matrixWorldInverse), q = p.project(VR.cam); return [+(q.x * ax).toFixed(2), +q.y.toFixed(2), +c.z.toFixed(1)]; }) };
@@ -4714,8 +4753,17 @@ try { MON.best = +localStorage.getItem('runeMonBest') || 0; } catch (e) {}
 const MT = {
   slime: { name: '史萊姆', r: 1, hp: 3, sp: 0.8, dmg: 1, pts: 10, col: 0x5fd84a },
   bat: { name: '蝙蝠', r: 0.72, hp: 2, sp: 1.6, dmg: 1, pts: 15, col: 0x7a4fd0 },
-  golem: { name: '石像', r: 1.45, hp: 9, sp: 0.45, dmg: 2, pts: 30, col: 0x8c7b66 },
+  golem: { name: '石像', r: 1.45, hp: 9, sp: 0.45, dmg: 2, pts: 30, col: 0x7f8ca2 },   // V0.1.25 藍灰石材（避開泥土色）
   boss: { name: '史萊姆王', r: 2.5, hp: 45, sp: 0.32, dmg: 5, pts: 200, col: 0xe0452e, heavy: true },
+  // V0.1.25 新怪物（使用者勾的 8 種；只在森林／御劍／連機出現）。r＝半徑（× VR_MON 0.65 公尺）；模型在 fx3d/monsters2.js（寫實黑暗奇幻風格）
+  icehog: { name: '冰晶刺蝟', r: 0.45, hp: 2, sp: 0.9, dmg: 1, pts: 15, col: 0xdff4ff, imm: 1 },
+  crow: { name: '骷髏烏鴉', r: 0.55, hp: 0.6, sp: 1.8, dmg: 0.5, pts: 8, col: 0x2a2a30, fly: true },
+  knight: { name: '暗影騎士', r: 1.5, hp: 9, sp: 0.5, dmg: 2, pts: 40, col: 0x2a2630 },
+  fairy: { name: '治療精靈', r: 0.5, hp: 1.5, sp: 0.9, dmg: 0, pts: 25, col: 0xfff2c0 },
+  lizard: { name: '火焰蜥蜴', r: 1.2, hp: 5, sp: 0.7, dmg: 1.5, pts: 30, col: 0xd8281e, imm: 0 },
+  mole: { name: '殭屍鼴鼠', r: 0.8, hp: 3.5, sp: 1.1, dmg: 1.5, pts: 25, col: 0x6b5a78 },
+  mirror: { name: '鏡面魔像', r: 1.9, hp: 9, sp: 0.4, dmg: 2.5, pts: 45, col: 0xc8ccd6, heavy: true },
+  mimic: { name: '寶箱怪', r: 0.6, hp: 3, sp: 1.0, dmg: 0, pts: 50, col: 0xd4a020 },
   eboss: { name: '元素魔像', r: 2.1, hp: 80, sp: 0.3, dmg: 4, pts: 300, col: 0x9a9aa8, heavy: true },   // 自帶屬性的魔王：一般攻擊幾乎打不動，要用屬性反應打（弱點反應傷害最高）
 };
 const EB_NAME = ['炎之魔像', '冰之魔像', '雷之魔像', '風之魔像', '岩之魔像'], EB_COL = [0xff5a1a, 0x7fd4ff, 0xa07cff, 0x6fffe0, 0xc8823a];
@@ -5279,7 +5327,16 @@ function makeMon(type, inn = 0) {
     add(MG.i1, white, x, y, z, s, s * 1.1, s * 0.55); add(MG.i1, black, x + s * 0.1, y - s * 0.12, z + s * 0.42, s * 0.52, s * 0.6, s * 0.3); add(MG.i0, white, x - s * 0.12, y + s * 0.2, z + s * 0.62, s * 0.16);
   };
   let body;
-  if (type === 'eboss') {   // 元素魔像：浮在半空的元素水晶身體、深色岩石護甲、頭上一圈水晶角、身邊繞著水晶碎片；顏色看屬性
+  const SC0 = type === 'slime' ? [[0x1c1b22, 0xff8a1e, 0xf0f0f0], [0xf2f2f4, 0x2a2a33, 0x1c1b22], [0xff8a1e, 0x1c1b22, 0xf2f2f4]][Math.floor(Math.random() * 3)] : null;
+  let m1 = null; if (MON1 && MON1.TYPES.includes(type)) { try { m1 = MON1.createMonster(type, { mobile: MOBILE, seed: Math.random() * 1e4, sc: SC0 || undefined, inn, col: type === 'eboss' ? EB_COL[inn] : undefined }); } catch (e) { m1 = null; } }
+  if (m1) {   // V0.1.25 寫實黑暗奇幻模型（fx3d/monsters1.js）：原點、大小跟舊模型一樣；閃白、凍結泛藍照舊改 body.emissive
+    g.add(m1.obj); body = m1.body; P.m1 = m1; if (SC0) P.sc = SC0;
+  } else if (MON2_TYPES.includes(type)) {   // V0.1.25 新怪物：寫實模型（fx3d/monsters2.js，公尺、原點在腳底）放進這一組；模組還沒載到時先用簡單的形狀頂著
+    body = M(T.col, { roughness: 0.5 }); P.body = grp(0, 0, 0);
+    const inner = grp(0, -(VR_FOOT[type] || 1), 0, P.body); inner.scale.setScalar(1 / (T.r * VR_MON));
+    let mod = null; if (MON2) { try { mod = MON2.createMonster(type, { mobile: MOBILE, seed: Math.random() * 1e4 }); } catch (e) { mod = null; } }
+    if (mod) { inner.add(mod.obj); P.mod = mod; } else add(MG.i1, body, 0, 0, 0, 1, 1, 1, P.body);
+  } else if (type === 'eboss') {   // 元素魔像：浮在半空的元素水晶身體、深色岩石護甲、頭上一圈水晶角、身邊繞著水晶碎片；顏色看屬性
     const ec = EB_COL[inn], crys = M(ec, { roughness: 0.2, metalness: 0.3, emissive: ec, emissiveIntensity: 0.35 }), dark = M(0x3b3a46, { roughness: 0.9 }), glow = B(ec), wht = B(0xffffff);
     body = crys; P.body = grp(0, 0, 0);
     add(MG.oc, crys, 0, -0.05, 0, 0.62, 0.9, 0.5, P.body);   // 水晶身體
@@ -5317,7 +5374,9 @@ function makeMon(type, inn = 0) {
     for (const sd of [-1, 1]) { add(MG.c4, white, sd * 0.1, -0.12, 0.56, 0.05, -0.16, 0.05); add(MG.c4, bone, sd * 0.2, -0.68, 0.05, 0.06, -0.18, 0.06); }
   } else {   // 史萊姆（王）：多面體的半透明果凍、裡面有一顆核心、底下攤開一圈、頭上長小芽；王戴金冠、皺眉
     const boss = type === 'boss';
-    body = M(T.col, { roughness: 0.15, transparent: true, opacity: 0.86 }); const core = M(boss ? 0x7a1208 : 0x2f8a22, { roughness: 0.4 });
+    // V0.1.25（使用者）：史萊姆隨機黑、白、橘三色，不要跟場景的木頭色、草綠、泥土色相近；核心、頭上的芽跟著換成對比色
+    const SC = SC0 || [[0x1c1b22, 0xff8a1e, 0xf0f0f0], [0xf2f2f4, 0x2a2a33, 0x1c1b22], [0xff8a1e, 0x1c1b22, 0xf2f2f4]][Math.floor(Math.random() * 3)];
+    body = M(boss ? T.col : SC[0], { roughness: 0.15, transparent: true, opacity: boss ? 0.86 : 0.9 }); const core = M(boss ? 0x7a1208 : SC[1], { roughness: 0.4 }); if (!boss) P.sc = SC;
     P.body = grp(0, 0, 0);
     add(MG.i1, body, 0, 0, 0, 1, 1, 0.85, P.body);
     add(MG.i1, body, 0, -0.8, 0, 1.1, 0.24, 0.96, P.body);   // 底下攤開
@@ -5331,7 +5390,7 @@ function makeMon(type, inn = 0) {
       for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.42; add(MG.c4, gold, Math.sin(a) * 0.48, 1.25, Math.cos(a) * 0.4, 0.1, 0.4, 0.1, P.body); add(MG.oc, gem, Math.sin(a) * 0.5, 1.0, Math.cos(a) * 0.43, 0.06, 0.075, 0.06, P.body); }
       for (const sd of [-1, 1]) { const br = add(MBOX, black, sd * 0.3, 0.42, 0.68, 0.3, 0.06, 0.05); br.rotation.z = sd * 0.35; }
     } else {
-      const leaf = M(0x3c9a2c); add(MG.cy6, M(0x5a7a2a), 0, 1.05, 0, 0.03, 0.22, 0.03, P.body);
+      const leaf = M(P.sc ? P.sc[1] : 0x3c9a2c); add(MG.cy6, M(P.sc ? P.sc[2] : 0x5a7a2a), 0, 1.05, 0, 0.03, 0.22, 0.03, P.body);
       for (const sd of [-1, 1]) { const l = add(MG.oc, leaf, sd * 0.12, 1.17, 0, 0.14, 0.05, 0.07, P.body); l.rotation.z = -sd * 0.4; }
     }
   }
@@ -5353,7 +5412,7 @@ function makeMon(type, inn = 0) {
   const hb = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false })), hf = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0x6cff5a, depthTest: false }));
   hb.position.set(0, 1.25, 1); hb.scale.set(1.7, 0.2, 1); hf.position.set(0, 1.25, 1.01); hb.renderOrder = hf.renderOrder = 60; hb.visible = hf.visible = false; g.add(hb, hf); mats.push(hb.material, hf.material);
   g.renderOrder = 2; scene.add(g);
-  return { type, T, g, P, mats, body, hb, hf, FX };
+  return { type, T, g, P, mats, body, hb, hf, FX, mod: P.mod || null, m1: P.m1 || null };
 }
 function monSpawn(type, x, y) {
   const inn = type === 'eboss' ? (MON.ebForce ?? Math.floor(Math.random() * 5)) : 0, m = makeMon(type, inn), T = m.T, U = monU(), w = MON.wave;
@@ -5361,7 +5420,7 @@ function monSpawn(type, x, y) {
   m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1)) * (w <= 5 ? 0.75 : 1); if (w <= 5 && type === 'boss') m.maxHp = m.hp = m.hp * 0.6;   // 前 5 波：走慢 25%、第 5 波的史萊姆王血少 40%
   if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = VR_SPAWN_D + Math.random() * 10; m.w = COOP.on && COOP.inForest ? { x: (Math.random() * 2 - 1) * (WALL_W / 2 - 4), z: WALL_Z - d } : { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   /* V0.1.23 使用者：離玩家遠一點，來得及反應（24～34 → 45～55 公尺） */   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
     x = 9e3; y = 9e3;
-    VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
+    VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); if (SHADOW.on) monShadow(m); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
   if (x === undefined && MON.ar) { x = (Math.random() * 2 - 1) * ortho.right * 0.85; y = ortho.bottom + (ortho.top - ortho.bottom) * 0.62; }   // 對外模式：從地平線（畫面中上）出現
   if (x === undefined) {   // 統一成前方 180 度（V0.1.6）：只從畫面上半部的邊緣（左、上、右）外面一點點進場，不會從下半部兩側冒出來
     const a = (Math.random() * 180) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), hw = ortho.right + m.r, yT = ortho.top + m.r, yB = ortho.bottom - m.r;
@@ -5371,18 +5430,20 @@ function monSpawn(type, x, y) {
   if (MON.ar) m.r = m.rBase * 0.35;   // 對外模式：一出現就是遠處的大小
   Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, st: null, rcd: 0, kcd: 0, wcd: 0, zcd: 0, zapT: 0, stun: 0, lastEl: 0, pd: 0 });
   if (m.inn != null) { m.st = { el: m.inn, t: 1e9 }; monBanner(`${m.name}出現！弱點：${EL_NAME[EB_WEAK[m.inn]]}（用屬性反應打它）`); }
+  if (type === 'mole' && MON.vr) m.under = true;   // 殭屍鼴鼠：鑽在地下出發
   MON.list.push(m);
   // V0.1.23（使用者：怪物數量 3 倍，但總共要丟的招差不多）：森林裡小怪一次出一群 3 隻（擠在 1.6～2.8 公尺內，範圍招一次打到好幾隻），每隻血、分數、撞到玩家扣的血都是 1/3
   if (COOP.on && !COOP.remoteSpawn) { m.nid = COOP.nid++; COOP.byNid.set(m.nid, m); }
-  if (MON.vr && !MON.packing && !COOP.remoteSpawn && m.inn == null && type !== 'boss' && m.w) {
+  const early = MON.wave <= 3, PK = type === 'crow' ? (early ? 3 : 5) : ['knight', 'mirror', 'mimic', 'fairy', 'lizard'].includes(type) ? 1 : early ? 2 : VR_PACK;   // V0.1.25（使用者：前面怪物量太大打不完）：前 3 波一群 2 隻、烏鴉 3 隻   // 烏鴉 5 隻一群；大隻、特殊的單獨出現
+  if (MON.vr && PK > 1 && !MON.packing && !COOP.remoteSpawn && m.inn == null && type !== 'boss' && m.w) {
     MON.packing = true; const pack = [m];
-    try { for (let k = 1; k < VR_PACK; k++) { const o = monSpawn(type), a = Math.random() * 6.283, r = 1.6 + Math.random() * 1.2; o.w.x = m.w.x + Math.cos(a) * r; o.w.z = m.w.z + Math.sin(a) * r * 0.7; o.ph = m.ph + k * 1.7; pack.push(o); } } finally { MON.packing = false; }
-    for (const q of pack) { q.maxHp = q.hp = q.maxHp / VR_PACK; q.pk = 1 / VR_PACK; }
+    try { for (let k = 1; k < PK; k++) { const o = monSpawn(type), a = Math.random() * 6.283, r = 1.6 + Math.random() * 1.2; o.w.x = m.w.x + Math.cos(a) * r; o.w.z = m.w.z + Math.sin(a) * r * 0.7; o.ph = m.ph + k * 1.7; pack.push(o); } } finally { MON.packing = false; }
+    for (const q of pack) { q.maxHp = q.hp = q.maxHp / PK; q.pk = 1 / PK; }
   }
   return m;
 }
 const VR_SPAWN_D = 45, VR_PACK = 3;
-function monFree(m) { monBurnStop(m); (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
+function monFree(m) { if (m.mod) { try { m.mod.dispose(); } catch (e) {} } if (m.m1) { try { m.m1.dispose(); } catch (e) {} } monBurnStop(m); (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
 const monKd = () => k || 1;
 const monLocal = m => (MON.vr && m.l3 ? m.l3.clone() : new V3(m.x * monKd(), m.y * monKd(), 0));   // 森林：怪物真正的立體位置
 const monR = m => (MON.vr && m.wr ? m.wr * vrConv : m.r * monKd());
@@ -5485,6 +5546,12 @@ function monHurt(m, dmg, el, hit, noChain) {
     if (COOP.visual) return;
     if (!COOP.applying) { dmg *= coopMult(); if (coopIsClient()) { if (m.nid) { const q = COOP.pend.get(m.nid) || { d: 0, el, hit: false }; q.d += dmg; if (el >= 0) q.el = el; q.hit = q.hit || !!hit; COOP.pend.set(m.nid, q); } if (hit) m.flashT = 0.12; return; } }
   }
+  if (m.under) return;   // 鑽在地下：打不到
+  if (BUFF.el >= 0 && el === BUFF.el) dmg *= 1.5;   // 寶箱怪的強化：這一波這個元素傷害 1.5 倍
+  if (m.T.imm != null && el === m.T.imm) { if (hit && !(m.immT > fxT)) { monLabel(m, '無效', 0xb0b0b0); m.immT = fxT + 0.8; } return; }   // 冰晶刺蝟不怕冰、火焰蜥蜴不怕火
+  if (m.type === 'mirror' && el >= 0) { if (m.mel === el) { if (hit && !(m.immT > fxT)) { monLabel(m, '反射', 0xe8f0ff); m.immT = fxT + 0.8; } return; } m.mel = el; }   // 鏡面魔像：被哪個元素打就變那個色，下次同元素無效
+  if (m.type === 'knight' && m.spc > 0.5) { dmg *= 0.15; if (hit && !(m.immT > fxT)) { monLabel(m, '格擋', 0xc8b0ff); m.immT = fxT + 0.6; } }   // 暗影騎士舉盾：正面幾乎擋掉
+  if (m.type === 'icehog' && hit) monIcehogBurst(m);
   if (m.inn != null && el >= 0) {   // 元素魔像：同屬性完全無效；其他屬性的一般傷害只打 1 成（要靠反應）
     if (el === m.inn) { if (hit && !(m.immT > fxT)) { monLabel(m, '無效', 0xb0b0b0); m.immT = fxT + 0.8; } return; }
     dmg *= EB_NORMAL; }
@@ -5544,16 +5611,21 @@ function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的
 }
 function monKill(m, byPlayer) {
   m.hp = 0; const i = MON.list.indexOf(m); if (i >= 0) MON.list.splice(i, 1);
-  const p = monLocal(m), R = monR(m), el = m.lastEl, c = new THREE.Color(m.T.col);
+  const p = monLocal(m), R = monR(m), el = m.lastEl, c = new THREE.Color(m.P && m.P.sc ? m.P.sc[0] : m.T.col);   // 史萊姆碎片跟身體同色
   for (let n = 0; n < 40; n++) emit(p, rv3(R * 5), 0.5 + rf() * 0.4, R * (0.25 + rf() * 0.2), 'dust', 2, 3, { col: [c.r, c.g, c.b], nd: true });
   for (let n = 0; n < 30; n++) emit(p, rv3(R * 7), 0.25 + rf() * 0.25, R * 0.12, 'spark', 2, el, { nd: true });
   flash(p, R * 4, 0.25, byPlayer ? EL[el].glow : 0xff3020);
   monFree(m);
+  if (byPlayer && m.type === 'mimic' && !COOP.visual) monMimicDrop(m);
   if (byPlayer) { MON.score += Math.max(1, Math.round(m.T.pts * (m.pk || 1))); MON.kills++; sfx(m.type === 'boss' ? 'mega' : 'shatter'); if (m.type === 'boss') shake(1); }
 }
 function monWaveStart() {
-  const w = ++MON.wave, easy = w <= 5, n = easy ? 3 + w : Math.round(3 + w + 1.5 * (w - 5)), q = [];   /* 第 6 波起慢慢加：6 波 11 隻、8 波 16 隻、10 波 21 隻（不會從 9 隻一下跳到 17 隻） */   // 前 5 波（V0.1.11）：怪物少一點（4～8 隻）、走慢一點、間隔長一點、石像少，只靠基礎魔法慢慢打也能過
-  for (let j = 0; j < n; j++) { const r = Math.random(); q.push(w >= 3 && r < (easy ? 0.1 : 0.18) ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
+  const w = ++MON.wave, easy = w <= 5, n = easy ? (MON.vr ? 1 + w : 3 + w) : Math.round(3 + w + 1.5 * (w - 5)), q = [];   // V0.1.25：森林前 5 波少一點（一群一群出：1 波 2 群≈4 隻 … 5 波 6 群）   /* 第 6 波起慢慢加：6 波 11 隻、8 波 16 隻、10 波 21 隻（不會從 9 隻一下跳到 17 隻） */   // 前 5 波（V0.1.11）：怪物少一點（4～8 隻）、走慢一點、間隔長一點、石像少，只靠基礎魔法慢慢打也能過
+  BUFF.el = -1;   // 寶箱強化只到這一波結束
+  // V0.1.25：森林裡一半左右換成新怪物（隨波次解鎖）：2 波起刺蝟、烏鴉；3 波起蜥蜴、鼴鼠、精靈；4 波起騎士、鏡面魔像；寶箱怪每波 15% 機率多一隻（不算數量）
+  const NEW = MON.vr ? ['icehog', 'crow'].concat(w >= 3 ? ['lizard', 'mole', 'fairy'] : [], w >= 4 ? ['knight', 'mirror'] : []) : [];
+  for (let j = 0; j < n; j++) { const r = Math.random(); q.push(NEW.length && w >= 2 && Math.random() < (easy ? 0.3 : 0.5) ? NEW[Math.floor(Math.random() * NEW.length)] : w >= 3 && r < (easy ? 0.1 : 0.18) ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
+  if (MON.vr && w >= 2 && Math.random() < 0.15) q.splice(Math.floor(Math.random() * q.length), 0, 'mimic');
   if (w % 5 === 0) q.push('boss');
   if (w % 3 === 0 && w >= 6) q.push('eboss');   // 元素魔像：第 6、9、12… 波（要用屬性反應打，前 5 波不出現）
   if (COOP.on) coopWaveStart();
@@ -5576,6 +5648,11 @@ function vrBuild() {
   const sc = VR.scene = new THREE.Scene();
   VR.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 140);
   VR.lamp = new THREE.PointLight(0xffffff, 0, 16, 1.2); sc.add(VR.lamp);   // 特效的光：照亮玩家前面的地面、樹、怪物（取代蓋在畫面上的透明片）
+  // V0.1.25 寫實黑暗奇幻森林（fx3d/forest2.js，Poly Haven 照片貼圖 assets/forest/）；模組沒載到或出錯就用下面的舊森林。網址加 ?oldforest 可強制用舊的
+  if (FOREST2 && !new URLSearchParams(location.search).has('oldforest')) {
+    try { const F = VR.forest = FOREST2.buildForest(sc, { mobile: MOBILE, renderer, seed: 12345, shadows: false }); sc.fog = F.fog; sc.background = F.background; VR.anim = dt => F.update(dt); setTimeout(shadowApply, 0); return; }
+    catch (e) { console.warn('forest2 失敗，改用舊森林', e); if (VR.forest && VR.forest.root) sc.remove(VR.forest.root); VR.forest = null; }
+  }
   // ---- 森林（V0.1.1 重做）：低多邊形、一面一個顏色的造型；黃昏的天空、營地（營火、圓木椅、小木屋、柵欄、提燈）----
   // 造型先請 Gemini 畫了一張概念圖當參考（塊狀的針葉樹、圓團的闊葉樹、樹樁、圓木、石頭、蘑菇、草叢、營火和木屋），再照著用程式建模；全部是原創造型
   const FOGC = 0x2a4f58; sc.background = new THREE.Color(FOGC); sc.fog = new THREE.Fog(FOGC, 16, 82);
@@ -5680,7 +5757,36 @@ function vrBuild() {
 // 手的 3D 模型（主要）：有皮膚的手部模型（WebXR generic-hand，跟測試用的 3D 手是同一個），照骨骼擺姿勢；畫面裡有幾隻手就做幾隻
 // 手心朝外：玩家把手心對著鏡頭，森林裡的手就是手心朝前（朝怪物）、玩家看到的是手背 → 把手的前後（深度）以手腕為準翻過來
 // 模型還沒載完、或載不到（沒網路）時，用下面圓球排成的手頂著
-const VRH = { st: 0, buf: null, L: null, pool: [], mat: new THREE.MeshLambertMaterial({ color: 0xe2ad8b }) };
+// V0.1.25（使用者：手也要換成寫實黑暗奇幻風格）：寫實皮膚——程式產生的膚紋（毛孔、細紋、指節處稍紅）＋次表面散射的假光（背光時邊緣透紅）＋微光澤
+function skinTex() {
+  const N = MOBILE ? 256 : 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), id = x.createImageData(N, N), d = id.data;
+  let sd = 12345; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const base = [222, 172, 140];
+  for (let i = 0; i < N * N; i++) { const u = (i % N) / N, v = (i / N | 0) / N, n = rnd() * 0.06 + Math.sin(u * 90 + Math.sin(v * 40) * 2) * 0.012 + Math.sin(v * 210) * 0.008, red = Math.max(0, Math.sin(u * 12) * Math.sin(v * 9)) * 0.06;
+    d[i * 4] = base[0] * (0.95 + n) + red * 255; d[i * 4 + 1] = base[1] * (0.94 + n) - red * 60; d[i * 4 + 2] = base[2] * (0.93 + n) - red * 40; d[i * 4 + 3] = 255; }
+  x.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t;
+}
+function skinMat() {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: skinTex(), roughness: 0.52, metalness: 0, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffd0b8), clearcoat: 0.08, clearcoatRoughness: 0.6 });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    { vec3 vv = normalize(vViewPosition); float rim = pow(1.0 - clamp(abs(dot(normalize(vNormal), vv)), 0.0, 1.0), 2.5); totalEmissiveRadiance += vec3(0.32, 0.07, 0.04) * rim; }`); };   // 邊緣透一點紅（皮膚次表面散射的感覺）
+  return m;
+}
+// V0.1.25 設定：真實 3D 光影（使用者：電腦預設開、手機預設關；技能表最右邊的「設定」分頁可以改，存在這台裝置）
+const SHADOW = { on: !MOBILE, n: MOBILE ? 2 : 4, nsh: MOBILE ? 1 : 2, pool: [] };   // n：技能點光源幾盞；nsh：其中幾盞投影子
+try { const v = localStorage.getItem('runeShadow'); if (v != null) SHADOW.on = v === '1'; } catch (e) {}
+function shadowApply() {
+  renderer.shadowMap.enabled = SHADOW.on; renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.needsUpdate = true;
+  if (!VR.scene) return;
+  if (VR.forest && VR.forest.setShadows) VR.forest.setShadows(SHADOW.on);
+  for (const L of SHADOW.pool) { L.visible = SHADOW.on; L.intensity = 0; }
+  if (VR.lamp) VR.lamp.visible = !SHADOW.on;   // 開了之後改用一盞盞真的光源；關掉就回到原本「所有技能光平均成一盞」
+  for (const m of MON.list) monShadow(m);
+  VR.scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const mt of ms) mt.needsUpdate = true; });
+}
+function monShadow(m) { if (!m || !m.g) return; const on = SHADOW.on && MON.vr; m.g.traverse(o => { if (!o.isMesh || o === m.hb || o === m.hf || (o.material && o.material.transparent && o.material.depthWrite === false && !(m.m1 && m.m1.bodyMeshes && m.m1.bodyMeshes.includes(o)))) return; o.castShadow = on; o.receiveShadow = on; o.layers.enable(1); }); }   // 腳下原本那塊接觸陰影保留（真的夕陽很低，影子拉很長，腳下還是要有一塊暗）
+const VRH = { st: 0, buf: null, L: null, pool: [], mat: skinMat() };
 const VRH_URL = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/right.glb';
 const VRH_CH = [['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip']].concat(FINGERS.map(f => ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map(s => f + '-' + s)));
 const VRH_PALM = ['wrist', 'index-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal', 'middle-finger-phalanx-proximal'];
@@ -5698,7 +5804,7 @@ function vrhMake(i) {
   const H = VRH.pool[i] = { ok: false, s: 0 };
   VRH.L.parseAsync(VRH.buf.slice(0), '').then(g => {
     const root = new THREE.Group(), bones = {}; root.add(g.scene);
-    g.scene.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.material = H.mat = VRH.mat.clone(); o.frustumCulled = false; o.renderOrder = 1; } });   /* 每隻手自己一份材質（模板的編號不一樣） */
+    g.scene.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.material = H.mat = VRH.mat.clone(); H.mat.onBeforeCompile = VRH.mat.onBeforeCompile; o.frustumCulled = false; o.renderOrder = 1; } });   /* 每隻手自己一份材質（模板的編號不一樣） */
     if (JOINTS.some(n => !bones[n] || bones[n].parent !== bones.wrist.parent)) throw new Error('骨骼不符');
     root.updateMatrixWorld(true);
     H.inv = bones.wrist.parent.matrixWorld.clone().invert(); H.bones = bones; H.rest = {};
@@ -5759,15 +5865,34 @@ function updateVrHands(hands) {
       for (let t = 0; t < VR_STEPS; t++) { ov.lerpVectors(pa, pb, t / (VR_STEPS - 1)); M4.compose(ov, QI, os); vrHand.setMatrixAt(n++, M4); } } }
   vrHand.count = n; vrHand.visible = n > 0; if (n) vrHand.instanceMatrix.needsUpdate = true;
 }
+// 真實 3D 光影：最亮的幾個技能光各配一盞點光源（最亮的 nsh 盞投影子，只畫 layer 1＝怪物、小屋的影子，樹太多不畫）
+function shadowLights(dt) {
+  const P = SHADOW.pool, sc = VR.scene; if (!sc) return;
+  while (P.length < SHADOW.n) { const L = new THREE.PointLight(0xffffff, 0, 14, 1.6); L.shadow.mapSize.set(MOBILE ? 256 : 512, MOBILE ? 256 : 512); L.shadow.camera.near = 0.15; L.shadow.camera.far = 14; L.shadow.bias = -0.004; L.shadow.normalBias = 0.02; L.shadow.camera.layers.set(1); L.castShadow = P.length < SHADOW.nsh; sc.add(L); P.push(L); }   // 光的盞數、投不投影子固定不變（一變 three.js 就要重編所有材質，會卡一下）
+  // 太近的光合併（同一顆球的好幾層光），再取最亮的
+  const sun = VR.forest && VR.forest.sun; if (sun && sun.castShadow) { sun.shadow.autoUpdate = false; SHADOW.f = (SHADOW.f || 0) + 1; if (SHADOW.f % 2 === 0) sun.shadow.needsUpdate = true; }   // 夕陽的影子（整片樹林）每 2 格才重算一次，省一半
+  const all = litList.slice(); for (const d of vrDomes) { const k = Math.max(0, 1 - d.t / 1.2); if (k > 0) { const p = d.h.obj.position; all.push({ x: p.x, y: 1.2, z: p.z, col: new THREE.Color(EL[d.el] ? EL[d.el].glow : 0xffffff), e: 2.4 * k }); } }   // 落地的半球爆炸也是光源
+  const cand = []; for (const q of all) { const c = cand.find(c => (c.x - q.x) ** 2 + (c.y - q.y) ** 2 + (c.z - q.z) ** 2 < 1.2); if (c) { c.e += q.e; } else cand.push({ ...q }); }
+  cand.sort((a, b) => b.e - a.e);
+  for (let i = 0; i < P.length; i++) { const L = P[i], c = cand[i]; const want = c ? Math.min(18, c.e * 16) : 0;
+    if (c) { L.position.set(c.x, Math.max(0.6, c.y + 0.3), c.z); L.color.copy(c.col); }
+    L.intensity += (want - L.intensity) * Math.min(1, dt * 16); }
+}
+function vrArPass(on) {   // AR＋VR 視角：森林全部藏起來（只留最上層的光），背景透明 → 看得到底下的鏡頭畫面
+  const sc = VR.scene, F = VR.forest; if (!sc) return;
+  if (F) { for (const o of F.root.children) o.visible = on ? !!o.isLight : true; sc.background = on ? null : F.background; sc.fog = on ? null : F.fog; }
+  else { if (!VR.oldKids) { VR.oldKids = sc.children.filter(o => !o.isLight && o !== VR.cam); VR.oldBg = sc.background; VR.oldFog = sc.fog; } for (const o of VR.oldKids) o.visible = !on; sc.background = on ? null : VR.oldBg; sc.fog = on ? null : VR.oldFog; }   // 舊森林（forest2 沒載到時）
+}
 function vrSetup(on) {
   document.body.classList.toggle('vr', on); $('vrStick').hidden = !on || !MOBILE; VR.jx = VR.jy = 0; VR.keys = {};   // 電腦版不顯示搖桿（用鍵盤）
   if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
-  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.12;   /* V0.1.16：一開始稍微往下看就好，書只露出上緣（-0.3 時直拿手機書會蓋住下半個畫面） */ VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟' : '電腦版：W A S D 移動、Q E 轉頭、滑鼠拖曳看四周；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
+  document.body.classList.toggle('arpass', on && !!VR.arPass); if (on) { vrBuild(); vrArPass(!!VR.arPass); }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.12;   /* V0.1.16：一開始稍微往下看就好，書只露出上緣（-0.3 時直拿手機書會蓋住下半個畫面） */ VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下角搖桿移動、拖曳畫面轉視角；手往鏡頭推＝往前丟' : '電腦版：W A S D 或 ↑↓ 移動、← → 或 Q E 轉向、滑鼠拖曳看四周、滾輪前後走；手往鏡頭推＝往前丟', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 function vrTick(dt) {
   gyroTick(); vrAreaTick(dt); if (VR.anim) VR.anim(dt);
-  const K = VR.keys, jx = clamp(VR.jx + (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), -1, 1), jy = clamp(VR.jy + (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), -1, 1);
-  VR.yaw += ((K.q ? 1 : 0) - (K.e ? 1 : 0)) * 1.6 * dt;
+  const K = VR.keys, jx = clamp(VR.jx + (K.d ? 1 : 0) - (K.a ? 1 : 0), -1, 1),   /* V0.1.25 使用者：左右方向鍵改成轉向（滑鼠拖曳也可以轉） */ jy = clamp(VR.jy + (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), -1, 1);
+  VR.yaw += ((K.q || K.arrowleft ? 1 : 0) - (K.e || K.arrowright ? 1 : 0)) * 1.6 * dt; if (VR.wheel) { const st = clamp(VR.wheel, -1.5, 1.5); VR.wheel -= st; const sn0 = Math.sin(VR.yaw), cs0 = Math.cos(VR.yaw); VR.px = clamp(VR.px - sn0 * st, -85, 85); VR.pz = clamp(VR.pz - cs0 * st, -85, 85); }   // 滑鼠滾輪：往前／往後走
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
   VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -85, 85); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -85, 85);
   const c = VR.cam; if (c.aspect !== innerWidth / innerHeight) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
@@ -5777,12 +5902,13 @@ function vrTick(dt) {
     scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D * VR_HAND_K).applyQuaternion(c.quaternion).add(c.position);   // 這一層再往外推 VR_HAND_K 倍、大小不放大：手和手上的魔法看起來比較遠（V0.1.8）
     scene.updateMatrix(); scene.matrixWorld.copy(scene.matrix); space.updateMatrix(); space.matrixWorld.multiplyMatrices(scene.matrixWorld, space.matrix);
     vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); }
+  if (SHADOW.on) shadowLights(dt);
   const lp = VR.lamp, want = Math.min(26, litE * 22); lp.intensity += (want - lp.intensity) * Math.min(1, dt * 14); if (litW > 0) lp.color.setRGB(litC.r / litW, litC.g / litW, litC.b / litW); if (litW > 0) lp.position.set(litP.x / litW, Math.max(1.2, litP.y / litW + 0.8), litP.z / litW);
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
 const VR_D = VR_REACH, VR_HAND_K = 1, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_HAND_K：手那一層再往外推幾倍（V0.1.8 試過 1.5，V0.1.9 使用者要求復原 → 1）
    // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
-const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
+const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25, icehog: 1, crow: 4.2, knight: 1, fairy: 4.6, lizard: 1, mole: 1, mirror: 1, mimic: 1 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
 function vrMon(m, dt, U) {
   const CT = COOP.on && COOP.inForest ? coopTarget(m, dt) : null;
   const dx = (CT ? CT.x : VR.px) - m.w.x, dz = (CT ? CT.z : VR.pz) - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
@@ -5863,6 +5989,7 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   // 電腦版（V0.1.13）：W A S D 移動、Q E 轉頭（方向鍵也可以）。用按鍵的「位置」（e.code）判斷，開著注音輸入法也能用；視窗失去焦點時全部放開，不會一直走
   const vrKey = e => (e.code && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : (e.key || '').toLowerCase());
   addEventListener('keydown', e => { if (!MON.vr) return; const k2 = vrKey(e); VR.keys[k2] = 1; if ('wasdqe'.includes(k2) && k2.length === 1 && !e.ctrlKey && !e.metaKey) e.preventDefault(); });
+  addEventListener('wheel', e => { if (!MON.vr || MOBILE || mode !== 'phone') return; VR.wheel = (VR.wheel || 0) - Math.sign(e.deltaY) * 0.6; }, { passive: true });
   addEventListener('keyup', e => { delete VR.keys[vrKey(e)]; delete VR.keys[(e.key || '').toLowerCase()]; });
   addEventListener('blur', () => { VR.keys = {}; }); document.addEventListener('visibilitychange', () => { if (document.hidden) VR.keys = {}; });
 }
@@ -5897,6 +6024,52 @@ function monOver() {
   $('monRes').textContent = `撐到第 ${MON.wave} 波・打倒 ${MON.kills} 隻・分數 ${MON.score}（最高 ${MON.best}）`;
   $('monOver').hidden = false; sfx('fade');
 }
+// ---------- V0.1.25 新怪物的特殊行為（房主／單人才算；連機的玩家只看結果）----------
+const BUFF = { el: -1 }, MONP = [];   // 寶箱怪掉的強化；怪物丟出來的東西（火焰蜥蜴的火球）
+function monTgt(m) {   // 怪物要攻擊的目標：單人＝玩家；連機＝最近還擋得住的玩家（30 公尺內）或牆
+  if (COOP.on && COOP.inForest) { let b = null, bd = 30; for (const p of COOP.players.values()) { if (!(p.block > 0) || !p.ready) continue; const d = Math.hypot(p.x - m.w.x, p.z - m.w.z); if (d < bd) { bd = d; b = p; } } return b ? { x: b.x, z: b.z, p: b } : { x: m.w.x, z: WALL_Z, wall: true }; }
+  return { x: VR.px, z: VR.pz };
+}
+function monHitTarget(t, dmg) {   // 怪物的遠程攻擊打到目標
+  if (t.p) { t.p.block = Math.max(0, t.p.block - dmg * 2); return; }
+  MON.hp = Math.max(0, MON.hp - dmg); MON.hurtT = 0.45; shake(0.5); sfx('boom'); if (!COOP.on) $('monFrame').classList.add('hurt'); if (MON.hp <= 0) monOver();
+}
+function monSpecial(m, dt) {
+  const t = monTgt(m), d = Math.hypot(t.x - m.w.x, t.z - m.w.z);
+  m.atkT = Math.max(0, (m.atkT || 0) - dt);
+  if (m.type === 'lizard') {   // 火焰蜥蜴：離目標 18 公尺內停下來，每 3 秒吐一顆火球
+    m.stopT = d < 18 ? 1 : 0; if (m.stopT) { m.sp = 0; m.fcd = (m.fcd ?? 1) - dt; if (m.fcd <= 0) { m.fcd = 3; m.atkT = 0.5; monFireball(m, t); } } else m.sp = m.T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, MON.wave - 1));
+  } else if (m.type === 'mole') {   // 殭屍鼴鼠：在地下快速前進，離目標 10 公尺才冒出來
+    if (m.under) { m.sp = m.T.sp * 1.6; if (d < 10) { m.under = false; m.spc = 1; m.sp = m.T.sp; monLabel(m, '冒出來了！', 0xd8c0ff); sfx('rumble'); shake(0.3); } } else m.spc = Math.max(0, (m.spc || 0) - dt * 1.6);
+  } else if (m.type === 'knight') {   // 暗影騎士：每 6 秒舉盾 2.5 秒
+    m.shT = ((m.shT ?? Math.random() * 6) + dt) % 6; const up = m.shT > 3.5; m.spc = (m.spc || 0) + ((up ? 1 : 0) - (m.spc || 0)) * Math.min(1, dt * 6);
+  } else if (m.type === 'fairy') {   // 治療精靈：躲在別的怪物後面（離目標再遠 3 公尺），每 3 秒幫 5 公尺內的怪物補血
+    let near = null, nd = 1e9; for (const o of MON.list) { if (o === m || o.hp <= 0 || !o.w || o.type === 'fairy') continue; const dd = Math.hypot(o.w.x - m.w.x, o.w.z - m.w.z); if (dd < nd) { nd = dd; near = o; } }
+    if (near) { const ox = near.w.x - t.x, oz = near.w.z - t.z, L = Math.hypot(ox, oz) || 1; m.fx2 = near.w.x + ox / L * 3; m.fz2 = near.w.z + oz / L * 3; m.w.x += (m.fx2 - m.w.x) * Math.min(1, dt * 0.8); m.w.z += (m.fz2 - m.w.z) * Math.min(1, dt * 0.8); m.sp = 0.15; }
+    m.hcd = (m.hcd ?? 2) - dt; m.spc = Math.max(0, (m.spc || 0) - dt * 2);
+    if (m.hcd <= 0) { m.hcd = 3; m.spc = 1; let n2 = 0; for (const o of MON.list) { if (o === m || o.hp <= 0 || !o.w) continue; if (Math.hypot(o.w.x - m.w.x, o.w.z - m.w.z) < 5 && o.hp < o.maxHp) { o.hp = Math.min(o.maxHp, o.hp + Math.max(0.6, o.maxHp * 0.12)); monLabel(o, '+', 0xfff0a0); n2++; } } if (n2) sfx('arm'); }
+  } else if (m.type === 'mimic') {   // 寶箱怪：不攻擊，往旁邊逃
+    m.sp = 0.15; if (m.side == null) m.side = Math.random() < 0.5 ? -1 : 1; m.w.x += m.side * m.T.sp * 1.4 * dt; m.w.z -= m.T.sp * 0.4 * dt * (d < 15 ? 1 : 0);
+    if (Math.abs(m.w.x - VR.px) > 18) m.side = -m.side; m.spc = 0.5 + 0.5 * Math.sin(m.age * 6);
+  }
+}
+function monFireball(m, t) {
+  if (!VR.scene) return; const g = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7a26 })); g.position.set(m.w.x, (m.wy || 1) + 0.3, m.w.z); VR.scene.add(g);
+  const T = new V3(t.x, 1.1, t.z), v = T.clone().sub(g.position).normalize().multiplyScalar(9); MONP.push({ m: g, v, t, T, life: 0, dmg: 0.5 * (m.T.dmg || 1) }); sfx('ignite');
+}
+function tickMonP(dt) {
+  for (let n = MONP.length - 1; n >= 0; n--) { const f = MONP[n]; f.life += dt; f.m.position.addScaledVector(f.v, dt);
+    if (Math.random() < 0.5) { /* 拖一點火星 */ }
+    if (f.m.position.distanceTo(f.T) < 0.8 || f.life > 6 || MON.over) { if (!MON.over && f.life <= 6) monHitTarget(f.t, f.dmg); if (VR.scene) domeWorld(f.m.position.x, f.m.position.z, 1, 0); f.m.parent && f.m.parent.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); MONP.splice(n, 1); } }
+}
+function monIcehogBurst(m) {   // 冰晶刺蝟被打到：往四周射冰刺，3 公尺內的玩家（擋怪值）受傷
+  if (m.icd > fxT) return; m.icd = fxT + 1.2; m.spc = 1; setTimeout(() => { m.spc = 0; }, 400);
+  if (MON.vr && VR.scene) domeWorld(m.w.x, m.w.z, 1.4, 1);
+  const t = monTgt(m); if (Math.hypot(t.x - m.w.x, t.z - m.w.z) < 3) monHitTarget(t, 0.3);
+}
+function monMimicDrop(m) {   // 寶箱怪被打倒：隨機一個元素的強化，這一波含那個元素的招式（包含融合技）範圍 ×1.5、數量 +1、傷害 ×1.5
+  const el = Math.floor(Math.random() * 5); BUFF.el = el; monBanner(`寶箱掉出${EL_NAME[el]}之力！這一波${EL_NAME[el]}系法術範圍、數量、傷害都強化`); sfx('done');
+}
 function tickMon(dt) {
   if (!MON.on) return;
   if (MON.over || !$('skills').hidden) return;   // 結束、或開著技能表：暫停
@@ -5908,6 +6081,7 @@ function tickMon(dt) {
   if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
   else if (MON.queue.length) { if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8) * (MON.wave <= 5 ? 1.4 : 1); } }
   else if (!MON.list.length) { MON.breakT = 3; MON.score += 20 * MON.wave; monBanner(`第 ${MON.wave} 波清除！+${20 * MON.wave}`); sfx('done'); }
+  if (MON.vr) tickMonP(dt);
   // 粒子傷害：每隻怪物身上碰到多少特效粒子
   for (const m of MON.list) m.pd = 0;
   if (MON.list.length) for (const q of parts) {
@@ -5925,7 +6099,7 @@ function tickMon(dt) {
     m.stun -= dt; if (!(m.st && m.st.el === 1)) m.age += dt;   // 凍結：動作也停住
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
     // 對外模式：往玩家（畫面下方中間）走，越近越大、看起來越快（假的透視）
-    const vrS = MON.vr ? vrMon(m, dt, U) : null;
+    const vrS = MON.vr ? vrMon(m, dt, U) : null; if (MON.vr && MT[m.type] && MON2_TYPES.includes(m.type) && !coopIsClient()) monSpecial(m, dt);
     let arP = 1; if (MON.ar && !MON.vr) { if (m.ar0 === undefined) m.ar0 = m.y; arP = clamp((m.ar0 - m.y) / Math.max(0.01, m.ar0 - ortho.bottom), 0, 1); m.r = m.rBase * (0.35 + 1.4 * arP); }
     const tx = MON.ar ? -m.x : -m.x, ty = MON.ar ? ortho.bottom - 0.2 - m.y : -m.y;
     const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
@@ -5943,14 +6117,16 @@ function tickMon(dt) {
     // 畫面
     const g = m.g;
     if (MON.vr) {   // 森林：站在地上、面向玩家；腳下的影子跳起來時變小變淡
-      g.position.set(m.w.x, m.wy, m.w.z); g.scale.setScalar(m.wr); g.rotation.y = Math.atan2(VR.px - m.w.x, VR.pz - m.w.z); g.visible = true;
+      g.position.set(m.w.x, m.wy, m.w.z); g.scale.setScalar(m.wr); g.rotation.y = Math.atan2(VR.px - m.w.x, VR.pz - m.w.z); g.visible = !m.under || !!m.mod;   // 鑽在地下的鼴鼠：寫實模型只剩土堆在走；舊造型就整個藏起來
       const sh = m.sh, sk = m.type === 'bat' ? 0.55 : 1 - 0.3 * m.hopS; sh.position.set(m.w.x, 0.03, m.w.z); sh.scale.setScalar(m.wr * (m.type === 'golem' ? 1.25 : 1.05) * sk); sh.material.opacity = (m.type === 'bat' ? 0.2 : 0.36) * (1 - 0.35 * m.hopS); sh.visible = true;
     } else { g.position.set(m.x, m.y + hop, PCAM_ON ? -0.02 - (m.r % 0.01) - (MON.ar ? 0.3 * (1 - arP) * m.r : m.r * 0.7) : -3 - (m.r % 0.01) + (MON.ar ? arP : 0)); g.scale.setScalar(m.r); g.visible = true; }
-    if (m.type === 'eboss') { m.P.orb.rotation.y += dt * 1.4; m.P.body.position.y = 0.06 * Math.sin(m.age * 2 + m.ph); const s = Math.sin(m.age * 2.5 + m.ph) * 0.1; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s;
+    if (m.m1) { try { m.m1.update(frz ? 0 : dt, { moving: monSpd(m) > 0, hop: (m.type === 'slime' || m.type === 'boss') ? Math.max(0, Math.sin(m.age * 5 + m.ph)) : 0, flap: m.age * 14 + m.ph, hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); } catch (e) {} }
+    else if (m.type === 'eboss') { m.P.orb.rotation.y += dt * 1.4; m.P.body.position.y = 0.06 * Math.sin(m.age * 2 + m.ph); const s = Math.sin(m.age * 2.5 + m.ph) * 0.1; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s;
       if (m.inn > 0) rate(m, 'ia', MOBILE ? 8 : 16, dt, () => { const p = monLocal(m), R = monR(m), e = m.inn; emit(p.clone().add(rv3(R * 1.1)), e === 1 ? new V3(rnd(R * 0.3), -R * 0.4, 0) : e === 3 ? new V3(-R * 2.5, R * 0.3, 0).applyAxisAngle(WUP, rf() * 6.28) : new V3(rnd(R * 0.6), R * (e === 4 ? -0.5 : 0.8), 0), 0.5 + rf() * 0.4, R * (e === 2 ? 0.08 : 0.12), e === 1 ? 'snow' : e === 4 ? 'sand' : 'spark', 1, e, { nd: true }); }); }   // 身邊飄著自己元素的粒子（冰：雪花、雷：電火花、風：風痕、岩：砂）
+    else if (m.mod) { try { m.mod.update(dt, { moving: !m.stopT && monSpd(m) > 0, speed: m.sp, attack: m.atkT > 0 ? 1 - m.atkT : 0, special: m.under ? 1 : (m.spc || 0), hurt: m.flashT > 0 ? 1 : 0 }); m.mod.setFlash(m.flashT > 0 ? 1 : 0); if (m.type === 'mirror' && m.mod.setTint) m.mod.setTint(m.mel ?? -1); } catch (e) {} }
     else if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
-    if (m.type === 'bat') { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
-    if (m.type === 'golem') { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
+    if (m.type === 'bat' && !m.m1) { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
+    if (m.type === 'golem' && !m.m1) { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
     m.dotT = (m.dotT || 0) - dt; const fl = m.flashT > 0 ? 1 : 0;
     { const e = m.st ? m.st.el : -1, z = m.zapT > 0 ? rf() : 0; m.body.emissive.setRGB(Math.max(fl, m.dotT > 0 ? 0.25 : 0, 0.4 * z), Math.max(fl, e === 1 ? 0.3 : 0, 0.35 * z), Math.max(fl, e === 1 ? 0.6 : 0, 0.7 * z)); }
     monFxUpd(m, dt);
@@ -6376,11 +6552,12 @@ function swordItem(el) {
 let skTab = 'one';
 function skRender() {
   const box = $('skList'); box.innerHTML = '';
-  const pick = skTab === 'pick', help = skTab === 'help', menu = mode === 'preview' || mode === 'armory';
+  const set = skTab === 'set', pick = skTab === 'pick', help = skTab === 'help', menu = mode === 'preview' || mode === 'armory';
   for (const x of $('skTabs').querySelectorAll('button')) x.classList.toggle('on', x.dataset.t === skTab);
-  $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help;
-  $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help;
+  $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
+  $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
+  if (set) { $('setShadow').checked = SHADOW.on; return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -6700,6 +6877,7 @@ $('tutBtn').onclick = () => { if (BOOK.on) tutHide(true); else { try { localStor
 $('skBtn2').onclick = () => openSkills();
 $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); if (mode === 'preview' || mode === 'armory') toPreview(); };
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
+$('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------
 function hardReload() {
@@ -6722,7 +6900,7 @@ checkXR();
 //   丟出去的招（給大家看）。房主每秒 10 次廣播：怪物位置／血／屬性、牆的血、波次、每個玩家的位置和手。不同人的元素在房主那邊照單人的規則互相反應。
 const COOP = { on: false, role: null, net: null, me: null, players: new Map(), started: false, inForest: false, nid: 1, byNid: new Map(), pend: new Map(), stT: 0, snapT: 0,
   visual: false, applying: false, remoteSpawn: false, flies: [], avatars: new Map(), avMod: null, code: '', cls: 'villager', block: 0, blockMax: 0, wallMax: 20, downT: 0 };
-const WALL_Z = 3, WALL_W = 44, COOP_ST_HZ = 12, COOP_SNAP_HZ = 10, COOP_TYPES = ['slime', 'bat', 'golem', 'boss', 'eboss'];
+const WALL_Z = 3, WALL_W = 44, COOP_ST_HZ = 12, COOP_SNAP_HZ = 10, COOP_TYPES = ['slime', 'bat', 'golem', 'boss', 'eboss', 'icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'];
 const CLS = {   // 使用者給的職業；擋怪值＝原本的「血量」（只有牆有血，職業血量改成擋怪：怪物撞到人會被擋下、攻擊這個人的擋怪值，用完就擋不住）
   mage: { name: '法師', block: 6, magic: 2, sword: 0.5 },
   warrior: { name: '魔法戰士', block: 16, magic: 0.5, sword: 2, oneHand: true },
@@ -6741,9 +6919,10 @@ $('coopBtn').onclick = () => { $('panel').hidden = true; $('coopLobby').hidden =
 $('coopBack').onclick = () => { $('coopLobby').hidden = true; $('panel').hidden = false; };
 $('coopCls').onclick = e => { const b = e.target.closest('button'); if (!b) return; COOP.cls = b.dataset.c; for (const x of $('coopCls').children) x.classList.toggle('on', x === b); };
 const coopName = () => { const n = ($('coopName').value || '').trim() || ('玩家' + Math.floor(Math.random() * 90 + 10)); try { localStorage.setItem('hhsName', n); } catch (e) {} return n; };
+const coopPathName = p => (p === 'lan' ? '　（區網直連）' : p === 'p2p' ? '　（點對點）' : p === 'turn' ? '　（經 TURN 中繼）' : p === 'relay' ? '　（經伺服器轉傳）' : '');   // V0.1.25：同網域時資料走區網，不經外部
 function coopList() {
   const L = [...COOP.players.values()].sort((a, b) => a.slot - b.slot);
-  $('coopList').innerHTML = L.map(p => `<li><span style="color:#${p.color.toString(16).padStart(6, '0')}">●</span> ${p.name.replace(/[<>&]/g, '')}　${(CLS[p.cls] || CLS.villager).name}${p.id === COOP.me.id ? '（你）' : ''}${p.host ? '　房主' : ''}${p.ready ? '　✓ 在森林裡' : ''}</li>`).join('');
+  $('coopList').innerHTML = L.map(p => `<li><span style="color:#${p.color.toString(16).padStart(6, '0')}">●</span> ${p.name.replace(/[<>&]/g, '')}　${(CLS[p.cls] || CLS.villager).name}${p.id === COOP.me.id ? '（你）' : ''}${p.host ? '　房主' : ''}${p.ready ? '　✓ 在森林裡' : ''}${coopPathName(p.id === COOP.me.id && COOP.role === 'client' && COOP.net ? COOP.net.state.path : p.path)}</li>`).join('');
 }
 function coopAddPlayer(id, name, cls, host = false) {
   let p = COOP.players.get(id); if (!p) { const used = new Set([...COOP.players.values()].map(q => q.slot)); let slot = 0; while (used.has(slot)) slot++; p = { id, slot, color: COOP_COL[slot % 8], x: 0, z: WALL_Z - 2.5, yaw: 0, pitch: 0, hands: [null, null], busy: 0 }; COOP.players.set(id, p); }
@@ -6779,7 +6958,8 @@ function coopQuit(toLobby) {
 function coopWire(N) {
   N.onMessage((from, m) => { try { coopOnMsg(from, m); } catch (e) { console.warn('coop msg', e); } });
   N.onPeers((list, info) => {
-    if (COOP.role === 'host') { const ids = new Set(list.map(p => p.id)); for (const q of list) { const pp = COOP.players.get(q.id); if (pp) pp.via = q.via; } for (const p of COOP.players.values()) if (p.id !== COOP.me.id && !ids.has(p.id)) p.away = performance.now(); else p.away = 0; coopList(); N.send(coopLobbyMsg()); }   // 心跳逾時：先標記，15 秒都沒資料才真的移除（卡一下會自己回來）
+    if (COOP.role === 'host') { const ids = new Set(list.map(p => p.id)); for (const q of list) { const pp = COOP.players.get(q.id); if (pp) { pp.via = q.via; pp.path = q.path; } } for (const p of COOP.players.values()) if (p.id !== COOP.me.id && !ids.has(p.id)) p.away = performance.now(); else p.away = 0; coopList(); N.send(coopLobbyMsg()); }   // 心跳逾時：先標記，15 秒都沒資料才真的移除（卡一下會自己回來）
+    else if (info && info.event === 'path') coopList();
     else if (info && info.event === 'reconnecting' && COOP.role === 'client') toast('連線不穩，等待中…', 2000);
     else if (info && info.event === 'recovered' && COOP.role === 'client') toast('連線恢復', 1200);
     else if (info && info.event === 'closed' && COOP.role === 'client') {
@@ -6821,7 +7001,10 @@ function coopPlace() { const me = COOP.players.get(COOP.me && COOP.me.id); const
 let coopWall = null;
 function coopBuildWall() {
   if (coopWall || !VR.scene) return;
-  const g = new THREE.Group(), stone = new THREE.MeshLambertMaterial({ color: 0x8a8070, flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: 0x5d5548, flatShading: true });
+  // V0.1.25：寫實城牆石材（Poly Haven castle_wall_slates，CC0，assets/forest/wall_*.jpg）；載不到就是原本的顏色
+  const TL = new THREE.TextureLoader(), tx = (f, srgb) => { const t = TL.load('./assets/forest/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.8, 0.5); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const wd = tx('wall_diff.jpg', true), wn = tx('wall_nor.jpg', false);
+  const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0xb8b0a4, map: wd, normalMap: wn, roughness: 0.92 }), dark = new THREE.MeshStandardMaterial({ color: 0x8a8278, map: wd, normalMap: wn, roughness: 0.95 });
   for (let i = -WALL_W / 2; i < WALL_W / 2; i += 2) for (let r = 0; r < 3; r++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.18, 1), (i + r) % 4 === 0 ? dark : stone); b.position.set(i + 1 + (r % 2) * 0.5, 0.6 + r * 1.2, WALL_Z + 0.5); g.add(b); }
   for (let i = -WALL_W / 2; i < WALL_W / 2; i += 2.4) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 1.1), stone); t.position.set(i + 1, 3.9, WALL_Z + 0.5); g.add(t); }   // 城垛
   VR.scene.add(g); coopWall = g;
@@ -6922,9 +7105,9 @@ function coopSwordRelease(i) {
   if (!MON.vr || !VR.scene) return;
   const y = YJ[i] || (YJ[i] = { st: 'none', t: 0, hold: 0, off: 0, hist: [], cd: 0 }); if (y.st !== 'none') return;
   let p = null; try { const { b0, b1 } = bladePts(); p = space.localToWorld(b0.clone().lerp(b1, 0.5)); } catch (e) {}
-  y.m = yjMesh(); VR.scene.add(y.m); y.pos = p || VR.cam.position.clone().add(new V3(0, -0.3, -0.6)); y.st = 'hover'; y.keep = true; y.el = ench.el >= 0 ? ench.el : -1; y.aim0 = yjAimLocal(lastHands[i] || {}); y.hist = []; coopSwordTint(y); yjLog.push('release:' + i);
+  y.el = ench.el >= 0 ? ench.el : -1; yjMake(y); y.pos = p || VR.cam.position.clone().add(new V3(0, -0.3, -0.6)); y.st = 'hover'; y.keep = true; y.el = ench.el >= 0 ? ench.el : -1; y.aim0 = yjAimLocal(lastHands[i] || {}); y.hist = []; coopSwordTint(y); yjLog.push('release:' + i);
 }
-function coopSwordTint(y) { if (!y.m) return; const col = y.el >= 0 ? ENCH_COL[y.el] : 0xfff1c4; y.m.traverse(o => { if (o.material && o.material.color && o.material.color.getHex() !== 0x6b4a1c) o.material.color.setHex(col); }); }
+function coopSwordTint(y) { if (y.fs) { try { y.fs.setElement(y.el ?? -1); } catch (e) {} return; } if (!y.m) return; const col = y.el >= 0 ? ENCH_COL[y.el] : 0xfff1c4; y.m.traverse(o => { if (o.material && o.material.color && o.material.color.getHex() !== 0x6b4a1c) o.material.color.setHex(col); }); }
 // 御劍師的飛劍碰到魔法（自己或別人的半球、範圍圈、飛行中的球）→ 附上那個屬性
 function coopSwordTouch(y) {
   for (const d of vrDomes) { const o = d.h.obj, r = o.scale.x || 1; if (Math.hypot(o.position.x - y.pos.x, o.position.z - y.pos.z) < r + 0.3 && y.pos.y < r + 0.5) { const el = d.el; if (el != null && el >= 0 && el < 5 && el !== y.el) { y.el = el; coopSwordTint(y); sfx('arm'); yjLog.push('sword-ench:' + el); } return; } }

@@ -1,32 +1,32 @@
 {
-  "when": "2026-12-04T11:49:46.020Z",
+  "when": "2026-12-04T13:37:37.660Z",
   "noMdns": false,
   "direct": {
     "mode": "direct",
     "host": {
       "pass": true,
-      "ms": 4892,
-      "code": "3462",
-      "link": "http://localhost:8948/tests/net-test.html?room=3462",
+      "ms": 1450,
+      "code": "6108",
+      "link": "http://localhost:8949/tests/net-test.html?room=6108",
       "direct": true,
       "relay": true
     },
     "qr": {
       "pass": true,
-      "len": 3490,
+      "len": 3502,
       "head": "data:image/gif;base64,"
     },
     "join": {
       "pass": true,
       "a": {
-        "id": "ogyvtx",
+        "id": "4afew2",
         "via": "direct",
-        "ms": 1106
+        "ms": 1633
       },
       "b": {
-        "id": "qowvbx",
+        "id": "hjty2f",
         "via": "direct",
-        "ms": 1617
+        "ms": 1095
       },
       "hostSeesBoth": true,
       "hostVias": [
@@ -35,10 +35,41 @@
         "direct"
       ]
     },
+    "path": {
+      "pass": true,
+      "want": "lan",
+      "client": [
+        {
+          "path": "lan",
+          "route": {
+            "path": "lan",
+            "local": "host",
+            "remote": "host",
+            "proto": "udp",
+            "rttMs": 1
+          }
+        },
+        {
+          "path": "lan",
+          "route": {
+            "path": "lan",
+            "local": "host",
+            "remote": "host",
+            "proto": "udp",
+            "rttMs": 2
+          }
+        }
+      ],
+      "hostPeersPath": [
+        "lan",
+        "lan"
+      ],
+      "hostPathEvents": 2
+    },
     "broadcast": {
       "pass": true,
       "aMs": 3,
-      "bMs": 3
+      "bMs": 4
     },
     "upload": {
       "pass": true,
@@ -49,10 +80,10 @@
     "latency": {
       "pass": true,
       "n": 40,
-      "medianMs": 1.8,
-      "minMs": 0.9,
-      "maxMs": 2.9,
-      "heartbeatRttA": 2
+      "medianMs": 2.5,
+      "minMs": 1.5,
+      "maxMs": 4.4,
+      "heartbeatRttA": 1
     },
     "stateFlood15": {
       "pass": true,
@@ -84,12 +115,14 @@
     "stall": {
       "pass": true,
       "clientEvents": [
+        "update",
         "update"
       ],
       "hostEvents": [
-        "join",
+        "path",
         "leave:timeout",
-        "join"
+        "join",
+        "path"
       ],
       "clientState": [
         "client",
@@ -113,13 +146,13 @@
         [
           "client",
           "direct",
-          "ogyvtx",
+          "4afew2",
           true
         ],
         [
           "client",
           "direct",
-          "qowvbx",
+          "hjty2f",
           true
         ]
       ]
@@ -131,16 +164,16 @@
     },
     "leaveCrash": {
       "pass": true,
-      "ms": 7534,
+      "ms": 7010,
       "reason": "timeout",
       "via": "direct"
     },
     "switchToRelay": {
       "pass": true,
-      "ms": 18445,
+      "ms": 39264,
       "hostSeesRelay": true,
       "uploadAfter": true,
-      "broker": "wss://broker.hivemq.com:8884/mqtt"
+      "broker": "wss://broker.emqx.io:8084/mqtt"
     },
     "afterSwitchBroadcast": {
       "pass": true,
@@ -149,20 +182,20 @@
       "sec": 10,
       "sent": 80,
       "got": [
-        80
+        79
       ],
       "vias": [
         "relay"
       ],
       "brokers": [
-        "wss://broker.hivemq.com:8884/mqtt"
+        "wss://broker.emqx.io:8084/mqtt"
       ],
       "upSent": null,
       "upGotTotal": null
     },
     "hostClose": {
       "pass": true,
-      "ms": 306,
+      "ms": 206,
       "reason": "host-left"
     },
     "pass": true
@@ -171,23 +204,23 @@
     "mode": "relay",
     "host": {
       "pass": true,
-      "ms": 3561,
-      "code": "9191",
-      "link": "http://localhost:8948/tests/net-test.html?room=9191",
+      "ms": 3540,
+      "code": "8624",
+      "link": "http://localhost:8949/tests/net-test.html?room=8624",
       "direct": false,
       "relay": true
     },
     "join": {
       "pass": true,
       "a": {
-        "id": "ly8cv7",
+        "id": "079a3a",
         "via": "relay",
-        "ms": 1854
+        "ms": 1852
       },
       "b": {
-        "id": "6rq7fq",
+        "id": "v01ldk",
         "via": "relay",
-        "ms": 2639
+        "ms": 2651
       },
       "hostSeesBoth": true,
       "hostVias": [
@@ -196,24 +229,43 @@
         "relay"
       ]
     },
+    "path": {
+      "pass": true,
+      "want": "relay",
+      "client": [
+        {
+          "path": "relay",
+          "route": null
+        },
+        {
+          "path": "relay",
+          "route": null
+        }
+      ],
+      "hostPeersPath": [
+        "relay",
+        "relay"
+      ],
+      "hostPathEvents": 0
+    },
     "broadcast": {
       "pass": true,
-      "aMs": 307,
-      "bMs": 307
+      "aMs": 257,
+      "bMs": 257
     },
     "upload": {
       "pass": true,
-      "ms": 307,
+      "ms": 308,
       "targetedToA": true,
       "leakedToB": false
     },
     "latency": {
       "pass": true,
       "n": 40,
-      "medianMs": 515.4,
-      "minMs": 513.3,
-      "maxMs": 540.4,
-      "heartbeatRttA": 521
+      "medianMs": 513.2,
+      "minMs": 511.2,
+      "maxMs": 541.1,
+      "heartbeatRttA": 516
     },
     "stateFlood15": {
       "pass": true,
@@ -275,13 +327,13 @@
         [
           "client",
           "relay",
-          "ly8cv7",
+          "079a3a",
           true
         ],
         [
           "client",
           "relay",
-          "6rq7fq",
+          "v01ldk",
           true
         ]
       ]
@@ -291,10 +343,10 @@
       "hz": 6,
       "bytes": 1500,
       "sec": 20,
-      "sent": 120,
+      "sent": 121,
       "got": [
-        120,
-        120
+        121,
+        121
       ],
       "vias": [
         "relay",
@@ -333,12 +385,12 @@
     },
     "leaveGraceful": {
       "pass": true,
-      "ms": 306,
+      "ms": 307,
       "reason": "bye"
     },
     "leaveCrash": {
       "pass": true,
-      "ms": 5847,
+      "ms": 7475,
       "reason": "timeout",
       "via": "relay"
     },
@@ -355,6 +407,7 @@
       "host": true,
       "qr": true,
       "join": true,
+      "path": true,
       "broadcast": true,
       "upload": true,
       "latency": true,
@@ -372,6 +425,7 @@
     "relay": {
       "host": true,
       "join": true,
+      "path": true,
       "broadcast": true,
       "upload": true,
       "latency": true,

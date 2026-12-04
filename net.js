@@ -21,7 +21,33 @@ const CDN = {
 };
 // 玩家照順序試；房主兩個都聽。HiveMQ 放第一：實測 EMQX 公用 broker 每個連線大約只放行 10 則/秒（15 Hz 會掉 3～4 成），HiveMQ 15 Hz 不掉
 export const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PID = code => 'hhs-room-' + code;          // 房主在 PeerJS 上的固定 id
+const PID = code => 'hhs-room-' + code;
+// ICE 設定：STUN 用來穿 NAT（點對點）；TURN 只當最後手段（iceTransportPolicy: 'all' → 瀏覽器會優先選區網 host 候選，不會強制走 TURN）
+const ICE_STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+const ICE_TURN = [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }];   // PeerJS 公用 TURN（PeerJS 預設也是這組）
+let useTurn = true;
+const peerOpts = () => ({ debug: 0, config: { iceServers: useTurn ? [...ICE_STUN, ...ICE_TURN] : ICE_STUN, iceTransportPolicy: 'all', sdpSemantics: 'unified-plan' } });
+
+// 判斷直連實際走哪條路（從 getStats() 選中的 candidate pair）：
+//   'lan'  ＝雙方都是 host 候選（同網域區網直連），或兩邊位址都是私有／本機位址（Chrome 用 mDNS 隱藏 IP 時，對方的 host 候選常被看成 prflx，但位址是區網 IP）
+//   'turn' ＝任一邊是 relay 候選（經 TURN 伺服器）
+//   'p2p'  ＝其他（srflx／prflx，經 NAT 穿透的點對點）
+// 轉傳（MQTT）固定是 'relay'。
+const PRIV = a => !!a && (/\.local$/i.test(a) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.)/.test(a) || /^(fc|fd|fe80:)/i.test(a) || a === '::1');
+async function iceRoute(pc) {
+  if (!pc || !pc.getStats) return null;
+  let st; try { st = await pc.getStats(); } catch (e) { return null; }
+  const by = new Map(); st.forEach(r => by.set(r.id, r));
+  let pair = null;
+  st.forEach(r => { if (!pair && r.type === 'transport' && r.selectedCandidatePairId) pair = by.get(r.selectedCandidatePairId); });
+  if (!pair) st.forEach(r => { if (!pair && r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) pair = r; });
+  if (!pair) return null;
+  const l = by.get(pair.localCandidateId), r = by.get(pair.remoteCandidateId); if (!l || !r) return null;
+  const lt = l.candidateType, rt = r.candidateType, la = l.address || l.ip, ra = r.address || r.ip;
+  const path = lt === 'relay' || rt === 'relay' ? 'turn' : ((lt === 'host' && rt === 'host') || (PRIV(la) && PRIV(ra))) ? 'lan' : 'p2p';
+  return { path, local: lt, remote: rt, proto: l.protocol, rttMs: pair.currentRoundTripTime != null ? Math.round(pair.currentRoundTripTime * 1000) : null };
+}
+const connPc = conn => conn && (conn.peerConnection || conn._peerConnection || conn.pc);          // 房主在 PeerJS 上的固定 id
 const TOP = code => 'hhs/' + code + '/';
 const HB = 2000;            // 心跳間隔
 const DEAD = 6000;          // 房主：玩家超過這麼久沒消息＝離開（如果其實還在，會收到 who 自動重新報到）
@@ -33,7 +59,8 @@ const DIRECT_WAIT = 8000;   // 直連最多等多久
 const RELAY_WAIT = 5000;    // 轉傳：送出 hello 後等 welcome 多久（每個 broker）
 const MQ_WAIT = 6000;       // 連上 broker 最多等多久
 
-export const state = { role: null, code: null, id: null, name: '', via: null, peers: [], rtt: null, connected: false, link: null };
+/** state.path（玩家）／peers[i].path（房主清單）：'lan' 區網直連、'p2p' NAT 穿透點對點、'turn' 經 TURN、'relay' 經 MQTT 轉傳；state.route＝{ path, local, remote, proto, rttMs } 細節 */
+export const state = { role: null, code: null, id: null, name: '', via: null, peers: [], rtt: null, connected: false, link: null, path: null, route: null };
 
 /** 統計（除錯用）：tx／rx＝主程式訊息依 t 類型計數；pub／sub＝轉傳實際送出／收到的 MQTT 則數；dc＝直連送出則數；drop＝送不出去的次數 */
 export const stats = { tx: {}, rx: {}, pub: 0, sub: 0, dc: 0, drop: 0, pubBytes: 0 };
@@ -92,8 +119,8 @@ const mqPub = (m, topic, w) => { if (m && m.c && m.c.connected) { const s = JSON
 let H = null;   // { code, name, max, peer, mq: [], peers: Map<id, {id,name,via,conn,mq,last,rtt}>, timer, closed }
 
 function hostList() {
-  const list = [{ id: 'host', name: H.name, via: 'host', host: true }];
-  for (const p of H.peers.values()) list.push({ id: p.id, name: p.name, via: p.via, rtt: p.rtt });
+  const list = [{ id: 'host', name: H.name, via: 'host', path: 'host', host: true }];
+  for (const p of H.peers.values()) list.push({ id: p.id, name: p.name, via: p.via, path: p.via === 'relay' ? 'relay' : (p.path || null), rtt: p.rtt });
   return list;
 }
 function hostSendTo(p, w, code = H.code) {
@@ -136,6 +163,7 @@ function hostWire(w, src) {
     if (src.via === 'direct') { if (p.conn && p.conn !== src.conn) { try { p.conn.close(); } catch (e) { } } p.conn = src.conn; src.conn._hhsId = pid; p.mq = null; }
     else { p.mq = src.mq; if (p.conn) { const c = p.conn; p.conn = null; try { c.close(); } catch (e) { } } }
     H.peers.set(pid, p);
+    if (src.via === 'direct') setTimeout(() => hostCheckPath(p), 300); else p.path = 'relay';
     hostSendTo(p, { n: 'welcome', id: pid, host: H.name, list: hostList() });
     if (!same) hostPeersChanged({ event: isNew ? 'join' : 'switch', peer: { id: p.id, name: p.name, via: p.via } });   // 同一條通道重新 hello（連線不穩時會重送）就只回 welcome
     return;
@@ -153,6 +181,11 @@ function hostWire(w, src) {
   if (w.n === 'bye') { hostRemove(id, 'bye'); return; }
   if ('d' in w) emitMsg(id, w.d);
 }
+async function hostCheckPath(p) {
+  if (!H || H.peers.get(p.id) !== p || p.via !== 'direct' || !p.conn) return;
+  const r = await iceRoute(connPc(p.conn)); if (!r || !H || H.peers.get(p.id) !== p) return;
+  p.route = r; if (p.path !== r.path) { p.path = r.path; hostPeersChanged({ event: 'path', peer: { id: p.id, name: p.name, via: p.via, path: p.path } }); }
+}
 function hostDirectConn(conn) {
   conn.on('data', w => hostWire(w, { via: 'direct', conn }));
   conn.on('close', () => { const id = conn._hhsId, p = id && H && H.peers.get(id); if (p && p.conn === conn) p.conn = null; });   // 不馬上踢：等心跳逾時（玩家可能正在改走轉傳）
@@ -162,7 +195,7 @@ function openHostPeer(code) {
   return new Promise(res => {
     const P = PeerCls(); if (!P) return res('fail');
     let settled = false;
-    const peer = new P(PID(code), { debug: 0 });
+    const peer = new P(PID(code), peerOpts());
     const fin = r => { if (settled) return; settled = true; clearTimeout(to); if (r !== 'ok') { try { peer.destroy(); } catch (e) { } } else H.peer = peer; res(r); };
     const to = setTimeout(() => fin('fail'), DIRECT_WAIT);
     peer.on('open', () => fin('ok'));
@@ -196,10 +229,11 @@ function hostMqSetup(m) {
  * 開房。回傳 { code, link, direct, relay }（direct／relay＝該通道是否可用）
  * 選項：name 房主名字、maxPlayers 含房主最多幾人（預設 8）、forceRelay 只用轉傳、brokers 換 broker 清單、baseUrl 分享連結的網址（預設目前頁面）
  */
-export async function hostRoom({ name = '房主', maxPlayers = 8, forceRelay = urlRelay(), brokers = BROKERS, baseUrl } = {}) {
+export async function hostRoom({ name = '房主', maxPlayers = 8, forceRelay = urlRelay(), brokers = BROKERS, baseUrl, turn = true } = {}) {
+  useTurn = turn !== false;
   if (state.role) leave();
   const h = H = { code: null, name: String(name).slice(0, 24), max: Math.max(2, Math.min(8, maxPlayers | 0 || 8)), peer: null, mq: [], peers: new Map(), timer: null, closed: false };
-  Object.assign(state, { role: 'host', code: null, id: 'host', name: h.name, via: 'host', peers: [], rtt: null, connected: false, link: null });
+  Object.assign(state, { role: 'host', code: null, id: 'host', name: h.name, via: 'host', peers: [], rtt: null, connected: false, link: null, path: null, route: null });
   // 1. 轉傳：所有 broker 一起連（連不上的在背景繼續重試，之後連上了也會開始聽）
   const mqP = loadScript(CDN.mqtt).then(() => Promise.all(brokers.map(u => {
     const m = { url: u, ok: false, c: window.mqtt.connect(u, { clientId: 'hhs_' + rid() + rid(), clean: true, connectTimeout: MQ_WAIT, reconnectPeriod: 3000, keepalive: 20, protocolVersion: 4 }) };
@@ -233,6 +267,7 @@ export async function hostRoom({ name = '房主', maxPlayers = 8, forceRelay = u
     const t = now(), stalled = t - tick > HB * 2; tick = t;
     // 自己的主執行緒剛卡住（計時器晚到）：排隊中的訊息還沒處理，這一輪不判斷逾時，給大家重新算一次時間
     if (stalled) { for (const p of h.peers.values()) p.last = Math.max(p.last, t - HB); return; }
+    if ((h.nTick = (h.nTick || 0) + 1) % 5 === 0) for (const p of h.peers.values()) if (p.via === 'direct') hostCheckPath(p);   // 每 10 秒重新確認路徑（可能換 candidate pair）
     for (const p of [...h.peers.values()]) if (t - p.last > DEAD) hostRemove(p.id, 'timeout');
   }, HB);
   let base = baseUrl;
@@ -287,7 +322,7 @@ async function clientDirect(c) {
   const welcome = waitWelcome(c, DIRECT_WAIT);
   welcome.catch(() => { });
   const opened = new Promise((res, rej) => {
-    const peer = c.peer = new P({ debug: 0 });
+    const peer = c.peer = new P(peerOpts());
     peer.on('error', e => { const err = new Error('直連錯誤：' + (e && e.type || e)); if (c.wait) c.wait.rej(err); rej(err); });
     peer.on('open', () => {
       const conn = c.conn = peer.connect(PID(c.code), { serialization: 'json', reliable: true });
@@ -301,6 +336,13 @@ async function clientDirect(c) {
   await Promise.race([opened, welcome]);   // 配對伺服器連不上時 opened 會一直不回，靠 welcome 的 8 秒逾時
   await welcome;
   c.via = 'direct';
+  await clientCheckPath(c, true);
+  setTimeout(() => clientCheckPath(c), 2000);   // 剛連上時選中的 pair 可能還會換，2 秒後再確認一次
+}
+async function clientCheckPath(c, quiet = false) {
+  if (C !== c || c.closed || c.via !== 'direct' || !c.conn) return;
+  const r = await iceRoute(connPc(c.conn)); if (!r || C !== c || c.via !== 'direct') return;
+  state.route = r; if (state.path !== r.path) { state.path = r.path; if (!quiet) emitPeers({ event: 'path' }); }
 }
 async function clientRelay(c) {
   await loadScript(CDN.mqtt);
@@ -315,7 +357,7 @@ async function clientRelay(c) {
     const welcome = waitWelcome(c, RELAY_WAIT);
     welcome.catch(() => { });
     m.c.subscribe([t + 'down', t + 'to/' + c.id], { qos: 0 }, () => mqPub(m, t + 'up/' + c.id, { n: 'hello', id: c.id, name: c.name }));
-    try { await welcome; c.via = 'relay'; state.broker = url; return; }
+    try { await welcome; c.via = 'relay'; state.broker = url; state.path = 'relay'; state.route = null; return; }
     catch (e) { last = e; dropRelay(c); if (c.full) throw e; }
   }
   throw last || new Error('轉傳失敗');
@@ -339,19 +381,20 @@ function clientClose(c, reason) {
   if (c.closed) return;
   c.closed = true; clearInterval(c.timer);
   dropDirect(c); dropRelay(c);
-  if (C === c) { C = null; Object.assign(state, { role: null, code: null, id: null, via: null, peers: [], rtt: null, connected: false, link: null }); emitPeers({ event: 'closed', reason }); }
+  if (C === c) { C = null; Object.assign(state, { role: null, code: null, id: null, via: null, peers: [], rtt: null, connected: false, link: null, path: null, route: null }); emitPeers({ event: 'closed', reason }); }
 }
 
 /**
  * 加入房間。回傳 { id, via: 'direct' | 'relay' }；失敗會 throw（房號格式錯、房間已滿、找不到房主）
  * 選項：name 名字、forceRelay 只用轉傳、brokers 換 broker 清單
  */
-export async function joinRoom(code, { name = '玩家', forceRelay = urlRelay(), brokers = BROKERS } = {}) {
+export async function joinRoom(code, { name = '玩家', forceRelay = urlRelay(), brokers = BROKERS, turn = true } = {}) {
+  useTurn = turn !== false;
   code = String(code || '').trim();
   if (!/^\d{4}$/.test(code)) throw new Error('房號要是 4 位數字');
   if (state.role) leave();
   const c = C = { code, id: rid(), name: String(name).slice(0, 24), via: null, peer: null, conn: null, mq: null, last: now(), timer: null, wait: null, closed: false, switching: false, forceRelay, brokers, full: false };
-  Object.assign(state, { role: 'client', code, id: c.id, name: c.name, via: null, peers: [], rtt: null, connected: false, link: null });
+  Object.assign(state, { role: 'client', code, id: c.id, name: c.name, via: null, peers: [], rtt: null, connected: false, link: null, path: null, route: null });
   const why = [];
   let ok = false;
   if (!forceRelay) {
@@ -375,14 +418,16 @@ export async function joinRoom(code, { name = '玩家', forceRelay = urlRelay(),
     // 自己的主執行緒剛卡住（例如載入森林、編譯 shader）：先送心跳、不判斷逾時（收到的訊息還在排隊，不是房主不見了）
     if (stalled) c.last = Math.max(c.last, t - HB);
     const quiet = t - c.last;
-    if (quiet > GIVEUP) { clientClose(c, 'timeout'); return; }
+    if (quiet > GIVEUP) { if (c.via === 'direct' && state.path === 'lan') clientLost(c, 'timeout'); else clientClose(c, 'timeout'); return; }   // 區網：最後還是試一次轉傳
     if (quiet > LOST) {   // 房主沒消息：先標成連線不穩、重新報到；直連太久沒回就改走轉傳
       if (!c.unstable) { c.unstable = true; state.connected = false; emitPeers({ event: 'reconnecting', reason: 'timeout' }); }
-      if (c.via === 'direct' && quiet > SWITCH_AFTER) { clientLost(c, 'timeout'); return; }
+      // 區網直連（lan）不因為心跳延遲切轉傳（區網比外面快很多；真的斷了 DataChannel 會 close，那時才切）
+      if (c.via === 'direct' && quiet > SWITCH_AFTER && state.path !== 'lan') { clientLost(c, 'timeout'); return; }
       clientRaw(c, { n: 'hello', id: c.id, name: c.name });
       return;
     }
     clientRaw(c, { n: 'hb', ts: now(), rtt: state.rtt });
+    if ((c.nTick = (c.nTick || 0) + 1) % 5 === 0) clientCheckPath(c);   // 每 10 秒重新確認路徑
   }, HB);
   emitPeers({ event: 'connected' });
   return { id: c.id, via: c.via };
@@ -416,7 +461,7 @@ export function leave() {
       if (h.peer) { try { h.peer.destroy(); } catch (e) { } }
       for (const m of h.mq) { try { m.c.end(); } catch (e) { } }
     }, 300);
-    Object.assign(state, { role: null, code: null, id: null, via: null, peers: [], rtt: null, connected: false, link: null });
+    Object.assign(state, { role: null, code: null, id: null, via: null, peers: [], rtt: null, connected: false, link: null, path: null, route: null });
     emitPeers({ event: 'closed', reason: 'left' });
   }
   if (C) {
@@ -425,7 +470,7 @@ export function leave() {
     const conn = c.conn, peer = c.peer, mq = c.mq; c.conn = c.peer = c.mq = null;   // 晚一點才真的斷，bye 才送得出去
     c.closed = true; clearInterval(c.timer); C = null;
     setTimeout(() => { if (conn) { try { conn.close(); } catch (e) { } } if (peer) { try { peer.destroy(); } catch (e) { } } if (mq) { try { mq.c.end(); } catch (e) { } } }, 300);
-    Object.assign(state, { role: null, code: null, id: null, via: null, peers: [], rtt: null, connected: false, link: null });
+    Object.assign(state, { role: null, code: null, id: null, via: null, peers: [], rtt: null, connected: false, link: null, path: null, route: null });
     emitPeers({ event: 'closed', reason: 'left' });
   }
 }

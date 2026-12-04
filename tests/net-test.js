@@ -1,7 +1,7 @@
 // 連機網路層（net.js）測試：1 房主＋2 玩家（3 個分頁）
 // 用法：node tests/net-test.js [port] [nomdns]（在 DGX 的 Docker 裡跑，不要在筆電跑）
 //   nomdns：關掉 Chromium 的 mDNS 隱藏本機 IP（容器裡直連失敗時用來對照）
-// 測的東西（直連、轉傳各一遍）：開房 → 兩人用房號加入 → 房主廣播、玩家上傳 → 來回延遲 → 15 Hz × 2 KB 狀態流
+// 測的東西（直連、轉傳各一遍）：開房 → 實際路徑（直連在同一台機器應該是 'lan'） → 兩人用房號加入 → 房主廣播、玩家上傳 → 來回延遲 → 15 Hz × 2 KB 狀態流
 //   → 一個玩家正常離開（房主要收到）→ 一個玩家當掉（送出全被擋，房主靠心跳逾時發現）→（直連）中途斷掉自動改走轉傳 → 房主關房（玩家要收到）
 // 另外測 QR 圖片網址不是空的。結果印成 JSON（也寫到 tests/net-test-results.json）
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('path').join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
@@ -49,6 +49,14 @@ async function runMode(name) {
     return { pass: seen != null && ja.via === mode && jb.via === mode, a: ja, b: jb, hostSeesBoth: seen != null, hostVias };
   });
   if (!ids.a) return R;
+  await step(R, 'path', async () => {   // 實際路徑：同一台 DGX 兩分頁直連 → 'lan'；轉傳 → 'relay'
+    const want = mode === 'direct' ? 'lan' : 'relay';
+    await waitMs(host, () => NET.state.peers.filter(p => !p.host).every(p => p.path), null, 6000);
+    const cl = await Promise.all([a, b].map(p => p.evaluate(() => ({ path: NET.state.path, route: NET.state.route }))));
+    const hp = await host.evaluate(() => NET.state.peers.filter(p => !p.host).map(p => p.path));
+    const hostEv = await host.evaluate(() => LOG.peers.filter(p => p.event === 'path').length);
+    return { pass: cl.every(x => x.path === want) && hp.length === 2 && hp.every(x => x === want), want, client: cl, hostPeersPath: hp, hostPathEvents: hostEv };
+  });
   await step(R, 'broadcast', async () => {
     await host.evaluate(() => NET.send({ t: 'bc', v: 42 }));
     const fn = () => LOG.msgs.some(x => x.from === 'host' && x.m.t === 'bc' && x.m.v === 42);
@@ -145,7 +153,7 @@ async function runMode(name) {
   });
   if (mode === 'direct') await step(R, 'switchToRelay', async () => {   // 直連中途斷掉（房主的 DataChannel 送不出去）→ A 心跳逾時後自動改走轉傳
     await host.evaluate(() => { window.__dcDead = true; });
-    const t = await waitMs(a, () => NET.state.via === 'relay' && LOG.peers.some(p => p.event === 'switched'), null, 25000);
+    const t = await waitMs(a, () => NET.state.via === 'relay' && LOG.peers.some(p => p.event === 'switched'), null, 45000);   // 區網（lan）不因心跳延遲切換，要等 30 秒放棄門檻；非區網 12 秒
     const hostSees = await waitMs(host, id => NET.state.peers.some(p => p.id === id && p.via === 'relay'), ids.a, 5000);
     await a.evaluate(() => NET.send({ t: 'up2' }));
     const up = await waitMs(host, id => LOG.msgs.some(x => x.from === id && x.m.t === 'up2'), ids.a, 5000);

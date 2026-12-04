@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><title>怪物預覽</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#lb{position:fixed;left:8px;top:6px;color:#fff;font:14px sans-serif;text-shadow:0 0 3px #000}</style></head>
+<body><div id="lb"></div>
+<script type="module">
+// 寫實怪物預覽（fx3d/monsters1.js）：暗綠地面、黃昏光（跟森林模式一樣的半球光＋前方低角度夕陽）＋霧
+// window.showAt(模式)：a＝史萊姆三色＋史萊姆王正面、b＝蝙蝠／石像／元素魔像正面、sideA／sideB＝側面、far＝8 公尺外全部、
+//   eb5＝五種屬性的元素魔像、hop＝史萊姆跳起／落地壓扁、flash＝閃白、lightA／lightB＝亮背景（鏡頭模式的光）、
+//   closeBat／closeGolem／closeSlime＝近看
+// 網址加 ?mobile → 手機版模型。window.info＝每種的三角形數（電腦／手機）
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { createMonster, TYPES, preload } from '../fx3d/monsters1.js';
+const W = 1500, H = 900, mobile = new URLSearchParams(location.search).has('mobile');
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); document.body.appendChild(ren.domElement);
+const VR_MON = 0.65, MT = { slime: 1, bat: 0.72, golem: 1.45, boss: 2.5, eboss: 2.1 }, FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25 };
+const t0 = performance.now(); preload(mobile); const preMs = Math.round(performance.now() - t0);
+function makeScene(light) {
+  const sc = new THREE.Scene();
+  if (light) { sc.background = new THREE.Color(0xdfe5ec); sc.add(new THREE.HemisphereLight(0xfff2d6, 0x2a1a08, 1.4)); const d = new THREE.DirectionalLight(0xffe2a0, 2.2); d.position.set(1, 2, 1.5); sc.add(d); }
+  else { const F = 0x2a4f58; sc.background = new THREE.Color(F); sc.fog = new THREE.Fog(F, 16, 82); sc.add(new THREE.HemisphereLight(0xa9cbee, 0x2c3d24, 1.35)); const s = new THREE.DirectionalLight(0xffb880, 1.5); s.position.set(-10, 7, -14); sc.add(s);
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshLambertMaterial({ color: 0x1f3a22 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+    const tm = new THREE.MeshLambertMaterial({ color: 0x2f6a3a, flatShading: true }), wm = new THREE.MeshLambertMaterial({ color: 0x6b4a2c, flatShading: true });
+    for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 10 + (i * 3.7) % 18, x = Math.cos(a) * r, z = -Math.abs(Math.sin(a) * r) - 6; const t = new THREE.Mesh(new THREE.ConeGeometry(1.3, 3.6, 6), tm); t.position.set(x, 2.4, z); sc.add(t); const k = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1, 6), wm); k.position.set(x, 0.5, z); sc.add(k); }
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 2.4, 8), wm); log.rotation.z = Math.PI / 2; log.position.set(-3.5, 0.25, -1.5); sc.add(log); }
+  return sc;
+}
+const DARK = makeScene(false), LIGHT = makeScene(true);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 200);
+let live = [];
+function clear() { live.forEach(m => m.dispose()); live = []; }
+function spawn(sc, type, x, z, o = {}) {
+  const m = createMonster(type, { mobile, seed: o.seed ?? 3, sc: o.sc, inn: o.inn ?? 0 }), wr = MT[type] * VR_MON;
+  m.obj.scale.setScalar(wr); m.obj.position.set(x, wr * FOOT[type], z); m.obj.rotation.y = o.yaw || 0; sc.add(m.obj); m.wr = wr; live.push(m); return m;
+}
+const SC3 = [[0x1c1b22, 0xff8a1e, 0xf0f0f0], [0xf2f2f4, 0x2a2a33, 0x1c1b22], [0xff8a1e, 0x1c1b22, 0xf2f2f4]];
+function setA(sc, yaw) { SC3.forEach((c, i) => spawn(sc, 'slime', -3.3 + i * 1.65, 0, { sc: c, seed: i, yaw })); spawn(sc, 'boss', 2.4, -0.6, { yaw }); }
+function setB(sc, yaw) { spawn(sc, 'bat', -2.6, 0, { yaw }); spawn(sc, 'golem', 0, 0, { yaw }); spawn(sc, 'eboss', 3.0, -0.5, { yaw, inn: 0 }); }
+function run(T, st) { const dt = 1 / 60; for (let t = 0; t <= T; t += dt) for (const m of live) m.update(dt, typeof st === 'function' ? st(m, t) : st); }
+const flapSt = (m, t) => ({ moving: true, hop: 0, flap: t * 14 });
+window.showAt = (mode) => {
+  clear(); let sc = DARK, label = mode;
+  if (mode === 'a' || mode === 'sideA' || mode === 'lightA') { sc = mode === 'lightA' ? LIGHT : DARK; setA(sc, mode === 'sideA' ? Math.PI / 2 : 0); run(0.5, flapSt); cam.fov = 50; cam.position.set(0, 1.45, 5.6); cam.lookAt(0, 0.85, 0); }
+  else if (mode === 'b' || mode === 'sideB' || mode === 'lightB') { sc = mode === 'lightB' ? LIGHT : DARK; setB(sc, mode === 'sideB' ? Math.PI / 2 : 0); run(0.52, flapSt); cam.fov = 50; cam.position.set(0, 1.5, 6.2); cam.lookAt(0, 1.05, 0); }
+  else if (mode === 'far') { SC3.forEach((c, i) => spawn(sc, 'slime', -4.5 + i * 1.6, 0, { sc: c, seed: i })); spawn(sc, 'boss', 1.6, -1, {}); spawn(sc, 'bat', 4.4, 0.5); spawn(sc, 'golem', -2.2, -3.5); spawn(sc, 'eboss', 2.4, -4.5, { inn: 2 });
+    run(0.5, flapSt); cam.fov = 62; cam.position.set(0, 1.58, 8); cam.lookAt(0, 1.0, 0); label = 'far（約 8 公尺、遊戲視角 62°）'; }
+  else if (mode === 'eb5') { for (let i = 0; i < 5; i++) spawn(sc, 'eboss', -6 + i * 3, -1, { inn: i }); run(0.7, flapSt); cam.fov = 55; cam.position.set(0, 1.9, 9); cam.lookAt(0, 1.4, 0); label = 'eb5：炎 冰 雷 風 岩'; }
+  else if (mode === 'hop') { SC3.forEach((c, i) => spawn(sc, 'slime', -2.6 + i * 1.7, 0, { sc: c, seed: i })); spawn(sc, 'boss', 2.8, -0.6);
+    // 左兩隻跳在空中、右兩隻剛落地（壓扁）
+    run(0.6, (m, t) => ({ hop: live.indexOf(m) < 2 ? 0.9 : (t < 0.45 ? 0.6 : 0) }));
+    live.forEach((m, i) => { if (i < 2) m.obj.position.y += m.wr * 0.35 * 0.9; }); cam.fov = 50; cam.position.set(0, 1.45, 5.6); cam.lookAt(0, 0.9, 0); label = 'hop：左兩隻在空中、右兩隻落地壓扁'; }
+  else if (mode === 'flash') { setA(sc, 0); run(0.3, flapSt); live.forEach((m, i) => m.setFlash(i % 2 ? 1 : 0)); cam.fov = 50; cam.position.set(0, 1.45, 5.6); cam.lookAt(0, 0.85, 0); label = 'flash：第 2、4 隻閃白'; }
+  else if (mode === 'faceA') { setA(sc, 0); run(0.5, flapSt); cam.fov = 40; cam.position.set(-0.4, 1.0, 4.2); cam.lookAt(-0.4, 0.75, 0); label = 'faceA：臉近看'; }
+  else if (mode === 'side3') { setA(sc, 0.9); run(0.5, flapSt); cam.fov = 45; cam.position.set(0, 1.3, 5.0); cam.lookAt(0, 0.7, 0); label = 'side3：斜側面（轉 0.9 弧度）'; }
+  else if (mode === 'closeSlime') { setA(sc, 0.35); run(0.5, flapSt); cam.fov = 40; cam.position.set(-1.6, 1.1, 2.2); cam.lookAt(-1.6, 0.55, 0); }
+  else if (mode === 'closeBat') { const b = spawn(sc, 'bat', 0, 0, { yaw: 0.4 }); run(0.43, flapSt); cam.fov = 40; cam.position.set(0.4, 1.35, 2.4); cam.lookAt(0, 1.2, 0); }
+  else if (mode === 'closeGolem') { spawn(sc, 'golem', 0, 0, { yaw: 0.3 }); run(0.5, flapSt); cam.fov = 40; cam.position.set(0.3, 1.4, 3.4); cam.lookAt(0, 0.85, 0); }
+  else if (mode === 'closeEboss') { spawn(sc, 'eboss', 0, 0, { yaw: 0.3, inn: 1 }); run(0.5, flapSt); cam.fov = 40; cam.position.set(0.3, 1.9, 4.6); cam.lookAt(0, 1.6, 0); }
+  cam.updateProjectionMatrix(); ren.render(sc, cam);
+  document.getElementById('lb').textContent = `${label}${mobile ? '（手機版）' : ''}　` + live.map(m => `${m.type}:${m.info.tris}`).join(' ');
+};
+// 三角形數（電腦、手機）
+const info = { preMs, tris: {} };
+for (const mb of [false, true]) for (const ty of TYPES) { const m = createMonster(ty, { mobile: mb, seed: 1 }); info.tris[ty + (mb ? '-m' : '')] = m.info.tris; m.dispose(); }
+window.info = info;
+window.showAt('a');
+window.done = true;
+</script></body></html>
