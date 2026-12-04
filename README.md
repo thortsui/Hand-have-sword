@@ -1215,6 +1215,7 @@
   - **UI**：設定分頁（光影、減少閃光、震動、色盲輔助、提示精簡）；手機鏡頭模式說明改成「練習手勢與招式」；結算畫面不再顯示空血量框；主選單的劍不壓標題。
   - 測試（DGX）：回歸 t.js（Chromium＋WebKit）、newmon、yj、xr（Quest 3 手勢 119/120）、arvr、lineup、shadow、book-box、五個模式＋連機直連／轉傳、舊版開關、old/V0.1.26 全部通過；WebKit 載入不卡。
   - 還沒解決（不擋上版）：手機上大招的 draw call 仍高於標準預算，要等實機 FPS 決定要不要再優化。
+- 2026-12-05：推上線（d59992f），確認 https://thortsui.github.io/Hand-have-sword/ 打得開、線上版本是 V0.1.27；fx3d/glbmon.js、assets/models/eboss.glb、舊版 https://thortsui.github.io/Hand-have-sword/old/V0.1.26/ 與 old/V0.1.26/fx3d/fire.js 都回應 200。
 
 ## 技能列表
 
