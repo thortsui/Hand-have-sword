@@ -60,13 +60,17 @@ function pix(g, S, fn) {
 }
 const rgba = (r, g, b, a) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
 function strokes(gs, R, S, n, len, ang, angJ, w, cols) {   // 一堆短線（毛、刮痕）：gs = [[ctx, 顏色組], ...]
+  // V0.1.25 修正：以前每條線各 stroke 一次（毛皮 512² 要 1.7 萬次），iPhone Safari（WebKit）會卡死 → 同一張圖、同顏色、同粗細（分 3 級）的線先收進同一條路徑，最後一次畫完；亂數呼叫順序不變
+  const bins = gs.map(() => new Map());
   for (let i = 0; i < n; i++) {
     const x = R() * S, y = R() * S, L = S * (len[0] + R() * (len[1] - len[0])), a = ang + (R() - 0.5) * angJ, ci = (R() * cols) | 0, bend = (R() - 0.5) * 0.5;
-    for (const [g, cs] of gs) {
-      g.strokeStyle = cs[ci % cs.length]; g.lineWidth = w * (0.6 + R() * 0.8); g.beginPath(); g.moveTo(x, y);
-      g.quadraticCurveTo(x + Math.cos(a + bend) * L * 0.5, y + Math.sin(a + bend) * L * 0.5, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+    for (let gi = 0; gi < gs.length; gi++) {
+      const cs = gs[gi][1], wk = Math.min(2, ((R() * 0.8) / 0.8 * 3) | 0), key = (ci % cs.length) + ':' + wk; let P = bins[gi].get(key);
+      if (!P) bins[gi].set(key, P = { col: cs[ci % cs.length], lw: w * (0.6 + (wk + 0.5) / 3 * 0.8), pts: [] });
+      P.pts.push(x, y, x + Math.cos(a + bend) * L * 0.5, y + Math.sin(a + bend) * L * 0.5, x + Math.cos(a) * L, y + Math.sin(a) * L);
     }
   }
+  gs.forEach(([g], gi) => { for (const P of bins[gi].values()) { g.strokeStyle = P.col; g.lineWidth = P.lw; g.beginPath(); const q = P.pts; for (let k = 0; k < q.length; k += 6) { g.moveTo(q[k], q[k + 1]); g.quadraticCurveTo(q[k + 2], q[k + 3], q[k + 4], q[k + 5]); } g.stroke(); } });
 }
 function spots(g, R, S, n, r0, r1, col, a0, a1) {
   for (let i = 0; i < n; i++) {

@@ -120,7 +120,7 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.25","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.25","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.25","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.25","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.25","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.25","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.25","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.25","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.25","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.25"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.26","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.25","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.25","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.25","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.25","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.25","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.25","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.25","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.25","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.25"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
@@ -1842,7 +1842,7 @@ const FX3D_ON = !new URLSearchParams(location.search).has('fx2d');
 const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'];
 let MON2 = null, MON1 = null, FOREST2 = null;
 import('./fx3d/forest2.js?v=' + APP_VER).then(m => { FOREST2 = m; }).catch(e => console.warn('forest2 載入失敗', e));
-if (FX3D_ON) { import('./fx3d/monsters2.js?v=' + APP_VER).then(m => { MON2 = m; setTimeout(() => { for (const t of m.TYPES) { try { m.createMonster(t, { mobile: MOBILE, seed: 1 }).dispose(); } catch (e) {} } }, 1500); }).catch(e => console.warn('monsters2', e)); import('./fx3d/monsters1.js?v=' + APP_VER).then(m => { MON1 = m; try { m.preload && m.preload(MOBILE); } catch (e) {} }).catch(e => console.warn('monsters1', e)); }
+if (FX3D_ON) { import('./fx3d/monsters2.js?v=' + APP_VER).then(m => { MON2 = m; m.TYPES.forEach((t, i) => setTimeout(() => { try { m.createMonster(t, { mobile: MOBILE, seed: 1 }).dispose(); } catch (e) {} }, 1500 + i * 300)); }).catch(e => console.warn('monsters2', e)); import('./fx3d/monsters1.js?v=' + APP_VER).then(m => { MON1 = m; try { m.preload && m.preload(MOBILE); } catch (e) {} }).catch(e => console.warn('monsters1', e)); }
 const fx3dErr = [];   // 3D 特效出過的錯（不讓遊戲當掉；測試時查這裡）
 function fx3dSafe(m, name) {   // 模組的每個 create*：出錯就回傳 null（改用舊特效），update 出錯就讓那個特效結束
   const o = {};
