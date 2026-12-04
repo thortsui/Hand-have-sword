@@ -2,6 +2,8 @@
 // 用法（在專案資料夾）：node tests/run-hand-variants.js [port] [model]
 //   model: gr (default), hl, mp-full, mp-lite, tf-full, tf-lite (see tests/hand-rig.html)
 //   第 3 個參數（選填）：傳給遊戲的網址參數，例如 fm=1（打開手指小模型，要先把 finger-model.json 放在遊戲根目錄）、fm=1&fmmix=0.5
+//   環境變數 IMP=0,0.25,0.4（選填）：加測「不完全的姿勢」——伸直的手指往彎的方向偏 25%／40%、握起來的手指只握到 75%／60%、拇指也往中間偏（V0.1.22 使用者要求，在規則邊緣的手勢）
+//   環境變數 SHAPE=0~7（選填）：只跑一種手形；OUTJSON=檔名（選填）：結果寫成 JSON、不寫 md（DGX 上 8 個手形同時跑再合併）
 //   需要 Node 和 Playwright（找不到 playwright 時會用全域安裝的位置）。會開一個本機伺服器，載入 tests/hand-rig.html（3D 手模型 → 真的 MediaPipe → 遊戲 ?sim）。
 // 量的東西（標準答案＝測試用 3D 手模型真正的關節位置，投影到鏡頭畫面上）：
 //   手勢：在遊戲裡認成的手勢對不對（每種手勢 × 每個角度）
@@ -18,6 +20,7 @@ const SHAPES = [
 ];
 const ANGLES = [['正面', {}], ['往前倒 30°', { rx: 30 }], ['往後倒 30°', { rx: -30 }], ['左轉 45°', { ry: 45 }], ['右轉 45°', { ry: -45 }], ['平面轉 30°', { rz: 30 }], ['斜著混合', { rx: 20, ry: 30, rz: -20 }], ['手背朝鏡頭', { ry: 180 }]];
 const POSES = ['open', 'fist', 'sword', 'point', 'four', 'three', 'rock', 'thumb'];
+const IMP = (process.env.IMP || '0').split(',').map(Number), ONE = process.env.SHAPE != null ? +process.env.SHAPE : null, OUTJSON = process.env.OUTJSON || '';
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u === '/') u = '/index.html'; fs.readFile(path.join(root, decodeURIComponent(u)), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(u)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port);
 (async () => {
@@ -41,23 +44,29 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
   });
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; }, mx = a => (a.length ? Math.max(...a) : NaN);
   const rows = [], angleAgg = {};
-  for (const [sn, shape] of SHAPES) {
-    const res = await pg.evaluate(async ([shape, ANGLES, POSES]) => {
-      const POSES_LIB = window.POSES; setHandShape(shape); const S = document.getElementById('game').contentWindow.__sim; const out = { ok: 0, tot: 0, miss: 0, mp: [], game: [], wrong: {}, angle: {} };
+  const allRes = [];
+  for (const [sn, shape] of SHAPES.filter((_, k) => ONE == null || k === ONE)) {
+    const res = await pg.evaluate(async ([shape, ANGLES, POSES, IMP]) => {
+      const CURL = [85, 100, 55, 0], TMID = { abd: -10, cmc: 20, mcp: 15, ip: 12 };
+      const imp = (P, u) => (!u ? P : { ...P, f: P.f.map(x => (x[0] + x[1] + x[2] > 90 ? x.map((v, k) => (k < 3 ? v * (1 - u) : v)) : x.map((v, k) => (k < 3 ? v + CURL[k] * u : v)))),
+        t: Object.fromEntries([...new Set([...Object.keys(P.t), ...Object.keys(TMID)])].map(k => [k, (P.t[k] || 0) + ((TMID[k] || 0) - (P.t[k] || 0)) * u])) });
+      const POSES_LIB = window.POSES; setHandShape(shape); const S = document.getElementById('game').contentWindow.__sim; const out = { ok: 0, tot: 0, miss: 0, mp: [], game: [], wrong: {}, angle: {}, imp: {}, pose: {} };
       for (const [an, ao] of ANGLES) { const A = out.angle[an] = { ok: 0, tot: 0, miss: 0, game: [] };
-        for (const p of POSES) { resetGame(); let r, m = null;
-          for (let i = 0; i < 12; i++) { applyPose(POSES_LIB[p], { y: -0.01, ...ao }); r = await detectA(); S.mpFrame(r, 640 / 480, 1 / 30, true); }
-          m = __measure(r); out.tot++; A.tot++;
-          if (!m) { out.miss++; A.miss++; continue; }
-          if (m.ps === p) { out.ok++; A.ok++; } else out.wrong[p + '→' + m.ps] = (out.wrong[p + '→' + m.ps] || 0) + 1;
+        for (const p of POSES) for (const u of IMP) { resetGame(); let r, m = null; const PP = imp(POSES_LIB[p], u), I = out.imp[u] || (out.imp[u] = { ok: 0, tot: 0, miss: 0 }), Q = out.pose[p + '@' + u] || (out.pose[p + '@' + u] = { ok: 0, tot: 0 });
+          for (let i = 0; i < 12; i++) { applyPose(PP, { y: -0.01, ...ao }); r = await detectA(); S.mpFrame(r, 640 / 480, 1 / 30, true); }
+          m = __measure(r); out.tot++; A.tot++; I.tot++; Q.tot++;
+          if (!m) { out.miss++; A.miss++; I.miss++; continue; }
+          if (m.ps === p) { out.ok++; A.ok++; I.ok++; Q.ok++; } else out.wrong[p + (u ? '(' + u + ')' : '') + '→' + m.ps] = (out.wrong[p + (u ? '(' + u + ')' : '') + '→' + m.ps] || 0) + 1;
           out.mp.push(Math.max(...m.mpErr)); if (m.gameErr) { out.game.push(Math.max(...m.gameErr)); A.game.push(Math.max(...m.gameErr)); } } }
       // 移動中：張開手左右揮（中速）
       resetGame(); const mv = []; for (let i = 0; i < 40; i++) { const t = i / 30; applyPose(POSES_LIB.open, { x: 0.08 * Math.sin(t * 6), y: 0.03 * Math.cos(t * 4), ry: 15 * Math.sin(t * 3) }); const r = await detectA(); S.mpFrame(r, 640 / 480, 1 / 30, true); if (i >= 8) { const m = __measure(r); if (m && m.gameErr) mv.push(Math.max(...m.gameErr)); } }
-      out.move = mv; setHandShape({}); return out; }, [shape, ANGLES, POSES]);
+      out.move = mv; setHandShape({}); return out; }, [shape, ANGLES, POSES, IMP]);
+    allRes.push({ shape: sn, ...res });
     rows.push([sn, JSON.stringify(shape), `${res.ok}/${res.tot}`, res.miss, `${Math.round(med(res.mp))}／${Math.round(mx(res.mp))}`, `${Math.round(med(res.game))}／${Math.round(mx(res.game))}`, `${Math.round(med(res.move))}／${Math.round(mx(res.move))}`, Object.entries(res.wrong).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + '×' + v).join('、') || '—']);
     for (const [an, A] of Object.entries(res.angle)) { const g = angleAgg[an] || (angleAgg[an] = { ok: 0, tot: 0, miss: 0, game: [] }); g.ok += A.ok; g.tot += A.tot; g.miss += A.miss; g.game.push(...A.game); }
     console.log(rows[rows.length - 1].join(' | '));
   }
+  if (OUTJSON) { fs.writeFileSync(OUTJSON, JSON.stringify({ ver, model, gameQ, IMP, res: allRes })); console.log('WROTE ' + OUTJSON); await b.close(); srv.close(); return; }
   const ms = await pg.evaluate(() => window.detMs), dlg = await pg.evaluate(() => window.delegate || '?');
   const date = new Date().toISOString().slice(0, 10);
   let md = `\n## ${date}（遊戲 ${ver}，模型 ${model}${gameQ ? '，遊戲參數 ' + gameQ : ''}，${dlg}，平均每次偵測 ${ms ? ms.toFixed(1) : '?'} 毫秒）\n\n手形 × ${ANGLES.length} 個角度 × ${POSES.length} 種手勢（${POSES.join('、')}）。像素＝鏡頭畫面 640×480；「中位／最差」。\n\n| 手形 | 參數 | 手勢認對 | 沒偵測到 | MediaPipe 誤差 | 遊戲骨骼誤差（靜止） | 遊戲骨骼誤差（移動中） | 認錯最多的 |\n|---|---|---|---|---|---|---|---|\n`;
