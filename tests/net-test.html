@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>連機網路層測試</title></head>
+<body>
+<pre id="out">net.js 測試頁（由 tests/net-test.js 操作）</pre>
+<script type="module">
+// 連機網路層測試頁：把 net.js 掛到 window.NET，所有收到的訊息、名單變化記在 window.LOG
+import * as NET from '../net.js';
+// 模擬手機當掉／切到背景：window.__dead = true 之後，DataChannel 和 WebSocket（MQTT）都不再送出任何東西（也不送 bye）
+// window.__dcDead = true：只擋 DataChannel（模擬直連中途斷掉，用來測自動改走轉傳）
+window.__dead = false; window.__dcDead = false;
+for (const C of [window.RTCDataChannel, window.WebSocket]) { const o = C.prototype.send; C.prototype.send = function (...a) { if (!window.__dead && !(window.__dcDead && C === window.RTCDataChannel)) return o.apply(this, a); }; }
+window.NET = NET;
+window.LOG = { msgs: [], peers: [] };
+NET.onMessage((from, m) => {
+  LOG.msgs.push({ from, m, at: performance.now() });
+  if (NET.state.role === 'host' && m && m.t === 'ping') NET.send({ t: 'pong', i: m.i, ts: m.ts }, from);   // 房主把 ping 原樣回給送的人
+});
+NET.onPeers((list, info) => LOG.peers.push({ ids: list.map(p => p.id), vias: list.map(p => p.via), event: info && info.event, peer: info && info.peer && info.peer.id, reason: info && info.reason, at: performance.now() }));
+// 量來回延遲：玩家送 n 次 ping（間隔 gap 毫秒），回傳每次的毫秒數
+window.pingTest = async (n = 20, gap = 100) => {
+  const rtts = [], wait = {};
+  const off = NET.onMessage((f, m) => { if (m && m.t === 'pong' && wait[m.i]) { wait[m.i](performance.now() - m.ts); delete wait[m.i]; } });
+  for (let i = 0; i < n; i++) {
+    const p = new Promise(r => { wait[i] = r; setTimeout(() => r(null), 3000); });
+    NET.send({ t: 'ping', i, ts: performance.now() });
+    const v = await p; if (v != null) rtts.push(v);
+    await new Promise(r => setTimeout(r, gap));
+  }
+  off(); return rtts;
+};
+// 模擬遊戲狀態：每秒 hz 次、每則約 bytes 大小，持續 ms 毫秒
+window.flood = async (hz = 15, bytes = 2000, ms = 3000, to = 'all') => {
+  const pad = 'x'.repeat(bytes); let sent = 0; const t0 = performance.now();
+  while (performance.now() - t0 < ms) { if (NET.send({ t: 'st', i: sent, pad }, to)) sent++; await new Promise(r => setTimeout(r, 1000 / hz)); }
+  return sent;
+};
+// 模擬主執行緒很忙：每 period 毫秒卡住 block 毫秒（0＝停止）
+let busyT = null;
+window.busy = (block = 60, period = 100) => { clearInterval(busyT); busyT = null; if (block > 0) busyT = setInterval(() => { const t = performance.now(); while (performance.now() - t < block); }, period); };
+window.countT = t => LOG.msgs.filter(x => x.m && x.m.t === t).length;
+window.ready = true;
+document.getElementById('out').textContent += '\n已就緒';
+</script>
+</body></html>

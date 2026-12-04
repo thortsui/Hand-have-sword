@@ -1,0 +1,391 @@
+{
+  "when": "2026-12-04T11:49:46.020Z",
+  "noMdns": false,
+  "direct": {
+    "mode": "direct",
+    "host": {
+      "pass": true,
+      "ms": 4892,
+      "code": "3462",
+      "link": "http://localhost:8948/tests/net-test.html?room=3462",
+      "direct": true,
+      "relay": true
+    },
+    "qr": {
+      "pass": true,
+      "len": 3490,
+      "head": "data:image/gif;base64,"
+    },
+    "join": {
+      "pass": true,
+      "a": {
+        "id": "ogyvtx",
+        "via": "direct",
+        "ms": 1106
+      },
+      "b": {
+        "id": "qowvbx",
+        "via": "direct",
+        "ms": 1617
+      },
+      "hostSeesBoth": true,
+      "hostVias": [
+        "host",
+        "direct",
+        "direct"
+      ]
+    },
+    "broadcast": {
+      "pass": true,
+      "aMs": 3,
+      "bMs": 3
+    },
+    "upload": {
+      "pass": true,
+      "ms": 3,
+      "targetedToA": true,
+      "leakedToB": false
+    },
+    "latency": {
+      "pass": true,
+      "n": 40,
+      "medianMs": 1.8,
+      "minMs": 0.9,
+      "maxMs": 2.9,
+      "heartbeatRttA": 2
+    },
+    "stateFlood15": {
+      "pass": true,
+      "hz": 15,
+      "sentDown": 45,
+      "gotA": 45,
+      "gotB": 45,
+      "sentUp": 45,
+      "gotUp": 45
+    },
+    "stateFlood10": {
+      "pass": true,
+      "hz": 10,
+      "sentDown": 30,
+      "gotA": 30,
+      "gotB": 30,
+      "sentUp": 30,
+      "gotUp": 30
+    },
+    "stateFlood5": {
+      "pass": true,
+      "hz": 5,
+      "sentDown": 15,
+      "gotA": 15,
+      "gotB": 15,
+      "sentUp": 15,
+      "gotUp": 15
+    },
+    "stall": {
+      "pass": true,
+      "clientEvents": [
+        "update"
+      ],
+      "hostEvents": [
+        "join",
+        "leave:timeout",
+        "join"
+      ],
+      "clientState": [
+        "client",
+        "direct"
+      ],
+      "recvAfter": true
+    },
+    "hostStall": {
+      "pass": true,
+      "clientEvents": [
+        [
+          "reconnecting:timeout",
+          "recovered"
+        ],
+        [
+          "reconnecting:timeout",
+          "recovered"
+        ]
+      ],
+      "clientState": [
+        [
+          "client",
+          "direct",
+          "ogyvtx",
+          true
+        ],
+        [
+          "client",
+          "direct",
+          "qowvbx",
+          true
+        ]
+      ]
+    },
+    "leaveGraceful": {
+      "pass": true,
+      "ms": 3,
+      "reason": "bye"
+    },
+    "leaveCrash": {
+      "pass": true,
+      "ms": 7534,
+      "reason": "timeout",
+      "via": "direct"
+    },
+    "switchToRelay": {
+      "pass": true,
+      "ms": 18445,
+      "hostSeesRelay": true,
+      "uploadAfter": true,
+      "broker": "wss://broker.hivemq.com:8884/mqtt"
+    },
+    "afterSwitchBroadcast": {
+      "pass": true,
+      "hz": 8,
+      "bytes": 1500,
+      "sec": 10,
+      "sent": 80,
+      "got": [
+        80
+      ],
+      "vias": [
+        "relay"
+      ],
+      "brokers": [
+        "wss://broker.hivemq.com:8884/mqtt"
+      ],
+      "upSent": null,
+      "upGotTotal": null
+    },
+    "hostClose": {
+      "pass": true,
+      "ms": 306,
+      "reason": "host-left"
+    },
+    "pass": true
+  },
+  "relay": {
+    "mode": "relay",
+    "host": {
+      "pass": true,
+      "ms": 3561,
+      "code": "9191",
+      "link": "http://localhost:8948/tests/net-test.html?room=9191",
+      "direct": false,
+      "relay": true
+    },
+    "join": {
+      "pass": true,
+      "a": {
+        "id": "ly8cv7",
+        "via": "relay",
+        "ms": 1854
+      },
+      "b": {
+        "id": "6rq7fq",
+        "via": "relay",
+        "ms": 2639
+      },
+      "hostSeesBoth": true,
+      "hostVias": [
+        "host",
+        "relay",
+        "relay"
+      ]
+    },
+    "broadcast": {
+      "pass": true,
+      "aMs": 307,
+      "bMs": 307
+    },
+    "upload": {
+      "pass": true,
+      "ms": 307,
+      "targetedToA": true,
+      "leakedToB": false
+    },
+    "latency": {
+      "pass": true,
+      "n": 40,
+      "medianMs": 515.4,
+      "minMs": 513.3,
+      "maxMs": 540.4,
+      "heartbeatRttA": 521
+    },
+    "stateFlood15": {
+      "pass": true,
+      "hz": 15,
+      "sentDown": 46,
+      "gotA": 46,
+      "gotB": 46,
+      "sentUp": 46,
+      "gotUp": 46
+    },
+    "stateFlood10": {
+      "pass": true,
+      "hz": 10,
+      "sentDown": 30,
+      "gotA": 30,
+      "gotB": 30,
+      "sentUp": 30,
+      "gotUp": 30
+    },
+    "stateFlood5": {
+      "pass": true,
+      "hz": 5,
+      "sentDown": 15,
+      "gotA": 15,
+      "gotB": 15,
+      "sentUp": 15,
+      "gotUp": 15
+    },
+    "stall": {
+      "pass": true,
+      "clientEvents": [
+        "update",
+        "update"
+      ],
+      "hostEvents": [
+        "join",
+        "leave:timeout",
+        "join"
+      ],
+      "clientState": [
+        "client",
+        "relay"
+      ],
+      "recvAfter": true
+    },
+    "hostStall": {
+      "pass": true,
+      "clientEvents": [
+        [
+          "reconnecting:timeout",
+          "recovered"
+        ],
+        [
+          "reconnecting:timeout",
+          "recovered"
+        ]
+      ],
+      "clientState": [
+        [
+          "client",
+          "relay",
+          "ly8cv7",
+          true
+        ],
+        [
+          "client",
+          "relay",
+          "6rq7fq",
+          true
+        ]
+      ]
+    },
+    "relayLong6": {
+      "pass": true,
+      "hz": 6,
+      "bytes": 1500,
+      "sec": 20,
+      "sent": 120,
+      "got": [
+        120,
+        120
+      ],
+      "vias": [
+        "relay",
+        "relay"
+      ],
+      "brokers": [
+        "wss://broker.hivemq.com:8884/mqtt",
+        "wss://broker.hivemq.com:8884/mqtt"
+      ],
+      "upSent": null,
+      "upGotTotal": null
+    },
+    "relayLong6Busy": {
+      "pass": true,
+      "hz": 6,
+      "bytes": 1500,
+      "sec": 20,
+      "sent": 121,
+      "got": [
+        121,
+        121
+      ],
+      "vias": [
+        "relay",
+        "relay"
+      ],
+      "brokers": [
+        "wss://broker.hivemq.com:8884/mqtt",
+        "wss://broker.hivemq.com:8884/mqtt"
+      ],
+      "upSent": [
+        134,
+        134
+      ],
+      "upGotTotal": 359
+    },
+    "leaveGraceful": {
+      "pass": true,
+      "ms": 306,
+      "reason": "bye"
+    },
+    "leaveCrash": {
+      "pass": true,
+      "ms": 5847,
+      "reason": "timeout",
+      "via": "relay"
+    },
+    "hostClose": {
+      "pass": true,
+      "ms": 255,
+      "reason": "host-left"
+    },
+    "pass": true
+  },
+  "pass": true,
+  "summary": {
+    "direct": {
+      "host": true,
+      "qr": true,
+      "join": true,
+      "broadcast": true,
+      "upload": true,
+      "latency": true,
+      "stateFlood15": true,
+      "stateFlood10": true,
+      "stateFlood5": true,
+      "stall": true,
+      "hostStall": true,
+      "leaveGraceful": true,
+      "leaveCrash": true,
+      "switchToRelay": true,
+      "afterSwitchBroadcast": true,
+      "hostClose": true
+    },
+    "relay": {
+      "host": true,
+      "join": true,
+      "broadcast": true,
+      "upload": true,
+      "latency": true,
+      "stateFlood15": true,
+      "stateFlood10": true,
+      "stateFlood5": true,
+      "stall": true,
+      "hostStall": true,
+      "relayLong6": true,
+      "relayLong6Busy": true,
+      "leaveGraceful": true,
+      "leaveCrash": true,
+      "hostClose": true
+    }
+  },
+  "errors": []
+}

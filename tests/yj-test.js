@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; fs.readFi
     const S = document.getElementById('game').contentWindow.__sim;
     S.phoneLike(true); S.vr(true); S.yj(true); S.dbg('MON.queue = []; MON.breakT = 1e9; MON.list.length = 0;'); S.vrView(0, 0, 0, -0.12);
     const frame = async (pose, o) => { applyPose(POSES[pose], o); const r = await detectA(); S.mpFrame(r, 640 / 480, 1 / 30, true); S.dbg('space.scale.setScalar(1 / (k || 1)); vrTick(1/30);'); };
-    const mons = () => S.dbg(`(() => { MON.list.length = 0; for (const x of [-5, 5]) { const m = monSpawn('slime'); m.w.x = x; m.w.z = -10; m.sp = 0; m.hp = m.maxHp = 1e6; } return MON.list.length; })()`);
+    const mons = () => S.dbg(`(() => { MON.list.length = 0; MON.packing = true; for (const x of [-5, 5]) { const m = monSpawn('slime'); m.w.x = x; m.w.z = -10; m.sp = 0; m.hp = m.maxHp = 1e6; } MON.packing = false; return MON.list.length; })()`);
     const hps = () => S.dbg('MON.list.map(m => Math.round(m.maxHp - m.hp))');
     const out = {};
     const run = async (name, act) => { resetGame(); S.yj(true); S.dbg('YJ.dmax = 0; YJ.last = null;'); mons(); for (let i = 0; i < 14; i++) await frame('sword', { x: 0, y: -0.01 }); const info0 = S.yjInfo();
