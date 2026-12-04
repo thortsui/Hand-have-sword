@@ -333,6 +333,51 @@ function drawTag(cv, name, label, col, hp) {
   if (hp > 0) { x.fillStyle = hp > 0.5 ? '#7fc95a' : hp > 0.25 ? '#d9b13a' : '#c9452e'; x.beginPath(); x.roundRect(bx, by, Math.max(bh, bw * hp), bh, 3 * u); x.fill(); }
 }
 
+// ================= 施法光環的 shader =================
+// kind 'ring'：腳底法陣（平面 1.3 公尺見方）——內外兩圈細線、中間一圈刻出來的符文（慢慢轉）、內圈虛線反轉、六道短刻度
+// kind 'helix'：開口圓筒（uv.x 繞一圈、uv.y 由下往上）上畫 3～4 條螺旋細絲，一段段亮光沿著絲往上爬
+// dark＝一般混色的暗色描邊（墊在底下、比亮線粗一點），否則＝加法混色的亮線（芯 mix(玩家色, 白, 0.35)）
+function auraMat(kind, dark, U, mob) {
+  const K = mob ? 3 : 4, NR = mob ? 18 : 24;
+  const common = `uniform vec3 uCol; uniform float uA, uT; varying vec2 vUv;
+    float hs(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+    float ln(float x, float w, float aa) { return 1.0 - smoothstep(w, w + aa, abs(x)); }`;
+  const ring = `
+    void main() { vec2 p = (vUv - 0.5) * 1.3; float r = length(p), aa = max(fwidth(r), 1e-4) * 1.2, ang = atan(p.y, p.x);
+      float W = ${dark ? '0.010' : '0.0032'};
+      float m = ln(r - 0.405, W, aa) + ln(r - 0.468, W * 1.2, aa);
+      // 符文：沿著圈分成 ${NR} 格，每格用雜湊挑 2～3 筆（直、橫、斜），整圈慢慢轉
+      float a1 = ang + uT * 0.45, cs = a1 / 6.2831853 * ${NR.toFixed(1)}, ci = floor(cs), sm = (fract(cs) - 0.5) * (6.2831853 * 0.436 / ${NR.toFixed(1)}), tm = r - 0.4365;
+      float h1 = hs(ci), h2 = hs(ci + 17.3), h3 = hs(ci + 41.9), box = step(abs(sm), 0.034) * step(abs(tm), 0.019);
+      float g = ln(sm - (h1 - 0.5) * 0.04, W, aa) * step(0.25, h2);
+      g = max(g, ln(tm - sign(h3 - 0.5) * 0.008, W, aa) * step(abs(sm), 0.012 + h1 * 0.02));
+      g = max(g, ln(sm * 0.5 - tm * (h2 > 0.6 ? 1.0 : -1.0), W * 0.8, aa) * step(0.45, h3));
+      g = max(g, ln(length(vec2(sm, tm) - vec2((h3 - 0.5) * 0.04, (h1 - 0.5) * 0.02)) - 0.006, W * 0.7, aa) * step(0.8, h2));
+      m = max(m, g * box);
+      // 內圈虛線（反方向轉）＋六道刻度
+      float a2 = ang - uT * 0.8; m = max(m, ln(r - 0.33, W * 0.8, aa) * step(0.35, fract(a2 / 6.2831853 * 36.0)));
+      float sp = abs(fract((ang + uT * 0.45) / 6.2831853 * 6.0) - 0.5) * 6.2831853 / 6.0 * r; m = max(m, ln(sp, W, aa) * step(0.335, r) * step(r, 0.395));
+      ${dark ? `gl_FragColor = vec4(uCol * 0.025, clamp(m, 0.0, 1.0) * 0.85 * min(uA * 1.6, 1.0));`
+             : `float fill = smoothstep(0.39, 0.41, r) * (1.0 - smoothstep(0.465, 0.48, r)) * 0.18;   // 兩線之間一層淡淡的底光（不是空心的）
+                vec3 c = mix(uCol, vec3(1.0), 0.35) * m + uCol * fill; gl_FragColor = vec4(c * uA * 1.3, 1.0);`}
+      #include <colorspace_fragment>
+    }`;
+  const helix = `
+    void main() { float ph = vUv.x * ${K.toFixed(1)} - vUv.y * 1.35 - uT * 0.32, f = fract(ph) - 0.5, si = mod(floor(ph), ${K.toFixed(1)});
+      float cw = 6.2831853 * 0.37 / ${K.toFixed(1)}, w = ${dark ? '0.011' : '0.0028'} / cw, aa = max(fwidth(ph), 1e-5), we = max(w, aa * 0.5);
+      float l = (1.0 - smoothstep(we, we + aa, abs(f))) * (w / we);
+      float dp = fract(vUv.y * 2.2 - uT * 0.9 + si * 0.37), dash = smoothstep(0.0, 0.12, dp) * (1.0 - smoothstep(0.45, 0.9, dp));
+      float vf = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.62, 1.0, vUv.y));
+      ${dark ? `gl_FragColor = vec4(uCol * 0.025, l * vf * 0.75 * min(uA * 1.6, 1.0));`
+             : `vec3 c = mix(uCol, vec3(1.0), 0.3 * dash); gl_FragColor = vec4(c * l * vf * (0.35 + 0.95 * dash) * uA * 1.4, 1.0);`}
+      #include <colorspace_fragment>
+    }`;
+  return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending,
+    polygonOffset: kind === 'ring', polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: common + (kind === 'ring' ? ring : helix) });
+}
+
 // ================= 人形 =================
 export function createAvatar(opts = {}) {
   const cls = CLS[opts.cls] ? opts.cls : 'villager', C = CLS[cls], col = opts.color ?? 0x4a8cff, mob = !!opts.mobile;
@@ -362,10 +407,13 @@ export function createAvatar(opts = {}) {
   for (let s = 0; s < 2; s++) { arms.setColorAt(s * 2, tmpC.set(C.up)); arms.setColorAt(s * 2 + 1, tmpC.set(foreC)); legs.setColorAt(s * 2, tmpC.set(C.pants)); legs.setColorAt(s * 2 + 1, tmpC.set(cls === 'warrior' ? STEEL : cls === 'mage' ? LEATHER_D : mulc(C.pants, 0.9))); boots.setColorAt(s, tmpC.set(bootC)); }
   for (const m of [hand, arms, legs, boots]) m.instanceColor.needsUpdate = true;
 
-  // 施法光圈（腳底）
-  const ringGeo = new THREE.RingGeometry(0.4, 0.46, mob ? 16 : 28, 1); ringGeo.rotateX(-Math.PI / 2); GEOS.push(ringGeo);
-  const ringMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.y = 0.02; ring.visible = false; obj.add(ring);
+  // 施法光環（V0.1.27）：腳底刻著符文的法陣圈＋3～4 條繞著身體往上轉的細絲；每樣都先墊一層一般混色的暗色描邊（亮背景也看得到），再疊加法混色的亮線
+  const AU = { uCol: { value: new THREE.Color(col) }, uA: { value: 0 }, uT: { value: 0 } };
+  const ringGeo = new THREE.PlaneGeometry(1.3, 1.3); ringGeo.rotateX(-Math.PI / 2);
+  const helixGeo = new THREE.CylinderGeometry(0.4, 0.33, 1.85, mob ? 18 : 32, mob ? 6 : 12, true); helixGeo.translate(0, 0.95, 0); GEOS.push(ringGeo, helixGeo);
+  const AURA = [auraMat('ring', true, AU, mob), auraMat('ring', false, AU, mob), auraMat('helix', true, AU, mob), auraMat('helix', false, AU, mob)];
+  const ring = new THREE.Group(); ring.visible = false; obj.add(ring);
+  AURA.forEach((m, i) => { const me = new THREE.Mesh(i < 2 ? ringGeo : helixGeo, m); me.renderOrder = 3 + (i & 1); if (i < 2) me.position.y = 0.02; me.frustumCulled = false; ring.add(me); });
 
   // 名字牌
   const cv = document.createElement('canvas'); cv.width = mob ? 192 : 256; cv.height = cv.width * 92 / 256;
@@ -476,7 +524,7 @@ export function createAvatar(opts = {}) {
     // 施法發光：布料和手微微發出玩家色的光、法杖寶石變亮、腳底光圈
     const pulse = 0.82 + 0.18 * Math.sin(st.t * 9), bz = st.busy * pulse;
     for (const k in MATS) { const m = MATS[k]; if (k === 'gem') m.emissiveIntensity = 0.6 + bz * 2.2; else m.emissive.set(col).multiplyScalar(bz * (k === 'skin' ? 0.14 : k === 'cloth' ? 0.035 : 0.025)); }
-    ring.visible = st.busy > 0.02; ringMat.opacity = st.busy * 0.7 * pulse * (1 - st.dim * 0.6); ring.rotation.y = st.t * 1.4; ring.scale.setScalar(1 + 0.06 * Math.sin(st.t * 5));
+    ring.visible = st.busy > 0.02; AU.uA.value = st.busy * pulse * (1 - st.dim * 0.6); AU.uT.value = st.t;
     // 擋怪值用完：變暗＋半透明
     const dim = st.dim, op = 1 - 0.45 * dim, shade = 1 - 0.5 * dim, tr = dim > 0.01;
     for (const k in MATS) { const m = MATS[k]; if (k !== 'gem') m.color.setScalar(shade); m.opacity = op; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } }
@@ -490,7 +538,7 @@ export function createAvatar(opts = {}) {
     obj.removeFromParent();
     for (const g of GEOS) g.dispose();
     for (const k in MATS) MATS[k].dispose();
-    ringMat.dispose(); tagMat.dispose(); tex.dispose();
+    for (const m of AURA) m.dispose(); tagMat.dispose(); tex.dispose();
     for (const m of [hand, arms, legs, boots]) m.dispose();
   }
 

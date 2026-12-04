@@ -27,7 +27,8 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
     run('MON.list.length = 0;'); spawn('mirror', 0, -20); const m0 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 1, 0, true)'); const m1 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 1, 0, true)'); const m2 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 1, 1, true)'); const m3 = run('MON.list[0].hp');
     out.mirror = { first: +(m0 - m1).toFixed(2), sameAgain: +(m1 - m2).toFixed(2), other: +(m2 - m3).toFixed(2) };
     // 刺蝟：冰無效、被打射冰刺（3 公尺內玩家扣血）
-    run('MON.list.length = 0; MON.hp = 10;'); spawn('icehog', 0, -2); const i0 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 1, 1, true)'); const i1 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 0.3, 0, true)');
+    run('MON.list.length = 0; MON.hp = 10;'); spawn('icehog', 0, -2.8);   // V0.1.27：近戰距離 2.2 m、冰刺射程 3 m → 放在中間只測冰刺反擊
+    const i0 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 1, 1, true)'); const i1 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 0.3, 0, true)'); tick(20);   // V0.1.27：冰刺先預兆 0.5 秒才射
     out.icehog = { iceDmg: +(i0 - i1).toFixed(2), playerHp: +run('MON.hp').toFixed(2) };
     // 精靈：受傷的史萊姆在旁邊，3 秒內補血
     run('MON.list.length = 0;'); spawn('slime', 0, -20); spawn('fairy', 1, -21); run('MON.list[0].hp = MON.list[0].maxHp * 0.3; MON.list[0].sp = 0;'); const f0 = run('MON.list[0].hp'); tick(110); out.fairy = { before: +f0.toFixed(2), after: +run('MON.list[0].hp').toFixed(2) };
@@ -40,6 +41,6 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
     run('MON.list.length = 0; MON.wave = 3;'); run('monWaveStart()'); out.wave4 = run('MON.queue.slice()');
     return out;
   });
-  if (SHOT) { await pg.evaluate(() => { const S = window.__sim; S.dbg(`MON.list.length = 0; MON.queue = []; MON.packing = true; const T = ${JSON.stringify(['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'])}; T.forEach((t, k) => { const m = monSpawn(t); m.w.x = VR.px - 10.5 + k * 3; m.w.z = VR.pz - 11; m.sp = 0; m.under = false; }); MON.packing = false;`); for (let i = 0; i < 6; i++) { S.monTick(1 / 30); S.dbg('vrTick(1/30)'); } }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOT, 'newmon.png') }); }
+  if (SHOT) { await pg.evaluate(() => { const S = window.__sim; S.dbg(`MON.list.length = 0; MON.queue = []; MON.packing = true; const T = ${JSON.stringify(['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'])}; T.forEach((t, k) => { const m = monSpawn(t); m.w.x = VR.px - 10.5 + k * 3; m.w.z = VR.pz - 11; m.sp = 0; m.under = false; }); MON.packing = false;`); for (let i = 0; i < 6; i++) { S.monTick(1 / 30); S.dbg('vrTick(1/30)'); } }); await pg.waitForTimeout(300); await pg.screenshot({ timeout: 240000, path: path.join(SHOT, 'newmon.png') }); }
   res.errors = errs.slice(0, 5); console.log(JSON.stringify(res, null, 1)); await b.close(); srv.close();
 })().catch(e => { console.error('ERROR', e); process.exit(1); });

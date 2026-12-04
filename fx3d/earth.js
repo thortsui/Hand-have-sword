@@ -23,7 +23,7 @@ function randDir(R, out = new V3()) { const y = R() * 2 - 1, a = R() * TAU, r = 
 // ───────────── 幾何：岩塊 ─────────────
 // 二十面體 → 低頻雜訊鼓起 → 一堆平面切削（大塊平切面＝稜角）→ 每個三角形依「屬於哪個切面」上不同深淺的灰
 function rockGeo(o = {}) {
-  const { detail = 2, seed = 1, size = [1, 1, 1], cuts = 10, cutMin = 0.66, cutVar = 0.14, rough = 0.3, freq = 1.3, soilY = null, base = [0.4, 0.4, 0.395], tintVar = 0.09, soilCol = null } = o;
+  const { detail = 2, seed = 1, size = [1, 1, 1], cuts = 10, cutMin = 0.66, cutVar = 0.14, rough = 0.3, freq = 1.3, soilY = null, base = [0.416, 0.384, 0.337], tintVar = 0.03, soilCol = null } = o;   // V0.1.27 PX1：岩體色票 #6A6256、每面 ±6%
   const g = new THREE.IcosahedronGeometry(0.5, detail);
   const R = mulberry32(seed * 7919 + 13), off = R() * 50;
   const pos = g.attributes.position, N = pos.count, v = new V3(), u = new V3();
@@ -65,7 +65,7 @@ function rockGeo(o = {}) {
 }
 // 不規則稜柱：底在 y=0、頂在 y=h；頂端斷口不平（tip＝中心凸起），側面每個頂點半徑亂一點 → 玄武岩柱／破地板
 function prismGeo(o = {}) {
-  const { sides = 6, r = 0.3, h = 1, seed = 1, jit = 0.18, tip = 0.15, tilt = 0.1, hs = 3, taper = 0.1, base = [0.42, 0.415, 0.4], soilH = 0 } = o;
+  const { sides = 6, r = 0.3, h = 1, seed = 1, jit = 0.18, tip = 0.15, tilt = 0.1, hs = 3, taper = 0.1, base = [0.416, 0.384, 0.337], soilH = 0 } = o;
   const R = mulberry32(seed * 977 + 3), P = [], C = [], I = [];
   const rad = []; const a0 = R() * TAU; for (let i = 0; i < sides; i++) rad.push({ a: a0 + (i + (R() - 0.5) * 0.5) / sides * TAU, r: r * (1 - jit / 2 + jit * R()) });
   const tops = rad.map(() => (R() - 0.5) * tilt * 2);
@@ -85,6 +85,29 @@ function prismGeo(o = {}) {
   const tc = push(0, h + tip, 0, 0.03); const st = 1 - taper;
   for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, A = rad[i], B = rad[j], t = tint(); const a = push(Math.cos(A.a) * A.r * st, h + tops[i], Math.sin(A.a) * A.r * st, t), b = push(Math.cos(B.a) * B.r * st, h + tops[j], Math.sin(B.a) * B.r * st, t); const c = push(0, h + tip, 0, t); I.push(a, c, b); }
   for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, A = rad[i], B = rad[j]; const a = push(Math.cos(A.a) * A.r, 0, Math.sin(A.a) * A.r, -0.05), b = push(Math.cos(B.a) * B.r, 0, Math.sin(B.a) * B.r, -0.05), c = push(0, 0, 0, -0.05); I.push(a, b, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+// 破地石板（V0.1.27）：鋸齒狀外緣（9～12 點、一凸一凹）、上緣不規則斜角、頂面微微起伏的厚板；頂點色：側面越往下越暗（AO）、斜角邊緣偏暗
+function slabGeo(o = {}) {
+  const { n = 10, r = 0.5, h = 0.24, seed = 1, jit = 0.32, bev = 0.16, base = [0.36, 0.355, 0.345] } = o;
+  const R = mulberry32(seed * 131 + 7), P = [], C = [], I = [];
+  const a0 = R() * TAU, ring = [];
+  for (let i = 0; i < n; i++) { const a = a0 + (i + (R() - 0.5) * 0.55) / n * TAU; const rr = r * (1 - jit * (R() < 0.3 ? 0.6 + 0.4 * R() : 0.25 * Math.pow(R(), 1.5))); ring.push({ a, r: rr, b: bev * (0.6 + 0.8 * R()), dh: (R() - 0.5) * 0.05, fl: 1 + (R() - 0.5) * 0.08 }); }
+  const push = (x, y, z, k) => { P.push(x, y, z); const t = (R() - 0.5) * 0.03; C.push((base[0] + t) * k, (base[1] + t) * k * 0.98, (base[2] + t) * k * 0.95); return P.length / 3 - 1; };
+  const L = [[], [], [], []];   // 底、側中、斜角下緣、斜角上緣
+  for (const v of ring) {
+    const c = Math.cos(v.a), s = Math.sin(v.a);
+    L[0].push(push(c * v.r * 0.92, 0, s * v.r * 0.92, 0.42));
+    L[1].push(push(c * v.r * v.fl, h * 0.55, s * v.r * v.fl, 0.68));
+    L[2].push(push(c * v.r, h * 0.86 + v.dh * 0.4, s * v.r, 0.82));
+    L[3].push(push(c * v.r * (1 - v.b), h + v.dh, s * v.r * (1 - v.b), 0.96));
+  }
+  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = L[k][i], b = L[k][j], c2 = L[k + 1][i], d = L[k + 1][j]; I.push(a, c2, b, b, c2, d); }
+  // 頂面：內圈（略有高低）＋中心
+  const inner = ring.map(v => push(Math.cos(v.a) * v.r * 0.45, h + 0.012 + (R() - 0.5) * 0.03, Math.sin(v.a) * v.r * 0.45, 1.04));
+  const cen = push(0, h + 0.02, 0, 1.06);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(L[3][i], inner[i], L[3][j], L[3][j], inner[i], inner[j], inner[i], cen, inner[j]); }
+  const bc = push(0, 0, 0, 0.35); for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(L[0][j], L[0][i], bc); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 // 細小碎屑：八面體（8 個三角形），頂點色
@@ -122,6 +145,23 @@ function bladeGeo(root, dir, len, w, droop, seg = 3, c0 = [0.25, 0.33, 0.1], c1 
   for (let i = 0; i < seg; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
+// 草（V0.1.27）：細的彎曲錐管（3 邊形截面、尖端收到幾乎 0），uv.y＝沿草 0..1（擺動權重）；以前是平的帶子，近看像貼紙
+function grassGeo(root, dir, len, r0, droop, c0, c1, seg = 5) {
+  const pts = []; for (let i = 0; i <= 3; i++) { const s = i / 3; const p = root.clone().addScaledVector(dir, len * s); p.y -= droop * s * s; pts.push(p); }
+  const curve = new THREE.CatmullRomCurve3(pts), fr = curve.computeFrenetFrames(seg, false);
+  const P = [], C = [], U = [], I = [], p = new V3(), rad = 3;
+  for (let i = 0; i <= seg; i++) {
+    const s = i / seg; curve.getPointAt(s, p); const r = r0 * Math.pow(1 - s, 0.8) + 0.0004;
+    const c = [c0[0] + (c1[0] - c0[0]) * s, c0[1] + (c1[1] - c0[1]) * s, c0[2] + (c1[2] - c0[2]) * s];
+    for (let j = 0; j < rad; j++) {
+      const a = j / rad * TAU, nx = fr.normals[i], bx = fr.binormals[i];
+      P.push(p.x + (nx.x * Math.cos(a) + bx.x * Math.sin(a)) * r, p.y + (nx.y * Math.cos(a) + bx.y * Math.sin(a)) * r, p.z + (nx.z * Math.cos(a) + bx.z * Math.sin(a)) * r);
+      const k = j === 0 ? 1.08 : j === 1 ? 0.9 : 0.75; C.push(c[0] * k, c[1] * k, c[2] * k); U.push(j / rad, s);
+    }
+  }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) { const a = i * rad + j, b = i * rad + (j + 1) % rad, c2 = a + rad, d = b + rad; I.push(a, c2, b, b, c2, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
 function mergeGeos(list) {   // 合併（都有 position/color，可選 uv）
   let nv = 0, ni = 0; for (const g of list) { const gi = g.index ? g : null; nv += g.attributes.position.count; ni += gi ? g.index.count : g.attributes.position.count; }
   const P = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let ov = 0, oi = 0;
@@ -153,8 +193,35 @@ vec3 viewDir(vec3 wp){ return isOrthographic ? normalize(vec3(viewMatrix[0][2],v
 const PREMUL = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 const ADD = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 
+// V0.1.27 PX1：近鏡頭淡出（森林 VR 視角／WebXR 才開）：uNear＝[開始, 完全看得到]（公尺）、uNearOn 全部材質共用一個
+const NEAR_ON = { value: 0 };
+const NEAR_GLSL = /* glsl */`uniform vec2 uNear; uniform float uNearOn;
+float nearK(vec3 wp){ if(uNearOn<.5||uNear.y<=0.||isOrthographic) return 1.; return smoothstep(uNear.x,uNear.y,distance(cameraPosition,wp)); }`;
+// 森林／WebXR＝用各特效自己的距離（公尺）；鏡頭／AR 模式（透視鏡頭 fov < 55，鏡頭在 z＝D 看向畫面那一層）＝比畫面那一層近到 0.7D 以內就淡出／縮小
+let LAST_VR = false;   // 最近一次畫土系網格時是不是森林／MR 視角（新特效第一格還沒畫過時用它判斷）
+function nearHook(o) { o.onBeforeRender = (r, sc, cam) => {
+  const m = o.material, u = m && m.uniforms && m.uniforms.uNear; if (u && !m.userData.nb) m.userData.nb = u.value.clone();
+  const xr = !!(r.xr && r.xr.isPresenting), persp = !!cam.isPerspectiveCamera; LAST_VR = xr || (persp && cam.fov >= 55);
+  if (xr || (persp && cam.fov >= 55)) { NEAR_ON.value = 1; if (u) u.value.copy(m.userData.nb); }
+  else if (persp) { const D = Math.abs(cam.position.z), k = m && m.userData.dustK ? [.55, .95] : [.35, .7]; NEAR_ON.value = D > 0 ? 1 : 0; if (u) u.value.set(D * k[0], D * k[1]); }   // 半透明的塵：範圍大一點（鏡頭前不留一大片塵霧）
+  else NEAR_ON.value = 0; }; }
+// V0.1.27 PX1：森林／MR（公尺）裡整體縮放上限：主程式有時給很大的縮放（例：落石命中爆炸 ×27 → 碎石一顆好幾公尺、從鏡頭前飛過）
+//   第一個網格 render 時記下是不是森林／MR 視角，update 時把 root 的世界縮放壓到 cap 以內
+function scaleCap(root, S, cap, mesh) {
+  let vr = null; const nh = mesh.onBeforeRender;
+  mesh.onBeforeRender = (r, sc, cam) => { vr = !!((r.xr && r.xr.isPresenting) || (cam.isPerspectiveCamera && cam.fov >= 55)); nh && nh(r, sc, cam); };
+  const w = new V3();
+  return () => { root.scale.setScalar(S); root.updateWorldMatrix(true, false); root.getWorldScale(w);
+    if (!(vr ?? LAST_VR) && w.x <= 6) return;   // 還沒畫過、但縮放大到不合理（> 6）也當成森林處理
+    if (w.x > cap) root.scale.setScalar(S * cap / w.x); };
+}
+function applyNear(obj, near) { obj.traverse(o => { const m = o.material; if (m && m.uniforms && m.uniforms.uNear) m.uniforms.uNear.value.set(near[0], near[1]); }); }
+function nearOpt(opts, def) { const n = opts.nearFade; if (typeof n === 'number') return n > 0 ? [n * .4, n] : [0, 0]; return def; }
+const nearU = () => ({ uNear: { value: new THREE.Vector2(0, 0) }, uNearOn: NEAR_ON });
+
 const ROCK_VS = /* glsl */`
 uniform mat4 uLocal; uniform float uTime, uSway;
+${NEAR_GLSL}
 varying vec3 vOP, vWP, vCol, vLP; varying float vIS, vOY;
 void main(){
   vec3 pos=position;
@@ -162,6 +229,13 @@ void main(){
   float sw=uv.y*uv.y*uSway; pos+=vec3(sin(uTime*2.1+position.x*13.+position.z*7.),0.,cos(uTime*1.7+position.z*11.))*.018*sw;
 #endif
   vec4 p=vec4(pos,1.); vIS=0.;
+  // V0.1.27 PX1：離鏡頭太近的岩塊整顆縮小（不透明的岩石不用半透明淡出，避免擋住後面）
+#ifdef USE_INSTANCING
+  vec3 ic=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+#else
+  vec3 ic=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
+#endif
+  float nk=nearK(ic); p.xyz*=nk;
 #ifdef USE_INSTANCING
   p=instanceMatrix*p; vIS=float(gl_InstanceID);
 #endif
@@ -179,57 +253,44 @@ void main(){
 #endif
   gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
+// V0.1.27 PX1：岩石改成「平面著色低多邊形」：拿掉 fbm 雜訊、花崗岩顆粒、苔蘚、岩層紋（照片質感）；
+//   每一面一個深淺（頂點色 ±6%），3 階打光，輪廓的面壓暗（#2A2520）＝亮背景的暗邊；
+//   裂縫＝3D Voronoi 的格子邊界（直線段的多邊形裂紋），細線、琥珀金 #E6B04A（面積 ≤ 15%），只有部分裂縫發光
 const ROCK_FS = /* glsl */`
-uniform float uTime,uHeat,uOpacity,uSoilY,uSoil,uPlain,uClipY,uHot,uSeed,uCrack,uMoss,uNS,uCW;
+uniform float uTime,uHeat,uOpacity,uSoilY,uSoil,uPlain,uClipY,uHot,uSeed,uCrack,uMoss,uNS,uCW,uRimHot;
 uniform vec4 uCrk[4]; uniform vec3 uHotDir;
 varying vec3 vOP, vWP, vCol, vLP; varying float vIS, vOY;
 ${NOISE}
+vec3 amber(float x){ return x<.5 ? mix(vec3(.54,.24,.06),vec3(.902,.69,.29),step(.25,x)) : mix(vec3(.902,.69,.29),vec3(.91,.824,.627),step(.85,x)); }
 void main(){
   if(vLP.y<uClipY) discard;
   vec3 n=normalize(cross(dFdx(vWP),dFdy(vWP)));
   vec3 V=viewDir(vWP);
-  vec3 p=vOP*uNS;
-  float n1=vn(p*3.1+uSeed), n2=vn(p*9.3+uSeed*1.3);
-#ifdef HQ
-  float n3=vn(p*27.+uSeed*.7);
-#else
-  float n3=fract(sin(dot(floor(p*40.),vec3(12.9,78.2,37.7)))*43758.5)*.6+.2;
-#endif
-  vec3 alb; vec3 em=vec3(0.);
-  if(uPlain>.5){ alb=vCol*(.8+.4*n2)*(.85+.3*n3); }
-  else{
-    float gr=fract(sin(dot(floor(vOP*uNS*70.),vec3(12.9,78.2,37.7)))*43758.5);   // 細顆粒（花崗岩的點點）
-    alb=vCol*(.8+.28*n1)*(.78+.44*n2)*(.8+.4*n3)*(.9+.2*gr);
-    alb=mix(alb,alb*vec3(1.05,1.,.92),smoothstep(.6,.8,n1)*.5);   // 一點風化的暖色
-    float mz=smoothstep(.6,.68,vn(p*7.3+uSeed+11.)*.6+n3*.4)*smoothstep(-.25,.45,n.y+(n1-.5)*.6)*smoothstep(.35,.6,n1);
-    alb=mix(alb,mix(vec3(.13,.19,.06),vec3(.27,.34,.1),n2),mz*uMoss);          // 苔蘚斑點
-    float sl=uSoil*smoothstep(uSoilY+.035,uSoilY-.035,vOY+(n1-.5)*.17+(n3-.5)*.05);
-    vec3 dirt=mix(vec3(.2,.13,.075),vec3(.42,.3,.19),n2)*(.75+.5*n3);
-    dirt=mix(dirt,vec3(.08,.055,.035),smoothstep(.62,.72,vn(p*14.+5.))*.7);      // 濕土暗塊
-    alb=mix(alb,dirt,sl);
-    // 岩縫：低頻 3D Voronoi 的格子邊界（把岩石分成幾大塊），邊界被雜訊扭曲成鋸齒，部分邊界才發光
-    vec3 wv=(vec3(n1,n2,vn(p*4.7+3.))-.5)*.22+(vec3(n3,vn(p*17.+9.),n2)-.5)*.07;
-    vec2 vc=vor3((vOP+wv)*uCrk[0].w*0.+ (vOP+wv)*2.6+uSeed);
-    float m=smoothstep(.3,.5,vn(vOP*2.2+uSeed+2.));
-    float w=.034*uCW*(.45+.9*n2);
-    float cw=smoothstep(w,w*.4,vc.x)*(.55+.45*m);
-    float gl=exp(-vc.x*16.)*m;
-    float hotEdge=max(m*smoothstep(.4,.62,vn(vOP*3.7+uSeed+8.)),step(1.5,uCW));
-    cw*=uCrack*(1.-sl); gl*=uCrack*(1.-sl); hotEdge*=uCrack*(1.-sl);
-    alb*=1.-.12*smoothstep(.2,0.,vc.x)*uCrack;   // 縫邊比較暗（陰影）
-    alb=mix(alb,vec3(.05,.04,.03),cw*(.35+.5*hotEdge+.15*m));
-    float core=cw*hotEdge;
-    em=lava(core*(.45+uHeat*.85)*(.75+.35*n2))*core*(.3+uHeat*.9)+vec3(1.,.38,.08)*gl*hotEdge*.12*uHeat;
+  float fh=h3(floor(n*5.+.5)+vec3(vIS*.37,uSeed,0.));          // 每一面一個亂數（同一面同一個值）
+  vec3 alb=vCol*(.95+.1*fh);
+  vec3 em=vec3(0.);
+  vec3 DK=vec3(.165,.145,.125);
+  if(uPlain<.5){
+    float sl=uSoil*step(vOY,uSoilY);
+    alb=mix(alb,vec3(.29,.215,.15)*(.95+.1*fh),sl);
+    vec2 vc=vor3(vOP*2.6+uSeed);
+    float w=.02*uCW;
+    float cw=(1.-smoothstep(w*.55,w,vc.x))*uCrack*(1.-sl);
+    float on=step(.68,fract(vc.y*7.31+.2));                       // 只有約三成的裂縫發光（其餘是暗縫）
+    alb=mix(alb,DK,cw*(.45+.45*on));
+    float br=.8+.2*sin(uTime*2.7+vc.y*37.);
+    float ht=clamp(uHeat*br,0.,1.4);
+    em=amber(.3+.45*ht+.3*step(vc.x,w*.3))*cw*on*smoothstep(.05,.35,ht);
   }
-  n=normalize(n+(vec3(n2,n3,n1)-.5)*.3*(1.-uPlain*.5));     // 細碎凹凸
   vec3 L=normalize(vec3(.45,.85,.5));
-  float dif=max(dot(n,L),0.), hemi=.5+.5*n.y;
-  vec3 amb=mix(vec3(.11,.095,.085),vec3(.26,.27,.3),hemi);
-  float rim=pow(1.-max(dot(n,V),0.),3.);
-  vec3 col=alb*(amb+vec3(1.,.96,.9)*dif*1.12)+vec3(.55,.58,.62)*rim*.07*(1.-uPlain)+em;
-  float hf=uHot*smoothstep(.25,.95,dot(n,uHotDir))*smoothstep(.3,.6,n2+n1*.3);    // 隕石：迎風面燒到熔化
-  col+=alb*vec3(.5,.4,.3)*.35*(1.-uPlain)*smoothstep(uSoilY,uSoilY-.15,vOY)*uSoil;   // 土的部分補一點反光，側面看得出是土
-  col=mix(col,lava(.5+.8*n2*hf+.2*n1),hf*(.5+.4*n2));
+  float dif=max(dot(n,L),0.);
+  float lit=dif>.62?1.:dif>.25?.74:.5;                           // 3 階平面打光
+  vec3 col=alb*lit*mix(vec3(.85,.86,.9),vec3(1.04,1.,.94),step(.25,dif))+em;
+  float rim=1.-max(dot(n,V),0.);
+  col=mix(col,DK*.8,smoothstep(.62,.8,rim)*.8);                   // 暗邊（輪廓的面）
+  float hf=uHot*step(.5,dot(n,uHotDir)+fh*.3);                    // 隕石迎風面燒紅（平面色帶）
+  col=mix(col,amber(.35+.5*fh),hf*.85);
+  if(uRimHot>.35) col=mix(col,amber(.3+.4*fh),step(.74,rim)*clamp((uRimHot-.35)*1.5,0.,1.)*.85);   // 剛炸開的碎石：熱邊（只在剛炸開那一下）
   gl_FragColor=vec4(col*uOpacity,uOpacity);
 }`;
 function crackPlanes(R, n = 4, vertical = false) {
@@ -245,7 +306,7 @@ function rockMat(o = {}) {
       uTime: { value: 0 }, uHeat: { value: o.heat ?? 0.4 }, uOpacity: { value: 1 }, uSoilY: { value: o.soilY ?? -9 }, uSoil: { value: o.soil ?? 0 },
       uPlain: { value: o.plain ? 1 : 0 }, uClipY: { value: o.clipY ?? -1e9 }, uHot: { value: o.hot ?? 0 }, uHotDir: { value: new V3(0, 0, 1) },
       uSeed: { value: (o.seed || 1) * 1.37 % 40 }, uCrack: { value: o.crack ?? 0 }, uMoss: { value: o.moss ?? 0 }, uNS: { value: o.ns ?? 1 },
-      uCrk: { value: o.crk || crackPlanes(R, o.ncrack ?? 3, o.vcrack) }, uCW: { value: o.cw ?? 1 }, uLocal: { value: new THREE.Matrix4() }, uSway: { value: 1 },
+      uCrk: { value: o.crk || crackPlanes(R, o.ncrack ?? 3, o.vcrack) }, uCW: { value: o.cw ?? 1 }, uRimHot: { value: o.rimHot ?? 0 }, uLocal: { value: new THREE.Matrix4() }, uSway: { value: 1 }, ...nearU(),
     },
     vertexShader: ROCK_VS, fragmentShader: ROCK_FS, vertexColors: true, depthTest: true, depthWrite: true, ...PREMUL,
     side: o.double ? THREE.DoubleSide : THREE.FrontSide,
@@ -262,36 +323,41 @@ void main(){ vec4 p=vec4(position,1.); vec3 nr=normal; vIS=0.;
   p=instanceMatrix*p; nr=mat3(instanceMatrix)*nr; vIS=float(gl_InstanceID);
 #endif
   vOP=position; vec4 wp=modelMatrix*p; vWP=wp.xyz; vWN=normalize(mat3(modelMatrix)*nr); gl_Position=projectionMatrix*viewMatrix*wp; }`;
+// V0.1.27 PX1：塵團改成硬邊、2 階明暗（上亮下暗）的低面數雲塊（B S6），顏色用土的色票（塵 #9C8A72／暗 #4A3F33）
 const DUST_FS = /* glsl */`
 uniform float uTime,uOpacity,uNF,uYF,uSeed,uEdge; uniform vec3 uColA,uColB,uWarm; uniform float uWarmAmt;
 varying vec3 vOP,vWP,vWN; varying float vIS;
 ${NOISE}
+${NEAR_GLSL}
 void main(){
   vec3 n=normalize(vWN); vec3 V=viewDir(vWP); float f=abs(dot(n,V));
   vec3 q=vOP*uNF+vIS*7.3+uSeed;
   float nz=vn(q+vec3(0.,-uTime*.7,uTime*.2))*.62+vn(q*2.7+vec3(uTime*.3,0.,0.))*.38;
   float d=pow(f,1.5)*(.1+nz*1.4);
-  float a=smoothstep(uEdge,uEdge+.55,d)*(.55+.45*smoothstep(.45,.75,nz));
-  if(uYF>0.) a*=smoothstep(uYF,uYF*.1,vOP.y)*smoothstep(-.02,.06,vOP.y);
-  a*=uOpacity; if(a<.003) discard;
+  float a=smoothstep(uEdge+.18,uEdge+.26,d)*.72;
+  if(uYF>0.) a*=step(vOP.y,uYF*.8)*step(0.,vOP.y);
+  a*=uOpacity*nearK(vWP); if(a<.01) discard;
   float lit=.5+.5*dot(n,normalize(vec3(.4,.85,.45)));
-  vec3 c=mix(uColB,uColA,clamp(lit*.75+nz*.45,0.,1.));
-  c=mix(c,uWarm,uWarmAmt*(1.-f*.5));
+  vec3 c=mix(uColB,uColA,step(.55,lit*.75+nz*.35));
+  c=mix(c,uWarm,uWarmAmt*.5);
   gl_FragColor=vec4(c*a,a);
 }`;
+const DUST_A = [0.61, 0.54, 0.45], DUST_B = [0.29, 0.247, 0.2];
 function dustMat(o = {}) {
-  return new THREE.ShaderMaterial({
+  return dustK(new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 }, uNF: { value: o.nf ?? 3 }, uYF: { value: o.yf ?? 0 }, uSeed: { value: o.seed ?? 0 }, uEdge: { value: o.edge ?? 0.18 },
-      uColA: { value: new THREE.Color(...(o.a || [0.86, 0.83, 0.78])) }, uColB: { value: new THREE.Color(...(o.b || [0.58, 0.55, 0.5])) },
-      uWarm: { value: new THREE.Color(1, 0.45, 0.12) }, uWarmAmt: { value: o.warm ?? 0 } },
+      uColA: { value: new THREE.Color(...DUST_A) }, uColB: { value: new THREE.Color(...DUST_B) },   // V0.1.27 PX1：一律用土的色票（以前米白，亮背景看不到）
+      uWarm: { value: new THREE.Color(1, 0.45, 0.12) }, uWarmAmt: { value: o.warm ?? 0 }, ...nearU() },
     vertexShader: DUST_VS, fragmentShader: DUST_FS, depthTest: true, depthWrite: false, side: o.side ?? THREE.FrontSide, ...PREMUL,
-  });
+  }));
 }
+function dustK(m) { m.userData.dustK = 1; return m; }
 // 拖尾：沿 -z 的錐殼，一絲一絲往後流的條紋
 const TRAIL_FS = /* glsl */`
 uniform float uTime,uOpacity,uLen,uSpeed,uSeed,uFire,uStreak,uPuff,uPF; uniform vec3 uColA,uColB;
 varying vec3 vOP,vWP,vWN; varying float vIS;
 ${NOISE}
+${NEAR_GLSL}
 void main(){
   vec3 n=normalize(vWN); vec3 V=viewDir(vWP); float f=abs(dot(n,V));
   float s=clamp(-vOP.z/uLen,0.,1.);
@@ -299,28 +365,29 @@ void main(){
   float z=s*uLen;
   float st=vn(vec3(ang*uStreak,z*2.2-uTime*uSpeed+uSeed))*.6+vn(vec3(ang*uStreak*2.4+3.+uSeed,z*5.-uTime*uSpeed*1.4))*.4;
   if(uPuff>0.){ float pf=vn(vOP*vec3(5.,5.,2.5)*uPF+vec3(0.,0.,uTime*uSpeed*.5)+uSeed)*.6+vn(vOP*11.*uPF+uSeed)*.4; st=mix(st,pf,.45)*(.7+.5*pf); }   // 蓬鬆的沙團
-  float a=pow(1.-s,1.4)*smoothstep(0.,.1,s)*smoothstep(.3,.72,st)*pow(f,1.6);
-  a*=uOpacity; if(a<.003) discard;
+  // V0.1.27 PX1：硬邊條紋、2 階色（一般混色）；火尾改成琥珀／餘燼色帶，不再用加法
+  float a=step(s*.55+.42,st)*smoothstep(0.,.08,s)*step(.18,f)*(1.-s*.5)*.9;
+  a*=uOpacity*nearK(vWP); if(a<.01) discard;
   vec3 c;
-  if(uFire>.5){ c=lava(1.25-s*1.3+st*.35); }
-  else c=mix(uColB,uColA,clamp(st*1.1-s*.25+.1,0.,1.));
+  if(uFire>.5){ float h=1.2-s*1.3+st*.35; c=h>.75?vec3(.902,.69,.29):h>.4?vec3(.76,.3,.06):vec3(.37,.1,.03); }
+  else c=mix(uColB,uColA,step(.6,st*1.1-s*.25+.1));
   gl_FragColor=vec4(c*a,a);
 }`;
 function trailMat(o = {}) {
-  return new THREE.ShaderMaterial({
+  return dustK(new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 }, uLen: { value: o.len ?? 1 }, uSpeed: { value: o.speed ?? 6 }, uSeed: { value: o.seed ?? 0 }, uFire: { value: o.fire ? 1 : 0 }, uStreak: { value: o.streak ?? 2.2 }, uPuff: { value: o.puff ?? 0 }, uPF: { value: o.pf ?? 1 },
-      uColA: { value: new THREE.Color(...(o.a || [0.86, 0.83, 0.77])) }, uColB: { value: new THREE.Color(...(o.b || [0.55, 0.52, 0.47])) } },
-    vertexShader: DUST_VS, fragmentShader: TRAIL_FS, depthTest: true, depthWrite: false, side: THREE.DoubleSide, ...(o.fire ? ADD : PREMUL),
-  });
+      uColA: { value: new THREE.Color(...(o.a || DUST_A)) }, uColB: { value: new THREE.Color(...(o.b || DUST_B)) }, ...nearU() },
+    vertexShader: DUST_VS, fragmentShader: TRAIL_FS, depthTest: true, depthWrite: false, side: THREE.DoubleSide, ...PREMUL,
+  }));
 }
 // 光暈（小 billboard，加亮）
 const GLOW_VS = /* glsl */`uniform float uSize; varying vec2 vU;
 void main(){ vU=position.xy; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); float sc=length(modelMatrix[0].xyz); mv.xy+=position.xy*uSize*sc; mv.z+=position.z*uSize*sc; gl_Position=projectionMatrix*mv; }`;
 const GLOW_FS = /* glsl */`uniform vec3 uCol; uniform float uOpacity; varying vec2 vU;
-void main(){ float r=length(vU)*2.; float a=exp(-r*r*5.)*.9+exp(-r*2.5)*.25; a*=smoothstep(1.,.85,r)*uOpacity; gl_FragColor=vec4(uCol*a,0.); }`;
-function glowMesh(col, size) {
+void main(){ float r=length(vU)*2.; float a=step(r,.7)*(.5+.5*step(r,.4))*min(uOpacity,.6); gl_FragColor=vec4(uCol*a,0.); }`;   // V0.1.27 PX1：只當 ≤0.1 秒的硬邊閃光，不再是柔光暈
+function glowMesh(col, size) {   // V0.1.27 PX1：不畫（硬邊閃光碟在鏡頭前很醜；B4 不准光暈），保留物件讓介面不變
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(...col) }, uSize: { value: size }, uOpacity: { value: 1 } }, vertexShader: GLOW_VS, fragmentShader: GLOW_FS, depthTest: false, depthWrite: false, ...ADD }));
-  m.frustumCulled = false; return m;
+  m.frustumCulled = false; m.visible = false; m.onBeforeRender = () => { m.visible = false; }; return m;
 }
 // 地面裂紋（貼地的圓盤）：放射主裂＋龜裂網，裂縫裡透熔岩光
 const GROUND_VS = /* glsl */`varying vec3 vOP; void main(){ vOP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -376,7 +443,7 @@ function aimGroup(g, parent, dir) { const d = worldDirToLocal(parent, dir, _v2);
 function disposeAll(obj) { obj.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); }
 function setTime(mats, t) { for (const m of mats) if (m.uniforms.uTime) m.uniforms.uTime.value = t; }
 const RO = { ground: 10, rock: 20, dust: 30, trail: 25, glow: 40 };   // 各圖層的 renderOrder（相對值，遊戲可整體加 offset）
-function ro(o, k) { o.renderOrder = RO[k]; return o; }
+function ro(o, k) { o.renderOrder = RO[k]; nearHook(o); return o; }
 
 // 一包「碎石四散」：給爆炸、漩渦塌縮、石柱噴發共用
 function makeShardBurst(root, R, o) {
@@ -421,6 +488,26 @@ function makeGrit(root, R, o) {
       im.instanceMatrix.needsUpdate = true;
     }
   };
+}
+// 熔岩火星（V0.1.27，能量感）：沿速度方向拉長的小菱形，加亮；底下墊一圈暗紅（一般混色）讓亮背景也看得到
+const SPARK_VS = /* glsl */`
+attribute vec4 aSp; uniform float uSz; varying float vK; varying vec2 vQ;
+void main(){ vK=aSp.w; vQ=position.xy; vec4 c=modelViewMatrix*vec4(aSp.xyz,1.);
+  float sc=length(modelMatrix[0].xyz); c.xy+=position.xy*uSz*sc*aSp.w; gl_Position=projectionMatrix*c; }`;
+const SPARK_FS = /* glsl */`
+uniform float uOpacity,uDark; varying float vK; varying vec2 vQ;
+${'vec3 lava(float x){ x=clamp(x,0.,1.4); vec3 c=mix(vec3(.35,.03,.0),vec3(1.,.3,.03),smoothstep(0.,.4,x)); c=mix(c,vec3(1.,.68,.2),smoothstep(.35,.8,x)); return mix(c,vec3(1.,.96,.82),smoothstep(.8,1.3,x)); }'}
+void main(){ float r=(abs(vQ.x)+abs(vQ.y))*2.; if(r>1.) discard;   // V0.1.27 PX1：硬邊菱形（琥珀金芯＋暗邊），一般混色
+  float a=uOpacity*step(.001,vK);
+  if(uDark>.5){ gl_FragColor=vec4(vec3(.165,.145,.125)*a*.8,a*.8); return; }
+  if(r>.62) discard; vec3 c=r<.3?vec3(.91,.824,.627):vec3(.902,.69,.29); gl_FragColor=vec4(c*a,a); }`;
+function makeSparks(root, n, o = {}) {
+  const g = new THREE.InstancedBufferGeometry(); const pl = new THREE.PlaneGeometry(1, 1); g.index = pl.index; g.setAttribute('position', pl.attributes.position);
+  const sp = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); sp.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSp', sp); g.instanceCount = n;
+  const mk = (dark) => new THREE.ShaderMaterial({ uniforms: { uOpacity: { value: 1 }, uSz: { value: o.size ?? 0.035 }, uDark: { value: dark ? 1 : 0 } }, vertexShader: SPARK_VS, fragmentShader: SPARK_FS, depthTest: true, depthWrite: false, ...PREMUL });
+  const md = mk(true), ma = mk(false);
+  const d = new THREE.Mesh(g, md), a = new THREE.Mesh(g, ma); d.frustumCulled = a.frustumCulled = false; d.renderOrder = RO.glow - 1; a.renderOrder = RO.glow; root.add(d, a);
+  return { mats: [md, ma], set(i, p, k) { sp.setXYZW(i, p.x, p.y, p.z, Math.max(0, k)); }, commit() { sp.needsUpdate = true; }, opacity(v) { md.uniforms.uOpacity.value = ma.uniforms.uOpacity.value = v; }, dispose() { g.dispose(); pl.dispose(); } };
 }
 // 幾團乾淨的塵（低面數球，往外擴散、淡出）
 function makePuffs(root, R, o) {
@@ -510,7 +597,7 @@ export function createOrb(opts = {}) {
     const up = R() < 0.65 ? 0.4 + R() * 0.7 : -0.4 - R() * 0.4;
     const dir = out.clone().multiplyScalar(0.6 + R() * 0.5).add(new V3((R() - 0.5) * 0.5, up, (R() - 0.5) * 0.5)).normalize();
     const dry = R() < 0.35;
-    blades.push(bladeGeo(rootP, dir, 0.12 + R() * 0.2, 0.018 + R() * 0.012, 0.05 + R() * 0.08, 3, dry ? [0.42, 0.4, 0.2] : [0.22, 0.32, 0.09], dry ? [0.7, 0.62, 0.36] : [0.48, 0.55, 0.22]));
+    blades.push(grassGeo(rootP, dir, 0.1 + R() * 0.16, 0.0045 + R() * 0.003, 0.04 + R() * 0.07, dry ? [0.4, 0.37, 0.19] : [0.2, 0.29, 0.08], dry ? [0.66, 0.58, 0.34] : [0.44, 0.52, 0.2], mob ? 4 : 5));
   }
   const grass = ro(new THREE.Mesh(mergeGeos(blades), rockMat({ plain: true, mobile: mob, double: true, sway: true })), 'rock'); spin.add(grass);
   // 往下掉的泥土碎屑（固定週期、用種子，不會閃）
@@ -529,8 +616,16 @@ export function createOrb(opts = {}) {
   const sandMat = rockMat({ plain: true, mobile: mob });
   const sand = ro(new THREE.InstancedMesh(gritGeo([0.8, 0.75, 0.66]), sandMat, NS), 'rock'); sand.frustumCulled = false; root.add(sand);
   const SP = []; for (let i = 0; i < NS; i++) SP.push({ per: 2 + R() * 2, ph: R(), a: R() * TAU, r: 0.3 + R() * 0.35, s: 0.008 + R() * 0.01, sw: R() * 6 });
-  const mats = [rock.material, rootsMesh.material, grass.material, crumbs.material, tmat, pebMat, sandMat, ...lumps.map(l => l.material)];
-  let fly = 0; const dl = new V3(0, 0, -1), down = new V3();
+  // V0.1.27：飛行時的塵帶（一般混色的土色，亮背景看得到）＋往後甩的碎石；平常從岩縫冒出的熔岩火星
+  const dmat = trailMat({ len: 2.6, speed: 5, seed: seed + 3, streak: 1.4, puff: 1, pf: 0.8, a: [0.62, 0.52, 0.4], b: [0.3, 0.23, 0.16] });
+  const dband = ro(new THREE.Mesh(coneGeo(2.6, 0.3, 0.85, mob ? 10 : 14, mob ? 5 : 8), dmat), 'trail'); dband.frustumCulled = false; trailG.add(dband);
+  const NTR = mob ? 6 : 12, trm = rockMat({ seed: seed + 13, moss: 0.2, mobile: mob, crack: 1, cw: 2, heat: 0.8, rimHot: 0.5 });
+  const trk = ro(new THREE.InstancedMesh(rockGeo({ detail: 0, seed: seed + 13, cuts: 4, rough: 0.5 }), trm, NTR), 'rock'); trk.frustumCulled = false; root.add(trk);
+  const TRP = []; for (let i = 0; i < NTR; i++) TRP.push({ per: 0.45 + R() * 0.35, ph: R(), o: randDir(R).clone().multiplyScalar(0.18 + R() * 0.2), s: 0.035 + R() * 0.045, ax: randDir(R).clone(), v: 2.4 + R() * 1.8 });
+  const NE = mob ? 8 : 16, sparks = makeSparks(root, NE, { size: 0.03 });
+  const EP = []; for (let i = 0; i < NE; i++) EP.push({ per: 0.9 + R() * 0.9, ph: R(), d: randDir(R).clone(), w: (R() - 0.5) * 2 });
+  const mats = [rock.material, rootsMesh.material, grass.material, crumbs.material, tmat, pebMat, sandMat, dmat, trm, ...lumps.map(l => l.material)];
+  let fly = 0; const dl = new V3(0, 0, -1), down = new V3(), side = new V3();
   return {
     obj,
     update(t, dt = 1 / 60, state = {}) {
@@ -542,7 +637,21 @@ export function createOrb(opts = {}) {
       fly += ((state.flying ? 1 : 0) - fly) * Math.min(1, (dt || 0.016) * 10);
       if (state.flying && state.dir) worldDirToLocal(root, state.dir, dl);
       trailG.quaternion.setFromUnitVectors(_Z, dl);
-      trail.visible = fly > 0.02; tmat.uniforms.uOpacity.value = fly * 0.75;
+      trail.visible = dband.visible = fly > 0.02; tmat.uniforms.uOpacity.value = fly * 0.8; dmat.uniforms.uOpacity.value = fly * 0.7;
+      for (let i = 0; i < NTR; i++) {   // 飛行時往後甩的碎石（帶熔岩邊）
+        const c = TRP[i], ph = (t / c.per + c.ph) % 1;
+        if (fly < 0.05) { hideInst(trk, i); continue; }
+        _v.copy(c.o).multiplyScalar(1 + ph * 1.6).addScaledVector(dl, -(0.3 + c.v * ph * c.per));
+        _q.setFromAxisAngle(c.ax, t * 9 + i); setInst(trk, i, _v, _q, c.s * fly * (1 - ph * ph) * Math.min(1, ph * 12));
+      }
+      trk.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < NE; i++) {   // 岩縫冒出的火星：從表面往上、往外飄，邊飄邊暗
+        const c = EP[i], ph = (t / c.per + c.ph) % 1;
+        _v.copy(c.d).multiplyScalar(0.42 + ph * 0.25); _v.y = Math.abs(_v.y) * 0.6 - 0.05 + ph * 0.45;
+        side.set(-c.d.z, 0, c.d.x).multiplyScalar(Math.sin(t * 3 + i) * 0.04 * ph); _v.add(side).addScaledVector(dl, -fly * 1.8 * ph);
+        sparks.set(i, _v, (1 - ph) * Math.min(1, ph * 8) * (0.6 + 0.4 * heat + 0.3 * Math.sin(t * 9 + i * 2)));
+      }
+      sparks.commit();
       worldDirToLocal(root, _v.set(0, -1, 0), down);
       for (let i = 0; i < NC; i++) {
         const c = CP[i], ph = (t / c.per + c.ph) % 1, age = ph * c.per;
@@ -574,7 +683,7 @@ export function createOrb(opts = {}) {
       sand.instanceMatrix.needsUpdate = true;
       return true;
     },
-    dispose() { disposeAll(obj); obj.removeFromParent(); },
+    dispose() { disposeAll(obj); sparks.dispose(); obj.removeFromParent(); },
   };
 }
 
@@ -585,26 +694,29 @@ export function createBolt(opts = {}) {
   const aim = new THREE.Group(); root.add(aim);
   const shardG = new THREE.Group(); aim.add(shardG);
   const shard = ro(new THREE.Mesh(rockGeo({ detail: mob ? 1 : 2, seed, size: [0.5, 0.45, 1.25], cuts: 9, cutMin: 0.5, cutVar: 0.18, rough: 0.35 }),
-    rockMat({ seed, crack: 1, ncrack: 2, heat: 0.7, moss: 0.3, mobile: mob })), 'rock');
-  shard.scale.setScalar(0.44); shardG.add(shard);
-  const tmat = trailMat({ len: 1.7, speed: 9, seed, streak: 2.4, puff: 1 });
-  const trail = ro(new THREE.Mesh(coneGeo(1.7, 0.1, 0.36, mob ? 8 : 12, mob ? 5 : 8), tmat), 'trail'); trail.frustumCulled = false; aim.add(trail);
+    rockMat({ seed, crack: 1, ncrack: 2, heat: 0.9, moss: 0.3, mobile: mob, rimHot: 0.45 })), 'rock');
+  shard.scale.setScalar(0.66); shardG.add(shard);   // V0.1.27：岩彈放大 1.5 倍＋熔岩發光邊
+  const tmat = trailMat({ len: 1.9, speed: 9, seed, streak: 2.4, puff: 1 });
+  const trail = ro(new THREE.Mesh(coneGeo(1.9, 0.14, 0.48, mob ? 8 : 12, mob ? 5 : 8), tmat), 'trail'); trail.frustumCulled = false; aim.add(trail);
+  const dmat = trailMat({ len: 2.4, speed: 6, seed: seed + 5, streak: 1.3, puff: 1, pf: 0.9, a: [0.6, 0.5, 0.38], b: [0.28, 0.21, 0.14] });   // 濃的土色塵帶（一般混色）
+  const dband = ro(new THREE.Mesh(coneGeo(2.0, 0.16, 0.42, mob ? 8 : 12, mob ? 5 : 8), dmat), 'trail'); dband.frustumCulled = false; aim.add(dband);   // V0.1.27 PX1：塵帶細一點
   const NP = mob ? 10 : 20;
-  const peb = ro(new THREE.InstancedMesh(rockGeo({ detail: 0, seed: seed + 3, cuts: 4, rough: 0.5 }), rockMat({ seed: seed + 3, moss: 0, mobile: mob }), NP), 'rock'); peb.frustumCulled = false; aim.add(peb);
+  const peb = ro(new THREE.InstancedMesh(rockGeo({ detail: 0, seed: seed + 3, cuts: 4, rough: 0.5 }), rockMat({ seed: seed + 3, moss: 0, mobile: mob, crack: 1, cw: 2, heat: 0.7, rimHot: 0.35 }), NP), 'rock'); peb.frustumCulled = false; aim.add(peb);
   const NG = mob ? 12 : 30;
   const grit = ro(new THREE.InstancedMesh(gritGeo([0.5, 0.46, 0.4]), rockMat({ plain: true, mobile: mob }), NG), 'rock'); grit.frustumCulled = false; aim.add(grit);
-  const PP = []; for (let i = 0; i < NP + NG; i++) PP.push({ per: 0.28 + R() * 0.2, ph: R(), r: randDir(R).clone(), s: i < NP ? 0.03 + R() * 0.035 : 0.012 + R() * 0.014, ax: randDir(R).clone(), v: 2.2 + R() * 1.6 });
-  const mats = [shard.material, tmat, peb.material, grit.material];
+  const PP = []; for (let i = 0; i < NP + NG; i++) PP.push({ per: 0.28 + R() * 0.2, ph: R(), r: randDir(R).clone(), s: i < NP ? 0.04 + R() * 0.05 : 0.014 + R() * 0.016, ax: randDir(R).clone(), v: 2.2 + R() * 1.6 });
+  const mats = [shard.material, tmat, dmat, peb.material, grit.material];
+  applyNear(obj, nearOpt(opts, [0.25, 0.6]));
   const dir = new V3(0, 0, -1), down = new V3();
   if (opts.dir) dir.copy(opts.dir);
   return {
     obj,
     update(t, dt, state = {}) {
       setTime(mats, t);
-      if (state.dir) dir.copy(state.dir); tmat.uniforms.uOpacity.value = 0.75;
+      if (state.dir) dir.copy(state.dir); tmat.uniforms.uOpacity.value = 0.5 * smooth(0.04, 0.3, t); dmat.uniforms.uOpacity.value = 0.5 * smooth(0.06, 0.35, t);   // V0.1.27 PX1：剛出手（在鏡頭前）先不拖塵
       aimGroup(aim, root, dir);
       shardG.rotation.z = t * 16; shard.rotation.x = Math.sin(t * 9) * 0.15;
-      shard.material.uniforms.uHeat.value = 0.7 + 0.2 * Math.sin(t * 17);
+      shard.material.uniforms.uHeat.value = 0.85 + 0.25 * Math.sin(t * 17);
       worldDirToLocal(aim, _v.set(0, -1, 0), down);
       for (let i = 0; i < NP + NG; i++) {
         const p = PP[i], ph = (t / p.per + p.ph) % 1, age = ph * p.per, im = i < NP ? peb : grit, k = i < NP ? i : i - NP;
@@ -624,45 +736,54 @@ export function createBolt(opts = {}) {
 export function createExplosion(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 31, R = mulberry32(seed), LIFE = opts.life ?? 0.55;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
-  const shards = makeShardBurst(root, R, { n: mob ? 12 : 20, detail: 1, mobile: mob, seed, sizeMin: 0.06, sizeMax: 0.21, speed: [2.4, 4.2], heat: 0.3 });
-  const grit = makeGrit(root, R, { n: mob ? 20 : 40, mobile: mob, col: [0.44, 0.4, 0.34], speed: [3, 6.5] });
-  const puffs = makePuffs(root, R, { n: mob ? 2 : 4, mobile: mob, seed, r0: 0.1, r1: 0.36, dist: 0.3, opa: 0.42 });
-  const nj = mob ? 5 : 9, dirs = []; for (let i = 0; i < nj; i++) { const d = randDir(R).clone(); d.y = d.y * 0.7 + 0.2; dirs.push(d.normalize()); }
-  const jets = makeJets(root, R, { dirs, len: 1.1, r0: 0.09, r1: 0.5, seed, opa: 0.55, mobile: mob });
-  const flash = ro(glowMesh([1, 0.55, 0.18], 1.0), 'glow'); root.add(flash);
+  // V0.1.27：碎石放大 1.5 倍、帶熔岩發光邊（慢慢冷卻）、塵尾加濃、加熔岩火星
+  const shards = makeShardBurst(root, R, { n: mob ? 12 : 20, detail: 1, mobile: mob, seed, sizeMin: 0.09, sizeMax: 0.32, speed: [2.4, 4.2], heat: 0.9 });
+  shards.mat.uniforms.uCrack.value = 1; shards.mat.uniforms.uCW.value = 2; shards.mat.uniforms.uRimHot.value = 1.2;
+  const grit = makeGrit(root, R, { n: mob ? 20 : 40, mobile: mob, col: [0.44, 0.4, 0.34], speed: [3, 6.5], size: [0.022, 0.055] });
+  const puffs = makePuffs(root, R, { n: mob ? 3 : 5, mobile: mob, seed, r0: 0.1, r1: 0.28, dist: 0.42, opa: 0.32 });   // V0.1.27 PX1：塵團縮小（土色深了，大團會蓋畫面）
+  const nj = mob ? 6 : 10, dirs = []; for (let i = 0; i < nj; i++) { const d = randDir(R).clone(); d.y = d.y * 0.7 + 0.2; dirs.push(d.normalize()); }
+  const jets = makeJets(root, R, { dirs, len: 0.8, r0: 0.06, r1: 0.28, seed, opa: 0.4, mobile: mob });
+  const NE = mob ? 10 : 22, sparks = makeSparks(root, NE, { size: 0.04 });
+  const EP = []; for (let i = 0; i < NE; i++) { const d = randDir(R).clone(); d.y = Math.abs(d.y) * 0.8 + 0.1; EP.push({ d: d.normalize(), v: 3 + R() * 3.5, k: 0.6 + R() * 0.6 }); }
+  const flash = ro(glowMesh([0.902, 0.69, 0.29], 0.7), 'glow'); root.add(flash);
   const mats = [shards.mat, grit.mat];
+  applyNear(obj, nearOpt(opts, [0.8, 2]));
+  const capS = scaleCap(root, S, 1.6, shards.im);   // 碎石最遠約 1.5 單位 → 森林裡半徑 ≤ 約 2.4 公尺
   return {
     obj,
     update(t) {
-      setTime(mats, t);
-      shards.set(t, LIFE); grit.set(t, LIFE); puffs.set(t, LIFE * 1.05); jets.set(t, LIFE);
-      flash.material.uniforms.uOpacity.value = Math.exp(-t * 22) * 0.9;
-      flash.material.uniforms.uSize.value = 0.5 + t * 3;
+      setTime(mats, t); capS();
+      shards.set(t, LIFE); grit.set(t, LIFE); puffs.set(t, LIFE * 1.1); jets.set(t, LIFE);
+      shards.mat.uniforms.uRimHot.value = 0.25 + 1.1 * Math.exp(-t * 5); shards.mat.uniforms.uHeat.value = 0.4 + 0.9 * Math.exp(-t * 4);
+      for (let i = 0; i < NE; i++) { const e = EP[i], k = (1 - Math.exp(-3 * t)) / 3; _v.copy(e.d).multiplyScalar(e.v * k); _v.y -= 2.5 * t * t; sparks.set(i, _v, e.k * (1 - smooth(LIFE * 0.4, LIFE, t))); }
+      sparks.commit();
+      flash.material.uniforms.uOpacity.value = t < 0.08 ? 0.6 : 0;   // V0.1.27 PX1：≤0.08 秒的小閃光
+      flash.material.uniforms.uSize.value = 0.4 + t * 3;
       return t < LIFE + 0.02;
     },
-    dispose() { disposeAll(obj); obj.removeFromParent(); },
+    dispose() { disposeAll(obj); sparks.dispose(); obj.removeFromParent(); },
   };
 }
 
 // ═════════════ 4. 大範圍爆發：地裂＋石板翹起＋往外擴的震波 ═════════════
 export function createNova(opts = {}) {
-  const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 41, R = mulberry32(seed), LIFE = 1.0, MAXR = 2.2, WAVE = 4.0;
+  const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 41, R = mulberry32(seed), LIFE = 1.35, MAXR = 2.2, WAVE = 4.0;   // V0.1.27：1.0→1.35 秒（最外圈石板沉完才結束，不會突然消失）
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
   const gmat = groundMat(MAXR + 0.2, seed * 0.37, 9); gmat.uniforms.uFill.value = 0.5;
   const ground = ro(new THREE.Mesh(new THREE.CircleGeometry(MAXR + 0.3, 48).rotateX(-Math.PI / 2), gmat), 'ground'); ground.position.y = 0.005; root.add(ground); ground.layers.set(31);   /* 不畫地面裂紋（招式不影響地表） */
   // 石板：不規則多邊形厚板，一圈圈從地裡翹起來（地面以下裁掉）
   const rings = mob ? [[0.45, 6], [0.95, 8], [1.5, 9]] : [[0.42, 7], [0.9, 9], [1.35, 11], [1.8, 13]];
   const NS = rings.reduce((a, r) => a + r[1], 0);
-  const smat = rockMat({ seed: seed + 1, crack: 0.45, ncrack: 2, heat: 0.8, moss: 0.3, mobile: mob, clipY: 0, ns: 1.2, wnoise: true, soil: 1, soilY: -0.05 });
-  const geoA = prismGeo({ base: [0.36, 0.355, 0.345], sides: 5, r: 0.5, h: 0.15, seed: seed + 1, jit: 0.5, tip: 0.03, tilt: 0.04, hs: 1, taper: 0.05 });
-  const geoB = prismGeo({ base: [0.34, 0.335, 0.325], sides: 6, r: 0.5, h: 0.16, seed: seed + 2, jit: 0.45, tip: 0.02, tilt: 0.05, hs: 1, taper: 0.08 });
-  geoA.translate(0, -0.08, 0); geoB.translate(0, -0.08, 0);
+  const smat = rockMat({ seed: seed + 1, crack: 0.55, ncrack: 2, heat: 0.8, moss: 0.3, mobile: mob, clipY: 0, ns: 3.4, wnoise: true, soil: 1, soilY: -0.03 });
+  const geoA = slabGeo({ base: [0.42, 0.39, 0.345], n: 10, r: 0.5, h: 0.24, seed: seed + 1, jit: 0.3, bev: 0.15 });
+  const geoB = slabGeo({ base: [0.39, 0.36, 0.32], n: 12, r: 0.5, h: 0.26, seed: seed + 2, jit: 0.36, bev: 0.18 });
+  geoA.translate(0, -0.11, 0); geoB.translate(0, -0.12, 0);
   const half = Math.ceil(NS / 2);
   const slA = ro(new THREE.InstancedMesh(geoA, smat, half), 'rock'), slB = ro(new THREE.InstancedMesh(geoB, smat, NS - half), 'rock');
   slA.frustumCulled = slB.frustumCulled = false; root.add(slA, slB);
   const SL = []; for (const [rr, n] of rings) for (let i = 0; i < n; i++) {
     const a = (i + R() * 0.4) / n * TAU + rr * 2; const r = rr + (R() - 0.5) * 0.12;
-    SL.push({ a, r, tk: r / WAVE, sx: (0.5 + R() * 0.3) * (0.75 + rr * 0.2), sz: (0.4 + R() * 0.25) * (0.75 + rr * 0.2), tilt: 0.18 + R() * 0.5 + rr * 0.08, yaw: R() * TAU, rise: 0.04 + R() * 0.08, roll: (R() - 0.5) * 0.35 });
+    SL.push({ a, r, tk: r / WAVE, sx: (0.4 + R() * 0.24) * (0.75 + rr * 0.2), sz: (0.32 + R() * 0.2) * (0.75 + rr * 0.2),   /* V0.1.27 PX1：石板 ×0.8 */ tilt: 0.18 + R() * 0.5 + rr * 0.08, yaw: R() * TAU, rise: 0.04 + R() * 0.08, roll: (R() - 0.5) * 0.35 });
   }
   // 震波：貼地往外擴的細塵環＋往上噴的塵柱
   const torMat = dustMat({ seed: seed + 2, nf: 3.2, edge: 0.25 });
@@ -679,12 +800,18 @@ export function createNova(opts = {}) {
   const grit = ro(new THREE.InstancedMesh(gritGeo([0.42, 0.38, 0.32]), gmat2, NG), 'rock'); grit.frustumCulled = false; root.add(grit);
   const GP = []; for (let i = 0; i < NG; i++) { const r = 0.2 + R() * MAXR * 0.9; GP.push({ a: R() * TAU, r, tk: r / WAVE, vy: 2 + R() * 2.2, vo: 0.4 + R() * 0.8, s: 0.025 + R() * 0.05, ax: randDir(R).clone() }); }
   const glow = ro(glowMesh([1, 0.5, 0.15], 1.4), 'glow'); glow.position.y = 0.1; root.add(glow);
-  const mats = [smat, torMat, wallMat, gmat2];
+  // 石板沉回地下時冒的塵霧（遮住石板和地面的接縫）
+  const NSD = mob ? 8 : 16, sdMat = dustMat({ seed: seed + 7, nf: 2.6, edge: 0.2, a: [0.78, 0.72, 0.64], b: [0.44, 0.39, 0.33] });
+  const sdust = ro(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), sdMat, NSD), 'dust'); sdust.frustumCulled = false; root.add(sdust);
+  const SD = []; for (let i = 0; i < NSD; i++) { const sl = SL[Math.floor(i / NSD * NS + R() * 2) % NS]; SD.push({ sl, k: 0.7 + R() * 0.5, sq: new V3(1.3 + R() * 0.4, 0.55 + R() * 0.2, 1.3 + R() * 0.4), j: new V3((R() - 0.5) * 0.25, 0, (R() - 0.5) * 0.25) }); }
+  const mats = [smat, torMat, wallMat, gmat2, sdMat];
+  applyNear(obj, nearOpt(opts, [0.8, 2]));
+  const capS = scaleCap(root, S, 1.8, slA);
   const up = new V3(0, 1, 0), tang = new V3(), pos = new V3(), sv = new V3();
   return {
     obj,
     update(t) {
-      setTime(mats, t);
+      setTime(mats, t); capS();
       const fr = Math.min(MAXR + 0.25, WAVE * t * (1 - 0.25 * smooth(0, LIFE, t)));
       gmat.uniforms.uR.value = fr;
       gmat.uniforms.uGlow.value = (0.4 + 0.9 * Math.exp(-t * 3)) * (1 - smooth(0.6, LIFE, t)) + 0.15;
@@ -714,7 +841,13 @@ export function createNova(opts = {}) {
         _q.setFromAxisAngle(p.ax, u * 15); setInst(grit, i, _v, _q, p.s * (1 - smooth(0.5, 0.75, u)));
       }
       grit.instanceMatrix.needsUpdate = true;
-      glow.material.uniforms.uOpacity.value = Math.exp(-t * 7) * 0.7; glow.material.uniforms.uSize.value = 1 + t * 3;
+      glow.material.uniforms.uOpacity.value = t < 0.08 ? 0.45 : 0; glow.material.uniforms.uSize.value = 0.6 + t * 3;   // V0.1.27 PX1：只留 ≤0.08 秒閃光
+      for (let i = 0; i < NSD; i++) {
+        const d = SD[i], u = t - d.sl.tk, e = smooth(0.38, 0.62, u) * (1 - smooth(0.75, 1.0, u)); if (e <= 0.001) { hideInst(sdust, i); continue; }
+        _v.set(Math.cos(d.sl.a) * d.sl.r, 0.03 + 0.05 * smooth(0.4, 0.9, u), Math.sin(d.sl.a) * d.sl.r).add(d.j);
+        _s.copy(d.sq).multiplyScalar(0.36 * d.k * (0.55 + 0.6 * smooth(0.38, 0.9, u)) * e * (0.75 + 0.2 * d.sl.r)); setInstS(sdust, i, _v, _q.identity(), _s);
+      }
+      sdust.instanceMatrix.needsUpdate = true; sdMat.uniforms.uOpacity.value = 0.75; sdMat.uniforms.uEdge.value = 0.2;
       return t < LIFE + 0.05;
     },
     dispose() { disposeAll(obj); obj.removeFromParent(); },
@@ -729,8 +862,9 @@ export function createPillar(opts = {}) {
   const ground = ro(new THREE.Mesh(new THREE.CircleGeometry(1.6, 40).rotateX(-Math.PI / 2), gmat), 'ground'); ground.position.y = 0.005; root.add(ground); ground.layers.set(31);   /* 不畫地面裂紋（招式不影響地表） */
   const pmat = rockMat({ seed, crack: 0.8, ncrack: 4, heat: 0.6, moss: 0.45, soil: 1, soilY: 0.4, ns: 0.85, mobile: mob, clipY: 0, wnoise: true });
   // 一叢柱子：中間最高（約 3），周圍矮一點、往外斜；兩種形狀 × 不同縮放
-  const C = mob ? [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.2, 0.26], [-0.36, 0.25, 2.5, 0.27], [0.05, -0.42, 1.9, 0.25], [-0.3, -0.3, 1.5, 0.22]]
-    : [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.3, 0.26], [-0.38, 0.24, 2.6, 0.27], [0.06, -0.43, 2.0, 0.25], [-0.33, -0.3, 1.6, 0.22], [0.3, 0.45, 1.7, 0.23], [0.5, -0.35, 1.2, 0.2], [-0.55, -0.05, 1.1, 0.2]];
+  // V0.1.27 PX1：柱子高度 ×0.72（最高 2.15；以前 3.0 在亮背景蓋住六成畫面）
+  const C = (mob ? [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.2, 0.26], [-0.36, 0.25, 2.5, 0.27], [0.05, -0.42, 1.9, 0.25], [-0.3, -0.3, 1.5, 0.22]]
+    : [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.3, 0.26], [-0.38, 0.24, 2.6, 0.27], [0.06, -0.43, 2.0, 0.25], [-0.33, -0.3, 1.6, 0.22], [0.3, 0.45, 1.7, 0.23], [0.5, -0.35, 1.2, 0.2], [-0.55, -0.05, 1.1, 0.2]]).map(([x, z, h, r]) => [x, z, h * 0.72, r]);
   const gA = prismGeo({ sides: 6, r: 1, h: 1, seed: seed + 1, jit: 0.25, tip: 0.12, tilt: 0.1, hs: 4, taper: 0.06 });
   const gB = prismGeo({ sides: 5, r: 1, h: 1, seed: seed + 2, jit: 0.3, tip: 0.18, tilt: 0.12, hs: 4, taper: 0.1 });
   const nA = Math.ceil(C.length / 2);
@@ -748,12 +882,17 @@ export function createPillar(opts = {}) {
   const fall = ro(new THREE.InstancedMesh(rockGeo({ detail: 0, seed: seed + 7, cuts: 3, rough: 0.5 }), rockMat({ seed: seed + 7, mobile: mob, clipY: 0 }), NF), 'rock'); fall.frustumCulled = false; root.add(fall);
   const FP = []; for (let i = 0; i < NF; i++) { const c = C[i % C.length]; FP.push({ a: R() * TAU, c, y0: c[2] * (0.4 + R() * 0.5), t0: 0.55 + R() * 1.0, s: 0.04 + R() * 0.05, ax: randDir(R).clone() }); }
   const mats = [pmat, burst.mat, grit.mat, ring, fall.material];
+  applyNear(obj, nearOpt(opts, [0.8, 2]));
   const base = new V3(0, 0.05, 0), sv = new V3();
   let yMain = -3.4;
+  // V0.1.27 PX1：森林／MR（公尺）裡最高的柱子不超過 2.3 公尺（約怪物身高 1.5 倍），不會蓋滿畫面
+  let vrCam = null; const nh = colA.onBeforeRender; colA.onBeforeRender = (r, sc, cam) => { vrCam = !!((r.xr && r.xr.isPresenting) || (cam.isPerspectiveCamera && cam.fov >= 55)); nh(r, sc, cam); };
+  const _ws = new V3();
   return {
     obj,
     update(t) {
       setTime(mats, t);
+      if (vrCam ?? LAST_VR) { root.scale.setScalar(S); obj.updateWorldMatrix(true, false); obj.getWorldScale(_ws); const hw = C[0][2] * S * _ws.y; root.scale.setScalar(hw > 2.3 ? S * 2.3 / hw : S); }
       gmat.uniforms.uR.value = 1.6 * smooth(0, 0.3, t);
       gmat.uniforms.uGlow.value = 0.25 + 0.9 * Math.exp(-Math.max(0, t - 0.2) * 2.5);
       gmat.uniforms.uOpacity.value = 1 - smooth(1.7, 2.0, t);
@@ -811,6 +950,7 @@ export function createVortex(opts = {}) {
   const SPIRAL_FS = /* glsl */`
   uniform float uTime,uOpacity,uHeat; varying vec3 vOP,vWP,vWN; varying float vIS;
   ${NOISE}
+  ${NEAR_GLSL}
   void main(){
     float r=length(vOP.xy); float a=atan(vOP.y,vOP.x);
     float arm=sin(a*3.+log(r+.05)*7.+uTime*7.);
@@ -818,13 +958,13 @@ export function createVortex(opts = {}) {
     float nz=vn(vec3(sw*3.,uTime*.8))*.55+vn(vec3(sw*9.+3.,uTime))*.45;
     float fine=vn(vec3(r*40.,a*2.,uTime*.5));     // 一圈一圈的細沙紋
     float d=smoothstep(-.2,1.,arm)*(.3+nz*.9)*(.88+.24*fine);
-    float al=smoothstep(.3,.85,d)*smoothstep(1.9,1.1,r)*smoothstep(.1,.4,r)*uOpacity; if(al<.003) discard;
-    vec3 c=mix(vec3(.56,.53,.48),vec3(.86,.83,.77),clamp(nz*.8+fine*.4,0.,1.));
-    c=mix(c,lava(.45+uHeat*.6),smoothstep(.65,.15,r)*uHeat*.55);
+    float al=step(.55,d)*step(r,1.6)*step(.15,r)*uOpacity*.85*nearK(vWP); if(al<.01) discard;   // V0.1.27 PX1：硬邊螺旋臂、2 階土色＋中心琥珀
+    vec3 c=mix(vec3(.29,.247,.2),vec3(.61,.54,.45),step(.55,nz*.8+fine*.4));
+    c=mix(c,vec3(.902,.69,.29),step(r,.55)*step(.35,uHeat)*.8);
     gl_FragColor=vec4(c*al,al);
   }`;
   const fun = new THREE.CylinderGeometry(RMAX, 0.12, ZF - ZB, mob ? 24 : 32, 4, true).rotateX(Math.PI / 2).translate(0, 0, (ZF + ZB) / 2);
-  const smatS = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uHeat: { value: 0 } }, vertexShader: DUST_VS, fragmentShader: SPIRAL_FS, depthTest: true, depthWrite: false, side: THREE.DoubleSide, ...PREMUL });
+  const smatS = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uHeat: { value: 0 }, ...nearU() }, vertexShader: DUST_VS, fragmentShader: SPIRAL_FS, depthTest: true, depthWrite: false, side: THREE.DoubleSide, ...PREMUL });
   const funnel = ro(new THREE.Mesh(fun, smatS), 'dust'); funnel.frustumCulled = false; root.add(funnel);
   const glow = ro(glowMesh([1, 0.5, 0.15], 1), 'glow'); glow.position.z = ZB + 0.1; root.add(glow);
   const burstO = new V3(0, 0, ZB + 0.1);
@@ -833,6 +973,7 @@ export function createVortex(opts = {}) {
   const bgrit = makeGrit(root, R, { n: mob ? 12 : 24, mobile: mob, speed: [4, 7], up: 0, grav: 3, col: [0.46, 0.42, 0.36] });
   const puffs = makePuffs(root, R, { n: mob ? 2 : 3, mobile: mob, seed: seed + 3, r0: 0.25, r1: 0.65, dist: 0.7, up: 0, opa: 0.4 });
   const mats = [rmat, gm, core.material, bmat, smatS, burst.mat, bgrit.mat];
+  applyNear(obj, nearOpt(opts, [0.8, 2]));
   return {
     obj,
     update(t) {
@@ -869,8 +1010,8 @@ export function createVortex(opts = {}) {
       smatS.uniforms.uOpacity.value = smooth(0, 0.35, t) * (1 - smooth(TC - 0.25, TC + 0.05, t)) * 0.75;
       smatS.uniforms.uHeat.value = charge * charge;
       const tb = t - TC;
-      glow.material.uniforms.uOpacity.value = t < TC ? 0.05 + 0.45 * Math.pow(charge, 3) + 0.4 * sq : Math.exp(-tb * 10) * 1.1;
-      glow.material.uniforms.uSize.value = t < TC ? 0.5 + 0.6 * charge : 1.2 + tb * 5;
+      glow.material.uniforms.uOpacity.value = t < TC ? 0 : tb < 0.08 ? 0.5 : 0;   // V0.1.27 PX1：只在塌縮爆開時閃 0.08 秒
+      glow.material.uniforms.uSize.value = 0.6 + Math.max(0, tb) * 4;
       burst.set(tb, LIFE - TC, burstO); bgrit.set(tb, LIFE - TC, burstO); puffs.set(tb, LIFE - TC, burstO, 1, t);
       burst.mat.uniforms.uHeat.value = 1.4 * Math.exp(-Math.max(0, tb) * 4);
       return t < LIFE;
@@ -900,13 +1041,27 @@ export function createMeteor(opts = {}) {
   const deb = ro(new THREE.InstancedMesh(rockGeo({ detail: 0, seed: seed + 2, cuts: 4, rough: 0.5 }), dmat, ND), 'rock'); deb.frustumCulled = false; root.add(deb);
   const DP = []; for (let i = 0; i < ND; i++) DP.push({ te: (i + R() * 0.5) / ND * DUR * 0.95, v: randDir(R).clone().multiplyScalar(0.6 + R() * 1.2), s: i % 3 === 0 ? 0.06 + R() * 0.07 : 0.02 + R() * 0.03, ax: randDir(R).clone() });
   const dir = to.clone().sub(from).normalize(), path = (u, out) => out.copy(from).lerp(to, u * u * 0.35 + u * 0.65);
+  // V0.1.27 PX1：軌跡改成「從目標上方／側上方落下」（以前從手邊斜飛過去，森林裡會穿過鏡頭前）；距離不變 → 落地時間和落點跟主程式的判定一樣
+  const fromIn = from.clone(); let aimed = false, rW = 0;
+  const reaim = () => {
+    root.updateWorldMatrix(true, false); const upL = worldDirToLocal(root, _v.set(0, 1, 0), new V3());
+    const d = fromIn.clone().sub(to), L = d.length(); if (L < 1e-4) return;
+    const h = d.clone().addScaledVector(upL, -d.dot(upL)); const hl = h.length();
+    const dd = (hl > 1e-4 ? h.multiplyScalar(0.3 / hl) : h.set(0, 0, 0)).addScaledVector(upL, 1).normalize();
+    from.copy(to).addScaledVector(dd, L); dir.copy(to).sub(from).normalize();
+    root.getWorldScale(_s); rW = 0.6 * _s.x;   // 岩心的世界半徑（約）
+  };
   const mats = [rmat, fmat, smat, dmat];
+  applyNear(obj, nearOpt(opts, [0.8, 2]));
   let hit = false; const impactPos = new V3();
   const wdir = new V3();
   const api = {
     obj, impactPos, impacted: false,
     update(t) {
       setTime(mats, t);
+      if (!aimed) { aimed = true; reaim();
+        // 近鏡頭縮小的距離依岩塊大小加大：大岩塊在 1.5 m＋半徑內就整顆縮小隱藏
+        for (const m of [rmat, dmat, fmat, smat]) { const nv = m.uniforms.uNear.value; if (nv.y > 0) { nv.set(1.5 + rW, 2.2 + rW * 1.5); m.userData.nb = nv.clone(); } } }
       const u = Math.min(1, t / DUR);
       path(u, body.position);
       root.updateWorldMatrix(true, false); wdir.copy(dir).transformDirection(root.matrixWorld);
@@ -916,7 +1071,7 @@ export function createMeteor(opts = {}) {
       rmat.uniforms.uHeat.value = 0.95 + 0.15 * Math.sin(t * 13);
       const fade = smooth(0, 0.08, t);
       fmat.uniforms.uOpacity.value = fade * 0.9; smat.uniforms.uOpacity.value = fade * 0.95;
-      halo.material.uniforms.uOpacity.value = 0.35 * fade;
+      halo.material.uniforms.uOpacity.value = 0; halo.visible = false;   // V0.1.27 PX1：拿掉隕石外圍柔光暈（X1）
       for (let i = 0; i < ND; i++) {
         const p = DP[i], a = t - p.te; if (a < 0) { hideInst(deb, i); continue; }
         path(p.te / DUR, _v); _v.addScaledVector(dir, -0.4 * a).addScaledVector(p.v, a); _v.y -= 3 * a * a;

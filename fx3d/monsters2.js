@@ -88,12 +88,36 @@ function cracks(gs, R, S, n, seg, w) {
 const DRAW = {
   // 冰晶刺蝟的毛：灰白，帶深色斑和霜點
   fur(g, b, S, R, pal) {
+    if (!pal) return DRAW.scales(g, b, S, R);   // V0.1.25（使用者：刺蝟的毛不要一條一條，改成像鱗片一樣貼上去）
     const [c0, c1] = pal || [[205, 210, 216], [120, 126, 134]];
     pix(g, S, (u, v, o) => { const n = fbm(u, v, 5, 4, 3), m = sstep(0.35, 0.75, fbm(u, v, 2, 3, 9)); for (let k = 0; k < 3; k++) o[k] = lerp(c0[k], c1[k], m * 0.8) * (0.75 + 0.45 * n); });
     pix(b, S, (u, v, o) => { const n = fbm(u, v, 8, 3, 5) * 120 + 70; o[0] = o[1] = o[2] = n; });
     const L = pal ? [rgba(c0[0] * 1.3, c0[1] * 1.3, c0[2] * 1.4, 0.35), rgba(c1[0] * 0.5, c1[1] * 0.5, c1[2] * 0.5, 0.5)] : ['rgba(250,252,255,0.4)', 'rgba(60,64,72,0.45)', 'rgba(235,240,245,0.3)'];
     strokes([[g, L], [b, ['rgba(255,255,255,0.35)', 'rgba(0,0,0,0.35)', 'rgba(255,255,255,0.3)']]], R, S, S * S / 30, [0.012, 0.035], PI / 2, 0.7, S / 700, 3);
     if (!pal) spots(g, R, S, S / 2, 0.002, 0.006, [255, 255, 255], 0.5, 0.9);
+  },
+  // 冰晶刺蝟的身體：一片片重疊的霜白鱗片（上一排被下一排蓋住一半，像穿山甲／鳥羽），每片中間亮、邊緣深、尖端帶霜；左右無縫
+  scales(g, b, S, R) {
+    pix(g, S, (u, v, o) => { const n = fbm(u, v, 4, 3, 3); o[0] = 92 + 30 * n; o[1] = 98 + 30 * n; o[2] = 108 + 32 * n; });   // 鱗片縫裡的深色底
+    b.fillStyle = '#000'; b.fillRect(0, 0, S, S);
+    const NX = 8, w = S / NX, h = w * 1.25, NY = Math.ceil(S / (h * 0.5)) + 2;
+    for (let j = NY - 1; j >= -1; j--) {   // 從下往上畫：上一排蓋住下一排的根部 → 每片的尖端露在外面（屋瓦、鱗片的疊法）
+      const y = j * h * 0.5, off = (j & 1) * w * 0.5;
+      for (let i = -1; i <= NX; i++) {
+        const x = i * w + off + (R() - 0.5) * w * 0.12, ww = w * (0.98 + R() * 0.12), hh = h * (0.95 + R() * 0.15), tone = R(), frost = R();
+        for (const dx of [0, -S, S]) {   // 超出左右邊的也畫到另一邊 → 貼圖左右接得起來
+          const cx = x + dx; if (cx < -w || cx > S + w) continue;
+          const path = c => { c.beginPath(); c.moveTo(cx - ww / 2, y); c.bezierCurveTo(cx - ww * 0.55, y + hh * 0.55, cx - ww * 0.12, y + hh * 0.85, cx, y + hh); c.bezierCurveTo(cx + ww * 0.12, y + hh * 0.85, cx + ww * 0.55, y + hh * 0.55, cx + ww / 2, y); c.closePath(); };
+          const gr = g.createLinearGradient(cx, y, cx, y + hh), base = 150 + tone * 50;
+          gr.addColorStop(0, rgba(base * 0.42, base * 0.47, base * 0.56, 1)); gr.addColorStop(0.5, rgba(base * 0.86, base * 0.93, base * 1.04, 1)); gr.addColorStop(0.85, rgba(205 + 30 * frost, 226 + 20 * frost, 248, 1)); gr.addColorStop(1, rgba(240, 248, 255, 1));
+          path(g); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(22,28,40,0.7)'; g.lineWidth = S / 300; g.stroke();
+          g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = S / 600; g.beginPath(); g.moveTo(cx, y + hh * 0.2); g.lineTo(cx, y + hh * 0.85); g.stroke();   // 中間的脊
+          const gb = b.createRadialGradient(cx, y + hh * 0.55, 0, cx, y + hh * 0.5, ww * 0.6); gb.addColorStop(0, '#fff'); gb.addColorStop(0.7, '#9a9a9a'); gb.addColorStop(1, '#202020');
+          path(b); b.fillStyle = gb; b.fill();   // 凹凸：每片中間鼓起、邊緣低
+        }
+      }
+    }
+    spots(g, R, S, 60, 0.003, 0.008, [255, 255, 255], 0.4, 0.8);   // 霜點
   },
   // 冰晶：淡藍，內部白色裂紋
   ice(g, b, S, R) {

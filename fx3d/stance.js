@@ -788,8 +788,8 @@ export function createSixSeven(opts = {}) {
 // =====================================================================
 const EL_COL = [
   { edge: [1, 0.86, 0.55], main: [1, 0.45, 0.1], deep: [0.55, 0.08, 0.02], dark: 0x2a0800 },   // 火
-  { edge: [0.92, 0.98, 1], main: [0.45, 0.78, 1], deep: [0.15, 0.35, 0.7], dark: 0x0a1a30 },   // 冰
-  { edge: [0.95, 0.9, 1], main: [0.62, 0.42, 1], deep: [0.3, 0.12, 0.7], dark: 0x140828 },     // 雷
+  { edge: [0.82, 0.97, 1], main: [0.36, 0.82, 1], deep: [0.1, 0.38, 0.72], dark: 0x06182c },   // 冰（偏青藍）
+  { edge: [0.9, 0.8, 1], main: [0.66, 0.38, 1], deep: [0.34, 0.1, 0.75], dark: 0x16062c },      // 雷（偏紫）
   { edge: [0.95, 1, 0.97], main: [0.55, 0.95, 0.8], deep: [0.2, 0.55, 0.5], dark: 0x08241c },   // 風
   { edge: [1, 0.9, 0.62], main: [0.9, 0.62, 0.28], deep: [0.4, 0.27, 0.14], dark: 0x1c1208 },   // 土
 ];
@@ -904,8 +904,8 @@ export function createSwordWave(el = 0, thrust = false, opts = {}) {
   const R = RNG(seed);
   const mat = new THREE.ShaderMaterial({ defines: { EL: el }, uniforms: { uT: { value: 0 }, uA: { value: 1 }, uOct: { value: mob ? 2 : 3 }, uE: { value: new THREE.Vector3(...K.edge) }, uM: { value: new THREE.Vector3(...K.main) }, uD: { value: new THREE.Vector3(...K.deep) }, uTrail: { value: 1 }, uHit: { value: 0 } }, vertexShader: SW_VS, fragmentShader: SW_FS, ...PM, depthTest: false, side: THREE.DoubleSide });
   let blade, edgeP = [];
-  const CR = { A: 1.12, R: 0.66, W: 0.15, Lt: 0.55, rise: 0.12, H: 0.07, trailU: 1 };
-  const TH = { tip: 0.22, len: 0.62, r: 0.045, wake: 0.55, trailU: 1 };
+  const CR = { A: 1.12, R: 0.66, W: 0.21, Lt: 0.6, rise: 0.12, H: 0.12, trailU: 1 };   // 刃緣中點＝C(0)＝原點（主程式放的位置就是刃緣中點）
+  const TH = { tip: 0.3, len: 0.9, r: 0.09, wake: 0.85, trailU: 1 };
   if (!thrust) {
     const cg = crescentGeo(mob, CR); blade = new THREE.Mesh(cg.geo, mat);
     const n = mob ? 20 : 36; for (let i = 0; i < n; i++) { const s = i / (n - 1) * 2 - 1; edgeP.push(...cg.C(s)); }
@@ -913,24 +913,25 @@ export function createSwordWave(el = 0, thrust = false, opts = {}) {
     blade = new THREE.Mesh(thrustGeo(mob, TH), mat);
     edgeP = [0, 0, TH.tip, 0, 0, TH.tip - TH.len * 0.8];
   }
-  blade.renderOrder = 5; roll.add(blade);
+  blade.renderOrder = 5; roll.add(blade); const EPJ = edgeP.slice();
   // 刃緣亮線（本地座標；跟著劍氣走）
-  const ribL = new Ribbons(mob ? 300 : 600, { order: 7, coreW: 0.35, dark: K.dark, darkA: 0.3 }); roll.add(ribL.mesh);
+  const ribL = new Ribbons(mob ? 400 : 800, { order: 7, coreW: 0.35, dark: K.dark, darkA: 0.6 }); roll.add(ribL.mesh);
   // 世界（obj）座標的元素拖尾：留在路徑上
-  const ribW = new Ribbons(mob ? 900 : 2000, { order: 6, coreW: 0.3, dark: K.dark, darkA: el === 3 ? 0.45 : 0.3 }); obj.add(ribW.mesh);
+  const ribW = new Ribbons(mob ? 1100 : 2400, { order: 6, coreW: 0.3, dark: K.dark, darkA: 0.6 }); obj.add(ribW.mesh);
   const gl = new Glows(mob ? 50 : 110, { order: 8 }); obj.add(gl.mesh);
   const pf = new Puffs(mob ? 10 : 22, { mobile: mob, order: 3 }); obj.add(pf.mesh);
   let sol = null, solM = null;
   if (el === 1) { solM = solidMat(1, 0x8cc8ff); sol = new Solids(shardGeo(seed), mob ? 14 : 28, solM, 6); obj.add(sol.mesh); }
   if (el === 4) { solM = solidMat(0, 0xb89068, 0x000000); sol = new Solids(rockGeo(seed, 0), mob ? 12 : 24, solM, 6); obj.add(sol.mesh); }
-  const NATT = sol ? (thrust ? (mob ? 3 : 4) : (mob ? 4 : el === 4 ? 6 : 9)) : 0;
+  const NATT = sol ? (thrust ? (mob ? 3 : 5) : (mob ? 6 : el === 4 ? 7 : 13)) : 0;
   const ATT = Array.from({ length: NATT }, (_, i) => ({ s: thrust ? i / Math.max(1, NATT - 1) * 2 - 1 : (i / (NATT - 1) * 2 - 1) * 0.82, b: 0.8 + R() * 0.3, sz: 0.6 + R() * 0.6, ax: new V3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), w: (R() - 0.5) * 8, tilt: (R() - 0.5) * 0.8 }));
   const UPV = new V3(0, 1, 0), dv = new V3();
-  const ts = thrust ? 0.5 : 1; // 突刺較小
+  const ts = thrust ? 0.75 : 1; // 突刺較小
   // 拖尾粒子：在刃上某處生成，留在原地飄散
   const NPART = Math.round((mob ? 22 : 50) * (thrust ? 0.6 : 1));
-  const PARTS = Array.from({ length: NPART }, (_, i) => ({ t0: i / NPART * LIFE * 0.92, s: R() * 2 - 1, v: new V3(R() - 0.5, R() - 0.5, R() - 0.5), l: 0.25 + R() * 0.35, sz: R(), rot: R() * 6, ax: new V3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), w: 4 + R() * 10 }));
-  const NSTR = el === 3 ? (mob ? 5 : 9) : el === 2 ? (mob ? 3 : 5) : 0;
+  const PARTS = Array.from({ length: NPART }, (_, i) => ({ t0: 0.05 + i / NPART * LIFE * 0.87,   // 0.05 秒後才開始留（出手點不留一團）
+    s: R() * 2 - 1, v: new V3(R() - 0.5, R() - 0.5, R() - 0.5), l: 0.25 + R() * 0.35, sz: R(), rot: R() * 6, ax: new V3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), w: 4 + R() * 10 }));
+  const NSTR = el === 3 ? (mob ? 5 : 9) : el === 2 ? (mob ? 4 : 7) : 0;
   const STR = Array.from({ length: NSTR }, () => ({ s: (R() * 2 - 1) * 0.9, off: R() * 0.04, ph: R() * 6.28, amp: 0.03 + R() * 0.06 }));
   const P = [], hp = new V3(), wq = new THREE.Quaternion(), lp = new V3(), Xw = new V3(), Yw = new V3(), Fw = new V3();
   let hitT = hitAt, boom = null, boomT = 0, hitPos = new V3();
@@ -964,23 +965,34 @@ export function createSwordWave(el = 0, thrust = false, opts = {}) {
     if (A > 0.003) {
       // 刃緣亮線
       if (!thrust) {
-        ribL.color(...K.main, 0.6); ribL.line(edgeP, 0, 0, 0, 0, (u) => { const s = u * 2 - 1; return [0.022 * Math.pow(1 - s * s, 0.7), 1.6 * A * Math.pow(1 - s * s, 0.5)]; });
-        ribL.color(...K.edge, 0.4); ribL.line(edgeP, 0, 0, 0, 0, (u) => { const s = u * 2 - 1; return [0.007 * Math.pow(1 - s * s, 0.5) + 0.002, 2.4 * A * Math.pow(1 - s * s, 0.4)]; });
+        let EP = edgeP;
+        if (el === 2) {   // 雷：刃緣本身是跳動的鋸齒電光（每 1/24 秒換形）
+          const rr = RNG(seed, Math.floor(t * 24), 3); EP = EPJ; for (let i = 0; i < EP.length; i++) EP[i] = edgeP[i] + (i >= 3 && i < EP.length - 3 ? (rr() - 0.5) * 0.035 : 0);
+        }
+        ribL.color(...K.main, 0.6); ribL.line(EP, 0, 0, 0, 0, (u) => { const s = u * 2 - 1; return [0.03 * Math.pow(1 - s * s, 0.7), 1.6 * A * Math.pow(1 - s * s, 0.5)]; });
+        ribL.color(...K.edge, 0.4); ribL.line(EP, 0, 0, 0, 0, (u) => { const s = u * 2 - 1; return [0.009 * Math.pow(1 - s * s, 0.5) + 0.002, 2.4 * A * Math.pow(1 - s * s, 0.4)]; });
+        if (el === 1) {   // 冰：刃緣一排往前長的冰晶齒（鋸齒白線）
+          P.length = 0; const nz = mob ? 22 : 36; for (let i = 0; i <= nz; i++) { const s = i / nz * 1.8 - 0.9, a = s * CR.A, out = (i % 2) * 0.045 * Math.pow(1 - s * s, 0.6) * (0.7 + 0.6 * ((i * 37) % 7) / 7); P.push(Math.sin(a) * (CR.R + out), CR.rise * (1 - Math.cos(a)) / (1 - Math.cos(CR.A)), Math.cos(a) * (CR.R + out) - CR.R); }
+          ribL.color(0.86, 0.97, 1, 0.6); ribL.line(P, 0, 0, 0, 0, (u) => { const s = u * 1.8 - 0.9; return [0.004 + 0.002 * (1 - s * s), 1.9 * A * Math.pow(1 - s * s, 0.4)]; });
+        }
       } else {
-        ribL.color(...K.edge, 0.5); ribL.line(edgeP, 0.008, 0.002, 2.4 * A, 0.4 * A);
+        ribL.color(...K.main, 0.6); ribL.line(edgeP, 0.022, 0.006, 1.6 * A, 0.5 * A);
+        // 白熱細長流線（面向鏡頭）：從劍尖前方一路拉到尾流
+        { const c = K.main, w = 0.4; ribL.color(c[0] + (1 - c[0]) * w, c[1] + (1 - c[1]) * w, c[2] + (1 - c[2]) * w, 0.5); }
+        ribL.line([0, 0, TH.tip + 0.06, 0, 0, TH.tip - TH.len * 0.5, 0, 0, TH.tip - TH.len * 1.25], 0, 0, 0, 0, (u) => [0.012 * (1 - u) + 0.002, 2.6 * A * (1 - u * 0.8)]);
         // 突刺：繞著刃的螺旋細絲
         if (!mob) for (let k = 0; k < 2; k++) { P.length = 0; for (let i = 0; i < 40; i++) { const u = i / 39, a = k * 3.14 + u * 8 - t * 26, r = TH.r * (1.05 + u * 1.3); P.push(Math.cos(a) * r, Math.sin(a) * r, TH.tip - 0.12 - u * 0.6); } ribL.color(...K.main, 0.35); ribL.line(P, 0, 0, 0, 0, (u) => [0.0035, 1.0 * A * Math.sin(u * 3.14)]); }
       }
       // 頭部光暈
       _v.copy(Fw).multiplyScalar((thrust ? TH.tip - 0.04 : -0.06) * grow).add(hp);
-      gl.addV(_v, thrust ? 0.18 : 0.34, ...K.main, 0.12 * A, 0.15, 0);
+      gl.addV(_v, thrust ? 0.16 : 0.2, ...K.main, 0.08 * A, 0.1, 0);
       if (thrust) gl.addV(_v.copy(Fw).multiplyScalar(TH.tip * grow).add(hp), 0.09, ...K.edge, 0.7 * A, 1.4, 0);
     }
     // 突刺：沿路徑留下往外擴的衝擊環
     if (thrust) for (let k = 0; k < 4; k++) {
       const tk = 0.02 + k * 0.08; const age = t - tk; if (age < 0 || age > 0.3 || (hitT !== null && tk > hitT)) continue; const e = age / 0.3;
       _v.copy(dir).multiplyScalar(headAt(tk) + TH.tip * 0.3);
-      ribW.color(...K.main, 0.5); ribW.ring(_v, Xw, Yw, 0.04 + e * 0.16, mob ? 20 : 36, 0.006 * (1 - e) + 0.002, 1.6 * (1 - e));
+      ribW.color(...K.main, 0.65); ribW.ring(_v, Xw, Yw, 0.08 + e * 0.32, mob ? 24 : 40, 0.012 * (1 - e) + 0.003, 1.8 * (1 - e));
     }
     // 元素拖尾
     for (const p of PARTS) {
@@ -994,18 +1006,19 @@ export function createSwordWave(el = 0, thrust = false, opts = {}) {
       } else if (el === 1) { // 冰：冰屑（實體）＋白霧
         lp.addScaledVector(Xw, vx * 0.4 * age).addScaledVector(Yw, vy * 0.3 * age - 0.5 * age * age).addScaledVector(Fw, -0.2 * age);
         if (p.sz < 0.55) { wq.setFromAxisAngle(p.ax, p.rot + age * p.w); const sc = (0.012 + 0.02 * p.sz) * k * ts * 1.6 + 0.004; sol.add(lp, wq, sc, sc * 1.3, sc); }
-        else pf.add(lp.x, lp.y, lp.z, (0.04 + 0.1 * age) * ts * 1.4, p.rot, 1.05, 1.15, 1.25, 0.32 * k * k0, p.rot, 0.65);
+        else { const L = 0.05 + 0.05 * p.sz; ribW.color(0.8, 0.95, 1, 0.55); ribW.line([lp.x, lp.y, lp.z, lp.x - Fw.x * L + Yw.x * 0.01, lp.y - Fw.y * L + Yw.y * 0.01, lp.z - Fw.z * L + Yw.z * 0.01], 0.004 * ts + 0.002, 0.001, 1.8 * k * k0, 0.2 * k * k0); }   // 冰：霜絲（不是霧團）
       } else if (el === 2) { // 雷：電火花
         lp.addScaledVector(Xw, vx * 0.9 * age).addScaledVector(Yw, vy * 0.9 * age);
         if (p.sz < 0.4) { const rr = RNG(seed, Math.floor(t * 30), p.t0 * 999); const d = 0.04 * ts + 0.01; ribW.color(0.7, 0.5, 1, 0.5); ribW.line([lp.x, lp.y, lp.z, lp.x + (rr() - 0.5) * d, lp.y + (rr() - 0.5) * d, lp.z + (rr() - 0.5) * d, lp.x + (rr() - 0.5) * d * 2, lp.y + (rr() - 0.5) * d * 2, lp.z + (rr() - 0.5) * d * 2], 0.004, 0.002, 1.6 * k * k0, 0.5); }
         else gl.addV(lp, 0.03 * ts + 0.012, 0.65, 0.5, 1, 0.45 * k, 0.8 * k, 0);
       } else if (el === 3) { // 風：淡淡的氣團
         lp.addScaledVector(Xw, vx * 0.5 * age).addScaledVector(Yw, vy * 0.5 * age);
-        if (p.sz > 0.6) pf.add(lp.x, lp.y, lp.z, (0.07 + 0.15 * age) * ts * 1.4, p.rot + age * 2, 0.82, 0.96, 0.92, 0.22 * k * k0, p.rot, 0.8);
+        if (p.sz > 0.55) { P.length = 0; const r0 = 0.03 + 0.04 * p.sz + 0.08 * age; for (let i = 0; i < 7; i++) { const a = p.rot + age * 7 + i * 0.55; P.push(lp.x + (Xw.x * Math.cos(a) + Yw.x * Math.sin(a)) * r0 * (1 - i * 0.08) - Fw.x * i * 0.012, lp.y + (Xw.y * Math.cos(a) + Yw.y * Math.sin(a)) * r0 * (1 - i * 0.08) - Fw.y * i * 0.012, lp.z + (Xw.z * Math.cos(a) + Yw.z * Math.sin(a)) * r0 * (1 - i * 0.08) - Fw.z * i * 0.012); }
+          ribW.color(0.8, 1, 0.92, 0.5); ribW.line(P, 0, 0, 0, 0, (u) => [0.0035 * ts + 0.0015, 1.3 * k * k0 * Math.sin(Math.PI * u)]); }   // 風：捲起的細絲（不是氣團）
       } else { // 土：碎石（實體）＋塵土
         lp.addScaledVector(Xw, vx * 0.6 * age).addScaledVector(Yw, vy * 0.4 * age - 1.6 * age * age).addScaledVector(Fw, -0.25 * age);
         if (p.sz < 0.6) { wq.setFromAxisAngle(p.ax, p.rot + age * p.w); const sc = (0.012 + 0.022 * p.sz) * ts * 1.6 * (0.5 + 0.5 * k); sol.add(lp, wq, sc, sc * 0.8, sc * 0.9); }
-        else pf.add(lp.x, lp.y, lp.z, (0.045 + 0.12 * age) * ts * 1.4, p.rot, 0.78, 0.64, 0.46, 0.38 * k * k0, p.rot);
+        else pf.add(lp.x, lp.y, lp.z, (0.03 + 0.07 * age) * ts * 1.2, p.rot, 0.62, 0.5, 0.36, 0.3 * k * k0, p.rot);
       }
     }
     // 雷：沿刃緣與拖尾竄動的鋸齒電弧；風：從刃後拖出的氣流絲
@@ -1015,6 +1028,13 @@ export function createSwordWave(el = 0, thrust = false, opts = {}) {
         const rr = RNG(seed, Math.floor(t * 24), s.ph * 100); const n = 9;
         for (let i = 0; i < n; i++) { const u = i / (n - 1); bladePt(clamp(s.s + (u - 0.5) * 0.5, -1, 1), 0.2 + u * 0.5, lp, t); if (!thrust) lp.addScaledVector(Fw, -u * 0.25 * grow); else lp.addScaledVector(Fw, -u * 0.35); const j = (i === 0 || i === n - 1) ? 0 : 0.035 * ts + 0.01; P.push(lp.x + (rr() - 0.5) * j, lp.y + (rr() - 0.5) * j, lp.z + (rr() - 0.5) * j); }
         ribW.color(0.7, 0.5, 1, 0.5); ribW.line(P, 0.006 * ts + 0.003, 0.003, 2.4 * A, 0.8 * A);
+        if (!thrust && rr() < 0.7) {   // 從刃緣往前、往外竄出去的分叉電弧
+          P.length = 0; bladePt(s.s, 0, lp, t); const ox = (rr() - 0.5) * 0.25, oy = (rr() - 0.5) * 0.2, L = 0.1 + rr() * 0.12;
+          for (let i = 0; i < 6; i++) { const u = i / 5, j = i ? 0.03 : 0; P.push(lp.x + (Fw.x * L + Xw.x * ox + Yw.x * oy) * grow * u + (rr() - 0.5) * j, lp.y + (Fw.y * L + Xw.y * ox + Yw.y * oy) * grow * u + (rr() - 0.5) * j, lp.z + (Fw.z * L + Xw.z * ox + Yw.z * oy) * grow * u + (rr() - 0.5) * j); }
+          ribW.color(0.85, 0.75, 1, 0.5); ribW.line(P, 0.004, 0.0015, 2.6 * A, 0.6 * A);
+          const b = 2 * 3; const Q = [P[b], P[b + 1], P[b + 2]]; for (let i = 1; i < 4; i++) Q.push(P[b] + (rr() - 0.5) * 0.06 * i + Yw.x * 0.02 * i, P[b + 1] + (rr() - 0.5) * 0.06 * i + Yw.y * 0.02 * i, P[b + 2] + (rr() - 0.5) * 0.06 * i + Yw.z * 0.02 * i);
+          ribW.line(Q, 0.003, 0.001, 2 * A, 0.4 * A);
+        }
       } else {
         const n = 14; for (let i = 0; i < n; i++) {
           const u = i / (n - 1), tt = Math.max(0, t - u * (thrust ? 0.07 : 0.1)); bladePt(s.s, 0.9, lp, tt); if (!selfMove) lp.addScaledVector(dir, -speed * (t - tt));

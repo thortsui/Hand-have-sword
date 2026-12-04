@@ -44,7 +44,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const ICE_FS = `
-uniform float uOp, uBack, uNs, uGlow, uFrost, uT;
+uniform float uOp, uBack, uNs, uGlow, uFrost, uT, uNear, uSweep;
 uniform vec3 uTint;
 varying vec3 vW, vN, vNo, vO, vVo, vBary, vEm, vAx; varying float vLy, vOp;
 ${NOISE}
@@ -88,19 +88,33 @@ void main(){
   float base = smoothstep(-.05, -.9, vLy);
   float frost = smoothstep(.55, .95, fz * .6 + fz2 * .5) * (.25 + .9 * base) * uFrost;
   frost += base * .3 * fz * uFrost;
-  vec3 deep = mix(vec3(.03, .15, .30), vec3(.34, .68, .90), dif) * uTint;
-  deep = mix(deep, vec3(.55, .82, .96), smoothstep(.35, 1., vLy) * .25);
-  vec3 body = deep + vec3(.75, .92, 1.) * acc * .62 + vec3(.85, .96, 1.) * crk * .9 + vec3(.92, .97, 1.) * frost * .85;
-  float a = .4 + .5 * fr + acc * .22 + frost * .45 + crk * .25;
-  vec3 add = vec3(.6, .88, 1.) * fr * .5 + vec3(.55, .85, 1.) * halo * .42 * uGlow + vec3(.92, .99, 1.) * line * .85 * uGlow + vec3(1.) * sp;
+  // V0.1.27 PX2：切面 3 階明暗（陰面深藍 #1E4A6A 系 → 中藍 → 亮面淡藍），白只留在稜線／高光（森林裡 L>80 不會洗白）
+  float dq = floor(dif * 3.) / 2.;
+  vec3 deep = mix(mix(vec3(.05, .17, .27), vec3(.12, .29, .42), clamp(dq * 2., 0., 1.)), vec3(.36, .62, .80), clamp(dq * 2. - 1., 0., 1.)) * uTint;
+  deep = mix(deep, vec3(.45, .70, .86), smoothstep(.45, 1., vLy) * .2);
+  vec3 body = deep + vec3(.55, .80, .95) * acc * .3 + vec3(.75, .9, 1.) * crk * .45 + vec3(.78, .9, .98) * frost * .5;
+  float a = .62 + .3 * fr + acc * .12 + frost * .3 + crk * .15;
+  // V0.1.27：內部折射閃光（沿晶軸掃過的高光帶＋菲涅耳）＋隨時間閃的內部碎光
+  float axp = dot(vO, ax) * 3.2 + dot(vO, vec3(.3, .2, .4)) * 2.;
+  float band = exp(-pow(fract(axp * .35 - uT * .45 + vLy * .2) - .5, 2.) * 90.) * uSweep;
+  float glint = pow(vn(vO * uNs * 21. + rd * 2.5 + vec3(0., uT * 1.7, uT)), 14.) * 7. * uSweep;
+  float gl = min(uGlow, 1.1);
+  vec3 add = vec3(.45, .75, .95) * fr * .14 + vec3(.4, .7, .95) * halo * .18 * gl + vec3(.85, .95, 1.) * line * .55 * gl + vec3(1.) * sp * .5
+    + vec3(.5, .8, 1.) * band * (.25 + .9 * fr) * .4 + vec3(.85, .97, 1.) * glint * (.3 + .5 * acc) * .6;
+  // 亮背景：輪廓（斜看的面）壓深藍（一般混色），白天鏡頭畫面也看得出冰晶的形狀
+  float sil = smoothstep(.2, .8, fr) * (1. - line * .7);
+  float dline = smoothstep(.9, 1.7, e) * (1. - smoothstep(1.7, 3.4, e));   // 白色稜線兩旁一圈深藍細邊
+  sil = max(sil, dline * .9);
+  body = mix(body, vec3(.03, .16, .36), sil * .8); a = mix(a, .94, sil * .75);
   if (uBack > .5) { a *= .42; body *= .65; add = vec3(.5, .8, 1.) * (line * .45 + halo * .18) * uGlow; }
   float o = uOp * vOp;
+  if (uNear > 0.) o *= smoothstep(uNear * .45, uNear, distance(cameraPosition, vW));   // 靠近鏡頭淡出（森林裡冰刺不要長到鏡頭前）
   a = clamp(a, 0., 1.) * o;
   gl_FragColor = vec4(body * a + add * o, a);
 }`;
 function iceMat(o = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { uOp: { value: 1 }, uBack: { value: o.back ? 1 : 0 }, uNs: { value: o.ns ?? 1 }, uGlow: { value: 1 }, uFrost: { value: o.frost ?? 1 }, uT: { value: 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) } },
+    uniforms: { uOp: { value: 1 }, uBack: { value: o.back ? 1 : 0 }, uNs: { value: o.ns ?? 1 }, uGlow: { value: 1 }, uFrost: { value: o.frost ?? 1 }, uT: { value: 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uNear: { value: o.near ?? 0 }, uSweep: { value: o.sweep ?? 0.5 } },
     defines: { STEPS: o.mobile ? 2 : 3 }, vertexShader: ICE_VS, fragmentShader: ICE_FS, ...PREMUL,
     side: o.back ? THREE.BackSide : THREE.FrontSide, extensions: {},
   });
@@ -121,6 +135,7 @@ function makeIce(geo, ro, o = {}) {
   for (const m of g.children) m.frustumCulled = false;
   g.userData.mats = [mb, mf].concat(pre ? [pre.material] : []);
   g.userData.set = (op, glow = 1) => { mb.uniforms.uOp.value = op; mf.uniforms.uOp.value = op; mb.uniforms.uGlow.value = glow; mf.uniforms.uGlow.value = glow; g.visible = op > 0.002; };
+  g.userData.time = (t) => { for (const m of g.userData.mats) m.uniforms.uT.value = t; };
   return g;
 }
 // 一堆同樣的小冰晶（InstancedMesh）：背面＋正面兩次
@@ -137,6 +152,7 @@ function makeShards(geo0, n, ro, o = {}) {
     setS(i, pos, quat, svec, op = 1) { m4.compose(pos, quat, svec); b.setMatrixAt(i, m4); iop.setX(i, op); },
     commit() { b.instanceMatrix.needsUpdate = true; iop.needsUpdate = true; },
     op(v) { mb.uniforms.uOp.value = v; mf.uniforms.uOp.value = v; },
+    time(t) { mb.uniforms.uT.value = t; mf.uniforms.uT.value = t; },
   };
 }
 
@@ -190,7 +206,7 @@ function crystal(B, o) {
 }
 // 碎冰塊（多面體）
 function chunk(B, o) {
-  const ico = new THREE.IcosahedronGeometry(o.r, o.detail ?? 0).toNonIndexed(), p = ico.attributes.position, rng = mulberry32(o.seed ?? 3);
+  const ico = new THREE.IcosahedronGeometry(o.r, o.detail ?? 0), p = ico.attributes.position, rng = mulberry32(o.seed ?? 3);
   const sq = o.squash || new V3(1, 1, 1), m = new THREE.Matrix4().compose(o.pos || new V3(), new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 6, rng() * 6, rng() * 6)), sq);
   const key = v => `${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`, jm = new Map();
   const vs = []; for (let i = 0; i < p.count; i++) { const v = new V3().fromBufferAttribute(p, i), k = key(v); if (!jm.has(k)) jm.set(k, 1 + (o.jit ?? .25) * (rng() * 2 - 1)); vs.push(v.multiplyScalar(jm.get(k)).applyMatrix4(m)); }
@@ -222,10 +238,12 @@ function spikeGeo(seed = 9) { const B = new GeoB(); crystal(B, { r: 0.1, h: 0.42
 // ---------------- 帶狀寒氣絲（沿 3D 曲線，寬度朝鏡頭展開） ----------------
 const RIB_VS = `
 attribute vec3 aTan; attribute float aS, aU, aW, aA, aId;
-varying float vS, vU, vA, vId;
+varying float vS, vU, vA, vId, vNf;
+uniform float uNear;
 ${NOISE}
 void main(){
   vec4 w = modelMatrix * vec4(position, 1.);
+  vNf = uNear > 0. ? smoothstep(uNear * .45, uNear, distance(cameraPosition, w.xyz)) : 1.;
   vec3 tw = mat3(modelMatrix) * aTan; float tl = length(tw); tw = tl > 1e-6 ? tw / tl : vec3(1., 0., 0.);
   vec3 V = viewDirW(w.xyz);
   vec3 sd = cross(tw, V); float l = length(sd); sd = l > 1e-4 ? sd / l : vec3(0., 1., 0.);
@@ -237,7 +255,7 @@ void main(){
 const RIB_FS = `
 uniform float uT, uOp, uFlow, uFreq, uSharp, uAdd, uCross;
 uniform vec3 uC1, uC2;
-varying float vS, vU, vA, vId;
+varying float vS, vU, vA, vId, vNf;
 ${NOISE}
 void main(){
   float x = vS; float across = 1. - x * x;
@@ -245,7 +263,7 @@ void main(){
   vec2 w = q + .7 * vec2(n2(q * .6 + 3.1), n2(q * .6 + 9.2));
   float n = n2(w), nb = n2(w * vec2(1.7, 2.3) + 5.);
   float wisp = pow(1. - abs(n * 2. - 1.), uSharp) * .85 + pow(1. - abs(nb * 2. - 1.), uSharp * 1.7) * .55 + .08;
-  float a = clamp(wisp * across * vA * uOp, 0., 1.);
+  float a = clamp(wisp * across * vA * uOp * vNf, 0., 1.);
   vec3 c = mix(uC1, uC2, clamp(wisp, 0., 1.));
   if (a < .002) discard;
   gl_FragColor = vec4(c * a, a * (1. - uAdd));
@@ -264,8 +282,8 @@ class Ribbons {
     g.setAttribute('position', this.pos); g.setAttribute('aTan', this.tan); g.setAttribute('aW', this.w); g.setAttribute('aA', this.a);
     g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setAttribute('aU', new THREE.BufferAttribute(u, 1)); g.setAttribute('aId', new THREE.BufferAttribute(id, 1)); g.setIndex(idx);
     this.closed = !!o.closed;
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uFlow: { value: o.flow ?? 1 }, uFreq: { value: o.freq ?? 3 }, uSharp: { value: o.sharp ?? 5 }, uAdd: { value: o.add ?? 0.3 }, uCross: { value: o.cross ?? 2.2 },
-      uC1: { value: new THREE.Color(o.c1 ?? 0x7fb4dc) }, uC2: { value: new THREE.Color(o.c2 ?? 0xf2fbff) } }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PREMUL, side: THREE.DoubleSide });
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uFlow: { value: o.flow ?? 1 }, uFreq: { value: o.freq ?? 3 }, uSharp: { value: o.sharp ?? 5 }, uAdd: { value: Math.min(o.add ?? 0.3, 0.2) }, uCross: { value: o.cross ?? 2.2 },
+      uC1: { value: new THREE.Color(o.c1 ?? 0x3f78a4) }, uC2: { value: new THREE.Color(o.c2 ?? 0xb4d8ee) }, uNear: { value: 0 } }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PREMUL, side: THREE.DoubleSide });
     this.obj = new THREE.Mesh(g, this.mat); this.obj.renderOrder = o.ro ?? 30; this.obj.frustumCulled = false; this.geo = g;
   }
   set(c, j, p, w, a) { const k = c * this.nP + j; this.pts[k * 3] = p.x; this.pts[k * 3 + 1] = p.y; this.pts[k * 3 + 2] = p.z; this.wa[k * 2] = w; this.wa[k * 2 + 1] = a; }
@@ -286,17 +304,18 @@ class Ribbons {
 // ---------------- 點：冰屑、星芒、雪、霧團 ----------------
 const PT_VS = `
 attribute float aSz, aA, aK, aSd;
-uniform float uVH;
+uniform float uVH, uNear;
 varying float vA, vK, vSd;
 ${NOISE}
 void main(){
   vec4 mv = modelViewMatrix * vec4(position, 1.);
+  float nf = uNear > 0. ? smoothstep(uNear * .45, uNear, length(mv.xyz)) : 1.;
   gl_Position = projectionMatrix * mv;
   float sc = length(modelMatrix[0].xyz);
   float ps = aSz * sc * projectionMatrix[1][1] * uVH * .5;
   if (!isOrthographic) ps /= max(-mv.z, .05);
   gl_PointSize = clamp(ps, 0., 400.);
-  vA = aA * smoothstep(.3, 1.5, ps); vK = aK; vSd = aSd;
+  vA = aA * smoothstep(.3, 1.5, ps) * nf; vK = aK; vSd = aSd;
 }`;
 const PT_FS = `
 uniform float uT, uOp; uniform vec3 uC, uF1, uF2;
@@ -306,12 +325,14 @@ void main(){
   vec2 p = gl_PointCoord * 2. - 1.; float r = length(p);
   float a; vec3 c; float add = 0.;
   if (vK < .5) { a = smoothstep(1., .15, r); a *= a; c = mix(uC, vec3(1.), smoothstep(.6, 0., r)); add = .3; }
-  else if (vK < 1.5) { float st = .03 / (abs(p.x * p.y) * 40. + .03) * smoothstep(1., .1, r) + smoothstep(.3, 0., r);
-    a = clamp(st, 0., 1.); c = vec3(.9, .97, 1.); add = .75; }
+  else if (vK < 1.5) { float st = .03 / (abs(p.x * p.y) * 40. + .03) * smoothstep(.7, .1, r) + smoothstep(.2, 0., r);
+    a = clamp(st, 0., 1.) * .55; c = vec3(.8, .93, 1.); add = .5; }
   else if (vK < 2.5) { // 霧團
-    vec2 q = p * 1.6 + vSd * 13.7 + vec2(0., uT * .15);
-    float n = n2(q) * .55 + n2(q * 2.3 + 4.1) * .3 + n2(q * 5.1 + 2.) * .15;
-    float fall = pow(clamp(1. - r * r, 0., 1.), 1.6); a = fall * smoothstep(.12, .8, n * .85 + fall * .4); c = mix(uF1, uF2, smoothstep(.3, .8, n)); add = 0.; }
+    vec2 q = p * 1.2 + vSd * 13.7 + vec2(0., uT * .12);
+    float n = n2(q) * .7 + n2(q * 2.1 + 4.1) * .3;
+    // V0.1.27 PX2：低面數冷霧團：邊緣用雜訊切硬、上亮下暗 2 階（一般混色，亮背景也看得到；不再是白色柔霧）
+    float fall = clamp(1. - r * r, 0., 1.); float m = fall * .9 + (n - .5) * .5;
+    a = smoothstep(.42, .47, m) * .48 + smoothstep(.62, .66, m) * .1; c = mix(uF1, uF2, step(0., -p.y * .8 + (n - .5) * .4)); add = 0.; }
   else { // 小冰片（菱形）
     float ang = vSd * 6.28 + uT * 3.; vec2 e = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * p;
     float d = abs(e.x) + abs(e.y) * 2.4; a = smoothstep(1., .8, d); c = mix(vec3(.45, .7, .9), vec3(.95, 1., 1.), smoothstep(.2, -.4, e.y) * .6 + smoothstep(.7, 1., d)); add = .1; }
@@ -328,7 +349,7 @@ class Pts {
     g.setAttribute('position', this.pos); g.setAttribute('aSz', this.sz); g.setAttribute('aA', this.al); g.setAttribute('aK', this.k); g.setAttribute('aSd', this.sd);
     for (let i = 0; i < n; i++) this.sd.setX(i, fract(i * 0.6180339 + 0.13));
     this.mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uVH: { value: 720 }, uC: { value: new THREE.Color(o.c ?? 0xbfe6ff) },
-      uF1: { value: new THREE.Color(o.f1 ?? 0xb6cde0) }, uF2: { value: new THREE.Color(o.f2 ?? 0xf4faff) } }, vertexShader: PT_VS, fragmentShader: PT_FS, ...PREMUL });
+      uF1: { value: new THREE.Color(o.f1 ?? 0x2f5f82) }, uF2: { value: new THREE.Color(o.f2 ?? 0x8fb8d4) }, uNear: { value: 0 } }, vertexShader: PT_VS, fragmentShader: PT_FS, ...PREMUL });
     this.obj = new THREE.Points(g, this.mat); this.obj.renderOrder = o.ro ?? 34; this.obj.frustumCulled = false; this.geo = g;
     const mat = this.mat; this.obj.onBeforeRender = r => { r.getCurrentViewport(_vp); mat.uniforms.uVH.value = _vp.w; };
   }
@@ -398,7 +419,7 @@ void main(){
   float cl = n2(ca * 6. + vec2(uT * .8, r * 3.));
   float a = (prof * (.25 + .5 * streak + .3 * cl) + lead * .45) * uOp;
   a = clamp(a, 0., 1.);
-  vec3 c = mix(vec3(.62, .8, .95), vec3(.97, .99, 1.), clamp(streak + lead, 0., 1.));
+  vec3 c = mix(vec3(.2, .4, .56), vec3(.7, .86, .96), clamp(streak + lead, 0., 1.) * .8);   // V0.1.27 PX2：霜環改深藍→淡藍（以前近白，亮度洗白）
   if (a < .003) discard;
   gl_FragColor = vec4(c * a, a * .85);
 }`;
@@ -412,22 +433,54 @@ function frostRing(ro, seg) {
 // ---------------- 衝擊波殼（半球，菲涅耳亮邊＋霜紋） ----------------
 const SHELL_VS = `varying vec3 vW, vN, vL; ${NOISE} void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = position; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const SHELL_FS = `
-uniform float uT, uOp; varying vec3 vW, vN, vL;
+uniform float uT, uOp, uNear; varying vec3 vW, vN, vL;
 ${NOISE}
 void main(){
   vec3 V = viewDirW(vW); vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  float nf = uNear > 0. ? smoothstep(uNear * .45, uNear, distance(cameraPosition, vW)) : 1.;
   float fr = pow(1. - abs(dot(N, V)), 2.2);
   float n = vn(vL * 7. + vec3(0., -uT * 2., 0.)), st = pow(1. - abs(vn(vec3(atan(vL.z, vL.x) * 5., vL.y * 3. - uT * 3., 1.)) * 2. - 1.), 6.);
   float low = smoothstep(.85, .0, vL.y);
-  float a = (fr * .9 + st * .5 * fr + n * .15 + st * .12) * low * uOp;
+  float a = (fr * .9 + st * .5 * fr + n * .15 + st * .12) * low * uOp * nf;
   a = clamp(a, 0., 1.); vec3 c = mix(vec3(.55, .8, .97), vec3(.95, .99, 1.), fr);
   if (a < .003) discard;
   gl_FragColor = vec4(c * a, a * .7);
 }`;
-function shell(ro, mobile, hemi = true) {
+function shell(ro, mobile, hemi = true, near = 0) {
   const g = new THREE.SphereGeometry(1, mobile ? 20 : 32, mobile ? 6 : 10, 0, Math.PI * 2, 0, hemi ? Math.PI / 2 : Math.PI);
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 } }, vertexShader: SHELL_VS, fragmentShader: SHELL_FS, ...PREMUL, side: THREE.DoubleSide });
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uNear: { value: near } }, vertexShader: SHELL_VS, fragmentShader: SHELL_FS, ...PREMUL, side: THREE.DoubleSide });
   const s = new THREE.Mesh(g, m); s.renderOrder = ro; s.frustumCulled = false; return s;
+}
+
+// ---------------- 暗座（V0.1.27 PX2：ref-vfx-sheet 冰欄位底下的深藍切面岩座；一般混色、3 階明暗） ----------------
+const DARK_VS = `attribute vec3 aBary; varying vec3 vW, vN, vBary; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vBary = aBary; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const DARK_FS = `
+uniform float uOp, uNear; varying vec3 vW, vN, vBary;
+void main(){
+  vec3 N = normalize(vN); float d = .5 + .5 * dot(N, normalize(vec3(-.35, .85, .45))); float q = floor(d * 3.) / 2.;
+  vec3 c = mix(vec3(.03, .10, .17), vec3(.118, .29, .416), q);
+  vec3 eb = vBary / max(fwidth(vBary), vec3(1e-5)); float e = min(min(eb.x, eb.y), eb.z); c += vec3(.22, .42, .58) * (1. - smoothstep(.5, 1.6, e)) * .45;
+  float nf = uNear > 0. ? smoothstep(uNear * .45, uNear, distance(cameraPosition, vW)) : 1.;
+  float a = .9 * uOp * nf; gl_FragColor = vec4(c * a, a);
+}`;
+function darkBase(r, seed, ro, squash) {
+  const B = new GeoB(); chunk(B, { r, detail: 0, seed, jit: .3, squash }); const g = B.build();
+  const m = new THREE.ShaderMaterial({ uniforms: { uOp: { value: 1 }, uNear: { value: 0 } }, vertexShader: DARK_VS, fragmentShader: DARK_FS, ...PREMUL });
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ro; mesh.frustumCulled = false; return mesh;
+}
+// V0.1.27 PX2（S7）：冰晶簇的深藍反轉外殼（背面、放大 8%）：亮背景下冰晶有 #1E4A6A 硬邊輪廓；暗背景是暗色疊暗色，不變亮
+function iceHull(geo, ro) {
+  const m = new THREE.ShaderMaterial({ uniforms: { uA: { value: .85 } }, vertexShader: `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform float uA; void main(){ gl_FragColor = vec4(vec3(.118, .29, .416) * uA, uA); }`, ...PREMUL, side: THREE.BackSide });
+  const h = new THREE.Mesh(geo, m); h.scale.setScalar(1.08); h.renderOrder = ro; h.frustumCulled = false; return h;
+}
+// 近鏡頭淡出（V0.1.27 PX2）：不用等主程式傳 nearFade，模組自己用「物件的世界縮放」換算：離鏡頭 < 0.6 個區域單位的部分淡掉
+// （森林裡元素柱縮放約 7.5 → 4.5 公尺內淡出；鏡頭畫面縮放約 0.5 → 0.3，不影響）；shader 內一律用 cameraPosition／視線距離判斷
+const NEAR_K = 0.6, _ws = new V3();
+function autoNear(obj, opts) {
+  obj.updateWorldMatrix(true, false); obj.getWorldScale(_ws);
+  const n = Math.max(opts.nearFade || 0, NEAR_K * _ws.x); if (obj.userData._near === n) return; obj.userData._near = n;
+  obj.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (m.uniforms && m.uniforms.uNear) m.uniforms.uNear.value = n; });
 }
 
 // ---------------- 小工具 ----------------
@@ -449,18 +502,20 @@ export function createOrb(opts = {}) {
   const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const geo = orbGeo(mobile);
-  const halo = glow(0x6fb8ff, 0.35, ro - 2); halo.scale.setScalar(1.7); obj.add(halo);
+  const halo = glow(0x6fb8ff, 0.12, ro - 2); halo.scale.setScalar(1.25); obj.add(halo);   // V0.1.27：光暈縮小變淡（亮背景會洗白）
   const spin = new THREE.Group(); obj.add(spin);
-  const ice = makeIce(geo, ro + 2, { mobile }); spin.add(ice);
+  const ice = makeIce(geo, ro + 2, { mobile, sweep: .6 }); spin.add(ice);
+  const seat = darkBase(.15, 61, ro + 1, new V3(1.35, .45, 1.35)); seat.position.y = -.2; spin.add(seat);
+  spin.add(iceHull(geo, ro + 1));   // S7：深藍硬邊外殼   // V0.1.27 PX2：深藍暗座（亮背景也讀得出冰晶簇）
   // 寒氣絲：繞著冰晶慢慢下沉
   const nM = mobile ? 3 : 5, mist = new Ribbons(nM, 26, { ro: ro, flow: .35, freq: 2.0, sharp: 3.5, add: .25, cross: 2.0 }); obj.add(mist.obj);
   // 小冰晶繞轉
   const nSh = mobile ? 4 : 7, sg = shardGeo(21), sh = makeShards(sg, nSh, ro + 6, { mobile, frost: .6 }); obj.add(sh.obj);
   // 冰屑＋星芒
   const nD = mobile ? 26 : 50, nS = mobile ? 10 : 22, nP = 0, dust = new Pts(nD + nS + nP, { ro: ro + 9 }); obj.add(dust.obj);
-  // 環境：乾冰般的冷霧（從冰晶根部往下沉、往外慢慢散開）
-  const nF = mobile ? 8 : 16, fog = new Pts(nF, { ro: ro + 7, f1: 0xc4d8e8, f2: 0xffffff }); obj.add(fog.obj);
-  const nFl = mobile ? 3 : 5, flow = new Ribbons(nFl, 22, { ro: ro + 1, flow: .5, freq: 2.2, sharp: 2.6, add: .15, cross: 1.8, idOff: 20, c1: 0xa9c6dc, c2: 0xffffff }); obj.add(flow.obj);
+  // 環境（V0.1.27）：往下沉的冷氣細流（細絲）＋少量往下滴的拉長冰霧粒；以前是一大團軟軟的霧，亮背景洗成灰色光暈
+  const nFl = mobile ? 5 : 9, flow = new Ribbons(nFl, 22, { ro: ro + 1, flow: .7, freq: 2.6, sharp: 3.6, add: .12, cross: 2.2, idOff: 20, c1: 0x5f9fd2, c2: 0xe6f5ff }); obj.add(flow.obj);
+  const nDr = mobile ? 4 : 8, drips = new Ribbons(nDr, 4, { ro: ro + 7, flow: 0, freq: 1, sharp: 1.5, add: .3, cross: 1, idOff: 40, c1: 0x6aa8dc, c2: 0xf0faff }); obj.add(drips.obj);
   // 環境：冰晶表面偶爾冒出的白霜（跟著冰晶一起轉）
   const nFr = mobile ? 5 : 10, frostP = new Pts(nFr * 4, { ro: ro + 8, f1: 0xdbe9f4, f2: 0xffffff }); spin.add(frostP.obj);
   // 飛行拖尾
@@ -468,7 +523,7 @@ export function createOrb(opts = {}) {
   const nT = mobile ? 30 : 60, tdust = new Pts(nT, { ro: ro + 8 }); obj.add(tdust.obj);
   const r = mulberry32(99), D = Array.from({ length: nD + nS + nP }, () => [r(), r(), r(), r(), r()]), TS = Array.from({ length: nT }, () => [r(), r(), r(), r()]);
   const M = Array.from({ length: nM }, () => [r(), r(), r()]), SH = Array.from({ length: nSh }, () => [r(), r(), r(), r()]);
-  const FG = Array.from({ length: nF }, () => [r(), r(), r(), r()]), FL = Array.from({ length: nFl }, () => [r(), r(), r()]);
+  const DR = Array.from({ length: nDr }, () => [r(), r(), r(), r()]), FL = Array.from({ length: nFl }, () => [r(), r(), r()]);
   const gp = geo.attributes.position, gn = geo.attributes.normal;
   const FR = Array.from({ length: nFr }, (_, i) => { const v = i % 3 === 2 ? Math.floor(r() * gp.count) : Math.floor(r() * 72); return { p: new V3().fromBufferAttribute(gp, v), n: new V3().fromBufferAttribute(gn, v), per: 1.8 + r() * 2, off: r() * 5, sz: r(), sp: randDir(r), sp2: randDir(r) }; });
   let fly = 0; const ld = new V3(1, 0, 0), pa = new V3(), pb = new V3(), p = new V3();
@@ -477,18 +532,19 @@ export function createOrb(opts = {}) {
     fly = clamp(fly + (st.flying ? 1 : -1) * dt * 5, 0, 1);
     if (st.dir) localDir(obj, st.dir, ld);
     spin.rotation.set(.12 * Math.sin(t * .7), t * .45, .08 * Math.sin(t * .9));
-    ice.userData.set(1, live);
-    halo.material.opacity = .28 + .1 * Math.sin(t * 2.3) + .1 * heat;
+    ice.userData.set(1, live); ice.userData.time(t); sh.time(t);
+    halo.material.opacity = .1 + .04 * Math.sin(t * 2.3) + .05 * heat;
     // 寒氣絲
     for (let c = 0; c < nM; c++) { const [a0, b0, c0] = M[c], ph = fract(t * .12 + a0);
       for (let j = 0; j < 26; j++) { const u = j / 25, ang = a0 * 6.28 + t * (.35 + .2 * b0) + u * (1.8 + b0), rad = .36 + .16 * u + .06 * Math.sin(u * 7 + t + c);
         p.set(Math.cos(ang) * rad, .25 - c0 * .2 - u * .5 - ph * .25 + .04 * Math.sin(u * 9 + t * 1.3), Math.sin(ang) * rad);
         mist.set(c, j, p, .035 + .06 * Math.sin(u * Math.PI), Math.sin(u * Math.PI) * sstep(0, .25, ph) * sstep(1, .7, ph) * .7 * (1 - fly * .7)); } }
     mist.commit(t);
-    // 繞轉小冰晶
-    for (let i = 0; i < nSh; i++) { const [a, b, c, d] = SH[i], ang = a * 6.28 + t * (.5 + .4 * b), rad = .5 + .14 * c;
-      p.set(Math.cos(ang) * rad, (d - .5) * .5 + .05 * Math.sin(t * 1.3 + i), Math.sin(ang) * rad);
-      _e.set(t * (1 + b) + a * 6, t * .7 + c * 6, d * 6); _q.setFromEuler(_e); sh.set(i, p, _q, .22 + .22 * c, (1 - fly * .5) * .85); }
+    // 周圍小碎冰（V0.1.27）：貼著冰晶慢慢長出來 → 剝落、往外飄、邊轉邊縮小消失 → 循環
+    for (let i = 0; i < nSh; i++) { const [a, b, c, d] = SH[i], per = 3.2 + 1.6 * b, ph = fract(t / per + a), grow = sstep(0, .3, ph), go = sstep(.3, 1, ph);
+      const ang = a * 6.28 + t * (.25 + .2 * b) + go * (.8 + .6 * c), rad = .22 + .1 * c + go * (.45 + .2 * d);
+      p.set(Math.cos(ang) * rad, (d - .5) * .45 + .05 * Math.sin(t * 1.3 + i) - go * go * .25, Math.sin(ang) * rad);
+      _e.set(a * 6 + go * (2 + 2 * b), c * 6 + go * 3, d * 6); _q.setFromEuler(_e); sh.set(i, p, _q, (.2 + .22 * c) * (.15 + .85 * grow) * (1 - .55 * go), (1 - fly * .5) * .9 * sstep(1, .82, ph)); }
     sh.commit();
     // 冰屑（往下飄、會重來）、星芒
     for (let i = 0; i < nD + nS + nP; i++) { const [a, b, c, d, e] = D[i];
@@ -500,16 +556,16 @@ export function createOrb(opts = {}) {
     dust.commit(t);
     // 冷霧團：根部冒出 → 往下沉、往外散、越來越大越淡
     const calm = 1 - fly * .85;
-    for (let i = 0; i < nF; i++) { const [a, b, c, d] = FG[i], ph = fract(a + t * (.16 + .1 * b)), ang = b * 6.28 + ph * (.5 + c) * (d > .5 ? 1 : -1);
-      const rad = .08 + .62 * Math.pow(ph, 1.25) * (.7 + .5 * c), y = -.12 - .62 * Math.pow(ph, .75) + .1 * ph * ph;
-      p.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
-      fog.set(i, p, .16 + .6 * ph * (.7 + .5 * d), sstep(0, .18, ph) * sstep(1, .5, ph) * .5 * calm, 2); }
-    fog.commit(t);
-    // 往下流的冷霧帶（像乾冰的霧從邊緣流下去）
+    // 拉長的冷霧粒：從冰晶底下往下滴、越落越長越淡
+    for (let i = 0; i < nDr; i++) { const [a, b, c, d] = DR[i], ph = fract(a + t * (.35 + .25 * b)), ang = b * 6.28 + t * .1, rad = .06 + .3 * c + .12 * ph;
+      const y = -.2 - .75 * ph * ph - .1 * ph, L = .05 + .14 * ph;
+      for (let j = 0; j < 4; j++) { const u = j / 3; p.set(Math.cos(ang) * rad, y + L * u, Math.sin(ang) * rad); drips.set(i, j, p, .006 + .004 * d, (1 - u) * sstep(0, .15, ph) * sstep(1, .6, ph) * .85 * calm); } }
+    drips.commit(t);
+    // 往下沉的冷氣細流（像乾冰的冷氣從邊緣流下去、到底再慢慢散開）
     for (let c = 0; c < nFl; c++) { const [a0, b0, c0] = FL[c], ph = fract(t * .14 + a0);
-      for (let j = 0; j < 22; j++) { const u = j / 21, ang = a0 * 6.28 + c * 1.3 + u * (.4 + .4 * b0) + t * .08, rad = .1 + .55 * Math.pow(u, 1.4) * (.8 + .4 * c0);
-        p.set(Math.cos(ang) * rad, -.1 - .62 * u + .18 * u * u - .05 * ph, Math.sin(ang) * rad);
-        flow.set(c, j, p, .04 + .17 * u, Math.sin(Math.PI * Math.min(1, u * 1.15)) * sstep(0, .25, ph) * sstep(1, .7, ph) * .55 * calm); } }
+      for (let j = 0; j < 22; j++) { const u = j / 21, ang = a0 * 6.28 + c * .7 + u * (.4 + .5 * b0) + t * .08, rad = .08 + .55 * Math.pow(u, 2.2) * (.8 + .4 * c0) + .03 * Math.sin(u * 7 + t + c);
+        p.set(Math.cos(ang) * rad, -.08 - .7 * Math.pow(u, .85) - .06 * ph, Math.sin(ang) * rad);
+        flow.set(c, j, p, .012 + .05 * u * (.6 + .6 * b0), Math.sin(Math.PI * Math.min(1, u * 1.1)) * sstep(0, .25, ph) * sstep(1, .7, ph) * .75 * calm); } }
     flow.commit(t);
     // 表面白霜：偶爾在冰晶表面冒一小團霜＋一個亮點
     for (let i = 0; i < nFr; i++) { const o = FR[i], ph = fract((t + o.off) / o.per), k = ph * o.per;   // k：這次冒霜後過了幾秒
@@ -532,7 +588,7 @@ export function createOrb(opts = {}) {
         tdust.set(i, p, .015 + .025 * c, fly * (1 - ph) * (.7 + .3 * d), i % 5 === 0 ? 1 : i % 3 === 0 ? 3 : 0); if (i % 5 === 0) tdust.sz.setX(i, .1); }
       tdust.commit(t); }
     return true;
-  }, dispose() { disposeTree(obj, [mist, dust, trail, tdust, fog, flow, frostP, sg]); geo.dispose(); } };
+  }, dispose() { disposeTree(obj, [mist, dust, trail, tdust, drips, flow, frostP, sg]); geo.dispose(); } };
 }
 
 // =====================================================================
@@ -548,12 +604,14 @@ export function createBolt(opts = {}) {
   crystal(B, { r: 0.026, h: 0.12, tt: 0.09, tb: 0.03, pos: new V3(-0.24, -0.03, -0.02), dir: new V3(-1, -.14, -.12), seed: 43 });
   const geo = B.build();
   const roll = new THREE.Group(); body.add(roll);
-  const ice = makeIce(geo, ro + 3, { mobile, frost: .7 }); roll.add(ice);
+  const ice = makeIce(geo, ro + 3, { mobile, frost: .7, sweep: .8 }); roll.add(ice);
   const tip = glow(0xbfe8ff, .5, ro + 8); tip.scale.setScalar(.35); tip.position.set(.66, 0, 0); body.add(tip);
   const nC = mobile ? 2 : 4, mist = new Ribbons(nC, 28, { ro, flow: 4, freq: 2.2, sharp: 4.5, add: .2, cross: 2.6 }); body.add(mist.obj);
   const spir = new Ribbons(2, 40, { ro: ro + 1, flow: 6, freq: 5, sharp: 6, add: .5, cross: 1.5, idOff: 5, c1: 0xa8d8ff }); body.add(spir.obj);
+  // V0.1.27：淡藍細線（一般混色），亮背景也看得到拖尾的方向
+  const nL = mobile ? 3 : 6, lines = new Ribbons(nL, 20, { ro: ro + 2, flow: 5, freq: 3, sharp: 2.2, add: 0, cross: 1, idOff: 60, c1: 0x3f86c4, c2: 0x9fd2f4 }); body.add(lines.obj);
   const nT = mobile ? 40 : 90, pts = new Pts(nT, { ro: ro + 9 }); body.add(pts.obj);
-  const rr = mulberry32(7), TS = Array.from({ length: nT }, () => [rr(), rr(), rr(), rr()]);
+  const rr = mulberry32(7), TS = Array.from({ length: nT }, () => [rr(), rr(), rr(), rr()]), LN = Array.from({ length: nL }, () => [rr(), rr(), rr()]);
   const d = new V3(1, 0, 0), p = new V3();
   if (opts.dir) d.copy(opts.dir);
   const Lt = 2.4;
@@ -561,7 +619,11 @@ export function createBolt(opts = {}) {
     if (st.dir) localDir(obj, st.dir, d); else if (opts.dir) localDir(obj, opts.dir, d);
     body.quaternion.setFromUnitVectors(X1, d);
     roll.rotation.x = t * 5;
-    tip.material.opacity = .3 + .1 * Math.sin(t * 30); ice.userData.set(1, .55);
+    tip.material.opacity = .3 + .1 * Math.sin(t * 30); ice.userData.set(1, .55); ice.userData.time(t * 2);
+    for (let c = 0; c < nL; c++) { const [a0, b0, c0] = LN[c], ang = a0 * 6.28 + t * (2 + 2 * b0), rad0 = .03 + .07 * c0, L = 1.3 + 1.1 * b0;
+      for (let j = 0; j < 20; j++) { const u = j / 19, rad = rad0 + .1 * u * c0; p.set(-.15 - u * L, Math.cos(ang + u * 2) * rad, Math.sin(ang + u * 2) * rad);
+        lines.set(c, j, p, .0045 + .002 * (1 - u), sstep(0, .06, u) * Math.pow(1 - u, 1.2) * .8); } }
+    lines.commit(t);
     for (let c = 0; c < nC; c++) for (let j = 0; j < 28; j++) { const u = j / 27, x = -.12 - u * Lt, wob = .05 * u + .02;
       p.set(x, Math.sin(u * 6 + t * 9 + c * 2.1) * wob + (c - 1.5) * .025 * u, Math.cos(u * 5 + t * 8 + c * 1.3) * wob);
       mist.set(c, j, p, (.05 + .36 * Math.pow(u, .8)) * (c === 0 ? 1.15 : .75), sstep(0, .06, u) * Math.pow(1 - u, 1.3) * (c === 0 ? .95 : .7)); }
@@ -571,10 +633,10 @@ export function createBolt(opts = {}) {
     spir.commit(t);
     for (let i = 0; i < nT; i++) { const [a, b, c, e] = TS[i], ph = fract(a + t * (1.8 + 1.4 * c)), x = -.1 - ph * Lt * (.6 + .4 * b), rad = (.02 + .3 * ph) * Math.sqrt(b), ang = e * 6.28 + ph * 2;
       p.set(x, Math.cos(ang) * rad, Math.sin(ang) * rad);
-      const k = i % 5 === 4 ? 2 : i % 7 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, k === 2 ? .2 + .35 * ph : k === 1 ? .08 : k === 3 ? .03 + .02 * c : .012 + .016 * c, (1 - ph) * (k === 2 ? .35 * sstep(0, .15, ph) : .6 + .4 * e), k); }
+      const k = i % 5 === 4 ? 2 : i % 7 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, k === 2 ? .2 + .35 * ph : k === 1 ? .08 : k === 3 ? .03 + .02 * c : .012 + .016 * c, (1 - ph) * (k === 2 ? .18 * sstep(0, .15, ph) : .6 + .4 * e), k); }
     pts.commit(t);
     return true;
-  }, dispose() { disposeTree(obj, [mist, spir, pts]); } };
+  }, dispose() { disposeTree(obj, [mist, spir, pts, lines]); } };
 }
 
 // =====================================================================
@@ -584,8 +646,8 @@ export function createExplosion(opts = {}) {
   const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30, dur = opts.dur ?? 0.55;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const r = mulberry32(opts.seed ?? 123);
-  const fl = glow(0xd8f2ff, 1, ro + 12); obj.add(fl);
-  const fl2 = glow(0x5aa8ff, .6, ro - 1); obj.add(fl2);
+  const fl = glow(0xd8f2ff, .8, ro + 12); obj.add(fl);
+  const fl2 = glow(0x3f86c4, .25, ro - 1); obj.add(fl2);
   // 碎冰晶
   const nS = mobile ? 14 : 26, sg = shardGeo(77), sh = makeShards(sg, nS, ro + 4, { mobile }); obj.add(sh.obj); sh.mats.forEach(m => m.uniforms.uGlow.value = .7);
   const S = Array.from({ length: nS }, () => { const d = randDir(r); d.y = Math.abs(d.y) * .8 + .1; d.normalize(); return { d, v: 2.2 + r() * 2.6, s: .5 + r() * 1.1, ax: randDir(r), w: 6 + r() * 14, q0: new THREE.Quaternion().setFromUnitVectors(UP, d) }; });
@@ -593,7 +655,7 @@ export function createExplosion(opts = {}) {
   const B = new GeoB(); for (let i = 0; i < (mobile ? 6 : 9); i++) { const d = randDir(r); d.y = Math.abs(d.y) + .15; d.normalize(); crystal(B, { r: .045 + r() * .03, h: .18 + r() * .14, tt: .12, tb: .04, pos: d.clone().multiplyScalar(.14), dir: d, seed: 200 + i }); }
   const bloomGeo = B.build(), bloom = makeIce(bloomGeo, ro + 3, { mobile, prepass: false }); obj.add(bloom);
   // 白霜霧團
-  const nF = mobile ? 10 : 22, nSp = mobile ? 30 : 60, pts = new Pts(nF + nSp, { ro: ro + 2, f1: 0xb4cadc, f2: 0xffffff }); obj.add(pts.obj);
+  const nF = mobile ? 10 : 22, nSp = mobile ? 30 : 60, pts = new Pts(nF + nSp, { ro: ro + 2 }); obj.add(pts.obj);   // V0.1.27 PX2：冷霧改預設的深藍 2 階（以前白霧）
   const F = Array.from({ length: nF + nSp }, (_, i) => { const d = randDir(r); if (i < nF) d.y = d.y * .5 + .15; return { d: d.normalize(), a: r(), b: r(), c: r() }; });
   // 放射冰霜細絲＋霜環
   const nR = mobile ? 10 : 20, rays = new Ribbons(nR, 8, { ro: ro + 6, flow: 0, freq: 1.5, sharp: 3, add: .55, cross: 1.2, c1: 0xbfe6ff }); obj.add(rays.obj);
@@ -601,9 +663,9 @@ export function createExplosion(opts = {}) {
   const ring = frostRing(ro + 1, mobile ? 48 : 96); obj.add(ring);
   const p = new V3(), q = new THREE.Quaternion();
   return { obj, update(t) {
-    const k = t / dur;
-    fl.scale.setScalar(.6 + 1.8 * easeOut(k * 3)); fl.material.opacity = Math.pow(1 - clamp(k * 3.2, 0, 1), 2);
-    fl2.scale.setScalar(1.2 + 2 * easeOut(k * 2)); fl2.material.opacity = .5 * (1 - clamp(k * 1.6, 0, 1));
+    const k = t / dur; autoNear(obj, opts);
+    fl.scale.setScalar(.4 + .7 * easeOut(k * 3)); fl.material.opacity = .8 * Math.pow(1 - clamp(k * 4, 0, 1), 2);   // 白閃 ≤ 0.1 秒、半徑小
+    fl2.scale.setScalar(.8 + .5 * easeOut(k * 2)); fl2.material.opacity = .22 * (1 - clamp(k * 1.6, 0, 1));
     const bs = easeOut(k * 8) * (1 - sstep(.18, .4, k) * .3); bloom.scale.setScalar(Math.max(bs, 1e-3)); bloom.userData.set(1 - sstep(.15, .38, k), 1.3);
     for (let i = 0; i < nS; i++) { const o = S[i], kk = 4, dist = o.v / kk * (1 - Math.exp(-kk * t));
       p.copy(o.d).multiplyScalar(.1 + dist); p.y -= 2.2 * t * t;
@@ -611,8 +673,8 @@ export function createExplosion(opts = {}) {
       sh.set(i, p, q, o.s * (1 - sstep(.65, 1, k) * .8), 1 - sstep(.7, 1, k)); }
     sh.commit();
     for (let i = 0; i < nF + nSp; i++) { const o = F[i];
-      if (i < nF) { const e = easeOut(k * 1.6); p.copy(o.d).multiplyScalar((.1 + .55 * e) * (.6 + .5 * o.a)); p.y += .15 * k;
-        pts.set(i, p, (.45 + .6 * e) * (.7 + .5 * o.b), (1 - sstep(.4, 1.05, k)) * sstep(0, .06, k) * .95, 2); }
+      if (i < nF) { const e = easeOut(k * 1.6); p.copy(o.d).multiplyScalar((.1 + .55 * e) * (.6 + .5 * o.a)); p.x *= 1 + .6 * k; p.z *= 1 + .6 * k; p.y -= .35 * k * k + .1 * k;   // 冷霧往下沉、往外攤
+        pts.set(i, p, (.18 + .26 * e) * (.7 + .5 * o.b), (1 - sstep(.45, 1.05, k)) * sstep(0, .06, k) * .85, 2); }
       else { const e = easeOut(k * 1.3); p.copy(o.d).multiplyScalar((.15 + 1.25 * e) * (.5 + .6 * o.a)); p.y -= .4 * k * k;
         const kind = i % 4 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 1 ? .1 + .06 * o.b : kind === 3 ? .035 : .015 + .015 * o.b, (1 - sstep(.5, 1, k)) * (kind === 1 ? Math.abs(Math.sin(t * 40 + i)) : 1), kind); } }
     pts.commit(t);
@@ -633,13 +695,13 @@ export function createNova(opts = {}) {
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const r = mulberry32(opts.seed ?? 321);
   const disc = frostDisc(R, ro, mobile ? 48 : 96); obj.add(disc); disc.traverse(o => o.layers.set(31));   /* 不畫地面的霜（招式不影響地表） */
-  const sh3 = shell(ro + 1, mobile); obj.add(sh3);
-  const fl = glow(0xd8f2ff, 1, ro + 12); fl.position.y = .3; obj.add(fl);
+  const sh3 = shell(ro + 1, mobile, true, opts.nearFade ?? 0); obj.add(sh3);
+  const fl = glow(0xd8f2ff, .7, ro + 12); fl.position.y = .3; obj.add(fl);
   // 冰刺：4 圈
   const rings = mobile ? [[.45, 7], [.95, 11], [1.5, 14], [2.0, 16]] : [[.45, 9], [.95, 15], [1.45, 21], [1.95, 27]];
   const SP = []; for (const [rad, n] of rings) for (let i = 0; i < n; i++) { const a = (i + r() * .6) / n * Math.PI * 2, rr = rad + (r() - .5) * .22;
     SP.push({ pos: new V3(Math.cos(a) * rr, 0, Math.sin(a) * rr), a, rr, h: (1.35 - rr * .4) * (.55 + .75 * r()), w: .5 + r() * .45, tilt: .15 + r() * .45, tw: r() * 6, side: (r() - .5) * .5 }); }
-  const sg = spikeGeo(51), spikes = makeShards(sg, SP.length, ro + 4, { mobile, frost: 1.1 }); obj.add(spikes.obj); spikes.mats.forEach(m => m.uniforms.uGlow.value = .55);
+  const sg = spikeGeo(51), spikes = makeShards(sg, SP.length, ro + 4, { mobile, frost: 1.1, near: opts.nearFade ?? 0 }); obj.add(spikes.obj); spikes.mats.forEach(m => m.uniforms.uGlow.value = .55);   // nearFade（世界單位，例：森林 2）＝離鏡頭這麼近開始淡出
   // 碎冰屑、霧
   const nF = mobile ? 14 : 28, nD = mobile ? 60 : 120, pts = new Pts(nF + nD, { ro: ro + 8 }); obj.add(pts.obj);
   const F = Array.from({ length: nF + nD }, () => [r(), r(), r(), r()]);
@@ -647,10 +709,10 @@ export function createNova(opts = {}) {
   const p = new V3(), sv = new V3(), q = new THREE.Quaternion();
   const front = t => R * 1.05 * easeOut(t / .6);
   return { obj, update(t) {
-    const k = t / dur, rf = front(t), fade = 1 - sstep(.7, 1, k);
+    const k = t / dur, rf = front(t), fade = 1 - sstep(.7, 1, k); autoNear(obj, opts);
     disc.material.uniforms.uR.value = rf; disc.material.uniforms.uOp.value = fade; disc.material.uniforms.uEdge.value = 1 - sstep(.45, .75, k); disc.material.uniforms.uT.value = t;
     sh3.scale.set(rf, rf * .42, rf); sh3.material.uniforms.uOp.value = (1 - sstep(.2, .75, k)); sh3.material.uniforms.uT.value = t;
-    fl.scale.setScalar(1 + 3 * easeOut(k * 4)); fl.material.opacity = Math.pow(1 - clamp(k * 4, 0, 1), 2);
+    fl.scale.setScalar(.8 + 1.0 * easeOut(k * 4)); fl.material.opacity = .7 * Math.pow(1 - clamp(k * 5, 0, 1), 2);
     SP.forEach((o, i) => { const t0 = (o.rr / (R * 1.05)); const ta = .6 * (1 - Math.cbrt(1 - t0)); // 波前抵達的時間
       const e = t - ta; let g = 0; if (e > 0) g = e < .12 ? easeOut(e / .12) * 1.12 : 1.12 - .12 * sstep(.12, .22, e);
       const down = sstep(.92 * dur - ta * .3 - .25, dur, t);
@@ -658,11 +720,11 @@ export function createNova(opts = {}) {
       _e.set(0, 0, 0); q.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt).multiply(_q.setFromAxisAngle(UP, o.tw)).multiply(_q2.setFromAxisAngle(X1, o.side * .4));
       sv.set(o.w * (.6 + .4 * Math.min(g, 1)), Math.max(hh, 1e-3), o.w * (.6 + .4 * Math.min(g, 1)));
       spikes.setS(i, o.pos, q, sv, e > 0 ? 1 - down : 0); });
-    spikes.commit();
+    spikes.commit(); spikes.time(t);
     for (let c = 0; c < 1; c++) for (let j = 0; j < 65; j++) { const a = j / 64 * Math.PI * 2; p.set(Math.cos(a) * rf, .12 + .05 * Math.sin(a * 7 + t * 5), Math.sin(a) * rf); wave.set(c, j, p, .16 + .1 * k, 1 - sstep(.35, .8, k)); }
     wave.commit(t);
     for (let i = 0; i < nF + nD; i++) { const [a, b, c, d] = F[i], ang = a * 6.28;
-      if (i < nF) { const rr = rf * (.75 + .3 * b); p.set(Math.cos(ang) * rr, .15 + .25 * c * k, Math.sin(ang) * rr); pts.set(i, p, (.5 + .5 * c) * (.7 + .6 * k), (1 - sstep(.45, 1, k)) * sstep(0, .1, k) * .75, 2); }
+      if (i < nF) { const rr = rf * (.75 + .3 * b); p.set(Math.cos(ang) * rr, .15 + .25 * c * k, Math.sin(ang) * rr); pts.set(i, p, (.3 + .3 * c) * (.7 + .6 * k), (1 - sstep(.45, 1, k)) * sstep(0, .1, k) * .75, 2); }
       else { const ta = .6 * (1 - Math.cbrt(1 - b * .95)), e = Math.max(0, t - ta), rr = b * R + e * (.6 + c), y = e * (2.4 + 2 * d) - 4.5 * e * e;
         p.set(Math.cos(ang) * rr, Math.max(y, 0), Math.sin(ang) * rr); const kind = i % 5 === 0 ? 1 : i % 2 ? 3 : 0;
         pts.set(i, p, kind === 1 ? .12 : kind === 3 ? .04 + .03 * d : .02 + .02 * d, e > 0 ? (1 - sstep(.55, 1, k)) * (y > -.05 ? 1 : 0) : 0, kind); } }
@@ -685,7 +747,7 @@ export function createPillar(opts = {}) {
     const rad = outer ? .1 + r() * .08 : .16 + r() * .09;
     defs.push({ r: rad, h: hh, tt: rad * (1.8 + r()), x: Math.cos(a) * d, z: Math.sin(a) * d, tilt: (outer ? .45 + r() * .35 : .12 + r() * .18), a }); }
   const crys = defs.map((o, i) => { const B = new GeoB(); crystal(B, { r: o.r, h: o.h, tt: o.tt, flatBase: true, seed: 600 + i, jit: .12, taper: .92 }); const g = B.build();
-    const m = makeIce(g, ro + 4 + (i % 3) * 3, { mobile, ns: .55, frost: 1.1 }); m.position.set(o.x, -.05, o.z);
+    const m = makeIce(g, ro + 4 + (i % 3) * 3, { mobile, ns: .55, frost: 1.1, near: opts.nearFade ?? 0 }); m.position.set(o.x, -.05, o.z);
     if (o.tilt) m.quaternion.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt);
     m.userData.base = m.quaternion.clone(); m.userData.geo = g; obj.add(m); return m; });
   const disc = frostDisc(1.6, ro, mobile ? 40 : 80); obj.add(disc); disc.traverse(o => o.layers.set(31));
@@ -699,17 +761,19 @@ export function createPillar(opts = {}) {
   const F = Array.from({ length: nF + nD }, () => [r(), r(), r(), r()]);
   const nW = mobile ? 3 : 6, wisps = new Ribbons(nW, 30, { ro: ro + 17, flow: .6, freq: 3, sharp: 5, add: .3, cross: 2.4 }); obj.add(wisps.obj);
   const W = Array.from({ length: nW }, () => [r(), r(), r()]);
-  const fl = glow(0xa8dcff, .7, ro + 20); fl.position.y = .3; obj.add(fl);
+  const fl = glow(0xa8dcff, .45, ro + 20); fl.position.y = .3; obj.add(fl);
+  const seat = darkBase(.75, 71, ro + 3, new V3(1.25, .38, 1.25)); seat.position.y = .02; obj.add(seat);   // V0.1.27 PX2：深藍切面暗座
   const p = new V3(), q = new THREE.Quaternion();
   return { obj, update(t) {
-    const end = sstep(dur - .45, dur, t);
+    const end = sstep(dur - .45, dur, t); autoNear(obj, opts);
+    seat.scale.setScalar(Math.max(1e-3, easeOut(t / .25))); seat.material.uniforms.uOp.value = 1 - end; seat.position.y = .02 - end * .3;
     crys.forEach((m, i) => { const t0 = i === 0 ? 0 : .03 + (i % 5) * .035, e = t - t0; let g = 0;
       if (e > 0) g = e < .22 ? easeOut(e / .22) * 1.06 : 1.06 - .06 * sstep(.22, .4, e);
       m.scale.set(.8 + .2 * Math.min(g, 1), Math.max(g, 1e-3), .8 + .2 * Math.min(g, 1));
       m.position.y = -.05 - end * .4;
       m.userData.set((e > 0 ? 1 : 0) * (1 - end), 1 + .4 * Math.exp(-e * 6) + .1 * Math.sin(t * 3 + i)); });
     disc.material.uniforms.uR.value = 1.6 * easeOut(t / .35); disc.material.uniforms.uOp.value = 1 - end; disc.material.uniforms.uEdge.value = 1 - sstep(.3, .6, t);
-    fl.scale.setScalar(1.5 + 3 * easeOut(t * 4)); fl.material.opacity = Math.pow(1 - clamp(t * 3, 0, 1), 2) * .9;
+    fl.scale.setScalar(1 + 1.2 * easeOut(t * 4)); fl.material.opacity = Math.pow(1 - clamp(t * 6, 0, 1), 2) * .45;
     K.forEach((o, i) => { const tt = Math.min(t, o.rest ? .55 : 1.2); const dist = o.d + o.v * .35 * (1 - Math.exp(-3 * tt)); let y = o.v * tt - 4.9 * tt * tt * .9; y = Math.max(y, 0) + .03;
       p.set(Math.cos(o.a) * dist, y, Math.sin(o.a) * dist); q.setFromAxisAngle(o.ax, o.w * tt);
       sh.set(i, p, q, o.s, (1 - end) * sstep(0, .03, t)); });
@@ -722,8 +786,8 @@ export function createPillar(opts = {}) {
         wisps.set(c, j, p, .05 + .06 * Math.sin(u * Math.PI), Math.sin(u * Math.PI) * sstep(0, .3, ph) * sstep(1, .7, ph) * .8 * sstep(.15, .5, t) * (1 - end)); } }
     wisps.commit(t);
     for (let i = 0; i < nF + nD; i++) { const [a, b, c, d] = F[i], ang = a * 6.28;
-      if (i < nF) { const e = easeOut((t - .05) / .6), rr = (.4 + .9 * b) * (.5 + .5 * e) + .08 * t; p.set(Math.cos(ang + t * .15) * rr, .08 + .2 * c + .05 * t, Math.sin(ang + t * .15) * rr);
-        pts.set(i, p, (.45 + .45 * c) * (.6 + .5 * e), sstep(.02, .2, t) * (1 - end) * .5, 2); }
+      if (i < nF) { const e = easeOut((t - .05) / .6), rr = (.5 + .9 * b) * (.5 + .5 * e) + .12 * t; p.set(Math.cos(ang + t * .15) * rr, .06 + .14 * c * (1 - e * .6), Math.sin(ang + t * .15) * rr);   // 冷霧貼地往外攤
+        pts.set(i, p, (.28 + .28 * c) * (.6 + .5 * e), sstep(.02, .2, t) * (1 - end) * .8, 2); }
       else { const ph = fract(b + t * (.25 + .3 * c)), rr = .35 + .7 * d, y = ph * 3.2; p.set(Math.cos(ang + ph) * rr, y, Math.sin(ang + ph) * rr);
         const kind = i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 1 ? .14 : kind === 3 ? .045 : .02 + .02 * c, Math.sin(ph * Math.PI) * sstep(.1, .4, t) * (1 - end) * (kind === 1 ? Math.pow(Math.abs(Math.sin(t * 3 + i)), 4) : .9), kind); } }
     pts.commit(t);
@@ -788,7 +852,7 @@ export function createVortex(opts = {}) {
     const rr = Rv * Math.pow(1 - ph, 1.35) + .04, ang = a0 * 6.28 + ph * 9 + 2.6 * Math.log(1 / (rr + .05));
     return out.set(Math.cos(ang) * rr, Math.sin(ang) * rr, -.7 * Math.pow(Math.max(0, 1 - rr / Rv), 2.5) + .1); };
   return { obj, update(t) {
-    const inA = sstep(0, .35, t), collapse = sstep(tB - .5, tB, t), bright = sstep(.2, tB, t), after = t > tB;
+    const inA = sstep(0, .35, t), collapse = sstep(tB - .5, tB, t), bright = sstep(.2, tB, t), after = t > tB; autoNear(obj, opts);
     fm.uniforms.uT.value = t; fm.uniforms.uOp.value = inA * (1 - collapse); fm.uniforms.uB.value = bright;
     fm2.uniforms.uT.value = t * 1.35; fm2.uniforms.uOp.value = inA * (1 - collapse) * .7; fm2.uniforms.uB.value = bright;
     const sc = (1 - collapse * .85); funnel.scale.setScalar(1.6 / Rv * sc); funnel2.scale.set(.78 * sc, .78 * sc, .6);
@@ -831,9 +895,9 @@ export function createMeteor(opts = {}) {
   const nc = mobile ? 8 : 14; for (let i = 0; i < nc; i++) { const d = randDir(r).multiplyScalar(.85).addScaledVector(vdir, i < nc * .6 ? .9 : -.3).normalize();
     const L = .4 + r() * .45, rr = .09 + r() * .08; crystal(B, { r: rr, h: L * .65, tt: rr * 1.9, tb: rr * .8, pos: d.clone().multiplyScalar(.12 + L * .3).addScaledVector(randDir(r), .08), dir: d, seed: 400 + i, jit: .14 }); }
   const geo = B.build();
-  const tumble = new THREE.Group(); tumble.scale.setScalar(1.3); head.add(tumble);
-  const ice = makeIce(geo, ro + 6, { mobile, frost: 1.2 }); tumble.add(ice);
-  const hg = glow(0x8cd0ff, .55, ro + 3); hg.scale.setScalar(2.2); head.add(hg);
+  const tumble = new THREE.Group(); tumble.scale.setScalar(1.0); head.add(tumble);   // V0.1.27 PX2：1.3 → 1.0（森林裡隕石頭佔半個畫面）
+  const ice = makeIce(geo, ro + 6, { mobile, frost: .6, sweep: .3 }); tumble.add(ice);
+  const hg = glow(0x8cd0ff, .2, ro + 3); hg.scale.setScalar(1.1); head.add(hg);   // V0.1.27 PX2：光暈 2.2 → 1.1、不洗白
   // 拖尾（區域：沿 -速度方向）
   const nC = mobile ? 3 : 6, mist = new Ribbons(nC, 34, { ro: ro, flow: 3, freq: 2.4, sharp: 4, add: .15, cross: 2.4 }); head.add(mist.obj);
   const nT = mobile ? 60 : 140, pts = new Pts(nT, { ro: ro + 10 }); head.add(pts.obj);
@@ -844,18 +908,18 @@ export function createMeteor(opts = {}) {
   perpBasis(vdir, pa, pb);
   const L = 3.6;
   const api = { obj, landed: false, update(t) {
-    const k = clamp(t / dur, 0, 1), e = k * k * (.4 + .6 * k) / 1;   // 加速落下
+    const k = clamp(t / dur, 0, 1), e = k * k * (.4 + .6 * k) / 1; autoNear(obj, opts);   // 加速落下
     head.position.copy(from).multiplyScalar(1 - e);
     tumble.quaternion.setFromAxisAngle(vdir, t * 1.6); tumble.rotateX(.15 * Math.sin(t * 3));
-    ice.userData.set(1, .75);
+    ice.userData.set(1, .5);
     const flow = sstep(0, .15, t);
     for (let c = 0; c < nC; c++) for (let j = 0; j < 34; j++) { const u = j / 33, wob = .2 * u + .05;
       p.copy(vdir).multiplyScalar(-(.1 + u * L)).addScaledVector(pa, Math.sin(u * 4 + t * 7 + c * 1.9) * wob + (c - nC / 2) * .07 * u).addScaledVector(pb, Math.cos(u * 3.5 + t * 6 + c) * wob);
-      mist.set(c, j, p, (.25 + .7 * Math.pow(u, .7)) * (c < 2 ? 1 : .6), flow * sstep(0, .06, u) * Math.pow(1 - u, 1.2) * (c < 2 ? .95 : .7)); }
+      mist.set(c, j, p, (.12 + .32 * Math.pow(u, .7)) * (c < 2 ? 1 : .6), flow * sstep(0, .06, u) * Math.pow(1 - u, 1.4) * (c < 2 ? .7 : .5)); }
     mist.commit(t);
     for (let i = 0; i < nT; i++) { const [a, b, c, d] = TS[i], ph = fract(a + t * (1.2 + c)), rad = (.15 + .7 * ph) * Math.sqrt(b), ang = d * 6.28 + ph * 2;
       p.copy(vdir).multiplyScalar(-(.2 + ph * L * (.5 + .5 * b))).addScaledVector(pa, Math.cos(ang) * rad).addScaledVector(pb, Math.sin(ang) * rad);
-      const kind = i % 4 === 2 ? 2 : i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 2 ? .5 + .9 * ph : kind === 1 ? .14 : kind === 3 ? .06 + .03 * c : .02 + .025 * c, flow * (1 - ph) * (kind === 2 ? .55 * sstep(0, .1, ph) : .6 + .4 * d), kind); }
+      const kind = i % 4 === 2 ? 2 : i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 2 ? .2 + .3 * ph : kind === 1 ? .09 : kind === 3 ? .07 + .04 * c : .02 + .025 * c, flow * (1 - ph) * (kind === 2 ? .55 * sstep(0, .1, ph) : .6 + .4 * d), kind); }
     pts.commit(t);
     for (let i = 0; i < nS; i++) { const o = SS[i], ph = fract(o.a + t * (.9 + o.b)), rad = (.35 + .5 * ph) * (.5 + .5 * o.c), ang = o.c * 6.28 + ph;
       p.copy(vdir).multiplyScalar(-(.3 + ph * 2.2)).addScaledVector(pa, Math.cos(ang) * rad).addScaledVector(pb, Math.sin(ang) * rad);

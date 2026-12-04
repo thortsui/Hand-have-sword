@@ -1,5 +1,6 @@
 // 手心法陣（陰陽道風格）three.js r170
-// 匯出：createPalmSeal(opts) → { obj, update(t, dt, { fade }), dispose() }
+// 匯出：createPalmSeal(opts) → { obj, update(t, dt, { fade }), dispose() }（手心小法印，三層錯開）
+//       createWardSeal({ el, mobile, order }) → { obj, ring, star, inner, update(t, age, fade, dt), dispose() }（結界／光之盾的大法陣，給 index.html 的 makeSeal 用）
 //   opts = { el: 0 火 1 冰 2 雷 3 風 4 土 5 金, el2?: 第二元素（融合）, kind, mobile, scale=1, order=40 }
 // 法陣在本地 XY 平面、面向 +Z，直徑約 1。遊戲把 +Z 對齊手心法線。
 // 結構（由後往前，Z 方向分層，各層不同速度／方向旋轉）：
@@ -15,9 +16,10 @@ const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
 const TAU = Math.PI * 2;
 
 // 元素顏色（主色）與中心字
-const COL = [0xff7a26, 0x7cc8ff, 0x9a6cff, 0x3ef0b4, 0xe8a24e, 0xffc850];
+// V0.1.27：元素色改 B §4 色票（唯一來源）；金（光之盾／玩家）＝舊金 #C8A860（A §1.4，不是亮黃）
+const COL = [0xff6a1a, 0x8fd8ff, 0x9b7bff, 0x9ef0d8, 0xe6b04a, 0xc8a860];
 const CH = ['火', '冰', '雷', '風', '土', '陣'];
-const FIVE = [0xff7a26, 0x7cc8ff, 0x9a6cff, 0x3ef0b4, 0xe8a24e];
+const FIVE = [0xff6a1a, 0x8fd8ff, 0x9b7bff, 0x9ef0d8, 0xe6b04a];
 // 每一招：中心字下方的小字、刻度數
 const KIND = {
   orb: ['球', 24], bolt: ['矢', 36], spread: ['散', 30], meteor: ['隕', 27], orbit: ['環', 40], rain: ['雨', 48], pillar: ['柱', 32],
@@ -28,16 +30,17 @@ const TINY = '急急如律令天地玄黄日月星辰青龍白虎朱雀玄武勅
 
 // ---------------- canvas 貼圖（三通道）----------------
 const TEX = new Map();
-function canvasTex(key, N, draw) {
+function canvasTex(key, N, draw, pp = null) {
   if (TEX.has(key)) return TEX.get(key);
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const x = cv.getContext('2d'), c = N / 2, U = N / 1024;
   x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
   x.globalCompositeOperation = 'lighter'; x.translate(c, c); x.lineCap = x.lineJoin = 'round';
-  // 三個筆刷：G＝描邊（加粗、微糊）、B＝柔光（加粗、大糊）、R＝線條（清楚）
+  // 三個筆刷：G＝描邊（加粗、微糊）、B＝柔光（加粗、大糊）、R＝線條（清楚）；pp 可覆蓋 [描邊加寬, 描邊糊, 柔光加寬, 柔光糊, 柔光強度]
+  const [oE, oB, gE, gB, gA] = pp || [7, 5, 4, 20, 0.75];
   const passes = [
-    { col: 'rgb(0,255,0)', ext: 7, blur: 5, alpha: 1, name: 'o' },
-    { col: 'rgb(0,0,255)', ext: 4, blur: 20, alpha: 0.75, name: 'g' },
+    { col: 'rgb(0,255,0)', ext: oE, blur: oB, alpha: 1, name: 'o' },
+    { col: 'rgb(0,0,255)', ext: gE, blur: gB, alpha: gA, name: 'g' },
     { col: 'rgb(255,0,0)', ext: 0, blur: 0, alpha: 1, name: 'l' },
   ];
   for (const P of passes) {
@@ -430,85 +433,366 @@ export const SEAL_ELEMENTS = CH;
 
 // ============================================================== 手心法陣（簡潔版）
 // 一個圓圈＋外圈一圈符文，只有手掌大小。直徑 1（遊戲依手掌大小縮放）；+Z 朝外（手心方向）
-// 符文（不用字型、不是中文字）：北歐古符文風格的線條，座標 -0.5～0.5
+// V0.1.27：三層在 Z 方向錯開（外圈符字帶 → 符籙方印 → 小符字環＋元素篆字），轉手時有視差、不像貼紙；
+//   每層一張三通道貼圖、一次 premultiplied 繪製：暗色描邊（亮背景看得清楚）＋元素色柔光＋亮線芯（只有線芯加亮）。
+//   外圈往 +Z 冒少量元素細絲＋光點。
+// V0.1.27 改（主 agent 拍板「五芒星改自訂符籙紋」，委員 A §10-5）：全部改成道家符籙語彙，掌印與結界一致——
+//   ① 外圈：方折篆刻感的「符字」（不用字型；不是北歐符文）；② 中層：「外圓內方」的符籙方印（雙線方框，四邊外側各一個同向旋的雲紋）；
+//   ③ 前層：元素篆字（火、冰、雷、風、土、陣的簡化篆刻筆畫）。舊版五芒星在 old/V0.1.26/fx3d/seal.js。
+// 符字（座標 -0.5～0.5，y 往下）：方折、少斜線，像印章上的篆刻
 const RUNE_SHAPES = [
-  [[[0, -.5], [0, .5]], [[0, -.2], [.3, -.45]], [[0, 0], [.3, -.25]]],
-  [[[-.2, .5], [-.2, -.5], [.25, -.2], [.25, .5]]],
-  [[[-.15, -.5], [-.15, .5]], [[-.15, -.25], [.2, 0], [-.15, .25]]],
-  [[[-.1, -.5], [-.1, .5]], [[-.1, -.35], [.25, -.15]], [[-.1, -.1], [.25, .1]]],
-  [[[-.2, .5], [-.2, -.5], [.2, -.3], [-.2, -.05], [.2, .5]]],
-  [[[.2, -.4], [-.2, 0], [.2, .4]]],
-  [[[-.25, -.4], [.25, .4]], [[.25, -.4], [-.25, .4]]],
-  [[[-.15, .5], [-.15, -.5], [.2, -.3], [-.15, -.1]]],
-  [[[-.2, -.5], [-.2, .5]], [[.2, -.5], [.2, .5]], [[-.2, -.15], [.2, .15]]],
-  [[[-.05, -.4], [-.25, -.15], [-.05, .1]], [[.05, -.1], [.25, .15], [.05, .4]]],
-  [[[0, -.5], [0, .5]], [[0, -.5], [.2, -.3]], [[0, .5], [-.2, .3]]],
-  [[[0, -.5], [0, .5]], [[-.25, -.5], [0, -.15], [.25, -.5]]],
-  [[[0, -.5], [0, .5]], [[-.25, -.25], [0, -.5], [.25, -.25]]],
-  [[[-.2, -.5], [-.2, .5]], [[-.2, -.5], [.2, -.25], [-.2, 0], [.2, .25], [-.2, .5]]],
-  [[[-.2, -.5], [-.2, .5]], [[.2, -.5], [.2, .5]], [[-.2, -.5], [.2, -.1]], [[.2, -.5], [-.2, -.1]]],
-  [[[-.2, .5], [.2, -.05], [0, -.4], [-.2, -.05], [.2, .5]]],
-  [[[-.25, -.4], [-.25, .4], [.25, -.4], [.25, .4], [-.25, -.4]]],
+  [[[-.3, -.3], [-.3, .4], [.3, .4], [.3, -.3]], [[0, -.45], [0, .4]]],                              // 山
+  [[[-.32, -.42], [.32, -.42]], [[-.24, 0], [.24, 0]], [[-.36, .42], [.36, .42]], [[0, -.42], [0, .42]]],   // 王
+  [[[-.3, -.4], [.3, -.4], [.3, -.05], [-.3, -.05], [-.3, .4], [.35, .4], [.35, .22]]],           // 己
+  [[[-.3, -.4], [.3, -.4]], [[0, -.4], [0, .4]], [[-.36, .4], [.36, .4]]],                          // 工
+  [[[-.28, -.42], [.26, -.42], [.26, -.12], [-.24, -.12], [-.24, .16], [.26, .16], [.2, .44]]],     // 弓
+  [[[-.28, -.42], [.28, -.42], [.28, .42], [-.28, .42], [-.28, -.42]], [[-.28, 0], [.28, 0]]],     // 日
+  [[[0, -.46], [0, .46]], [[-.34, -.26], [.34, -.26]], [[-.26, .02], [.26, .02]], [[-.18, .28], [.18, .28]]],   // 丰
+  [[[-.3, .1], [-.3, -.3], [.3, -.3], [.3, .1], [-.08, .1], [-.08, -.1], [.1, -.1]], [[-.36, .38], [.36, .38]]],   // 雲紋字
+  [[[-.26, -.4], [-.2, .4]], [[0, -.44], [0, .44]], [[.26, -.4], [.2, .4]]],                        // 川
+  [[[-.3, -.2], [.3, -.2], [.3, .2], [-.3, .2], [-.3, -.2]], [[0, -.46], [0, .46]]],               // 中
+  [[[-.3, -.42], [.3, -.42], [.3, .42], [-.3, .42], [-.3, -.42]], [[-.3, 0], [.3, 0]], [[0, -.42], [0, .42]]],   // 田
+  [[[-.34, -.1], [.34, -.1]], [[0, -.44], [0, .36]], [[-.4, .36], [.4, .36]]],                      // 土
+  [[[-.3, -.44], [-.3, .2], [.0, .44], [.3, .2], [.3, -.44]], [[-.3, -.1], [.3, -.1]]],            // 印框
 ];
-function drawRune(x, k, s, w) {   // 在原點畫第 k 個符文，高 s、線寬 w
-  x.save(); x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath();
-  for (const pl of RUNE_SHAPES[k % RUNE_SHAPES.length]) pl.forEach((p, j) => j ? x.lineTo(p[0] * s, p[1] * s) : x.moveTo(p[0] * s, p[1] * s));
-  x.stroke(); x.restore();
+function runeG(g, k, s, w) { for (const pl of RUNE_SHAPES[k % RUNE_SHAPES.length]) g.poly(pl.map(p => [p[0] * s, p[1] * s]), w); }
+// 元素篆字（取代鍊金術三角）：火、冰、雷、風、土、陣（金）的簡化篆刻筆畫，半徑 r
+const GLYPHS = [
+  [[[-.36, -.08], [-.2, .16]], [[.36, -.08], [.2, .16]], [[0, -.48], [0, .08], [-.38, .48]], [[0, .08], [.38, .48]]],                        // 火
+  [[[-.34, -.44], [-.06, -.2]], [[-.34, .44], [-.06, .1]], [[.12, -.48], [.12, .48]], [[.12, -.04], [.42, -.3]], [[.12, .04], [.42, .4]]],   // 冰（冫＋水）
+  [[[-.42, -.46], [.42, -.46]], [[0, -.46], [0, -.2]], [[-.3, -.32], [-.12, -.32]], [[.12, -.32], [.3, -.32]],
+   [[-.32, -.12], [.32, -.12], [.32, .46], [-.32, .46], [-.32, -.12]], [[-.32, .17], [.32, .17]], [[0, -.12], [0, .46]]],                     // 雷（雨＋田）
+  [[[-.38, .48], [-.32, -.42], [.32, -.42], [.36, .4], [.46, .3]], [[-.14, -.18], [.14, -.18], [.14, .12], [-.14, .12], [-.14, -.18]], [[0, -.3], [0, .3]]],   // 風
+  [[[-.36, -.06], [.36, -.06]], [[0, -.46], [0, .38]], [[-.46, .38], [.46, .38]]],                                                         // 土
+  [[[-.4, -.44], [.4, -.44]], [[-.3, -.02], [.3, -.02]], [[-.44, .42], [.44, .42]], [[0, -.44], [0, .42]], [[.2, .14], [.3, .26]]],           // 陣（玉）
+];
+function sigilG(g, el, r, w) { for (const pl of GLYPHS[Math.max(0, Math.min(5, el | 0))]) g.poly(pl.map(p => [p[0] * r * 2, p[1] * r * 2]), w); }
+// 雲紋（如意頭的單邊捲）：在 at() 的局部座標畫，中心 (0,0)、大小 s、往 +x 拖一條尾巴（全部同一個旋向 → 轉起來有方向）
+function cloudG(g, s, w) { const pts = []; for (let k = 0; k <= 22; k++) { const u = k / 22, a = Math.PI * 0.5 + u * Math.PI * 1.75, r = s * (1 - 0.78 * u); pts.push([Math.cos(a) * r, Math.sin(a) * r * 0.8]); }
+  g.poly([[s * 2.1, s * 0.8], [s * 0.9, s * 0.8], ...pts.map(p => [p[0], p[1]])], w); }
+// 符籙方印：外圓內方（雙線方框，角碰圓）＋四邊外側的雲紋；inner＞0 時方框內四邊再放小符字
+function fuG(g, R, w, inner = 0) {
+  g.circ(R, w * 0.45);
+  const sq = (h, ww) => g.poly([[-h, -h], [h, -h], [h, h], [-h, h]], ww, true);
+  sq(R * 0.7, w); sq(R * 0.62, w * 0.42);
+  for (let k = 0; k < 4; k++) g.at(k / 4 * TAU, R * 0.855, () => cloudG(g, R * 0.075, w * 0.62));
+  for (let k = 0; k < 4; k++) g.at((k + 0.5) / 4 * TAU, R * 0.875, () => g.dot(0, 0, R * 0.022));   // 角上的符點
+  if (inner) for (let k = 0; k < 4; k++) g.at(k / 4 * TAU, R * 0.535, () => runeG(g, k * 4 + 1, R * 0.1, inner));
 }
-function drawSigil(x, el, r, w) {   // 元素符號（鍊金術風格）：火△ 冰▽ 風△加橫線 土▽加橫線 雷＝閃電折線 其他＝雙圓
-  x.save(); x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath();
-  const tri = up => { const s = up ? -1 : 1; x.moveTo(0, s * r); x.lineTo(r * 0.87, -s * r * 0.5); x.lineTo(-r * 0.87, -s * r * 0.5); x.closePath(); };
-  if (el === 0) tri(true);
-  else if (el === 1) tri(false);
-  else if (el === 3) { tri(true); x.moveTo(-r * 0.62, 0.05 * r); x.lineTo(r * 0.62, 0.05 * r); }
-  else if (el === 4) { tri(false); x.moveTo(-r * 0.62, -0.05 * r); x.lineTo(r * 0.62, -0.05 * r); }
-  else if (el === 2) { x.moveTo(r * 0.25, -r); x.lineTo(-r * 0.35, r * 0.1); x.lineTo(r * 0.3, r * 0.05); x.lineTo(-r * 0.25, r); }
-  else { x.arc(0, 0, r * 0.8, 0, Math.PI * 2); x.moveTo(r * 0.4, 0); x.arc(0, 0, r * 0.4, 0, Math.PI * 2); }
-  x.stroke(); x.restore();
+const ring2 = (g, px, py, r, w) => { g.lw(w); g.x.beginPath(); g.x.arc(px * g.c, py * g.c, r * g.c, 0, TAU); g.x.stroke(); };
+
+// 三通道光片 shader（R＝線芯、G＝暗描邊、B＝柔光）；V0.1.27：描邊範圍內壓掉柔光（真的變成暗邊，亮背景才看得到線，B2）；uRev＞1＝全部顯示，否則從正上方順時針畫出來
+const SL_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const SL_FS = `uniform sampler2D map; uniform vec3 uCol; uniform float uOp, uDark, uBright, uRev, uT, uSw;
+varying vec2 vUv;
+void main(){
+  vec3 tx = texture2D(map, vUv).rgb; float line = tx.r, outl = tx.g, glow = tx.b;
+  vec2 p = vUv - 0.5; float ang = fract(atan(p.x, p.y) / 6.2831853 + 1.0);
+  float show = 1.0 - smoothstep(uRev - 0.015, uRev, ang), tip = exp(-pow((ang - uRev) / 0.02, 2.0)) * step(uRev, 1.0);
+  float sw = 1.0 + uSw * (0.25 * sin(atan(p.y, p.x) * 3.0 - uT * 2.4));           // 光沿著線一圈圈流動
+  vec3 rgb = uCol * glow * 0.7 * sw * (1.0 - 0.8 * outl * (1.0 - line)) + mix(uCol, vec3(1.0), 0.4) * line * uBright * sw + mix(uCol, vec3(1.0), 0.4) * tip * (line + glow * 0.5) * 1.2;
+  float a = clamp(max(outl * uDark, line * 0.9), 0.0, 1.0);
+  float k = max(show, tip * 0.8) * uOp; if (k * (a + glow) < 0.003) discard;
+  gl_FragColor = vec4(rgb * k, a * k);
+}`;
+function slMat(tex, col, o = {}) {
+  return new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, uCol: { value: new THREE.Color(col) }, uOp: { value: 0 }, uDark: { value: o.dark ?? 0.8 }, uBright: { value: o.bright ?? 1.6 }, uRev: { value: 2 }, uT: { value: 0 }, uSw: { value: o.sw ?? 0 } },
+    vertexShader: SL_VS, fragmentShader: SL_FS, side: THREE.DoubleSide, ...PREMUL });
 }
 
-const _texCache = new Map();
-// V0.1.20（使用者要求）：線條約 2 倍粗、亮度約 1.6 倍；外圈（圓＋符文）和中間星形分成兩張，反方向轉
-function simpleSealTex(cA, cB, mobile, part, dark = false) {   // dark：暗色描邊版（墊在底下，亮背景上線條才不會糊成一片白）
-  const key = cA + '_' + cB + (mobile ? 'm' : '') + part + (dark ? 'd' : '');
-  if (_texCache.has(key)) return _texCache.get(key);
-  const N = mobile ? 256 : 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const x = cv.getContext('2d'), c = N / 2, DK = 'rgba(8,6,20,1)', hex = v => (dark ? DK : '#' + v.toString(16).padStart(6, '0'));
-  x.translate(c, c);
-  const ring = (r, w, col, blur) => { if (dark) { if (col === '#ffffff') return; col = DK; w += 0.03; blur = 0; } x.beginPath(); x.arc(0, 0, r * c, 0, Math.PI * 2); x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
-  if (part === 'outer') {
-    ring(0.86, 0.12, hex(cA), 0.08); ring(0.86, 0.048, '#ffffff', 0.03);   // 外圈：一個清楚的圓
-    ring(0.62, 0.05, hex(cA), 0.04);                                       // 符文帶內緣
-    const n = 12;   // 符文（線條畫的，不是文字），沿著圓排一圈
-    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; x.save(); x.rotate(a); x.translate(0, -0.74 * c);
-      x.shadowColor = x.strokeStyle = hex(cB); x.shadowBlur = dark ? 0 : 0.05 * c; drawRune(x, k * 5 + 2, 0.14 * c, (dark ? 0.11 : 0.08) * c);
-      if (!dark) { x.shadowBlur = 0; x.strokeStyle = 'rgba(255,255,255,0.9)'; drawRune(x, k * 5 + 2, 0.14 * c, 0.036 * c); } x.restore(); }
-  } else {
-    // 中間一顆五角星（一筆畫的星形，尖角碰到內圈）：先畫元素色的光，再疊一條白色的線
-    const star = (w, col, blur) => { x.beginPath(); for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + k * 2 * (Math.PI * 2 / 5), px = Math.cos(a) * 0.56 * c, py = Math.sin(a) * 0.56 * c; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
-      x.closePath(); x.lineJoin = 'round'; x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
-    if (dark) star(0.13, DK, 0); else { star(0.1, hex(cA), 0.07); star(0.04, 'rgba(255,255,255,0.95)', 0.02); }
-  }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  _texCache.set(key, t); return t;
+// ---- 掌心法印的三張貼圖 ----
+const PALM_PP = [26, 4, 34, 22, 0.65];   // 描邊很粗（手心法印在畫面上只有幾十像素）
+function palmTex(part, el, mobile) {
+  const N = mobile ? 256 : 512;
+  return canvasTex(`palm|${part}|${el}|${N}`, N, g => {
+    if (part === 'A') {          // 外圈：粗圓＋符文帶內緣＋12 個符文
+      g.circ(0.86, 30); g.circ(0.62, 14);
+      for (let k = 0; k < 12; k++) g.at(k / 12 * TAU, 0.74, () => runeG(g, k * 5 + 2, 0.15, 17));
+    } else if (part === 'B') {   // V0.1.27：符籙方印（外圓內方＋雲紋），取代五芒星
+      fuG(g, 0.56, 22);
+    } else {                     // 前層小符文環：兩圈＋8 個小符文＋中心元素符號
+      g.circ(0.36, 13); g.circ(0.215, 9);
+      for (let k = 0; k < 8; k++) g.at(k / 8 * TAU, 0.288, () => runeG(g, k * 3 + 1, 0.085, 10));
+      sigilG(g, el, 0.12, 12);
+    }
+  }, PALM_PP);
 }
+
+// ---- 往 +Z 升起的細絲（十字雙片，參數化）----
+const PST_VS = `attribute vec3 corner; attribute vec4 seed; uniform float uT, uOp, uR, uH, uW, uSpd; varying vec2 vUV; varying float vA;
+void main(){
+  float life = fract(uT * uSpd * (0.6 + 0.6 * seed.y) + seed.z), a = seed.x * 6.2832 + uT * 0.22, r = uR * (1.0 + 0.06 * seed.w);
+  float h = uH * (0.4 + 0.6 * seed.y) * smoothstep(0.0, 0.35, life);
+  float wob = sin(uT * 3.0 + seed.x * 20.0) * 0.12 * corner.x * h;
+  vec3 base = vec3(cos(a) * (r + wob), sin(a) * (r + wob), life * uH * 0.4 + corner.x * h);
+  vec3 side = corner.z < 0.5 ? vec3(-sin(a), cos(a), 0.0) : vec3(cos(a), sin(a), 0.0);
+  vec3 p = base + side * corner.y * uW;
+  vUV = corner.xy; vA = sin(life * 3.1416) * uOp;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+const PST_FS = `uniform vec3 uCol; varying vec2 vUV; varying float vA;
+void main(){ float m = pow(sin(vUV.x * 3.1416), 1.3) * (1.0 - vUV.y * vUV.y) * (0.4 + 0.6 * vUV.x); float a = m * vA; if (a < 0.003) discard;
+  gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.15 + 0.25 * vUV.x) * a * 1.4, a * 0.45); }`;
+function makeStreaks(n, col, seedBase, o) {
+  const sg = new THREE.InstancedBufferGeometry(); sg.index = STREAK_GEO.index; sg.setAttribute('corner', STREAK_GEO.attributes.corner);
+  const ss = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) ss[i] = hash(seedBase + 500 + i * 2.3); sg.setAttribute('seed', new THREE.InstancedBufferAttribute(ss, 4)); sg.instanceCount = n;
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: o.r }, uH: { value: o.h }, uW: { value: o.w }, uSpd: { value: o.spd ?? 0.6 }, uCol: { value: new THREE.Color(col) } },
+    vertexShader: PST_VS, fragmentShader: PST_FS, side: THREE.DoubleSide, ...PREMUL });
+  const me = new THREE.Mesh(sg, m); me.frustumCulled = false; return me;
+}
+
 export function createPalmSeal(opts = {}) {
   const el = typeof opts.el === 'number' ? opts.el : 5, el2 = typeof opts.el2 === 'number' ? opts.el2 : el;
-  const cA = COL[Math.max(0, Math.min(5, el))], cB = COL[Math.max(0, Math.min(5, el2))];
-  const obj = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), BRIGHT = 1.6;
-  const mk = (part, dark) => { const mat = new THREE.MeshBasicMaterial({ map: simpleSealTex(cA, cB, !!opts.mobile, part, dark), transparent: true, depthWrite: false, depthTest: false, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0 });
-    if (!dark) mat.color.setScalar(BRIGHT); const m = new THREE.Mesh(geo, mat); m.renderOrder = (opts.order ?? 0) - (dark ? 1 : 0); m.frustumCulled = false; obj.add(m); return m; };
-  const outerD = mk('outer', true), innerD = mk('inner', true), outer = mk('outer'), inner = mk('inner'), DARK_OP = 0.45;
+  const eA = Math.max(0, Math.min(5, el | 0)), eB = Math.max(0, Math.min(5, el2 | 0)), mobile = !!opts.mobile, ord = opts.order ?? 0;
+  const cA = COL[eA], cB = COL[eB];
+  const obj = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), mats = [], geos = [geo];
+  const Z = 0.03;   // 層距＝0.03×直徑
+  const lay = (part, col, z, ro, o) => { const m = slMat(palmTex(part, eA, mobile), col, o); const me = new THREE.Mesh(geo, m); me.position.z = z; me.renderOrder = ord + ro; me.frustumCulled = false; obj.add(me); mats.push(m); return me; };
+  const outer = lay('A', cA, -Z, 0, { sw: 0.6 }), star = lay('B', cA, 0, 1, { sw: 0.4 }), inner = lay('C', cB, Z, 2, { sw: 0.3 });
+  // 外圈往上冒的細絲＋光點＋元素小粒子
+  const st = makeStreaks(mobile ? 5 : 9, cB, el * 7.1 + 3, { r: 0.45, h: 0.2, w: 0.009, spd: 0.55 }); st.renderOrder = ord + 3; obj.add(st); mats.push(st.material); geos.push(st.geometry);
+  const U = { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 } };
+  const pmode = [1, 2, 6, 3, 4, 5][eB], psz = [0.022, 0.05, 0.02, 0.018, 0.024, 0.04][eB];
+  const pt = makeParticles(pmode, mobile ? 8 : 16, psz, cB, el * 13.3 + 9, U); pt.renderOrder = ord + 4; obj.add(pt); mats.push(pt.material); geos.push(pt.geometry);
+  const DARK_OP = 0.8;
   return {
     obj,
-    update(t, dt, st = {}) {
-      const f = st.fade ?? 1, grow = Math.min(1, t / 0.18);                 // 0.18 秒展開
-      const sc = 0.6 + 0.4 * (1 - Math.pow(1 - grow, 3)); for (const m of [outer, inner, outerD, innerD]) m.scale.setScalar(sc);
-      outer.rotation.z = outerD.rotation.z = -t * 2.1;                       // 外圈順時針，約 3 秒一圈
-      inner.rotation.z = innerD.rotation.z = t * 1.6;                        // 中間星形反方向轉
-      const op = f * grow * (0.9 + 0.1 * Math.sin(t * 9)); outer.material.opacity = inner.material.opacity = op; outerD.material.opacity = innerD.material.opacity = op * DARK_OP;
+    update(t, dt, s = {}) {
+      const f = s.fade ?? 1, grow = Math.min(1, t / 0.18), eg = 1 - Math.pow(1 - grow, 3);   // 0.18 秒展開
+      const sc = 0.6 + 0.4 * eg; for (const m of [outer, star, inner]) m.scale.setScalar(sc);
+      outer.position.z = -Z * eg; inner.position.z = Z * eg;
+      outer.rotation.z = -t * 2.1;                       // 外圈順時針，約 3 秒一圈
+      star.rotation.z = t * 1.6;                         // 符籙方印反方向轉
+      inner.rotation.z = -t * 0.55;                      // 前層小符文環慢慢反轉
+      const op = f * grow * (0.92 + 0.08 * Math.sin(t * 9));
+      for (const m of [outer, star, inner]) { const u = m.material.uniforms; u.uOp.value = op; u.uDark.value = DARK_OP; u.uT.value = t; }
+      st.material.uniforms.uT.value = t; st.material.uniforms.uOp.value = op * eg;
+      U.uT.value = t; U.uOp.value = op * eg;
       return f > 0 || t < 0.2;
     },
-    dispose() { geo.dispose(); for (const m of [outer, inner, outerD, innerD]) m.material.dispose(); },
+    dispose() { for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); obj.removeFromParent(); },
+  };
+}
+
+// ============================================================== 結界／光之盾的大法陣（給 index.html 的 makeSeal 用）
+// createWardSeal({ el: 0 火 1 冰 2 雷 3 風 4 土 5 金（光之盾）, mobile, order, ground?, sigLo? })
+//   → { obj, ring, star, inner, update(t, age, fade, dt), dispose() }
+// obj：本地 XY 平面、直徑 1（半徑 0.5）、+Z 朝外（跟舊的 sealGeo 平面一樣，makeSeal 把群組縮放成 2R）。
+// 三層前後錯開（後：外圈符字帶、中：符籙方印、前：內環＋元素圖樣＋元素篆字），每層都有暗色描邊（一般混色效果，亮背景看得到）。
+// 外圈各元素自己的立體邊：火＝一圈火舌（十字雙片）、冰＝一圈冰晶齒（實體）、雷＝外圈跳動電弧、風＝繞圈斜細絲、土＝一圈岩塊（實體）、金＝往前升起的光絲。
+// ring／star：外圈、中層方印的物件（名稱沿用 star 以相容主程式）（丟出去時主程式會直接改 rotation.z 讓它轉快）。
+const WARD_PP = [12, 4, 9, 24, 0.7];
+function wardTex(part, el, mobile) {
+  const N = mobile ? 512 : 1024;
+  return canvasTex(`ward|${part}|${el}|${N}`, N, g => {
+    if (part === 'A') {
+      g.circ(0.975, 9); g.circ(0.935, 3);
+      for (let j = 0; j < 72; j++) { const a = j / 72 * TAU, r1 = j % 3 ? 0.948 : 0.96; g.poly([[Math.cos(a) * 0.935, Math.sin(a) * 0.935], [Math.cos(a) * r1, Math.sin(a) * r1]], j % 3 ? 2 : 3.5); }
+      for (let k = 0; k < 20; k++) g.at(k / 20 * TAU, 0.86, () => runeG(g, k * 7 + 3, 0.085, 5));
+      for (let k = 0; k < 20; k++) g.at((k + 0.5) / 20 * TAU, 0.86, () => g.dot(0, 0, 0.007));
+      g.circ(0.79, 6); g.circ(0.765, 2);
+    } else if (part === 'B') {   // V0.1.27：符籙方印（外圓內方＋雲紋＋方框內四個符字），取代五芒星
+      fuG(g, 0.74, 8, 3.5);
+    } else {
+      g.circ(0.37, 6); g.circ(0.325, 2.2);
+      for (let j = 0; j < 36; j++) { const a = j / 36 * TAU; g.poly([[Math.cos(a) * 0.33, Math.sin(a) * 0.33], [Math.cos(a) * 0.36, Math.sin(a) * 0.36]], j % 3 ? 1.5 : 3); }
+      const each = (n, fn) => { for (let k = 0; k < n; k++) g.at(k / n * TAU, 0, fn); };
+      if (el === 0) each(6, () => { g.poly([[0, -0.15], [0.03, -0.2], [-0.005, -0.25], [0.025, -0.3]], 5); g.poly([[-0.03, -0.16], [-0.045, -0.22], [-0.02, -0.26]], 3); });   // 火：往外竄的火苗
+      else if (el === 1) each(6, () => { g.poly([[0, -0.15], [0, -0.3]], 5); for (const y of [-0.2, -0.25]) { g.poly([[0, y], [0.035, y - 0.035]], 3.5); g.poly([[0, y], [-0.035, y - 0.035]], 3.5); } });   // 冰：六芒雪花
+      else if (el === 2) for (let k = 0; k < 3; k++) g.at(k / 3 * TAU, 0, () => g.poly([[0, -0.14], [0.04, -0.2], [-0.03, -0.22], [0.03, -0.3]], 5));   // 雷：三道閃電
+      else if (el === 3) for (let arm = 0; arm < 3; arm++) { const pts = []; for (let s = 0; s <= 24; s++) { const u = s / 24, r = 0.15 + u * 0.15, a = arm * TAU / 3 + u * 2.6; pts.push([Math.cos(a) * r, Math.sin(a) * r]); } g.poly(pts, 5); }   // 風：三臂漩渦
+      else if (el === 4) { const hex = (R, rot) => Array.from({ length: 6 }, (_, j) => { const a = rot + j * TAU / 6; return [Math.cos(a) * R, Math.sin(a) * R]; }); g.poly(hex(0.29, -Math.PI / 2), 5, true); g.poly(hex(0.2, 0), 3, true);
+        each(6, () => g.poly([[-0.04, -0.21], [0, -0.26], [0.04, -0.21]], 3.5)); }   // 土：雙六角＋山形
+      else each(12, () => g.poly([[0, -0.17], [0, -0.29]], 3.5));   // 金：光芒
+      sigilG(g, el, 0.11, 6);
+    }
+  }, WARD_PP);
+}
+// 冰晶齒／岩塊：實體（假光照，不靠場景燈）
+const SOL_VS = `varying vec3 vN; varying vec3 vV; varying vec3 vLP;
+void main(){ mat4 im = mat4(1.0);
+#ifdef USE_INSTANCING
+  im = instanceMatrix;
+#endif
+  vec4 lp = im * vec4(position, 1.0); vLP = lp.xyz; vec4 mv = modelViewMatrix * lp; vN = normalize(normalMatrix * mat3(im) * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const SOL_FS = `uniform vec3 uCol; uniform vec3 uGlow; uniform float uOp, uKind;
+varying vec3 vN; varying vec3 vV; varying vec3 vLP;
+void main(){ vec3 N = normalize(vN), V = normalize(vV); if (dot(N, V) < 0.0) N = -N; float ndv = clamp(dot(N, V), 0.0, 1.0);
+  vec3 L = normalize(vec3(0.4, 0.8, 0.5)); float dif = clamp(dot(N, L), 0.0, 1.0); vec3 R = reflect(-V, N); float sp = pow(max(dot(R, L), 0.0), 22.0);
+  vec3 c; float a;
+  if (uKind < 0.5) { float fr = pow(1.0 - ndv, 2.0);   // 冰：玻璃
+    c = mix(uCol * 0.5, vec3(0.9, 0.97, 1.0), fr * 0.75 + 0.12 + 0.2 * dif) + vec3(1.0) * sp * 1.2; a = 0.62 + 0.38 * fr; }
+  else { float inner = smoothstep(0.0, 1.0, dot(N, normalize(-vec3(vLP.xy, 0.0))));   // 岩石：漫射＋朝法陣中心那面被元素光照亮
+    c = uCol * (0.25 + 0.85 * dif) + uGlow * inner * 0.9 + vec3(0.25) * sp; a = 1.0; }
+  a *= uOp; if (a < 0.003) discard; gl_FragColor = vec4(c * a, a); }`;
+// 火舌（十字雙片）
+const TONG_VS = `attribute vec4 aD; uniform float uT, uR, uGrow, uUp; varying vec2 vUV; varying float vS;
+void main(){ float a = position.x, v = position.y, u = position.z;
+  float L = aD.x * uGrow * (0.7 + 0.3 * sin(uT * (7.0 + aD.w * 6.0) + aD.w * 40.0)), w = aD.y;
+  vec2 rd = vec2(cos(a), sin(a)), tg = vec2(-rd.y, rd.x);
+  float sway = sin(uT * 6.0 + aD.w * 30.0 + v * 3.0) * 0.4 * v * v * L;
+  float wd = w * pow(1.0 - v, 0.8) * (0.55 + 0.45 * sin(min(v * 4.0, 1.5708)));
+  vec3 p = vec3(rd * (uR + v * L) + tg * sway, v * v * L * 0.35);
+  if (aD.z < 0.5) p.xy += tg * u * wd; else p.z += u * wd;
+  if (uUp > 0.0) { p = vec3(rd * (uR + v * L * 0.18) + tg * sway * 0.5, v * L * uUp); if (aD.z < 0.5) p.xy += tg * u * wd; else p.xy += rd * u * wd; }   // 地面結界：火舌往上竄（+Z＝上）
+  vUV = vec2(u, v); vS = aD.w; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+const TONG_FS = `uniform float uT, uOp; varying vec2 vUV; varying float vS;
+float th(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th(i), th(i + vec2(1, 0)), f.x), mix(th(i + vec2(0, 1)), th(i + vec2(1, 1)), f.x), f.y); }
+void main(){ float v = vUV.y, u = abs(vUV.x);
+  float n = tn(vec2(vUV.x * 2.5 + vS * 17.0, v * 4.0 - uT * 5.0)) * 0.65 + tn(vec2(vUV.x * 6.0, v * 9.0 - uT * 8.0)) * 0.35;
+  float m = smoothstep(1.0, 0.45, u + (n - 0.5) * 0.6) * smoothstep(1.0, 0.55, v + (n - 0.5) * 0.45);
+  float hot = smoothstep(0.5, 0.0, u) * (1.0 - v) * m;
+  vec3 c = mix(vec3(0.55, 0.06, 0.01), vec3(1.0, 0.42, 0.06), smoothstep(0.1, 0.7, m)); c = mix(c, vec3(1.0, 0.78, 0.48), hot * 0.6);
+  float a = m * uOp; if (a < 0.003) discard; gl_FragColor = vec4(c * a * 1.25, a * 0.7); }`;
+function tongueGeo(n, seed, span = TAU) {
+  const pos = [], aD = [], idx = [], NV = 6;
+  for (let i = 0; i < n; i++) { const a = (i + (span < TAU ? 0.5 : 0) + (hash(seed + i) - 0.5) * 0.5) / n * span, L = 0.07 + 0.08 * hash(seed + i * 3.1), w = 0.026 + 0.014 * hash(seed + i * 5.7), sd = hash(seed + i * 9.1);
+    for (let pl = 0; pl < 2; pl++) { const b = pos.length / 3;
+      for (let j = 0; j <= NV; j++) for (const u of [-1, 1]) { pos.push(a, j / NV, u); aD.push(L, w, pl, sd); }
+      for (let j = 0; j < NV; j++) { const k = b + j * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(aD, 4)); g.setIndex(idx); return g;
+}
+// 沿圓周跳動的電弧（CPU 每 1/16 秒換形狀；十字雙片）：芯偏白（≤0.4）、外圈紫、alpha 遮一點背景（亮背景也看得到）
+const ARC2_FS = `uniform vec3 uCol; uniform float uOp; varying float vV;
+void main(){ float d = abs(vV); float core = exp(-d * d * 14.0), m = exp(-d * d * 2.5) * 0.6 + core; float a = m * uOp; if (a < 0.003) discard;
+  gl_FragColor = vec4(mix(uCol, vec3(1.0), core * 0.4) * a * 1.4, a * 0.6); }`;
+function makeArcs(nA, seg, col, r0, bul, zj, wBase, seedBase, z0 = 0, aSpan = 0) {
+  const nv = nA * 2 * (seg + 1) * 2, g = new THREE.BufferGeometry(), pos = new Float32Array(nv * 3), av = new Float32Array(nv), idx = [];
+  for (let q = 0; q < nA * 2; q++) for (let s = 0; s <= seg; s++) { const b = (q * (seg + 1) + s) * 2; av[b] = -1; av[b + 1] = 1; if (s < seg) idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aV', new THREE.BufferAttribute(av, 1)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(col) }, uOp: { value: 0 } }, vertexShader: ARC_VS,
+    fragmentShader: ARC2_FS, side: THREE.DoubleSide, ...PREMUL });
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; let ep = -1;
+  function upd(t) {
+    const e = Math.floor(t * 16); if (e === ep) return; ep = e;
+    for (let i = 0; i < nA; i++) {
+      const h = n => hash(e * 13.7 + i * 71.3 + n * 5.1 + seedBase);
+      const span = 0.35 + h(2) * 0.7, on = h(0) < 0.8, a0 = aSpan ? 0.1 + h(1) * Math.max(0, aSpan - span - 0.2) : h(1) * TAU, b = bul * (0.4 + h(3)), pts = [];
+      for (let s = 0; s <= seg; s++) { const u = s / seg, env = Math.sin(u * Math.PI), a = a0 + span * u;
+        const r = on ? r0 + b * env + (h(10 + s) - 0.5) * bul * 0.9 * env : 0, z = on ? z0 + (h(40 + s) - 0.5) * zj * env : 0;
+        pts.push([Math.cos(a) * r, Math.sin(a) * r, z, a]); }
+      for (let pl = 0; pl < 2; pl++) for (let s = 0; s <= seg; s++) {
+        const [px, py, pz, a] = pts[s], w = on ? wBase * (0.45 + Math.sin(s / seg * Math.PI)) : 0, k = ((i * 2 + pl) * (seg + 1) + s) * 2 * 3;
+        const sx = pl ? 0 : Math.cos(a) * w, sy = pl ? 0 : Math.sin(a) * w, sz = pl ? w : 0;
+        pos[k] = px - sx; pos[k + 1] = py - sy; pos[k + 2] = pz - sz; pos[k + 3] = px + sx; pos[k + 4] = py + sy; pos[k + 5] = pz + sz;
+      }
+    }
+    g.attributes.position.needsUpdate = true;
+  }
+  return { me, upd, mat: m, geo: g };
+}
+
+// V0.1.27（批判 #12）：opts.ground＝地面結界（森林）——整個法陣躺在地上當範圍圈（+Z＝上），外圈換成各元素「站起來」的低多邊形立體圍欄當主體：
+//   火＝往上竄的火舌環＋焦黑石、冰＝直立冰牆片、雷＝暗紫樁＋兩層電網、風＝三層流線環＋暗綠塵屑、土＝岩柱圍欄。
+//   符籙紋只在起手 0.4 秒內亮，之後淡到 opts.sigLo（地面 0.22、直立 0.4；光之盾 1）。
+function solMat(body, glow, kind) {
+  return new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(body) }, uGlow: { value: new THREE.Color(glow) }, uOp: { value: 0 }, uKind: { value: kind } },
+    vertexShader: SOL_VS, fragmentShader: SOL_FS, transparent: true, depthWrite: true, depthTest: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+}
+function flatGeo(g) { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; }
+const _qz = new THREE.Quaternion(), _qx = new THREE.Quaternion(), _Z = new THREE.Vector3(0, 0, 1), _X = new THREE.Vector3(1, 0, 0);
+// 一圈直立的實體：place(i, a) 回傳 [半徑, 高, 寬（切線）, 厚（徑向）, 往外傾]
+function solRing(n, geo, mat, seed, place, span = TAU) {
+  const me = new THREE.InstancedMesh(geo, mat, n), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (let i = 0; i < n; i++) { const a = (i + (span < TAU ? 0.5 : 0) + (hash(i * 3.7 + seed) - 0.5) * 0.35) / n * span, [r, h, w, d, tilt] = place(i, a, hash(i * 5.3 + seed), hash(i * 9.1 + seed * 2));
+    _qz.setFromAxisAngle(_Z, a + Math.PI / 2); _qx.setFromAxisAngle(_X, Math.PI / 2 + tilt); q.copy(_qz).multiply(_qx);   // 本地 Y（長軸）→ 往上，X → 切線
+    P.set(Math.cos(a) * r, Math.sin(a) * r, h * 0.42); S.set(w, h / 2, d); M.compose(P, q, S); me.setMatrixAt(i, M); }
+  return me;
+}
+export function createWardSeal(opts = {}) {
+  const el = Math.max(0, Math.min(5, (opts.el ?? 5) | 0)), mobile = !!opts.mobile, ord = opts.order ?? 33, ground = !!opts.ground && el < 5;
+  const sigLo = opts.sigLo ?? (el === 5 ? 1 : ground ? 0.05 : 0.15);   // 最終審核 S3：符紋只在起手 0.4 秒內，之後 0.2 秒內幾乎淡掉（只留一點點範圍感）
+  // opts.arc（V0.1.27，結界擋怪距離維持 1 m）：只做本地 +Y 那半圈（遠半圈）當「矮牆」，高度 ×1.25；近半圈、往上的光絲、光點都不畫
+  const arc = ground && !!opts.arc, SP = arc ? Math.PI : TAU, HK = arc ? 1.25 : 1;
+  const col = COL[el], obj = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), mats = [], geos = [geo];
+  const ZS = 0.03;   // 層距（半徑 0.6 公尺的結界 ≈ 3.6 公分）
+  const lay = (part, z, ro, o) => { const m = slMat(wardTex(part, el, mobile), col, o); const me = new THREE.Mesh(geo, m); me.position.z = z; me.renderOrder = ord + ro; me.frustumCulled = false; obj.add(me); mats.push(m); return me; };
+  const ring = lay('A', -ZS, 0, { dark: 0.78, bright: 1.25, sw: 0.5 }), star = lay('B', 0, 3, { dark: 0.75, bright: 1.3, sw: 0.4 }), inner = lay('C', ZS, 4, { dark: 0.8, bright: 1.3, sw: 0.3 });
+  // ---- 外圈元素立體邊 ----
+  const rim = new THREE.Group(); rim.renderOrder = ord + 1; obj.add(rim);
+  const add = (me, ro) => { me.renderOrder = ord + ro; me.frustumCulled = false; rim.add(me); mats.push(me.material); geos.push(me.geometry); return me; };
+  let tong = null, sol = null, arcs = null, arcs2 = null; const ribs = [], sols = [];
+  if (ground) {
+    const nn = (a, b) => mobile ? a : b;
+    if (el === 0) {
+      tong = add(new THREE.Mesh(tongueGeo(arc ? nn(12, 20) : nn(20, 34), 7.7, SP), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: 0.48 }, uGrow: { value: 0 }, uUp: { value: 2.0 * HK } }, vertexShader: TONG_VS, fragmentShader: TONG_FS, side: THREE.DoubleSide, ...PREMUL })), 3);
+      sols.push(add(solRing(nn(10, 16), flatGeo(new THREE.IcosahedronGeometry(1, 0)), solMat(0x2a1610, 0xff6a1a, 1), 3.1, (i, a, h1, h2) => [0.5 + (h1 - 0.5) * 0.03, 0.04 + 0.03 * h2, 0.03 + 0.015 * h1, 0.03, h1 * 2], SP), 2));   // 焦黑石
+    } else if (el === 1) {
+      const g = new THREE.OctahedronGeometry(1, 0); g.scale(1, 1, 0.45);
+      sols.push(add(solRing(nn(14, 22), flatGeo(g), solMat(0x5a9ccc, col, 0), 1.7, (i, a, h1, h2) => [0.5 + (h2 - 0.5) * 0.04, (i % 3 === 0 ? 0.3 : 0.17) * (0.75 + 0.5 * h1) * HK, 0.05 + 0.03 * h2, 0.035, -0.12 + 0.24 * h1], SP), 2));   // 冰牆片
+    } else if (el === 2) {
+      sols.push(add(solRing(nn(8, 12), flatGeo(new THREE.OctahedronGeometry(1, 0)), solMat(0x2a1660, 0x9b7bff, 1), 2.9, (i, a, h1) => [0.5, (0.3 + 0.04 * h1) * HK, 0.012, 0.012, 0], SP), 2));   // 暗紫樁
+      arcs = makeArcs(nn(5, 8), 14, 0x9b7bff, 0.5, 0.012, 0.06, 0.008, 4.4, 0.11 * HK, arc ? SP : 0); add(arcs.me, 5);
+      arcs2 = makeArcs(nn(4, 7), 14, 0x9b7bff, 0.5, 0.012, 0.06, 0.007, 9.1, 0.24 * HK, arc ? SP : 0); add(arcs2.me, 5);   // 兩層電網
+    } else if (el === 3) {
+      for (let i = 0; i < (mobile ? 3 : 4); i++) {
+        const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 }, uCol: { value: new THREE.Color(col) }, uR: { value: 0.5 - i * 0.025 }, uW: { value: 0.014 - i * 0.002 },
+          uTx: { value: [0.1, -0.08, 0.12, -0.05][i] }, uTy: { value: [0.06, 0.1, -0.08, 0.04][i] }, uZ: { value: (0.03 + i * 0.075) * HK }, uSpd: { value: [0.6, -0.5, 0.75, -0.4][i] }, uOff: { value: i * 0.27 } },
+          vertexShader: RIB_VS, fragmentShader: RIB_FS.replace('a * 0.22', 'a * 0.6').replace('void main(){', arc ? 'void main(){ if (sin(vAV.x) < -0.02) discard;' : 'void main(){'), side: THREE.DoubleSide, ...PREMUL });
+        ribs.push(add(new THREE.Mesh(ribbonGeo(mobile ? 64 : 128), m), 5)); }
+      sols.push(add(solRing(nn(10, 16), flatGeo(new THREE.TetrahedronGeometry(1, 0)), solMat(0x1e4a40, 0x9ef0d8, 1), 6.3, (i, a, h1, h2) => [0.47 + 0.05 * h1, (0.02 + 0.02 * h2) * HK, 0.012, 0.012, h1 * 3], SP), 2));   // 暗綠塵屑（跟著轉）
+    } else {
+      const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.8 + 0.35 * hash(Math.round(p.getX(i) * 7) * 3.1 + Math.round(p.getY(i) * 7) * 5.3 + Math.round(p.getZ(i) * 7) * 7.9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
+      sols.push(add(solRing(nn(9, 14), flatGeo(g), solMat(0x6a6256, 0x7a5a26, 1), 4.2, (i, a, h1, h2) => [0.5 + (h2 - 0.5) * 0.03, (i % 2 ? 0.16 : 0.28) * (0.8 + 0.4 * h1) * HK, 0.045 + 0.02 * h2, 0.04, (h1 - 0.5) * 0.3], SP), 2));   // 岩柱圍欄
+    }
+  } else if (el === 0) {
+    const g = tongueGeo(mobile ? 18 : 32, 7.7);
+    tong = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: 0.47 }, uGrow: { value: 0 }, uUp: { value: 0 } }, vertexShader: TONG_VS, fragmentShader: TONG_FS, side: THREE.DoubleSide, ...PREMUL })), 2);
+  } else if (el === 1 || el === 4) {
+    const n = el === 1 ? (mobile ? 18 : 30) : (mobile ? 10 : 18);
+    let sg;
+    if (el === 1) { sg = new THREE.OctahedronGeometry(1, 0); sg.scale(0.55, 1, 0.38); }
+    else { sg = new THREE.IcosahedronGeometry(1, 0); const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.75 + 0.4 * hash(Math.round(p.getX(i) * 7) * 3.1 + Math.round(p.getY(i) * 7) * 5.3 + Math.round(p.getZ(i) * 7) * 7.9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.8, p.getZ(i) * k); } }
+    sg = sg.index ? sg.toNonIndexed() : sg; sg.computeVertexNormals();
+    const m = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(el === 1 ? 0x7cc8ff : 0x6b4a2c) }, uGlow: { value: new THREE.Color(col) }, uOp: { value: 0 }, uKind: { value: el === 1 ? 0 : 1 } },
+      vertexShader: SOL_VS, fragmentShader: SOL_FS, transparent: true, depthWrite: true, depthTest: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    sol = new THREE.InstancedMesh(sg, m, n); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const a = (i + (hash(i * 3.7 + el) - 0.5) * 0.4) / n * TAU, h1 = hash(i * 5.3 + 1.1), h2 = hash(i * 9.1 + 2.3);
+      if (el === 1) { const L = (i % 2 ? 0.06 : 0.1) * (0.8 + 0.5 * h1); P.set(Math.cos(a) * (0.49 + L * 0.5), Math.sin(a) * (0.49 + L * 0.5), (h2 - 0.5) * 0.03);
+        e.set((h2 - 0.5) * 0.9, (h1 - 0.5) * 0.6, a - Math.PI / 2); S.set(0.02 + 0.01 * h2, L * 0.6, 0.02); }
+      else { const r = 0.5 + 0.03 * h1, sz = 0.02 + 0.02 * h2; P.set(Math.cos(a) * r, Math.sin(a) * r, (h1 - 0.5) * 0.05); e.set(h1 * 6, h2 * 6, a); S.set(sz * 1.2, sz, sz); }
+      M.compose(P, q.setFromEuler(e), S); sol.setMatrixAt(i, M);
+    }
+    add(sol, 2);
+  } else if (el === 2) {
+    arcs = makeArcs(mobile ? 4 : 7, 14, 0x9a6cff, 0.49, 0.05, 0.07, 0.009, 4.4); add(arcs.me, 5);
+  } else if (el === 3) {
+    for (let i = 0; i < (mobile ? 2 : 3); i++) {
+      const g = ribbonGeo(mobile ? 64 : 128);
+      const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 }, uCol: { value: new THREE.Color(col) }, uR: { value: 0.5 + i * 0.035 }, uW: { value: 0.01 - i * 0.002 },
+        uTx: { value: [0.42, -0.3, 0.18][i] }, uTy: { value: [0.25, 0.35, -0.45][i] }, uZ: { value: 0.01 + i * 0.015 }, uSpd: { value: [0.55, -0.42, 0.7][i] }, uOff: { value: i * 0.31 } },
+        vertexShader: RIB_VS, fragmentShader: RIB_FS.replace('a * 0.22', 'a * 0.45'), side: THREE.DoubleSide, ...PREMUL });
+      ribs.push(add(new THREE.Mesh(g, m), 5));
+    }
+  }
+  // 共用：往前升起的光絲（金色光之盾多一點）＋光點
+  const st = makeStreaks(el === 5 ? (mobile ? 10 : 18) : (mobile ? 5 : 9), col, el * 3.3 + 1, { r: 0.485, h: el === 5 ? 0.16 : 0.11, w: 0.004, spd: 0.5 });
+  add(st, 6);
+  const U = { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 } };
+  const pmode = [1, 2, 6, 3, 4, 5][el], psz = [0.01, 0.022, 0.009, 0.008, 0.012, 0.018][el];
+  const pt = makeParticles(pmode, mobile ? 14 : 28, psz, col, el * 17.7 + 5, U); add(pt, 7);
+  return {
+    obj, ring, star, inner,
+    // t：時間（秒）；age：出現多久（筆畫動畫）；fade：0～1
+    update(t, age, fade, dt) {
+      const op = fade * (0.92 + 0.08 * Math.sin(t * 4)), sk = age < 0.4 ? 1 : Math.max(sigLo, 1 - (age - 0.4) / 0.2 * (1 - sigLo)), sop = op * sk;   // 符紋只在起手亮
+      ring.rotation.z = t * 0.3; star.rotation.z = -t * 0.5; inner.rotation.z = t * 0.2;
+      const rv = [Math.min(1.05, age / 0.5), Math.min(1.05, Math.max(0, age - 0.12) / 0.5), Math.min(1.05, Math.max(0, age - 0.22) / 0.4)];
+      [ring, star, inner].forEach((m, i) => { const u = m.material.uniforms; u.uOp.value = sop; u.uRev.value = rv[i] >= 1.05 ? 2 : rv[i]; u.uT.value = t; });
+      const sp = Math.min(1, Math.max(0, age / 0.35)); ring.position.z = -ZS * sp; inner.position.z = ZS * sp;   // 層慢慢分開
+      const rk = op * Math.min(1, Math.max(0, (age - 0.3) / 0.3)), grow = 1 - Math.pow(1 - Math.min(1, Math.max(0, (age - 0.3) / 0.35)), 3);
+      rim.rotation.z = ground ? 0 : el === 4 ? t * 0.25 : el === 1 ? -t * 0.12 : 0;
+      for (const m of sols) { m.material.uniforms.uOp.value = rk; m.scale.set(1, 1, 0.05 + 0.95 * grow); m.visible = rk > 0.003; if (el === 3 && !arc) m.rotation.z = t * 1.4; }   // 地面：從地上長出來
+      if (tong) { const u = tong.material.uniforms; u.uT.value = t; u.uOp.value = rk; u.uGrow.value = grow; }
+      if (sol) { sol.material.uniforms.uOp.value = rk; sol.scale.setScalar(0.6 + 0.4 * grow); sol.visible = rk > 0.003; }
+      if (arcs) { arcs.upd(t); arcs.mat.uniforms.uOp.value = rk * (0.75 + 0.25 * Math.sin(t * 40)); }
+      if (arcs2) { arcs2.upd(t + 0.37); arcs2.mat.uniforms.uOp.value = rk * (0.75 + 0.25 * Math.sin(t * 33)); }
+      for (const r of ribs) { r.material.uniforms.uT.value = t; r.material.uniforms.uOp.value = rk; }
+      st.material.uniforms.uT.value = t; st.material.uniforms.uOp.value = rk; st.visible = !arc;
+      U.uT.value = t; U.uOp.value = rk; pt.visible = !arc;
+    },
+    dispose() { for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); obj.removeFromParent(); },
   };
 }

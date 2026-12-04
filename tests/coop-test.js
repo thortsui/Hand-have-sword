@@ -54,7 +54,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const pp = await st(P);
   await H.evaluate(([x, z]) => window.__sim.dbg(`(() => { const m = MON.list.find(m => m.nid); if (m) { m.w.x = ${x}; m.w.z = ${z} - 0.9; } })()`), [pp.px, pp.pz]); await sleep(3000);
   out.block = { before: pp.block, after: (await st(P)).block, hostView: await H.evaluate(() => window.__sim.dbg('[...COOP.players.values()].filter(p => !p.host).map(p => +p.block.toFixed(2))')) };
-  await H.screenshot({ path: '/data/coop-host.png' }); await P.screenshot({ path: '/data/coop-cl.png' });
+  await H.screenshot({ timeout: 240000, path: '/data/coop-host.png' }); await P.screenshot({ timeout: 240000, path: '/data/coop-cl.png' });
   out.clState = await P.evaluate(() => window.__sim.dbg('({ on: COOP.on, inForest: COOP.inForest, started: COOP.started, role: COOP.role, mode, vr: MON.vr, list: MON.list.length, byNid: COOP.byNid.size, rejoin: COOP.rejoinN || 0 })'));
   out.rx = { host: await H.evaluate(() => window.__sim.dbg('COOP.rx')), cl: await P.evaluate(() => window.__sim.dbg('COOP.rx')), clVia: await P.evaluate(() => window.__sim.dbg('COOP.net.state.via')) };
   out.errors = { host: errs.host.slice(0, 3), cl: errs.cl.slice(0, 3) };

@@ -6,12 +6,15 @@
 // 時間軸（以 update 累加的 dt 計）：0～0.12 秒撐開（略衝過頭再回彈）→ 停留 linger 秒 → 0.25 秒由上往下溶解淡出
 // 風格：俐落細線＋明確邊界（半球 fresnel 亮邊、地上一圈硬邊範圍環），不做一團光暈；
 //       另墊一層暗色（一般混色）描邊，亮背景上也看得出範圍
-// 內部 renderOrder：暗環 0 → 暗殼 1 → 亮殼 2 → 亮環 3；整體先後請由主程式設 obj.renderOrder（Group 排序）
+// V0.1.27：依元素在地上留下痕跡（火：焦黑＋餘燼；冰：放射狀霜花；雷：放電裂紋；風：螺旋刮痕＋揚塵；土：龜裂＋小石塊跳起），
+//          殼上的經線有光沿著往上流，撐開那一刻從底部射出 0.2 秒的元素細絲
+// 內部 renderOrder：地面痕跡（一般混色）0 → 暗環 0 → 暗殼 1 → 亮殼 2 → 地面痕跡發光 2 → 亮環 3 → 細絲 4；整體先後請由主程式設 obj.renderOrder（Group 排序）
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 const COL = [0xff7a26, 0x7cc8ff, 0x9a6cff, 0x3ef0b4, 0xe8a24e, 0xffc850];   // 火、冰、雷、風、土、金
 const T_GROW = 0.12, T_FADE = 0.25, RING_LIFT = 0.02;                        // 地面環抬高 2 公分，避免和地面打架
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 // ───────────────────────── 共用 GLSL ─────────────────────────
 const COMMON = /* glsl */`
@@ -44,7 +47,10 @@ void main(){
   float el=asin(y)/1.5707963; float fe=fwidth(el);
   float T=uT, pat=0.;
   // 共通：科幻細經線（每 22.5 度一條，接近頂端淡出避免擠成一團）
-  float mer=gl1(az*16.,.012,fa*16.)*smoothstep(.95,.55,el)*.45;
+  float mer=gl1(az*16.,.012,fa*16.)*smoothstep(.95,.55,el)*.22;
+  // 沿經線往上流的光（每條經線各自的相位，有一半的經線有）
+  float mid=floor(az*16.+.5), fph=fract(el*1.1-T*1.35+h3(vec3(mid,4.,1.)));
+  mer+=gl1(az*16.,.016,fa*16.)*smoothstep(0.,.04,fph)*(1.-smoothstep(.08,.32,fph))*step(.4,h3(vec3(mid,8.,3.)))*smoothstep(.97,.6,el)*1.1;
 #if EL==0
   // 火：往上竄、會扭動的火絲＋貼地一排尖尖的火舌輪廓（會跳）
   float u=az*26.+.32*sin(el*7.-T*6.+az*37.);
@@ -57,8 +63,8 @@ void main(){
   // 冰：碎裂的三角結晶格
   vec2 g=vec2(az*22.,el*6.); float fg=fa*22.+fe*6.;
   float tri=max(gl1(g.y,.025,fe*6.),max(gl1(g.x+g.y,.025,fg),gl1(g.x-g.y,.025,fg)));
-  float cellOn=step(.38,h3(vec3(floor(g*vec2(1.,2.)),7.)));
-  pat=tri*(.35+.65*cellOn)*1.15;
+  float cellOn=step(.38,h3(vec3(floor(g*vec2(1.,2.)),7.+floor(T*5.))));   // 結晶格一格格閃
+  pat=tri*(.15+.85*cellOn)*1.15;
 #elif EL==2
   // 雷：會跳動的電紋（每秒換 14 次形狀）
   float ts=floor(T*14.); vec3 q=p*3.4+vec3(ts*1.73,ts*.91,ts*.37);
@@ -73,7 +79,7 @@ void main(){
   pat+=gl1(az*7.-el*1.6+T*.9,.02,fa*7.+fe*1.6)*.35;
 #elif EL==4
   // 土：歪斜的地層線＋岩石裂紋
-  float yb=el*7.+.35*vn(vec3(az*20.,el*2.,0.));
+  float yb=el*7.-T*.9+.35*vn(vec3(az*20.,el*2.,0.));   // 地層線慢慢往上推
   pat=gl1(yb,.035,fe*7.*1.6)*(.45+.55*step(.42,vn(vec3(az*14.,floor(yb+.5),2.))))*.9;
   pat+=smoothstep(.7,.95,rdg(vn(p*4.6),22.))*(1.-el*.7)*1.5;
 #else
@@ -93,8 +99,8 @@ void main(){
   if(!gl_FrontFacing) a=0.;
   gl_FragColor=vec4(vec3(.03,.02,.06),clamp(a,0.,1.)*uOp);
 #else
-  float a=pow(rim,4.)*.6+silh*.45+pat*(.4+.6*rim)+base*.9+scan+mer+edge*1.4;
-  a*=gl_FrontFacing?1.:.42;
+  float a=pow(rim,4.)*.6+silh*.45+pat*(.3+.5*rim)+base*.9+scan+mer+edge*1.4;
+  a*=gl_FrontFacing?1.:.3;   // 背面（看進去的另一側）淡一點，地上的痕跡才看得到
   a*=1.+uFlash;
   vec3 c=mix(uCol,vec3(1.),clamp(pat*.3+base*.45+scan*.6+edge*.7+uFlash*.25,0.,.8));
   gl_FragColor=vec4(c*a,uOp);
@@ -138,6 +144,124 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+// ───────────────────────── 地面痕跡（依元素） ─────────────────────────
+// BASE＝一般混色（焦黑、霜、刮痕、龜裂，亮暗背景都看得到）；沒有 BASE＝加法發光（餘燼、電光、霜的亮點）
+// uRev＝從中心擴散出去的半徑（0→1.15），uOp＝整體透明度
+const DECAL_FS = /* glsl */`
+uniform float uRev;
+varying vec3 vP;
+vec2 h22(vec2 p){ return vec2(h3(vec3(p,1.7)),h3(vec3(p,9.3))); }
+// Voronoi：回傳（到最近邊界的距離, 格子亂數）
+vec2 vor(vec2 p){ vec2 i=floor(p),f=fract(p); float d1=8.,d2=8.; vec2 id=vec2(0.);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 b=vec2(float(x),float(y)), o=h22(i+b), r=b+o-f; float d=dot(r,r); if(d<d1){d2=d1;d1=d;id=i+b;} else if(d<d2) d2=d; }
+  return vec2(sqrt(d2)-sqrt(d1), h3(vec3(id,3.1))); }
+void main(){
+  vec2 p=vP.xz; float r=length(p), fr=fwidth(r)+1e-4; float an=atan(p.y,p.x); float T=uT;
+  float rev=smoothstep(uRev+.02,uRev-.12,r+.08*(vn(vec3(p*3.,1.))-.5));
+  float edgeN=r+.22*(vn(vec3(p*2.4,4.))-.5);
+  vec3 c=vec3(0.); float a=0.;
+#if EL==0
+  // 火：焦黑燒痕（不規則邊）＋閃爍的餘燼點＋細細的熱裂紋
+  float sc=smoothstep(1.02,.62,edgeN)*rev;
+  #ifdef BASE
+  float n=vn(vec3(p*9.,2.)); c=mix(vec3(.04,.025,.015),vec3(.16,.09,.05),n*n); a=sc*(.68+.27*n);
+  #else
+  vec2 g=p*13.; vec2 gi=floor(g), gf=fract(g)-.5; float hh=h3(vec3(gi,5.)); vec2 o=(h22(gi)-.5)*.6;
+  float em=smoothstep(.16,.02,length(gf-o))*step(.55,hh)*(.55+.45*sin(T*(6.+8.*hh)+hh*40.));
+  float hc=smoothstep(.75,.97,rdg(vn(vec3(p*4.2,7.)),14.))*smoothstep(.95,.3,edgeN);
+  float rim=exp(-abs(edgeN-.88)/.07)*rev*(.5+.5*vn(vec3(p*7.,T*2.)));        // 燒到的邊緣還在發紅
+  float k=(em*1.3+hc*.8)*sc+rim; c=mix(vec3(1.,.3,.05),vec3(1.,.8,.4),em*.6)*k; a=k;
+  #endif
+#elif EL==1
+  // 冰：放射狀霜花（主枝＋人字形側枝，越外越細）＋淡淡的霜面
+  float K=13.; float ja=an+.12*(vn(vec3(r*5.,an*2.,3.))-.5); float ai=floor(ja/6.2831853*K+.5);
+  float ln=.72+.32*h3(vec3(ai,2.,2.));                                   // 每根主枝長度不同
+  float acr=(fract(ja/6.2831853*K+.5)-.5)*6.2831853/K*r;               // 到主枝的橫向距離（公尺比例）
+  float reach=smoothstep(ln+.03,ln-.12,r)*rev;
+  float w=.016*(1.15-r/ln);
+  float spoke=band(acr,w,fr*1.2)*smoothstep(.02,.08,r);
+  float side=gl1((r+abs(acr)*1.25)*14.,.05,fr*14.*1.5)*step(abs(acr),.09*(1.05-r/ln))*smoothstep(.06,.15,r);
+  float frost=max(spoke,side*.75)*reach;
+  float sheet=smoothstep(.75,.2,r+.25*(vn(vec3(p*6.,9.))-.5))*rev*(.35+.65*vn(vec3(p*14.,1.)));
+  #ifdef BASE
+  c=mix(vec3(.2,.38,.56),vec3(.9,.96,1.),spoke*.75+sheet*.5); a=frost*.9+sheet*.38;
+  #else
+  float gl=frost*(.4+.6*pow(max(0.,sin(r*9.-T*5.+ai)),6.));            // 光沿霜枝往外跑
+  c=vec3(.6,.85,1.)*gl*1.2; a=gl*.8;
+  #endif
+#elif EL==2
+  // 雷：地面放電裂紋（鋸齒放射線＋分岔，每 1/12 秒換形狀、亮度閃爍）
+  float ts=floor(T*12.);
+  float K=9.; float ja=an+.35*(vn(vec3(r*7.,ts*.37,1.))-.5)*smoothstep(0.,.3,r);
+  float acr=(fract(ja/6.2831853*K+.5)-.5)*6.2831853/K*r;
+  float ai=floor(ja/6.2831853*K+.5), ln=.7+.35*h3(vec3(ai,ts,4.));
+  float mn=band(acr,.008*(1.2-r),fr)*smoothstep(ln,ln-.1,r);
+  float K2=19.; float jb=an+.5*(vn(vec3(r*9.,ts*.53,8.))-.5);
+  float acr2=(fract(jb/6.2831853*K2+.5)-.5)*6.2831853/K2*r, bi=floor(jb/6.2831853*K2+.5);
+  float brl=step(.45,h3(vec3(bi,ts,6.)));
+  float br=band(acr2,.005,fr)*smoothstep(.25,.35,r)*smoothstep(.7,.55,r)*brl;
+  float crk=max(mn,br*.8)*rev;
+  float scor=smoothstep(.55,.0,r+.15*(vn(vec3(p*5.,2.))-.5))*rev;   // 中心一小片燒黑
+  #ifdef BASE
+  c=vec3(.06,.04,.09); a=crk*.7+scor*.45;
+  #else
+  float fl=.65+.35*step(.5,fract(T*23.)); c=mix(vec3(.62,.42,1.),vec3(1.),.4)*crk*1.4*fl; a=crk*fl*.8;
+  #endif
+#elif EL==3
+  // 風：螺旋刮痕（一段一段的細溝）＋被捲起往外散的揚塵
+  float u=an/6.2831853*7.+log(max(r,.02))*2.6;
+  float sid=floor(u+.5), dash=smoothstep(.2,.45,vn(vec3(sid*3.,r*6.,1.)));
+  float scr=gl1(u,.05,fwidth(u)*1.3)*dash*smoothstep(.08,.2,r)*smoothstep(1.,.8,edgeN)*rev;
+  float dust=smoothstep(1.05,.4,edgeN)*rev*smoothstep(.35,.75,vn(vec3(p*3.5-normalize(p+1e-4)*T*1.2,an*.5+T*.6)));
+  #ifdef BASE
+  c=mix(vec3(.66,.58,.46),vec3(.08,.07,.05),scr); a=dust*.45+scr*.75;
+  #else
+  float ph=fract(u*.0+r*1.5-T*1.6+h3(vec3(sid,2.,2.))); float run=smoothstep(0.,.05,ph)*(1.-smoothstep(.1,.35,ph));
+  c=vec3(.5,1.,.82)*scr*(.35+run)*1.2; a=scr*(.35+run)*.7;
+  #endif
+#elif EL==4
+  // 土：龜裂（Voronoi 裂縫＋放射長裂縫），裂開的地塊邊緣亮一點
+  vec2 v=vor(p*4.2+vec2(vn(vec3(p*3.,1.)),vn(vec3(p*3.,5.)))*.5);
+  float K=7.; float ja=an+.3*(vn(vec3(r*4.,1.,7.))-.5); float acr=(fract(ja/6.2831853*K+.5)-.5)*6.2831853/K*r;
+  float reach=smoothstep(1.02,.8,edgeN)*rev;
+  float cw=.035*(1.2-r);
+  float crk=max(smoothstep(cw,cw*.3,v.x/4.2),band(acr,.01*(1.3-r),fr)*smoothstep(.05,.15,r))*reach;
+  float lip=smoothstep(cw*3.5,cw,v.x/4.2)*(1.-crk)*reach;
+  #ifdef BASE
+  c=mix(vec3(.62,.52,.4),vec3(.07,.05,.035),crk); a=crk*.85+lip*.28+reach*.12*v.y;
+  #else
+  c=vec3(1.,.62,.25)*crk*.35*smoothstep(.55,0.,r)*(1.-smoothstep(.2,.8,T)); a=c.r*.5;
+  #endif
+#else
+  // 金：一圈圈細的光紋（範圍標記）
+  float ring=gl1(r*7.,.03,fr*7.)*smoothstep(1.,.85,r)*rev;
+  #ifdef BASE
+  c=vec3(.08,.06,.02); a=ring*.35;
+  #else
+  c=vec3(1.,.85,.4)*ring*.6; a=ring*.4;
+  #endif
+#endif
+#ifdef BASE
+  gl_FragColor=vec4(c,clamp(a,0.,1.)*uOp);
+#else
+  gl_FragColor=vec4(c,uOp);   // 加法混色（SrcAlpha, One）
+#endif
+  #include <colorspace_fragment>
+}`;
+
+// ───────────────────────── 撐開瞬間的元素細絲 ─────────────────────────
+const FIL_VS = /* glsl */`
+attribute float aU; attribute float aS; varying float vU; varying float vS;
+void main(){ vU=aU; vS=aS; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const FIL_FS = /* glsl */`
+uniform vec3 uCol; uniform float uHead; uniform float uOp; varying float vU; varying float vS;
+void main(){ float tail=.5; float on=smoothstep(uHead-tail,uHead,vU)*(1.-smoothstep(uHead,uHead+.02,vU));
+  float prof=1.-smoothstep(.15,1.,abs(vS)); float hot=smoothstep(uHead-.15,uHead,vU);
+  float a=on*prof*uOp; vec3 c=mix(uCol,vec3(1.),.1+.3*hot)*a*1.1;
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+}`;
+
 export function createDome(opts = {}) {
   const el = clamp(Math.round(typeof opts.el === 'number' ? opts.el : 5), 0, 5);
   const R = Math.max(0.2, +opts.radius || 2.5), L = clamp(opts.linger ?? 0.8, 0.5, 1), mobile = !!opts.mobile;
@@ -170,6 +294,53 @@ export function createDome(opts = {}) {
   mk(shellGeo, SHELL_VS, SHELL_FS, US, true, THREE.FrontSide, 1, 0);
   mk(shellGeo, SHELL_VS, SHELL_FS, US, false, THREE.DoubleSide, 2, 0);
   mk(ringGeo, RING_VS, RING_FS, UR, false, THREE.DoubleSide, 3, lift);
+
+  // 地面痕跡：一般混色（焦黑／霜／刮痕／龜裂）＋加法發光（餘燼／電光／霜的亮點）
+  const UD = { ...base, uOp: { value: 0 }, uRev: { value: 0 } };
+  const decalGeo = new THREE.CircleGeometry(1.3, mobile ? 40 : 72); decalGeo.rotateX(-Math.PI / 2);
+  for (const [isBase, order] of [[true, 0], [false, 2]]) {
+    const mat = new THREE.ShaderMaterial({ uniforms: UD, vertexShader: RING_VS, fragmentShader: COMMON + DECAL_FS, defines: isBase ? { ...defines, BASE: 1 } : defines,
+      transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: isBase ? THREE.NormalBlending : THREE.AdditiveBlending });
+    mats.push(mat); const m = new THREE.Mesh(decalGeo, mat); m.renderOrder = order; m.frustumCulled = false; m.position.y = lift * 0.5; obj.add(m);
+  }
+
+  // 撐開瞬間從底部射出的元素細絲（十字交叉的細帶，任何角度都看得到）
+  const rnd = (() => { let a = 977 + el * 131; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+  const NFIL = mobile ? 14 : 28, NPF = el === 2 ? 12 : 10;
+  const fP = [], fU = [], fS = [], fI = [];
+  for (let i = 0; i < NFIL; i++) {
+    const a0 = i / NFIL * Math.PI * 2 + rnd() * 0.3, em = 0.55 + 0.55 * rnd(), tw = el === 3 ? 1.0 + 0.4 * rnd() : (rnd() - 0.5) * 0.5, ph = rnd() * 6.28;
+    for (let k = 0; k < NPF; k++) {
+      const u = k / (NPF - 1); let x, y, z, nx, ny, nz, az;
+      if (el === 4) {        // 土：貼著地面往外竄、拱起一點
+        const rr = 1 + 0.5 * u; az = a0 + (rnd() - 0.5) * 0.05 * u; x = Math.cos(az) * rr; z = Math.sin(az) * rr; y = 0.04 + 0.18 * Math.sin(u * Math.PI) * (0.5 + 0.5 * rnd()); nx = 0; ny = 1; nz = 0;
+      } else {
+        let e = u * em; az = a0 + tw * u;
+        if (el === 2 && k > 0 && k < NPF - 1) { az += (rnd() - 0.5) * 0.12; e += (rnd() - 0.5) * 0.06; }   // 雷：鋸齒
+        if (el === 0) az += 0.05 * Math.sin(u * 9 + ph) * u;                                               // 火：扭動
+        const rr = 1.012 + (el === 3 ? 0.08 * u : 0.02);
+        nx = Math.cos(az) * Math.cos(e); ny = Math.sin(e); nz = Math.sin(az) * Math.cos(e); x = nx * rr; y = ny * rr; z = nz * rr;
+      }
+      const sx = -Math.sin(az), sz = Math.cos(az), w = 0.016 * (1 - 0.6 * u), v0 = fP.length / 3;
+      fP.push(x + sx * w, y, z + sz * w, x - sx * w, y, z - sz * w, x + nx * w, y + ny * w, z + nz * w, x - nx * w, y - ny * w, z - nz * w);
+      fU.push(u, u, u, u); fS.push(1, -1, 1, -1);
+      if (k < NPF - 1) fI.push(v0, v0 + 1, v0 + 4, v0 + 4, v0 + 1, v0 + 5, v0 + 2, v0 + 3, v0 + 6, v0 + 6, v0 + 3, v0 + 7);
+    }
+  }
+  const filGeo = new THREE.BufferGeometry(); filGeo.setAttribute('position', new THREE.Float32BufferAttribute(fP, 3));
+  filGeo.setAttribute('aU', new THREE.Float32BufferAttribute(fU, 1)); filGeo.setAttribute('aS', new THREE.Float32BufferAttribute(fS, 1)); filGeo.setIndex(fI);
+  const UF = { uCol: base.uCol, uHead: { value: 0 }, uOp: { value: 0 } };
+  const filMat = new THREE.ShaderMaterial({ uniforms: UF, vertexShader: FIL_VS, fragmentShader: FIL_FS, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  mats.push(filMat); const fil = new THREE.Mesh(filGeo, filMat); fil.renderOrder = 4; fil.frustumCulled = false; obj.add(fil);
+
+  // 土：範圍裡的小石塊被震得跳起來、落地
+  let rocks = null, rockGeo = null; const RK = [];
+  if (el === 4) {
+    const NR = mobile ? 8 : 18; rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    const rm = new THREE.MeshLambertMaterial({ color: 0x6e5a45, emissive: 0x231a10, flatShading: true }); mats.push(rm);
+    rocks = new THREE.InstancedMesh(rockGeo, rm, NR); rocks.frustumCulled = false; rocks.renderOrder = 1; obj.add(rocks);
+    for (let i = 0; i < NR; i++) { const a = rnd() * Math.PI * 2, r = 0.15 + 0.75 * Math.sqrt(rnd()); RK.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, vy: 1.1 + 0.9 * rnd(), d: 0.02 + 0.12 * rnd(), s: 0.022 + 0.03 * rnd(), ax: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), sp: 4 + 8 * rnd() }); }
+  }
   obj.scale.setScalar(R * 0.15);
 
   let age = 0;
@@ -194,9 +365,19 @@ export function createDome(opts = {}) {
       UR.uShockR.value = 1 + 0.55 * Math.sqrt(sk); UR.uShockA.value = (1 - sk) * (1 - sk) * 1.4;
       UR.uSpoke.value = 1.2 * Math.exp(-age / 0.09);
       UR.uPulse.value = age > T_GROW ? ((age - T_GROW) / 0.55) % 1 : 0;
+      UD.uOp.value = clamp(age / 0.03, 0, 1) * (1 - tf);
+      UD.uRev.value = 1.15 * (1 - Math.pow(1 - clamp(age / 0.28, 0, 1), 3));
+      UF.uHead.value = age / 0.2 * 1.5; UF.uOp.value = 1 - clamp((age - 0.17) / 0.1, 0, 1); fil.visible = UF.uOp.value > 0;
+      if (rocks) {
+        for (let i = 0; i < RK.length; i++) {
+          const k = RK[i], ta = Math.max(0, age - k.d), y = Math.max(0, k.vy * ta - 3.5 * ta * ta), sc = k.s * (ta > 0 ? 1 : 0) * (1 - tf);
+          _q.setFromAxisAngle(k.ax, ta * k.sp * (y > 0 ? 1 : 0.2)); _m.compose(_p.set(k.x, k.s * 0.6 + y, k.z), _q, _s.set(sc, sc * 0.8, sc)); rocks.setMatrixAt(i, _m);
+        }
+        rocks.instanceMatrix.needsUpdate = true;
+      }
       return age < TOTAL;
     },
-    dispose() { obj.removeFromParent(); for (const m of mats) m.dispose(); shellGeo.dispose(); ringGeo.dispose(); },
+    dispose() { obj.removeFromParent(); for (const m of mats) m.dispose(); shellGeo.dispose(); ringGeo.dispose(); decalGeo.dispose(); filGeo.dispose(); if (rockGeo) rockGeo.dispose(); if (rocks) rocks.dispose(); },
   };
 }
 export const DOME_TIMING = { grow: T_GROW, fade: T_FADE };

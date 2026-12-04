@@ -50,7 +50,8 @@ function strike(rib, rc, rf, a, b, o, depth) {
   if (cut >= 2) { const f = (cut - 1) / (n - 1); rib.line(cut < n ? P.slice(0, cut * 3) : P, o.w0, lerp(o.w0, o.w1, f), o.b0, lerp(o.b0, o.b1, f)); }
   if (depth > 0 && o.br > 0) {
     const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    for (let k = 0; k < o.br; k++) {
+    const nb = o.br * 0.5, nbr = Math.floor(nb) + (rc() < nb % 1 ? 1 : 0);   // 分支減半（以前太多分岔，像一團麵條）
+    for (let k = 0; k < nbr; k++) {
       const f = 0.12 + 0.68 * rc(), i = Math.floor(f * (n - 1)); const r = unit(rc);
       const bd = norm([d[0] + r[0] * o.sp, d[1] + r[1] * o.sp, d[2] + r[2] * o.sp]); const bl = L * o.bl * (0.5 + 0.7 * rc());
       const s = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; const e = [s[0] + bd[0] * bl, s[1] + bd[1] * bl, s[2] + bd[2] * bl];
@@ -70,28 +71,56 @@ float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fra
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }`;
 
 // 帶狀閃電／火花（3D 路徑，寬度朝鏡頭展開）
-const RIB_VS = `attribute vec3 tang; attribute vec4 aw; uniform float uVH; varying float vS; varying float vB; varying float vK;
-void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vec3 tv=(modelViewMatrix*vec4(tang,0.)).xyz;
- vec3 e=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):normalize(-mv.xyz); vec3 sd=cross(tv,e); float l=length(sd);
+// uWK＝寬度倍率、uMinPx＝最細幾像素（半寬）、uNear＝離鏡頭這段距離內淡出（公尺，y=0 關）、uFace＝只畫朝向鏡頭那半邊（貼在球面上的裂紋用）
+const RIB_VS = `attribute vec3 tang; attribute vec4 aw; uniform float uVH; uniform float uWK; uniform float uMinPx; uniform vec2 uNear; uniform float uFace;
+varying float vS; varying float vB; varying float vK; varying float vU;
+void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vec3 tv=(modelViewMatrix*vec4(tang,0.)).xyz; bool orth=projectionMatrix[2][3]==0.;
+ vec3 e=orth?vec3(0.,0.,1.):normalize(-mv.xyz); vec3 sd=cross(tv,e); float l=length(sd);
  sd = l>1e-7 ? sd/l : vec3(1.,0.,0.); float sc=length(modelViewMatrix[0].xyz);
  vec4 c0=projectionMatrix*mv; float px=2.*c0.w/(projectionMatrix[1][1]*uVH);
- float hw=aw.y*sc*1.6, hm=max(hw,px*3.);   // 閃電加粗（使用者：電要粗一點）
- mv.xyz+=sd*aw.x*hm; gl_Position=projectionMatrix*mv; vS=aw.x; vK=hw/hm; vB=aw.z*mix(.6,1.,vK); }`;
-const RIB_FS = `uniform vec3 uCore; uniform vec3 uHalo; uniform float uCoreW; uniform float uHaloA; varying float vS; varying float vB; varying float vK;
-// 橫切面漸層：中心白熱 → 中段亮色 → 邊緣飽和的元素色（紫／橘），一眼看得出「中間白、邊邊有顏色」
-void main(){ float d=abs(vS); float cw=mix(.85,max(uCoreW,.5),smoothstep(.25,1.,vK)); float core=uCoreW>0.?smoothstep(cw,cw*.55,d):0.;
+ float hw=aw.y*sc*uWK, hm=max(hw,px*uMinPx);
+ float fb=1.;
+ if(uNear.y>0.&&!orth) fb*=smoothstep(uNear.x,uNear.y,-mv.z);
+ if(uFace>0.){ vec3 cv=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz; fb*=smoothstep(.02,.35,dot(normalize(mv.xyz-cv),e)); }
+ mv.xyz+=sd*aw.x*hm; gl_Position=projectionMatrix*mv; vS=aw.x; vK=hw/hm; vB=aw.z*mix(.6,1.,vK)*fb; vU=aw.w; }`;
+// MODE 0：原本的（火花、火舌、熔岩拖尾）；1：閃電（細白芯＋很窄的元素色外緣，不會像粉色麵條）；2：風雪帶（橫向高斯漸淡、沒有硬邊，沿長度有細絲紋）
+const RIB_FS = `uniform vec3 uCore; uniform vec3 uHalo; uniform vec3 uInk; uniform float uInkA; uniform float uCoreW; uniform float uHaloA; uniform float uStreak; varying float vS; varying float vB; varying float vK; varying float vU; ${NOISE}
+void main(){ float d=abs(vS); float b=clamp(vB,0.,4.); vec3 c; float a;
+#if MODE==1
+ // 跟 thunder.js 的 RIB_FS2 同一套：細絲白芯＋窄的元素色光＋最外圈一般混色的深色描邊（亮背景也看得到），變暗時芯轉成元素色
+ b=clamp(vB,0.,3.); float bm=min(b,1.);
+ float cw=mix(.6,max(uCoreW,.3),smoothstep(.25,1.,vK)); float core=uCoreW>0.?smoothstep(cw,cw*.25,d):0.;
+ float h=exp(-d*d*6.)*(1.-d*d); float ink=smoothstep(cw*.8,cw*1.8,d)*smoothstep(1.,.75,d)*mix(.35,1.,smoothstep(.2,.8,vK));
+ vec3 cc=mix(uHalo,uCore,.85*smoothstep(.12,.75,b))*core*(.8+.35*min(b,1.6));
+ vec3 hc=uHalo*h*(.5+.3*min(b,2.));
+ float aI=ink*uInkA*sqrt(bm)*(1.-.5*h), aH=h*uHaloA*1.4*bm;
+ a=clamp(core*bm+aH*(1.-core)+aI,0.,1.);
+ c=cc+hc*(1.-core)+uInk*aI;
+#elif MODE==2
+ float prof=max(exp(-d*d*3.4)-.034,0.)/.966;
+ float st=uStreak>0.?.35+.65*smoothstep(.25,.75,n2(vec2(vU*uStreak,vS*1.7+3.1))):1.;
+ float line=uCoreW>0.?smoothstep(uCoreW,uCoreW*.3,d)*st:0.;
+ c=(mix(uHalo,uCore,prof)*prof*st*.85+uCore*line*.55)*b;
+ a=clamp((prof*st*uHaloA+line*.35)*min(b,1.2),0.,1.);
+#else
+ // 橫切面漸層：中心白熱 → 中段亮色 → 邊緣飽和的元素色（紫／橘），一眼看得出「中間白、邊邊有顏色」
+ float cw=mix(.85,max(uCoreW,.5),smoothstep(.25,1.,vK)); float core=uCoreW>0.?smoothstep(cw,cw*.55,d):0.;
  float mid=smoothstep(1.,.3,d), h=pow(max(1.-d*d,0.),1.5);
- float b=clamp(vB,0.,4.); vec3 c=(uHalo*(h*.75+mid*.55)+mix(uHalo,uCore,.5)*mid*core*.4+uCore*core*1.1)*b;
- float a=clamp((core+(h*.6+mid*.5)*uHaloA*1.5)*min(b,1.2),0.,1.);
+ c=(uHalo*(h*.75+mid*.55)+mix(uHalo,uCore,.5)*mid*core*.4+uCore*core*1.1)*b;
+ a=clamp((core+(h*.6+mid*.5)*uHaloA*1.5)*min(b,1.2),0.,1.);
+#endif
  gl_FragColor=vec4(c,a); }`;
 class Ribbons {
+  // o.mode：0 一般、1 閃電（bolt）、2 風雪帶（soft）；o.wk 寬度倍率；o.minPx 最細半寬像素；o.near [淡出起點, 終點]（公尺）；o.face 只畫朝鏡頭那面；o.streak 沿長度細絲紋密度
   constructor(maxV, o = {}) {
     this.maxV = maxV; const g = this.geo = new THREE.BufferGeometry();
     this.pos = new Float32Array(maxV * 3); this.tan = new Float32Array(maxV * 3); this.aw = new Float32Array(maxV * 4); this.idx = new Uint16Array(maxV * 3);
-    const D = THREE.DynamicDrawUsage;
+    const D = THREE.DynamicDrawUsage, mode = o.mode ?? 0;
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(D)); g.setAttribute('tang', new THREE.BufferAttribute(this.tan, 3).setUsage(D));
     g.setAttribute('aw', new THREE.BufferAttribute(this.aw, 4).setUsage(D)); g.setIndex(new THREE.BufferAttribute(this.idx, 1).setUsage(D));
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uCore: { value: new THREE.Color(o.core ?? 0xfbf6ff) }, uHalo: { value: new THREE.Color(o.halo ?? 0x9a5cff) }, uCoreW: { value: o.coreW ?? 0.3 }, uHaloA: { value: o.haloA ?? 0.55 }, uVH: VH }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PM, depthTest: o.depthTest ?? false, side: THREE.DoubleSide });
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uCore: { value: new THREE.Color(o.core ?? 0xfbf6ff) }, uHalo: { value: new THREE.Color(o.halo ?? 0x9a5cff) }, uCoreW: { value: o.coreW ?? 0.3 }, uInk: { value: new THREE.Color(o.ink ?? 0x45159e) }, uInkA: { value: o.inkA ?? 0.42 }, uHaloA: { value: o.haloA ?? 0.55 }, uVH: VH,
+      uWK: { value: o.wk ?? (mode === 1 ? 1.15 : 1.6) }, uMinPx: { value: o.minPx ?? (mode === 1 ? 2.2 : 3) }, uNear: { value: new THREE.Vector2(...(o.near ?? [0, 0])) }, uFace: { value: o.face ? 1 : 0 }, uStreak: { value: o.streak ?? 0 } },
+      defines: { MODE: mode }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PM, depthTest: o.depthTest ?? false, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 3; this.n = 0; this.ni = 0;
   }
   begin() { this.n = 0; this.ni = 0; }
@@ -137,10 +166,11 @@ void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.); float sc=length(modelViewMat
  vec4 m3=mv; m3.z+=position.z*iSK.x*sc; gl_Position=projectionMatrix*m3; vUv=position.xy; vC=iCol; vK=iSK.y; }`;
 const GL_FS = `uniform vec3 uHot; varying vec2 vUv; varying vec4 vC; varying float vK;
 void main(){ float r2=dot(vUv,vUv); if(r2>1.) discard; float g=(exp(-r2*3.2)-.0408)/.9592; g=g*(.35+.65*g);
- float k=exp(-r2*26.)*vK; vec3 c=vC.rgb*g+uHot*k; float a=clamp(g*vC.a+k*.9,0.,1.); gl_FragColor=vec4(c,a); }`;
+ float k=exp(-r2*26.)*vK; vec3 c=vC.rgb*g+uHot*k; c=c*1.35/(1.+max(c.r,max(c.g,c.b)));   // 色調壓縮（跟 thunder.js GL_FS2 一樣），白芯不會整片死白
+ float a=clamp(g*vC.a+k*.9,0.,1.); gl_FragColor=vec4(c,a); }`;
 class Glows {
   constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, 1);   /* 立體：球，不是平面方片 */
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2);   /* shader 會讓它面向鏡頭、畫成正圓（以前用 20 面球，大光暈輪廓會露出多邊形折角） */
     g.index = q.index; g.setAttribute('position', q.attributes.position);
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.s = new Float32Array(max * 2); this.max = max;
     const D = THREE.DynamicDrawUsage;
@@ -158,36 +188,36 @@ class Glows {
 
 // 體積雲團（蒸氣、塵土、煙）：3D 空間裡的一團團軟雲，每團程序雜訊邊緣＋假體積打光（光從世界上方來，任何角度都對），
 // 依鏡頭距離由遠到近排序（premultiplied 疊加），亮背景上靠陰影面與不透明度看得清楚。
-const PF_VS = `attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iEm; attribute vec4 iS; uniform vec3 uLight;
+const PF_VS = `attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iEm; attribute vec4 iS; uniform vec3 uLight; uniform vec2 uNear;
 varying vec2 vUv; varying vec4 vC; varying vec4 vE; varying vec4 vS; varying vec3 vL;
 void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.); float sc=length(modelViewMatrix[0].xyz);
  float c=cos(iS.z), s=sin(iS.z); mv.xy+=mat2(c,s,-s,c)*position.xy*iS.x*sc; vec4 m3=mv; m3.z+=position.z*iS.x*sc; gl_Position=projectionMatrix*m3;
- vUv=position.xy; vC=iCol; vE=iEm; vS=iS; vec3 l=normalize((viewMatrix*vec4(uLight,0.)).xyz); l.xy=mat2(c,-s,s,c)*l.xy; vL=l; }`;
-const PF_FS = `uniform float uOct; uniform float uT; uniform vec3 uShade; uniform float uSoft; varying vec2 vUv; varying vec4 vC; varying vec4 vE; varying vec4 vS; varying vec3 vL; ${NOISE}
+ vUv=position.xy; vC=iCol; if(uNear.y>0.&&projectionMatrix[2][3]!=0.) vC.a*=smoothstep(uNear.x,uNear.y,-mv.z); vE=iEm; vS=iS; vec3 l=normalize((viewMatrix*vec4(uLight,0.)).xyz); l.xy=mat2(c,-s,s,c)*l.xy; vL=l; }`;
+const PF_FS = `uniform float uOct; uniform float uT; uniform vec3 uShade; uniform float uSoft; uniform float uPost; varying vec2 vUv; varying vec4 vC; varying vec4 vE; varying vec4 vS; varying vec3 vL; ${NOISE}
 void main(){ vec2 u=vUv; float r=length(u); if(r>1.) discard;
  vec2 q=u*1.25+vS.y*17.3; float n=0.,a=.5,tot=0.;
  for(int i=0;i<4;i++){ if(float(i)>=uOct) break; n+=a*n2(q+vec2(uT*.12*float(i+1),-uT*.07)); tot+=a; q=q*2.07+vec2(3.1,1.7); a*=.52; } n/=tot;
  float rr=r+(n-.5)*1.1*vS.w;
- float d=smoothstep(1.,uSoft,rr)*smoothstep(1.,.72,r);
+ float d=mix(smoothstep(1.,uSoft,rr)*smoothstep(1.,.72,r), smoothstep(1.,.87,rr)*smoothstep(1.,.93,r), uPost);   // V0.1.27（B §1-S6）：低多邊形雲團＝邊緣切硬（不是高斯圓斑）
  vec2 qq=u*2.6+vS.y*5.+vec2(0.,-uT*.1); float c0=n2(qq), cx=n2(qq+vec2(.2,0.)), cy=n2(qq+vec2(0.,.2));
  vec2 g=vec2(cx-c0,cy-c0)*5.;
  vec3 N=normalize(vec3(u*1.1-g*.45, sqrt(max(0.,1.-r*r))+.1));
- float L=clamp(dot(N,vL)*.72+.36,0.,1.);
- float dens=d*(.55+.75*n);
+ float L=clamp(dot(N,vL)*.72+.36,0.,1.); L=mix(L,floor(L*2.999)/2.,uPost);   // 2～3 階明暗（上亮下暗）
+ float dens=d*mix(.55+.75*n,.82+.2*n,uPost);
  vec3 col=vC.rgb*mix(uShade,vec3(1.),L)*(.92+.16*n);
  float al=clamp(dens,0.,1.)*vC.a;
  vec3 em=vE.rgb*vE.a*d*(.4+.9*n);
  gl_FragColor=vec4(col*al+em*vC.a*(1.-.5*d), al); }`;
 class Puffs {
   constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, 1);   /* 立體：球，不是平面方片 */
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2);   /* shader 會讓它面向鏡頭、畫成正圓（以前用 20 面球，大光暈輪廓會露出多邊形折角） */
     g.index = q.index; g.setAttribute('position', q.attributes.position); this.max = max;
     this.buf = new Float32Array(max * 16); this.ord = new Uint16Array(max); this.dk = new Float32Array(max);
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.e = new Float32Array(max * 4); this.s = new Float32Array(max * 4);
     const D = THREE.DynamicDrawUsage;
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(this.p, 3).setUsage(D)); g.setAttribute('iCol', new THREE.InstancedBufferAttribute(this.c, 4).setUsage(D));
     g.setAttribute('iEm', new THREE.InstancedBufferAttribute(this.e, 4).setUsage(D)); g.setAttribute('iS', new THREE.InstancedBufferAttribute(this.s, 4).setUsage(D));
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uOct: { value: o.oct ?? 3 }, uT: { value: 0 }, uShade: { value: new THREE.Vector3(...(o.shade ?? [0.6, 0.64, 0.72])) }, uSoft: { value: o.soft ?? 0.3 }, uLight: { value: new THREE.Vector3(0.35, 1, 0.25).normalize() } }, vertexShader: PF_VS, fragmentShader: PF_FS, ...PM, depthTest: false });
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uOct: { value: o.oct ?? 3 }, uT: { value: 0 }, uShade: { value: new THREE.Vector3(...(o.shade ?? [0.6, 0.64, 0.72])) }, uSoft: { value: o.soft ?? 0.3 }, uPost: { value: o.post ?? 1 }, uLight: { value: new THREE.Vector3(0.35, 1, 0.25).normalize() }, uNear: { value: new THREE.Vector2(...(o.near ?? [0, 0])) } }, vertexShader: PF_VS, fragmentShader: PF_FS, ...PM, depthTest: false });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 2; this.n = 0;
   }
   begin(t = 0) { this.n = 0; this.mat.uniforms.uT.value = t; }
@@ -217,8 +247,8 @@ const _m4 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vect
 
 // 實體（instanced 網格）：岩石／熔岩塊、冰晶、水珠。世界座標上方打光＋天空/地面半球光，面法線用導數（有稜有角）。
 // 每個實例：iA = 顏色 rgb＋不透明度；iB = 熱度（熔岩發光）、種子、霜白、閃電照亮
-const SD_VS = `attribute vec4 iA; attribute vec4 iB; varying vec3 vW; varying vec3 vO; varying vec4 vA; varying vec4 vB; varying vec3 vNw;
-void main(){ mat4 m=modelMatrix*instanceMatrix; vec4 w=m*vec4(position,1.); vW=w.xyz; vO=position; vNw=normalize(mat3(m)*normal); vA=iA; vB=iB; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const SD_VS = `attribute vec4 iA; attribute vec4 iB; uniform vec2 uNear; varying vec3 vW; varying vec3 vO; varying vec4 vA; varying vec4 vB; varying vec3 vNw;
+void main(){ mat4 m=modelMatrix*instanceMatrix; vec4 w=m*vec4(position,1.); vW=w.xyz; vO=position; vNw=normalize(mat3(m)*normal); vA=iA; vB=iB; vec4 vv=viewMatrix*w; if(uNear.y>0.&&projectionMatrix[2][3]!=0.) vA.a*=smoothstep(uNear.x,uNear.y,-vv.z); gl_Position=projectionMatrix*vv; }`;
 const SD_FS = `uniform float uKind; uniform float uCrF; uniform float uSmooth; uniform vec3 uHotA; uniform vec3 uHotB; uniform vec3 uFlash; varying vec3 vW; varying vec3 vO; varying vec4 vA; varying vec4 vB; varying vec3 vNw; ${NOISE}
 vec3 viewDir(){ return isOrthographic ? normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2])) : normalize(cameraPosition-vW); }
 void main(){ vec3 E=viewDir(); vec3 LW=normalize(vec3(.35,1.,.3));
@@ -265,7 +295,7 @@ class Solids {
     const D = THREE.DynamicDrawUsage;
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(this.a, 4).setUsage(D)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(this.b, 4).setUsage(D));
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uKind: { value: kind }, uCrF: { value: o.crf ?? 1 }, uSmooth: { value: o.smooth ? 1 : 0 }, uHotA: { value: new THREE.Color(o.hotA ?? 0xe0300a) }, uHotB: { value: new THREE.Color(o.hotB ?? 0xffd070) }, uFlash: { value: new THREE.Color(o.flash ?? 0x9a70ff) } },
+      uniforms: { uKind: { value: kind }, uCrF: { value: o.crf ?? 1 }, uSmooth: { value: o.smooth ? 1 : 0 }, uHotA: { value: new THREE.Color(o.hotA ?? 0xe0300a) }, uHotB: { value: new THREE.Color(o.hotB ?? 0xffd070) }, uFlash: { value: new THREE.Color(o.flash ?? 0x9a70ff) }, uNear: { value: new THREE.Vector2(...(o.near ?? [0, 0])) } },
       vertexShader: SD_VS, fragmentShader: SD_FS, ...PM, depthTest: true, depthWrite: kind < 0.5, side: kind > 0.5 && kind < 1.5 ? THREE.DoubleSide : THREE.FrontSide
     });
     this.mesh = new THREE.InstancedMesh(g, this.mat, max); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 3; this.mesh.count = 0; this.n = 0;
@@ -328,88 +358,54 @@ const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 function localDir(obj, d) { obj.updateWorldMatrix(true, false); obj.getWorldQuaternion(_q).invert(); return _v.copy(d).applyQuaternion(_q).normalize(); }
 
 // ================== 1. 蒸氣爆炸（冰＋火，2.8 秒） ==================
+// V0.1.27 改（B §8.1 蒸氣爆炸＝冰形・火質）：起手 0.4 秒＝一顆冰晶核（切面碎冰擠成一團、裂縫透橘光），高峰＝冰核從裂縫炸開成 10 片切面碎冰（受重力）
+//   ＋低面數白蒸氣雲團往上翻（硬邊、2～3 階明暗；火色只在雲團最裡面的縫透出）；收尾＝蒸氣往上散、碎冰落地。舊版（粉橘粉藍軟霧）見 old/V0.1.26/fx3d/fusion.js
 export function createSteamBurst(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 11, DUR = 2.8;
+  const mob = !!opts.mobile, seed = opts.seed ?? 11, DUR = 2.8, T0 = 0.4;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const G = GEO();
-  const back = new Glows(6, { order: 0 }); obj.add(back.mesh);
-  const pf = new Puffs(mob ? 48 : 110, { order: 2, oct: mob ? 2 : 3, shade: [0.5, 0.56, 0.66], soft: 0.25 }); obj.add(pf.mesh);
-  const cores = new Puffs(mob ? 8 : 16, { order: 3, oct: mob ? 2 : 3, shade: [0.5, 0.5, 0.5], soft: 0.2 }); obj.add(cores.mesh);
-  const drops = new Solids(mob ? G.dropLo : G.drop, mob ? 22 : 46, 2, { order: 3 }); obj.add(drops.mesh);
-  const chips = new Solids(G.shard, mob ? 8 : 18, 1, { order: 3 }); obj.add(chips.mesh);
-  const sp = new Ribbons(mob ? 500 : 1100, { order: 4, core: 0xfff0c0, halo: 0xff6a12, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
-  const gl = new Glows(12, { order: 5 }); obj.add(gl.mesh);
+  const pf = new Puffs(mob ? 26 : 44, { order: 2, oct: mob ? 2 : 3, shade: [0.5, 0.55, 0.64], soft: 0.25 }); obj.add(pf.mesh);
+  const chips = new Solids(G.shard, mob ? 12 : 16, 1, { order: 3 }); obj.add(chips.mesh);
+  const sp = new Ribbons(mob ? 300 : 600, { order: 4, core: 0xfff0c0, halo: 0xff6a12, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
   const q = new THREE.Quaternion();
-  const NB = mob ? 30 : 72, NC = mob ? 14 : 34;
+  const NB = mob ? 18 : 30, NC = mob ? 8 : 14, NK = 10;
   function update(t) {
-    pf.begin(t); cores.begin(t); drops.begin(); chips.begin(); sp.begin(); gl.begin(); back.begin();
-    // 中心冰火相撞的閃光（前 0.5 秒）：一邊橘紅、一邊冰藍
-    const fl = Math.exp(-t * 7), fl2 = sstep(0, 0.05, t) * Math.exp(-t * 2.6);
-    gl.add(-0.1, 0.02, 0.05, 0.6 * (0.6 + 0.6 * fl2), 1 * fl2, 0.42 * fl2, 0.1 * fl2, 0.5 * fl2, 0);
-    gl.add(0.1, -0.02, 0.04, 0.55 * (0.6 + 0.6 * fl2), 0.3 * fl2, 0.75 * fl2, 1 * fl2, 0.45 * fl2, 0);
-    gl.add(0, 0, 0.06, 0.3, fl, 0.95 * fl, 0.9 * fl, 0.4 * fl, 1.2 * fl);
-    const bk = 0.1 * Math.exp(-t * 1.5); back.add(0, 0, 0, 2.4, 0.5 * bk, 0.55 * bk, 0.6 * bk, bk, 0);
-    // 第一波：往外噴的蒸氣雲（越飛越慢、越漲越大，略往上飄）
-    for (let i = 0; i < NB; i++) {
-      const rs = RNG(seed, i); const d = unit(rs); d[1] = d[1] * 0.75 + 0.12; const dn = norm(d);
-      const delay = rs() * 0.1, tt = t - delay; if (tt <= 0) continue;
-      const life = 1.5 + 1.1 * rs(), e = tt / life; if (e >= 1) continue;
-      const spd = 1.0 + 0.9 * rs(), k = 2.8, s = (1 - Math.exp(-k * tt)) / k * spd * 1.55 + 0.05;
-      const lay = rs();                                 // 內層小、外層大
-      const x = dn[0] * s * (0.55 + 0.45 * lay), y = dn[1] * s * (0.55 + 0.45 * lay) + 0.1 * tt * tt, z = dn[2] * s * (0.55 + 0.45 * lay);
-      const size = (0.11 + 0.3 * easeOut(tt / 0.9, 2) + 0.12 * e) * (0.6 + 0.65 * rs());
-      const a = sstep(0, 0.05, tt) * (1 - sstep(0.4, 1, e)) * (0.78 + 0.2 * rs());
-      // 一開始內層帶冰火的顏色（自發光），很快變成乾淨的白蒸氣
-      const hot = i % 3 === 0, cold = i % 3 === 1, tint = Math.exp(-tt * 2.6) * (1 - lay * 0.5);
-      const er = hot ? 1 : 0.35, eg = hot ? 0.38 : 0.78, eb = hot ? 0.08 : 1;
-      pf.add(x, y, z, size, 0.96, 0.975, 1, a, er, eg, eb, (hot || cold) ? 2.4 * tint : 0, i * 7 + 3, 1);
+    pf.begin(t); chips.begin(); sp.begin();
+    const tb = t - T0;
+    // 冰晶核：10 片大碎冰朝外擠成一團、慢慢轉；裂縫的橘光越來越亮（熱度）；高峰時沿各自的方向炸開、受重力落下
+    for (let i = 0; i < NK; i++) {
+      const rs = RNG(seed, 700 + i); const d = unit(rs); tumble(q, rs, Math.max(0, t), tb < 0 ? 0.6 : 3);
+      const s = 0.09 + 0.06 * rs(); let x, y, z, k = 1;
+      if (tb < 0) { const g = sstep(0, 0.2, t), r0 = 0.1 * g; x = d[0] * r0; y = d[1] * r0 + 0.05; z = d[2] * r0; k = g; }
+      else { const v = 1.5 + 1.2 * rs(); x = d[0] * v * tb; y = 0.05 + (d[1] * 0.6 + 0.5) * v * tb - 2.6 * tb * tb; z = d[2] * v * tb; k = 1 - sstep(0.9, 1.4, tb); if (k <= 0) continue; }
+      chips.add(x, y, z, q, s * k, s * 1.5 * k, s * k, 0.85, 0.95, 1, 0.97, tb < 0 ? 0.25 + 0.75 * sstep(0.1, T0, t) : 0.2 * Math.exp(-tb * 4), i);
     }
-    // 雲裡透出來的火焰（-x 側）與冰藍寒氣（+x 側）：疊在蒸氣上、0.9 秒內熄掉
-    for (let j = 0; j < (mob ? 8 : 16); j++) {
-      const rs = RNG(seed, 200 + j), fire = j % 2 === 0; const d = unit(rs); const sd = fire ? -1 : 1;
-      const tt = t - 0.02 * rs(); if (tt <= 0) continue; const e = tt / (0.75 + 0.35 * rs()); if (e >= 1) continue;
-      const s = 0.1 + 0.38 * easeOut(tt / 0.5, 2) * (0.5 + 0.5 * rs());
-      const x = sd * (0.12 + 0.12 * rs()) + d[0] * s, y = d[1] * s * 0.8, z = d[2] * s * 0.6 + 0.1;
-      const k = (1 - sstep(0.3, 1, e)) * sstep(0, 0.04, tt);
-      const sz = (0.12 + 0.2 * easeOut(tt / 0.6)) * (0.7 + 0.5 * rs());
-      if (fire) cores.add(x, y, z, sz, 0.7, 0.12, 0.03, 0.34 * k, 1, 0.42, 0.08, 3.2 * k, j * 5 + 1, 1.5);
-      else cores.add(x, y, z, sz, 0.2, 0.5, 0.85, 0.3 * k, 0.35, 0.8, 1, 2.6 * k, j * 5 + 1, 1.5);
+    if (tb >= 0) {
+      // 蒸氣雲團：從中心往外、往上翻（越飛越慢、越漲越大）；最裡面幾團的縫透出一點火色（自發光很弱）
+      for (let i = 0; i < NB; i++) {
+        const rs = RNG(seed, i); const d = unit(rs); d[1] = Math.abs(d[1]) * 0.6 + 0.35; const dn = norm(d);
+        const tt = tb - rs() * 0.08; if (tt <= 0) continue; const life = 1.3 + 0.9 * rs(), e = tt / life; if (e >= 1) continue;
+        const sdist = (1 - Math.exp(-2.6 * tt)) / 2.6 * (0.8 + 0.6 * rs()) * 1.1;
+        const x = dn[0] * sdist, y = dn[1] * sdist + 0.25 * tt * tt, z = dn[2] * sdist;
+        const size = (0.1 + 0.2 * easeOut(tt / 0.8, 2)) * (0.7 + 0.5 * rs()), a = sstep(0, 0.06, tt) * (1 - sstep(0.5, 1, e)) * 0.95;
+        const inner = i % 4 === 0, hk = inner ? 1.4 * Math.exp(-tt * 3) : 0;
+        pf.add(x, y, z, size, 0.93, 0.95, 0.965, a, 1, 0.42, 0.08, hk, i * 7 + 3, 1);
+      }
+      // 之後中心冒出的蒸氣柱，往上翻
+      for (let j = 0; j < NC; j++) {
+        const rs = RNG(seed, 300 + j); const t0 = 0.25 + (j / NC) * 1.3, tt = tb - t0; if (tt <= 0) continue;
+        const life = 1.0 + 0.5 * rs(), e = tt / life; if (e >= 1) continue;
+        const ang = rs() * 6.28, rr = 0.05 + 0.15 * rs() + 0.2 * e;
+        pf.add(Math.cos(ang) * rr, 0.08 + (0.5 + 0.3 * rs()) * tt + 0.15 * tt * tt, Math.sin(ang) * rr, (0.08 + 0.18 * easeOut(e, 2)) * (0.7 + 0.5 * rs()), 0.95, 0.96, 0.975, sstep(0, 0.15, e) * (1 - sstep(0.45, 1, e)) * 0.7 * (1 - sstep(2.3, 2.8, t)), 0, 0, 0, 0, j * 13 + 5, 1.1);
+      }
+      // 幾道火星（冰火相撞的那一下）
+      for (let i = 0; i < (mob ? 8 : 16); i++) {
+        const rs = RNG(seed, 800 + i); const d = unit(rs); const v = 1.8 + 2.2 * rs(), tt = tb - 0.02 * rs(); if (tt <= 0) continue; const life = 0.35 + 0.4 * rs(); if (tt > life) continue;
+        const k = 1.6, sd = (1 - Math.exp(-k * tt)) / k * v, ve = Math.exp(-k * tt);
+        sp.spark(d[0] * sd, d[1] * sd - 0.8 * tt * tt, d[2] * sd, d[0] * ve, d[1] * ve - 1.6 * tt, d[2] * ve, 0.08, 0.011, (1 - tt / life) * 1.4);
+      }
     }
-    // 中心持續冒出的蒸氣柱（0.5 秒後），往上翻騰
-    for (let j = 0; j < NC; j++) {
-      const rs = RNG(seed, 300 + j); const t0 = 0.35 + (j / NC) * 1.9 + 0.05 * rs(), tt = t - t0; if (tt <= 0) continue;
-      const life = 1.1 + 0.6 * rs(), e = tt / life; if (e >= 1) continue;
-      const ang = rs() * 6.28, rr = 0.05 + 0.18 * rs() + 0.25 * e;
-      const x = Math.cos(ang) * rr, z = Math.sin(ang) * rr, y = 0.05 + (0.45 + 0.4 * rs()) * tt + 0.15 * tt * tt;
-      const fade = 1 - sstep(2.3, 2.8, t);
-      const size = (0.1 + 0.26 * easeOut(e, 2)) * (0.7 + 0.5 * rs());
-      pf.add(x, y, z, size, 0.97, 0.98, 1, sstep(0, 0.15, e) * (1 - sstep(0.45, 1, e)) * 0.6 * fade, 0, 0, 0, 0, j * 13 + 5, 1.1);
-    }
-    // 水珠：往外甩、受重力掉落，沿速度方向拉長
-    for (let i = 0; i < (mob ? 22 : 46); i++) {
-      const rs = RNG(seed, 600 + i); const d = unit(rs); d[1] = Math.abs(d[1]) * 0.7 + 0.1;
-      const v = 2.2 + 2.2 * rs(), tt = t - 0.02 - 0.05 * rs(); if (tt <= 0) continue; const life = 0.9 + 0.6 * rs(); if (tt > life) continue;
-      const x = d[0] * v * tt, y = d[1] * v * tt - 2.4 * tt * tt, z = d[2] * v * tt;
-      const vx = d[0] * v, vy = d[1] * v - 4.8 * tt, vz = d[2] * v; const vl = Math.hypot(vx, vy, vz);
-      q.setFromUnitVectors(_v.set(0, 1, 0), _v2.set(vx / vl, vy / vl, vz / vl));
-      const r0 = (0.008 + 0.014 * rs()) * (1 - sstep(0.7, 1, tt / life));
-      drops.add(x, y, z, q, r0, r0 * (1.4 + vl * 0.5), r0, 1, 1, 1, 0.95);
-    }
-    // 碎冰片（冰被炸碎）
-    for (let i = 0; i < (mob ? 8 : 18); i++) {
-      const rs = RNG(seed, 700 + i); const d = unit(rs); const v = 1.6 + 1.8 * rs(), tt = t - 0.02; if (tt <= 0) continue; const life = 0.8 + 0.5 * rs(); if (tt > life) continue;
-      const x = d[0] * v * tt, y = d[1] * v * tt - 2.0 * tt * tt, z = d[2] * v * tt; tumble(q, rs, tt, 3);
-      const s = (0.025 + 0.035 * rs()) * (1 - sstep(0.6, 1, tt / life));
-      chips.add(x, y, z, q, s, s, s, 1, 1, 1, 0.95, 0, i);
-    }
-    // 火星：細長火花往外飛、受重力下墜
-    for (let i = 0; i < (mob ? 14 : 34); i++) {
-      const rs = RNG(seed, 800 + i); const d = unit(rs); const v = 1.8 + 2.4 * rs(), tt = t - 0.03 * rs(); if (tt <= 0) continue; const life = 0.5 + 0.7 * rs(); if (tt > life) continue;
-      const k = 1.6, s = (1 - Math.exp(-k * tt)) / k * v, ve = Math.exp(-k * tt);
-      const x = d[0] * s, y = d[1] * s - 0.8 * tt * tt, z = d[2] * s, b = (1 - tt / life) * (1.2 + 0.6 * rs());
-      sp.spark(x, y, z, d[0] * ve, d[1] * ve - 1.6 * tt, d[2] * ve, 0.09, 0.012, b);
-    }
-    pf.end(); cores.end(); drops.end(); chips.end(); sp.end(); gl.end(); back.end();
+    pf.end(); chips.end(); sp.end();
     return t < DUR;
   }
   return api(obj, update);
@@ -471,15 +467,15 @@ function ghostTint(root) {
     m.needsUpdate = true; });
 }
 export function createPlasmaBurst(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 23, DUR = 2.6, TC = 1.7, TD = 1.95;
+  const mob = !!opts.mobile, seed = opts.seed ?? 23, DUR = 1.8, TC = 0.55, TD = 0.7;   // V0.1.27 PC（B §8.1）：0.55 秒漲大 → 0.15 秒塌縮到 70% → 炸開，1 秒內收掉
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
   const NW = mob ? 2 : 5, wisps = [];   // 手機：小鬼火 3 → 2 團（每團都是一塊要逐點計算的立體火焰，量到整招是舊版的 6.7 倍）
-  const mk = (sd, st) => { const h = FIRE.createOrb({ mobile: mob, seed: sd, stepsM: st }); ghostTint(h.obj); obj.add(h.obj); return h; };
+  const mk = (sd, st) => { const h = FIRE.createOrb({ mobile: mob, seed: sd, stepsM: st }); obj.add(h.obj); return h; };   // V0.1.27（B §8.1 電漿爆＝火形・雷質）：保留火的橘紅（不再換成藍紫鬼火），紫白電絲纏在火球上
   const main = mk(seed, 6);
   for (let k = 0; k < NW; k++) wisps.push({ h: mk(seed + 3 + k, 4), st: { flying: true, dir: new THREE.Vector3(1, 0, 0), heat: 0.6 }, p: new THREE.Vector3(), q: new THREE.Vector3() });
-  const ribP = new Ribbons(mob ? 5000 : 10000, { order: 30, core: 0xfbf4ff, halo: 0x8a3cff, haloA: 0.6 }); obj.add(ribP.mesh);
-  const ribB = new Ribbons(mob ? 4000 : 8000, { order: 30, core: 0xf2fbff, halo: 0x2a7cff, haloA: 0.6 }); obj.add(ribB.mesh);
+  const ribP = new Ribbons(mob ? 5000 : 10000, { order: 30, mode: 1, core: 0xfdfbff, halo: 0x6a3cff, haloA: 0.55 }); obj.add(ribP.mesh);
+  const ribB = new Ribbons(mob ? 4000 : 8000, { order: 30, mode: 1, core: 0xf4eeff, halo: 0x9b7bff, ink: 0x2a1660, haloA: 0.5 }); obj.add(ribB.mesh);
   const gl = new Glows(12, { order: 31 }); obj.add(gl.mesh);
   const mainSt = { flying: false, heat: 1 }; let boom = null, last = 0;
   function update(t) {
@@ -490,7 +486,7 @@ export function createPlasmaBurst(opts = {}) {
     if (live) {
       const grow = sstep(0, 0.3, t), pu = 0.9 + 0.1 * Math.sin(t * 27) * Math.sin(t * 17);
       // 中間的大鬼火：越燒越大，塌縮時更亮
-      main.obj.scale.setScalar((0.75 + 0.75 * g) * grow * (1 + 0.35 * col)); mainSt.heat = 0.8 + 1.2 * g + 2 * col; main.update(t, dt, mainSt);
+      main.obj.scale.setScalar((0.6 + 0.35 * g) * grow * (1 - 0.3 * col)); mainSt.heat = 0.55 + 0.35 * g;   // 橘紅火球（不燒到白黃） main.update(t, dt, mainSt);
       // 繞著飄的小鬼火（軌道一高一低、一正一反，越轉越快；尾巴往後拖）
       const pos = [];
       for (let k = 0; k < NW; k++) {
@@ -511,17 +507,17 @@ export function createPlasmaBurst(opts = {}) {
         else if (pick < 0.75) b2 = [0, 0.15, 0]; else { b2 = pos[Math.floor(rc() * NW)]; if (!b2 || b2 === a) b2 = [0, 0.15, 0]; }
         strike(i % 2 ? ribP : ribB, rc, rf, a, b2, { lv: mob ? 4 : 5, ro: 0.3, w0: 0.032, w1: 0.012, b0: 1.9 * f, b1: 0.9 * f, br: mob ? 1 : 2, sp: 1.2, bl: 0.45, grow: sstep(0, 0.2, ph) }, mob ? 1 : 2);
       }
-      const bk = 0.16 * pu; back.add(0, 0.2, 0, (1.3 + 1.0 * g) * cs + 0.4, 0.35 * bk, 0.3 * bk, 1 * bk, bk, 0);
+      // V0.1.27：不再加外圍藍紫光暈（B4）
     }
     // 爆開：鬼火大爆炸（跟火的爆炸同一套）＋密集的放射閃電
     const td = t - TD;
     if (td >= 0) {
-      if (!boom && FIRE.createExplosion) { boom = FIRE.createExplosion({ mobile: mob, seed: seed + 11 }); ghostTint(boom.obj); boom.obj.scale.setScalar(1.25); obj.add(boom.obj); boom.alive = true; }
+      if (!boom && FIRE.createExplosion) { boom = FIRE.createExplosion({ mobile: mob, seed: seed + 11 }); boom.obj.scale.setScalar(0.55); obj.add(boom.obj); boom.alive = true; }
       if (boom && boom.alive) { boom.alive = boom.update(td, dt, {}) !== false; boom.obj.visible = boom.alive; }
-      burstBolts(ribP, seed + 1, td, { n: mob ? 14 : 22, len: 1.7, w: 0.055, dur: 0.5, mob });
-      burstBolts(ribB, seed + 2, td, { n: mob ? 10 : 16, len: 1.35, w: 0.05, dur: 0.45, mob });
+      burstBolts(ribP, seed + 1, td, { n: mob ? 6 : 8, len: 1.5, w: 0.05, dur: 0.45, mob });   // 高峰：8～12 道分岔閃電（B §8.1）
+      burstBolts(ribB, seed + 2, td, { n: mob ? 3 : 4, len: 1.2, w: 0.045, dur: 0.4, mob });
       sparkBurst(ribB, seed + 3, td, { n: mob ? 30 : 70, v: 3.6, life: 0.45, len: 0.12, w: 0.013, g: 0.6 });
-      const f = Math.exp(-td * 11); gl.add(0, 0, 0, 0.9 * (0.5 + 0.5 * f), 0.8 * f, 0.8 * f, f, 0.5 * f, 1.6 * f);
+      const f = Math.exp(-td * 14); gl.add(0, 0, 0, 0.5 * (0.5 + 0.5 * f), f, 0.7 * f, 0.4 * f, 0.4 * f, 1.0 * f);
     }
     ribP.end(); ribB.end(); gl.end(); back.end();
     return t < DUR;
@@ -530,64 +526,100 @@ export function createPlasmaBurst(opts = {}) {
 }
 
 // ================== 3. 冰晶雷暴（冰＋雷，3 秒） ==================
-// 六顆冰晶在 XY 平面圍成一圈（尖端朝外）繞 z 軸轉，閃電在冰晶之間依序跳；2.25 秒全部碎裂放電
+// 六顆大冰晶在 XY 平面圍成一圈（尖端朝外）繞 z 軸轉，一顆顆從無到有長出來、自轉、越長越長，旁邊再長出小冰晶；
+// 中間一團旋轉的冷霧＋一陣陣往外噴的冰屑；閃電是「冰晶連冰晶」的鏈（依序跳、蓄滿後整圈連起來，內圈小冰晶也串進去）；
+// 2.25 秒全部碎裂放電，噴出冰霧
 export function createIceStorm(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 31, DUR = 3.0, TS = 2.25, RR = 0.72, N = 6;
+  const mob = !!opts.mobile, seed = opts.seed ?? 31, DUR = 3.0, TS = 2.25, RR = 0.72, N = 6, NI = mob ? 4 : 7, NSD = mob ? 1 : 2, NDUST = mob ? 18 : 40;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
   const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
-  const mist = new Puffs(mob ? 10 : 22, { order: 1, oct: 2, shade: [0.55, 0.62, 0.75], soft: 0.15 }); obj.add(mist.mesh);
-  const cry = new Solids(G.crystal, N, 1, { order: 2, flash: 0xb8a8ff }); obj.add(cry.mesh);
-  const shards = new Solids(G.shard, mob ? 36 : 60, 1, { order: 2, flash: 0xb8a8ff }); obj.add(shards.mesh);
-  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, core: 0xf6f2ff, halo: 0x8a6cff }); obj.add(rib.mesh);
-  const gl = new Glows(24, { order: 4 }); obj.add(gl.mesh);
+  const mist = new Puffs(mob ? 16 : 34, { order: 1, oct: 2, shade: [0.46, 0.54, 0.7], soft: 0.15 }); obj.add(mist.mesh);
+  const cry = new Solids(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: 0xb8a8ff }); obj.add(cry.mesh);
+  const shards = new Solids(G.shard, (mob ? 36 : 60) + NDUST, 1, { order: 2, flash: 0xb8a8ff }); obj.add(shards.mesh);
+  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x6a5cff, haloA: 0.6 }); obj.add(rib.mesh);
+  const gl = new Glows(28, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  const pos = [];
+  const pos = [], tips = [], inner = [];
   const spin = t => 0.5 * t + 0.55 * t * t;
+  // 長出來：0 → 1.12 → 1（彈一下）
+  const grow = x => x <= 0 ? 0 : x < 1 ? easeOut(x, 3) * 1.12 : 1 + 0.12 * Math.exp(-(x - 1) * 5) * Math.cos((x - 1) * 9);
   function update(t) {
     mist.begin(t); cry.begin(); shards.begin(); rib.begin(); gl.begin(); back.begin();
-    const ang0 = spin(Math.min(t, TS)); pos.length = 0;
-    const charge = sstep(0.4, 1.6, t);
+    const tc = Math.min(t, TS), ang0 = spin(tc); pos.length = 0; tips.length = 0; inner.length = 0;
+    const charge = sstep(0.4, 1.6, t), alive = t < TS;
     const step = 0.11, ks = Math.floor(Math.max(0, t - 0.45) / step), hitPh = (Math.max(0, t - 0.45) % step) / step;
     for (let i = 0; i < N; i++) {
       const a = ang0 + i / N * 6.2832, rs = RNG(seed, i);
-      const app = sstep(i * 0.06, i * 0.06 + 0.35, t), pop = app * (1 + 0.15 * Math.sin(app * 3.14));
-      const r = RR * (0.6 + 0.4 * app) + 0.02 * Math.sin(t * 3 + i);
-      const x = Math.cos(a) * r, y = Math.sin(a) * r, z = 0.05 * Math.sin(t * 2.3 + i * 1.7);
-      pos.push([x, y, z]);
-      if (t < TS) {
-        q.setFromUnitVectors(Y, _v.set(Math.cos(a), Math.sin(a), 0)); q2.setFromAxisAngle(Y, t * 1.5 + i); q.multiply(q2);
-        const lit = t > 0.45 ? (((ks % N) === i) ? (1 - hitPh) : (((ks - 1) % N) === i ? 0.4 * (1 - hitPh) : 0)) : 0;
-        const sc = pop * (0.95 + 0.1 * rs());
-        cry.add(x, y, z, q, 0.85 * sc, 0.62 * sc, 0.85 * sc, 1, 1, 1, 0.95, 0, i * 3 + 1, 0, 0.7 * lit + 0.25 * charge);
-        gl.add(x * 1.25, y * 1.25, z, 0.12 + 0.1 * lit, 0.5 * lit, 0.45 * lit, lit, 0.4 * lit, 0.9 * lit);
+      const gi = grow((tc - i * 0.07) / 0.32), len = (0.62 + 0.26 * charge) * gi * (0.92 + 0.16 * rs());
+      const r = RR * (0.62 + 0.38 * Math.min(gi, 1)) + 0.025 * Math.sin(t * 3 + i);
+      const x = Math.cos(a) * r, y = Math.sin(a) * r, z = 0.1 * Math.sin(t * 2.3 + i * 1.7);
+      pos.push([x, y, z]); tips.push([x + Math.cos(a) * len * 0.45, y + Math.sin(a) * len * 0.45, z]);
+      if (!alive || gi <= 0) continue;
+      // 主冰晶：尖端朝外、自轉；輪到電弧打到的那顆最亮
+      _v.set(Math.cos(a), Math.sin(a), 0.18 * Math.sin(t * 1.7 + i)).normalize(); q.setFromUnitVectors(Y, _v); q2.setFromAxisAngle(Y, t * (1.6 + 0.5 * rs()) + i); q.multiply(q2);
+      const lit = t > 0.45 ? (((ks % N) === i) ? (1 - hitPh) : (((ks - 1) % N) === i ? 0.4 * (1 - hitPh) : 0)) : 0;
+      cry.add(x, y, z, q, 0.85 * Math.min(gi, 1.05), len, 0.85 * Math.min(gi, 1.05), 1, 1, 1, 0.95, 0, i * 3 + 1, 0, 0.7 * lit + 0.25 * charge);
+      gl.add(tips[i][0], tips[i][1], z, 0.1 + 0.1 * lit, 0.5 * lit, 0.45 * lit, lit, 0.4 * lit, 0.9 * lit);
+      // 從主冰晶根部斜長出來的小冰晶（晚一點才長）
+      for (let k = 0; k < NSD; k++) {
+        const sg = k ? -1 : 1, gs = grow((tc - 0.35 - i * 0.07 - k * 0.12) / 0.3); if (gs <= 0) continue;
+        const aa = a + sg * (0.45 + 0.15 * rs()), bx = x - Math.cos(a) * 0.08, by = y - Math.sin(a) * 0.08;
+        _v.set(Math.cos(aa), Math.sin(aa), sg * 0.35).normalize(); q.setFromUnitVectors(Y, _v); q2.setFromAxisAngle(Y, -t * 2.2 + k); q.multiply(q2);
+        const sl = (0.26 + 0.12 * charge) * gs;
+        cry.add(bx + _v.x * sl * 0.5, by + _v.y * sl * 0.5, z + _v.z * sl * 0.5, q, 0.5 * Math.min(gs, 1), sl, 0.5 * Math.min(gs, 1), 1, 1, 1, 0.92, 0, i * 3 + k + 40, 0.15, 0.3 * charge);
       }
     }
-    // 冰晶之間的閃電：依序一顆跳一顆（主電弧），蓄電越久越多細電弧把整圈串起來
-    if (t > 0.45 && t < TS) {
+    // 內圈小冰晶：反方向快轉、有 3D 傾角，也會被電鏈串起來
+    for (let j = 0; j < NI; j++) {
+      const rs = RNG(seed, 50 + j), gi = grow((tc - 0.5 - j * 0.06) / 0.3);
+      const a = -ang0 * 1.6 + j / NI * 6.2832, r = 0.36 + 0.05 * Math.sin(t * 2 + j), tl = 0.5 * Math.sin(j * 2.3);
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * Math.cos(tl), z = Math.sin(a) * r * Math.sin(tl) + 0.05;
+      inner.push([x, y, z]); if (!alive || gi <= 0) continue;
+      tumble(q, rs, t, 1.5); const s = (0.3 + 0.08 * rs()) * Math.min(gi, 1.1);
+      cry.add(x, y, z, q, 0.5 * s, s, 0.5 * s, 1, 1, 1, 0.9, 0, 60 + j, 0.1, 0.4 * charge);
+    }
+    // 電鏈：主電弧依序跳（冰晶 → 下一顆冰晶）；蓄電越久整圈越多段一起亮；內圈小冰晶彼此、和外圈冰晶之間也有細電弧
+    if (t > 0.45 && alive) {
       const i0 = ks % N, i1 = (ks + 1) % N; const rc = RNG(seed, 100, ks), rf = RNG(seed, 101, Math.floor(t * 50));
       const f = 1 - 0.6 * hitPh;
-      strike(rib, rc, rf, pos[i0], pos[i1], { lv: mob ? 5 : 6, ro: 0.3, w0: 0.04, w1: 0.03, b0: 1.8 * f, b1: 1.5 * f, br: mob ? 1 : 2, sp: 1.0, bl: 0.35 }, 1);
+      strike(rib, rc, rf, tips[i0], tips[i1], { lv: mob ? 5 : 6, ro: 0.26, w0: 0.03, w1: 0.024, b0: 2.0 * f, b1: 1.7 * f, br: 1, sp: 0.9, bl: 0.3 }, 1);
       const ring = Math.round(N * charge);
       for (let j = 0; j < ring; j++) {
         const a = (i1 + j) % N, b = (a + 1) % N; if (a === i0) continue;
         const kk = Math.floor(t * 12 + j * 0.31); const rc2 = RNG(seed, 200 + j, kk), rf2 = RNG(seed, 201 + j, Math.floor(t * 50));
         const fl = 0.65 + 0.35 * Math.sin(t * 40 + j * 2);
-        strike(rib, rc2, rf2, pos[a], pos[b], { lv: mob ? 4 : 5, ro: 0.33, w0: 0.028, w1: 0.022, b0: 1.3 * fl * charge, b1: 1.2 * fl * charge, br: 1, sp: 1.1, bl: 0.3 }, mob ? 0 : 1);
+        strike(rib, rc2, rf2, tips[a], tips[b], { lv: mob ? 4 : 5, ro: 0.28, w0: 0.022, w1: 0.018, b0: 1.4 * fl * charge, b1: 1.3 * fl * charge, br: 0, sp: 1, bl: 0.3 }, 0);
       }
-      if (charge > 0.3) for (let j = 0; j < 2; j++) {
-        const kk = Math.floor(t * 7 + j * 0.5), ph = (t * 7 + j * 0.5) % 1; if (ph > 0.4) continue;
-        const rc2 = RNG(seed, 300 + j, kk), rf2 = RNG(seed, 301 + j, Math.floor(t * 50)); const a = Math.floor(rc2() * N);
-        strike(rib, rc2, rf2, pos[a], [0, 0, 0], { lv: 5, ro: 0.3, w0: 0.026, w1: 0.012, b0: 1.4 * (1 - ph / 0.4), b1: 0.8, br: 1, sp: 1, bl: 0.35 }, 1);
+      // 內圈：小冰晶串成內環，偶爾一條連到外圈的冰晶
+      if (charge > 0.2) for (let j = 0; j < NI; j++) {
+        const kk = Math.floor(t * 9 + j * 0.43), ph = (t * 9 + j * 0.43) % 1; if (ph > 0.6 || H(seed, 250 + j, kk) > 0.35 + 0.5 * charge) continue;
+        const rc2 = RNG(seed, 260 + j, kk), rf2 = RNG(seed, 261 + j, Math.floor(t * 50));
+        const toOut = rc2() < 0.35, b = toOut ? pos[Math.floor(rc2() * N)] : inner[(j + 1) % NI];
+        strike(rib, rc2, rf2, inner[j], b, { lv: 4, ro: 0.3, w0: 0.016, w1: 0.012, b0: 1.3 * (1 - ph / 0.6) * charge, b1: 1.0 * charge, br: 0, sp: 1, bl: 0.3 }, 0);
       }
-      const ck = 0.25 + 0.5 * charge; gl.add(0, 0, 0, 0.35 + 0.2 * charge, 0.55 * ck, 0.5 * ck, ck, 0.35 * ck, 0.6 * charge);
+      const ck = 0.2 + 0.4 * charge; gl.add(0, 0, 0.05, 0.22 + 0.12 * charge, 0.55 * ck, 0.6 * ck, ck, 0.35 * ck, 0.7 * charge);
     }
-    // 寒氣
-    for (let j = 0; j < (mob ? 10 : 22); j++) {
-      const rs = RNG(seed, 400 + j), a = rs() * 6.28 + ang0 * 0.6, r = RR * (0.75 + 0.5 * rs());
-      const e = sstep(0, 0.5, t), x = Math.cos(a) * r, y = Math.sin(a) * r, z = (rs() - 0.5) * 0.3;
-      mist.add(x, y, z, 0.16 + 0.12 * rs() + (t > TS ? (t - TS) * 0.5 : 0), 0.85, 0.92, 1, 0.14 * e * (1 - sstep(TS + 0.2, DUR, t)), 0.5, 0.6, 1, 0.3 * charge, j * 11, 1.2);
+    // 核心：一團旋轉的冷霧（越蓄越濃），加上外圈稀薄寒氣
+    const NMc = mob ? 8 : 18;
+    for (let j = 0; j < NMc; j++) {
+      const rs = RNG(seed, 400 + j), a = rs() * 6.28 + ang0 * (0.8 + 0.6 * rs()), r = 0.08 + 0.26 * rs() * (0.6 + 0.4 * charge);
+      const e = sstep(0.1, 0.7, t), x = Math.cos(a) * r, y = Math.sin(a) * r, z = (rs() - 0.5) * 0.25;
+      const sz = (0.13 + 0.1 * rs()) * (0.7 + 0.5 * charge) + (t > TS ? (t - TS) * 0.9 : 0);
+      mist.add(x, y, z, sz, 0.82, 0.9, 1, (0.2 + 0.18 * charge) * e * (1 - sstep(TS + 0.15, DUR, t)), 0.45, 0.55, 1, 0.35 + 0.5 * charge, j * 11, 1.3);
     }
-    // 碎裂
+    for (let j = 0; j < (mob ? 6 : 12); j++) {
+      const rs = RNG(seed, 450 + j), a = rs() * 6.28 + ang0 * 0.5, r = RR * (0.8 + 0.45 * rs());
+      const e = sstep(0, 0.6, t), x = Math.cos(a) * r, y = Math.sin(a) * r, z = (rs() - 0.5) * 0.35;
+      mist.add(x, y, z, 0.17 + 0.1 * rs(), 0.86, 0.92, 1, 0.12 * e * (1 - sstep(TS, TS + 0.3, t)), 0.5, 0.6, 1, 0.25 * charge, j * 13 + 5, 1.2);
+    }
+    // 冰屑：從核心一陣一陣往外噴（小、很多、帶一點電光）
+    if (alive) for (let j = 0; j < NDUST; j++) {
+      const P0 = 0.55 + 0.35 * H(seed, 470, j), ph0 = t / P0 + H(seed, 471, j), k = Math.floor(ph0), ph = ph0 - k; if (t - ph * P0 < 0.35) continue;
+      const rs = RNG(seed, 480 + j, k), d = unit(rs); d[2] *= 0.5; const dn = norm(d), rr = 0.05 + 0.75 * easeOut(ph, 2);
+      tumble(q, rs, t, 5); const s = (0.012 + 0.016 * rs()) * Math.sin(Math.PI * ph) * (0.6 + 0.4 * charge);
+      shards.add(dn[0] * rr, dn[1] * rr, dn[2] * rr, q, s, s, s, 1, 1, 1, 0.95, 0, 90 + j, 0.4, 0.5 * charge);
+    }
+    // 碎裂：碎冰飛散＋冰霧噴開＋放射閃電
     const ts = t - TS;
     if (ts >= 0) {
       const per = Math.floor((mob ? 36 : 60) / N), e = ts / (DUR - TS);
@@ -597,18 +629,23 @@ export function createIceStorm(opts = {}) {
           const rs = RNG(seed, 500 + i, j); const d = unit(rs); const out = 1.2 + 1.6 * rs();
           const vx = Math.cos(a) * out * 0.7 + d[0] * 0.8, vy = Math.sin(a) * out * 0.7 + d[1] * 0.8, vz = d[2] * 1.0;
           const kk = 2.2, s = (1 - Math.exp(-kk * ts)) / kk;
-          tumble(q, rs, ts, 4); const sz = (0.045 + 0.06 * rs()) * (1 - sstep(0.55, 1, e));
+          tumble(q, rs, ts, 4); const sz = (0.035 + 0.06 * rs()) * (1 - sstep(0.55, 1, e));
           const off = (rs() - 0.5) * 0.3;
-          shards.add(c[0] + Math.cos(a) * off + vx * s, c[1] + Math.sin(a) * off + vy * s - 0.6 * ts * ts, c[2] + vz * s, q, sz, sz, sz, 1, 1, 1, 0.95, 0, i * 7 + j, 0, 0.8 * Math.exp(-ts * 6));
+          shards.add(c[0] + Math.cos(a) * off + vx * s, c[1] + Math.sin(a) * off + vy * s - 0.6 * ts * ts, c[2] + vz * s, q, sz, sz * 1.3, sz, 1, 1, 1, 0.95, 0, i * 7 + j, 0.2, 0.8 * Math.exp(-ts * 6));
+        }
+        // 每顆冰晶碎掉的地方噴出一團冰霧
+        for (let j = 0; j < (mob ? 1 : 2); j++) {
+          const rs = RNG(seed, 560 + i, j), s = 0.06 + 0.5 * easeOut(ts / 0.6, 2) * (0.6 + 0.4 * rs());
+          mist.add(c[0] + Math.cos(a) * s, c[1] + Math.sin(a) * s, c[2] + (rs() - 0.5) * 0.2, (0.12 + 0.26 * easeOut(e, 2)) * (0.8 + 0.4 * rs()), 0.9, 0.95, 1, 0.42 * (1 - sstep(0.35, 1, e)), 0.5, 0.6, 1, 0.6 * Math.exp(-ts * 5), 70 + i * 3 + j, 1.2);
         }
       }
       const dirs = pos.map(p => norm([p[0], p[1], p[2]])).concat(Array.from({ length: 6 }, (_, j) => unit(RNG(seed, 600 + j))));
-      burstBolts(rib, seed + 7, ts, { n: mob ? 9 : 12, len: 1.4, w: 0.05, dur: DUR - TS, mob, dirs });
+      burstBolts(rib, seed + 7, ts, { n: mob ? 9 : 12, len: 1.4, w: 0.04, dur: DUR - TS, mob, dirs });
       const f = Math.exp(-ts * 8);
-      gl.add(0, 0, 0, 1.0 * (0.6 + 0.4 * f), 0.75 * f, 0.7 * f, f, 0.6 * f, 1.6 * f);
-      for (let i = 0; i < N; i++) gl.add(pos[i][0], pos[i][1], pos[i][2], 0.3, 0.6 * f, 0.6 * f, f, 0.5 * f, 1.2 * f);
+      gl.add(0, 0, 0, 0.8 * (0.6 + 0.4 * f), 0.75 * f, 0.7 * f, f, 0.6 * f, 1.6 * f);
+      for (let i = 0; i < N; i++) gl.add(pos[i][0], pos[i][1], pos[i][2], 0.22, 0.6 * f, 0.6 * f, f, 0.5 * f, 1.2 * f);
     }
-    const bk = 0.18 * (0.4 + 0.6 * charge) * (1 - sstep(TS, DUR, t)); back.add(0, 0, 0, 2.6, 0.4 * bk, 0.35 * bk, 0.8 * bk, bk, 0);
+    const bk = 0.07 * (0.4 + 0.6 * charge) * (1 - sstep(TS, DUR, t)); back.add(0, 0, 0, 1.5, 0.4 * bk, 0.35 * bk, 0.8 * bk, bk, 0);
     mist.end(); cry.end(); shards.end(); rib.end(); gl.end(); back.end();
     return t < DUR;
   }
@@ -624,7 +661,7 @@ export function createMagnetRocks(opts = {}) {
   const dust = new Puffs(mob ? 14 : 30, { order: 1, oct: mob ? 2 : 3, shade: [0.55, 0.52, 0.5], soft: 0.25 }); obj.add(dust.mesh);
   const rocksA = new Solids(G.rockA, NR, 0, { order: 2 }); obj.add(rocksA.mesh);
   const peb = new Solids(G.pebble, NP + (mob ? 26 : 56), 0, { order: 2 }); obj.add(peb.mesh);
-  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, core: 0xf8f0ff, halo: 0x9a50ff }); obj.add(rib.mesh);
+  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x7a48ff }); obj.add(rib.mesh);
   const gl = new Glows(20, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(); const P = [];
   const orb = Array.from({ length: NR + NP }, (_, i) => {
@@ -669,7 +706,7 @@ export function createMagnetRocks(opts = {}) {
       const pu = (0.8 + 0.2 * Math.sin(t * 27)) * charge, pull = t > TP ? sstep(TP, TX, t) : 0;
       gl.add(0, 0, 0, 0.16 + 0.1 * pull, pu, 0.9 * pu, pu, 0.6 * pu, 1.3 * pu + pull);
       gl.add(0, 0, 0, 0.5, 0.45 * pu, 0.25 * pu, 0.8 * pu, 0.35 * pu, 0);
-      const bk = 0.16 * charge; back.add(0, 0, 0, 2.4, 0.5 * bk, 0.3 * bk, 0.85 * bk, bk, 0);
+      const bk = 0.07 * charge; back.add(0, 0, 0, 1.5, 0.5 * bk, 0.3 * bk, 0.85 * bk, bk, 0);
     }
     const tx = t - TX;
     if (tx >= 0) {
@@ -788,7 +825,7 @@ export function createLavaBurst(opts = {}) {
     // 噴口強光
     const pu = 0.85 + 0.15 * Math.sin(t * 17);
     gl.add(0, 0.08, 0, 0.6 * act, 1 * pu * act, 0.55 * pu * act, 0.15 * act, 0.6 * act, 0.8 * act);
-    back.add(0, 0.25, 0, 2.2, 0.5 * 0.25 * F, 0.12 * 0.25 * F, 0.02 * F, 0.22 * F, 0);
+    back.add(0, 0.25, 0, 1.4, 0.5 * 0.12 * F, 0.12 * 0.12 * F, 0.02 * F, 0.1 * F, 0);
     // 熔岩塊：持續噴出、畫拋物線，落地攤平後冷卻
     for (let i = 0; i < NB; i++) {
       const b = BL[i], tt = t - b.t0; if (tt < 0) continue;
@@ -841,72 +878,90 @@ export function createLavaBurst(opts = {}) {
   return api(obj, update);
 }
 
-// ================== 5. 冰岩崩（冰＋土，3 秒；原點＝地面，冰柱沿 +x 一列刺出） ==================
+// ================== 5. 冰岩崩（冰＋土，3 秒；原點＝地面） ==================
+// 冰柱從中心往外一圈圈放射狀刺出（中間最高、外圈較矮、往外傾、高低錯落；朝鏡頭那側較矮不擋視線），
+// 停留時冰柱還會慢慢長、表面有光掃過、根部冒寒氣；2.3 秒全部碎裂、噴出冰霧
 export function createGlacier(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 61, DUR = 3.0, TS = 2.3, NC = mob ? 5 : 7, X0 = -1.25, X1 = 1.25;
+  const mob = !!opts.mobile, seed = opts.seed ?? 61, DUR = 3.0, TS = 2.3;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
   const frost = crackMesh(2, { rm: 1.6, band: true, bh: 0.55, f: 4.5, w: 0.03, seed: 9, order: 0 }); obj.add(frost);
-  const dust = new Puffs(mob ? 16 : 36, { order: 1, oct: mob ? 2 : 3, shade: [0.58, 0.6, 0.66], soft: 0.25 }); obj.add(dust.mesh);
-  const rocks = new Solids(G.pebble, mob ? 24 : 48, 0, { order: 2 }); obj.add(rocks.mesh);
+  // 叢的配置：中心 1 叢＋內圈 6 叢＋外圈（手機 4／電腦 8）叢
+  const SPOTS = [[0, 0, 0]]; const N1 = 6, N2 = mob ? 4 : 8;
+  for (let i = 0; i < N1; i++) SPOTS.push([0.55, i / N1 * 6.2832 + 0.3, 1]);
+  for (let i = 0; i < N2; i++) SPOTS.push([1.1, i / N2 * 6.2832 + 0.05, 2]);
+  const NC = SPOTS.length;
+  const dust = new Puffs(mob ? 26 : 56, { order: 1, oct: mob ? 2 : 3, shade: [0.52, 0.56, 0.64], soft: 0.25 }); obj.add(dust.mesh);
+  const rocks = new Solids(G.pebble, mob ? 22 : 44, 0, { order: 2 }); obj.add(rocks.mesh);
   const spikes = new Solids(G.spike, NC * 4, 1, { order: 3, flash: 0xffffff }); obj.add(spikes.mesh);
-  const shards = new Solids(G.shard, mob ? 40 : 80, 1, { order: 3, flash: 0xffffff }); obj.add(shards.mesh);
-  const gl = new Glows(NC + 2, { order: 4, hot: 0xf4fbff }); obj.add(gl.mesh);
+  const shards = new Solids(G.shard, mob ? 60 : 130, 1, { order: 3, flash: 0xffffff }); obj.add(shards.mesh);
+  const gl = new Glows(NC + 4, { order: 4, hot: 0xf4fbff }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  // 每一叢：主冰柱＋2~3 根斜的小冰柱
-  const CL = Array.from({ length: NC }, (_, c) => {
-    const r = RNG(seed, c), x = lerp(X0, X1, c / (NC - 1)) + (r() - 0.5) * 0.12, mid = 1 - Math.abs(c / (NC - 1) - 0.5) * 0.9;
-    const sp = []; const n = 3 + (r() < 0.5 ? 1 : 0);
+  // 每一叢：主冰柱（往外傾）＋1~3 根斜的小冰柱
+  const CL = SPOTS.map(([rr, an, ring], c) => {
+    const r = RNG(seed, c), a = an + (r() - 0.5) * 0.35, rad = rr * (0.85 + 0.3 * r());
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad, front = z > 0.2 ? 0.55 : 1, lk = z > 0.2 ? 0.4 : 1;   // 朝鏡頭那側矮一點
+    const H0 = ring === 0 ? 1.05 + 0.2 * r() : ring === 1 ? 0.55 + 0.4 * r() : 0.3 + 0.3 * r();
+    const sp = []; const n = ring === 0 ? 4 : 2 + (r() < 0.5 ? 1 : 0);
     for (let k = 0; k < n; k++) {
-      const main = k === 0, a = r() * 6.28, tilt = main ? (r() - 0.5) * 0.35 : 0.35 + 0.45 * r();
-      sp.push({ ox: main ? 0 : Math.cos(a) * 0.1, oz: main ? 0 : Math.sin(a) * 0.12, ax: [Math.sin(a), 0, -Math.cos(a)], tilt: main ? tilt : tilt, h: main ? (0.75 + 0.45 * r()) * (0.75 + 0.35 * mid) : 0.3 + 0.35 * r(), w: main ? 0.13 + 0.05 * r() : 0.06 + 0.04 * r(), d: main ? 0 : 0.03 + 0.06 * r(), rot: r() * 6.28 });
+      const main = k === 0, sa = main ? a : a + (r() - 0.5) * 2.4;
+      const lean = (ring === 0 && main ? (r() - 0.5) * 0.15 : main ? 0.18 + 0.12 * ring + 0.15 * r() : 0.45 + 0.4 * r()) * lk;
+      sp.push({ ox: main ? 0 : Math.cos(sa) * 0.08, oz: main ? 0 : Math.sin(sa) * 0.08, ax: [Math.sin(sa), 0, -Math.cos(sa)], tilt: lean,
+        h: (main ? H0 : H0 * (0.35 + 0.35 * r())) * front, w: (main ? (ring === 0 ? 0.17 : 0.12) + 0.04 * r() : 0.05 + 0.04 * r()) * (front < 1 ? 0.7 : 1), d: main ? 0 : 0.03 + 0.07 * r(), rot: r() * 6.28 });
     }
-    return { x, z: (r() - 0.5) * 0.25, te: 0.08 + c * 0.13, sp, r };
+    return { x, z, te: 0.06 + rr * 0.28 + 0.05 * r(), sp, r, ring };
   });
   function update(t) {
     dust.begin(t); rocks.begin(); spikes.begin(); shards.begin(); gl.begin();
-    const front = X0 - 0.2 + (t - 0.08) / 0.13 * ((X1 - X0) / (NC - 1));
-    const FU = frost.material.uniforms; FU.uBand.value.set(Math.min(front + 0.25, 2), 0.5); FU.uA.value = sstep(0, 0.15, t) * (1 - sstep(2.5, DUR, t));
+    const FU = frost.material.uniforms; FU.uBand.value.set(2, 0.5); FU.uA.value = sstep(0, 0.15, t) * (1 - sstep(2.5, DUR, t));
     const ts = t - TS;
-    for (const C of CL) {
-      const tt = t - C.te; if (tt < 0) continue;
+    for (let c = 0; c < NC; c++) {
+      const C = CL[c], tt = t - C.te; if (tt < 0) continue;
+      const creep = 1 + 0.1 * sstep(0.3, TS, tt);                        // 停留時慢慢再長一點
+      const glint = Math.pow(Math.max(0, Math.sin(t * 2.2 - Math.hypot(C.x, C.z) * 3 + c)), 12);   // 一道光從中心往外掃過
       for (let k = 0; k < C.sp.length; k++) {
         const S = C.sp[k], tk = tt - S.d; if (tk < 0) continue;
         const g = clamp(tk / 0.16, 0, 1), grow = g < 1 ? easeOut(g, 3) * 1.08 : 1 + 0.08 * Math.exp(-(tk - 0.16) * 12) * Math.cos((tk - 0.16) * 30);
         if (ts < 0) {
           _v.set(S.ax[0], 0, S.ax[2]); q.setFromAxisAngle(_v, S.tilt); q2.setFromAxisAngle(Y, S.rot); q.multiply(q2);
-          spikes.add(C.x + S.ox, -0.02, C.z + S.oz, q, S.w, S.h * Math.min(grow, 1.1), S.w * 0.9, 1, 1, 1, 0.92, 0, C.x * 10 + k, 0, 0.5 * Math.exp(-tk * 6));
+          spikes.add(C.x + S.ox, -0.02, C.z + S.oz, q, S.w * (0.9 + 0.1 * creep), S.h * Math.min(grow, 1.1) * creep, S.w * 0.9, 1, 1, 1, 0.92, 0, c * 10 + k, 0.1 * C.ring, 0.5 * Math.exp(-tk * 6) + 0.35 * glint);
         }
       }
-      if (tt < 0.05 && ts < 0) gl.add(C.x, 0.1, C.z, 0.6, 0.6, 0.7, 0.8, 0.5, 0.5);
+      if (tt < 0.06 && ts < 0) gl.add(C.x, 0.1, C.z, 0.45, 0.6, 0.7, 0.8, 0.45, 0.5);
       // 刺出時炸起的土石
-      const per = Math.floor((mob ? 24 : 48) / NC);
+      const per = Math.floor((mob ? 22 : 44) / NC);
       for (let j = 0; j < per; j++) {
-        const rs = RNG(seed, 100 + C.x * 10, j); const a = rs() * 6.28, h = 0.3 + 0.8 * rs(), vy = 1.6 + 1.8 * rs(), tj = tt - 0.02 * rs(); if (tj < 0) continue;
+        const rs = RNG(seed, 100 + c, j); const a = rs() * 6.28, h = 0.3 + 0.8 * rs(), vy = 1.6 + 1.8 * rs(), tj = tt - 0.02 * rs(); if (tj < 0) continue;
         const tl = 2 * vy / 7.5, te = Math.min(tj, tl), after = tj - tl; if (after > 0.5) continue;
         tumble(q, rs, te, 3); const s = (0.02 + 0.03 * rs()) * (after > 0 ? 1 - after / 0.5 : 1);
-        rocks.add(C.x + Math.cos(a) * h * te, Math.max(0.01, vy * te - 3.75 * te * te), C.z + Math.sin(a) * h * te, q, s * 1.2, s, s, 0.45, 0.38, 0.32, 1, 0, j + C.x * 7, 0.25);
+        rocks.add(C.x + Math.cos(a) * h * te, Math.max(0.01, vy * te - 3.75 * te * te), C.z + Math.sin(a) * h * te, q, s * 1.2, s, s, 0.45, 0.38, 0.32, 1, 0, j + c * 7, 0.25);
       }
-      // 雪霧＋塵土
-      for (let j = 0; j < Math.floor((mob ? 16 : 36) / NC); j++) {
-        const rs = RNG(seed, 300 + C.x * 10, j); const a = rs() * 6.28, life = 1.0 + 0.6 * rs(), e = tt / life; if (e >= 1) continue;
-        const s = 0.08 + 0.35 * easeOut(e, 2) * (0.5 + 0.5 * rs());
-        dust.add(C.x + Math.cos(a) * s, 0.08 + 0.25 * e * rs(), C.z + Math.sin(a) * s, (0.12 + 0.22 * easeOut(e)) * (0.7 + 0.5 * rs()), 0.92, 0.94, 0.97, 0.55 * sstep(0, 0.08, e) * (1 - sstep(0.4, 1, e)), 0, 0, 0, 0, j * 5 + C.x * 3, 1);
+      // 刺出時的雪霧＋停留時根部飄的寒氣
+      if (ts < 0) for (let j = 0; j < (mob ? 1 : 2); j++) {
+        const rs = RNG(seed, 300 + c, j); const a = rs() * 6.28, life = 1.0 + 0.6 * rs(), e = tt / life;
+        if (e < 1) { const s = 0.06 + 0.3 * easeOut(e, 2) * (0.5 + 0.5 * rs());
+          dust.add(C.x + Math.cos(a) * s, 0.06 + 0.22 * e * rs(), C.z + Math.sin(a) * s, (0.1 + 0.2 * easeOut(e)) * (0.7 + 0.5 * rs()), 0.92, 0.95, 0.99, 0.5 * sstep(0, 0.08, e) * (1 - sstep(0.4, 1, e)), 0, 0, 0, 0, j * 5 + c * 3, 1); }
+        const P0 = 1.3 + 0.5 * rs(), ph = ((tt + rs() * P0) % P0) / P0;
+        if (tt > 0.5) dust.add(C.x + Math.cos(a) * 0.1 + 0.15 * ph, 0.04 + 0.12 * ph, C.z + Math.sin(a) * 0.1, 0.08 + 0.1 * ph, 0.9, 0.95, 1, 0.22 * Math.sin(Math.PI * ph), 0.5, 0.65, 1, 0.12, 40 + c * 3 + j, 1.2);
       }
     }
-    // 全部碎裂
+    // 全部碎裂：冰柱炸成碎冰往外噴、落下；每叢噴一團冰霧
     if (ts >= 0) {
-      const e = ts / (DUR - TS), per = Math.floor((mob ? 40 : 80) / NC);
+      const e = ts / (DUR - TS), per = Math.floor((mob ? 60 : 130) / NC);
       for (let c = 0; c < NC; c++) {
-        const C = CL[c], S = C.sp[0];
+        const C = CL[c], S = C.sp[0], dir = norm([C.x + 0.001, 0, C.z]);
         for (let j = 0; j < per; j++) {
-          const rs = RNG(seed, 500 + c, j); const hy = rs() * S.h, d = unit(rs); const v = 0.6 + 1.4 * rs();
-          const x = C.x + d[0] * v * ts + Math.sin(S.tilt) * hy * S.ax[2], z = C.z + d[2] * v * ts, y = Math.max(0.02, hy * 0.9 + (d[1] * 0.5 + 0.6) * v * ts - 3.5 * ts * ts);
-          tumble(q, rs, ts, 4); const sz = (0.05 + 0.08 * rs()) * (1 - sstep(0.6, 1, e)) * (0.7 + S.h * 0.4);
-          shards.add(x, y, z, q, sz, sz, sz, 1, 1, 1, 0.92, 0, c * 13 + j, 0, 0.6 * Math.exp(-ts * 8));
+          const rs = RNG(seed, 500 + c, j); const hy = rs() * S.h, d = unit(rs); const v = 0.6 + 1.5 * rs();
+          const ox = -Math.sin(S.tilt) * hy * S.ax[2], oz = Math.sin(S.tilt) * hy * S.ax[0];
+          const x = C.x + ox + (d[0] * 0.7 + dir[0] * 0.6) * v * ts, z = C.z + oz + (d[2] * 0.7 + dir[2] * 0.6) * v * ts, y = Math.max(0.02, hy * 0.9 + (d[1] * 0.5 + 0.5) * v * ts - 3.5 * ts * ts);
+          tumble(q, rs, ts, 4); const sz = (0.035 + 0.07 * rs()) * (1 - sstep(0.6, 1, e)) * (0.7 + S.h * 0.4);
+          shards.add(x, y, z, q, sz, sz * 1.2, sz, 1, 1, 1, 0.92, 0, c * 13 + j, 0, 0.6 * Math.exp(-ts * 8));
         }
-        for (let j = 0; j < 3; j++) { const rs = RNG(seed, 700 + c, j); dust.add(C.x + (rs() - 0.5) * 0.3, 0.15 + rs() * 0.5, C.z, 0.16 + 0.25 * easeOut(e), 0.94, 0.96, 1, 0.28 * (1 - sstep(0.3, 1, e)), 0, 0, 0, 0, c * 7 + j, 1); }
-        gl.add(C.x, 0.4, C.z, 0.55, 0.7 * Math.exp(-ts * 8), 0.8 * Math.exp(-ts * 8), 0.9 * Math.exp(-ts * 8), 0.4 * Math.exp(-ts * 8), 0.8 * Math.exp(-ts * 8));
+        for (let j = 0; j < (C.ring === 2 && mob ? 1 : 2); j++) {
+          const rs = RNG(seed, 700 + c, j), s = 0.05 + 0.4 * easeOut(ts / 0.5, 2) * (0.5 + 0.5 * rs());
+          dust.add(C.x + dir[0] * s + (rs() - 0.5) * 0.2, 0.1 + S.h * (0.25 + 0.5 * rs()) + 0.15 * ts, C.z + dir[2] * s, (0.12 + 0.3 * easeOut(e, 2)) * (0.7 + 0.5 * rs()), 0.93, 0.96, 1, 0.5 * (1 - sstep(0.35, 1, e)), 0.55, 0.7, 1, 0.4 * Math.exp(-ts * 5), c * 7 + j + 60, 1.1);
+        }
       }
+      const f = Math.exp(-ts * 8); gl.add(0, 0.4, 0, 0.9, 0.7 * f, 0.8 * f, 0.9 * f, 0.4 * f, 0.8 * f);
     }
     dust.end(); rocks.end(); spikes.end(); shards.end(); gl.end();
     return t < DUR;
@@ -914,93 +969,158 @@ export function createGlacier(opts = {}) {
   return api(obj, update);
 }
 
-// ================== 7. 巨岩爆（土＋土，1.8 秒；浮在空中，不碰地面） ==================
+// ================== 7. 巨岩爆（土＋土，2.5 秒；浮在空中，不碰地面） ==================
 // 以前是「大地震」（地面裂開、石板翹起）。使用者：不要地震、地板型的招式，要純粹的魔法 →
-// 改成一顆浮在空中的巨岩越脹越大、抖動，然後整顆炸開（跟土元素球、土的爆炸同一套模型）。
+// 一顆浮在空中的巨岩越脹越大、抖動，表面裂出會發光的細分岔裂紋（不封閉、不畫圈），然後整顆炸開（土的爆炸）
+// ＋一圈往外推的塵土環、翻滾的塵土雲團、四散落下的碎石，塵土慢慢散掉。
 export function createQuake(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 71, DUR = 1.8, TB = 0.75;
+  const mob = !!opts.mobile, seed = opts.seed ?? 71, DUR = 2.5, TB = 1.0, G = GEO();
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const rock = EARTH.createOrb({ mobile: mob, seed }); obj.add(rock.obj);
-  const st = { flying: false, heat: 1 }; let boom = null, last = 0;
+  // 土元素球本身的「平面切割裂縫」放大後會變成一圈圈 O 形 → 關掉，改用下面自己畫的分岔裂紋
+  let rockMesh = null; rock.obj.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.uCrack) { u.uCrack.value = 0; rockMesh = rockMesh || o; } });
+  const BB = new THREE.Box3(); if (rockMesh) { rockMesh.geometry.computeBoundingBox(); BB.copy(rockMesh.geometry.boundingBox); } else BB.set(_v.set(-0.38, -0.36, -0.36), _v2.set(0.38, 0.36, 0.36));
+  const crkG = new THREE.Group(); rock.obj.add(crkG);
+  const crk = new Ribbons(mob ? 700 : 1600, { order: 35, mode: 1, core: 0xfff2d0, halo: 0xff6410, ink: 0x3a1404, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
+  const dust = new Puffs(mob ? 22 : 48, { order: 36, oct: mob ? 2 : 3, shade: [0.42, 0.39, 0.36], soft: 0.25 }); obj.add(dust.mesh);
+  const peb = new Solids(G.pebble, mob ? 18 : 40, 0, { order: 34 }); obj.add(peb.mesh);
+  const gl = new Glows(6, { order: 41, hot: 0xfff0d8 }); obj.add(gl.mesh);
+  const q = new THREE.Quaternion();
+  // 裂紋：從幾個點沿球面走出去的鋸齒折線（開口、不閉合），各帶 1～2 條短分岔
+  const walk = (r, p0, d0, n, stp) => {
+    let p = norm(p0), t0 = norm(d0); const P = [p];
+    for (let k = 0; k < n; k++) {
+      const j = unit(r); let tx = t0[0] + j[0] * 0.55, ty = t0[1] + j[1] * 0.55, tz = t0[2] + j[2] * 0.55;
+      const dd = tx * p[0] + ty * p[1] + tz * p[2]; tx -= dd * p[0]; ty -= dd * p[1]; tz -= dd * p[2]; t0 = norm([tx, ty, tz]);
+      p = norm([p[0] + t0[0] * stp, p[1] + t0[1] * stp, p[2] + t0[2] * stp]); P.push(p);
+    }
+    return P;
+  };
+  const CR = Array.from({ length: mob ? 5 : 8 }, (_, i) => {
+    const r = RNG(seed, 30 + i), p0 = unit(r), d0 = unit(r), main = walk(r, p0, d0, 9 + Math.floor(r() * 4), 0.11);
+    const br = []; for (let k = 0; k < 1 + (r() < 0.5 ? 1 : 0); k++) { const at = 2 + Math.floor(r() * (main.length - 4)); br.push({ at, P: walk(r, main[at], unit(r), 4 + Math.floor(r() * 3), 0.09) }); }
+    return { main, br, t0: 0.12 + i * 0.07 + 0.06 * r() };
+  });
+  // 裂紋貼的橢球：岩石網格的外框（略縮進去一點，削平的切面上會稍微浮起，但只畫朝鏡頭那面，看起來就是貼在表面）
+  const RS = 0.93, SX = (BB.max.x - BB.min.x) / 2 * RS, SY = (BB.max.y - BB.min.y) / 2 * RS, SZ = (BB.max.z - BB.min.z) / 2 * RS, CX = (BB.max.x + BB.min.x) / 2, CY = (BB.max.y + BB.min.y) / 2, CZ = (BB.max.z + BB.min.z) / 2;
+  const flat = (P, n, out) => { out.length = 0; for (let k = 0; k < n; k++) out.push(CX + P[k][0] * SX, CY + P[k][1] * SY, CZ + P[k][2] * SZ); return out; };
+  const tmp = [];
+  const st = { flying: false, heat: 0.3 }; let boom = null, last = 0;
   function update(t) {
     const dt = Math.max(0, Math.min(0.05, t - last)); last = t;
+    crk.begin(); dust.begin(t); peb.begin(); gl.begin();
     if (t < TB) {
-      const g = t / TB, sh = 0.03 * g * g;
-      rock.obj.visible = true; rock.obj.scale.setScalar(0.9 + 1.5 * easeOut(g, 2) + 0.06 * Math.sin(t * 40) * g);
-      rock.obj.position.set(sh * Math.sin(t * 61), 0.15 + sh * Math.sin(t * 47 + 1), sh * Math.sin(t * 53 + 2)); st.heat = 1 + g; rock.update(t, dt, st);
+      const g = t / TB, sh = 0.035 * g * g;
+      rock.obj.visible = true; rock.obj.scale.setScalar(0.55 + 0.32 * easeOut(g, 2) + 0.03 * Math.sin(t * 40) * g);   // 最大約畫面高 35%
+      rock.obj.position.set(sh * Math.sin(t * 61), 0.15 + sh * Math.sin(t * 47 + 1), sh * Math.sin(t * 53 + 2)); st.heat = 0.3 + 0.6 * g; rock.update(t, dt, st);
+      crkG.rotation.set(Math.sin(t * 0.71) * 0.09, t * 0.35, Math.sin(t * 0.53) * 0.07);   // 跟著岩石自轉
+      // 裂紋一條條長出來、越來越亮，快爆的時候閃爍
+      const fl = 0.85 + 0.15 * Math.sin(t * 37) + 0.25 * sstep(0.75, 1, g) * Math.sin(t * 71);
+      for (const C of CR) {
+        const e = clamp((t - C.t0) / 0.45, 0, 1); if (e <= 0) continue;
+        const n = Math.max(2, Math.round(C.main.length * easeOut(e, 2))), b = (0.9 + 1.3 * g) * fl;
+        crk.line(flat(C.main, n, tmp), 0.009, 0.003, b, b * 0.5);
+        for (const B of C.br) { if (B.at >= n - 1) continue; const eb = clamp((n - B.at) / 4, 0, 1), nb = Math.max(2, Math.round(B.P.length * eb)); crk.line(flat(B.P, nb, tmp), 0.006, 0.002, b * 0.8, b * 0.3); }
+      }
+      const pg = sstep(0.6, 1, g); gl.add(rock.obj.position.x, rock.obj.position.y, 0.2, 0.3 * pg, 0.9 * pg, 0.5 * pg, 0.2 * pg, 0.35 * pg, 0);
     } else {
       rock.obj.visible = false;
-      if (!boom) { boom = EARTH.createExplosion({ mobile: mob, seed: seed + 5 }); boom.obj.scale.setScalar(1.9); boom.obj.position.y = 0.15; obj.add(boom.obj); boom.alive = true; }
+      if (!boom) { boom = EARTH.createExplosion({ mobile: mob, seed: seed + 5 }); boom.obj.scale.setScalar(1.6); boom.obj.position.y = 0.15; obj.add(boom.obj); boom.alive = true; }
       if (boom.alive) { boom.alive = boom.update(t - TB, dt, {}) !== false; boom.obj.visible = boom.alive; }
+      const tb = t - TB, e = tb / (DUR - TB), F = 1 - sstep(0.55, 1, e);
+      const f = Math.exp(-tb * 10); gl.add(0, 0.15, 0.2, 1.0 * (0.5 + 0.5 * f), 1 * f, 0.62 * f, 0.3 * f, 0.5 * f, 1.4 * f);
+      // 塵土雲團：往外翻滾、越飄越大、慢慢往上散
+      const ND = mob ? 12 : 28;
+      for (let j = 0; j < ND; j++) {
+        const rs = RNG(seed, 300 + j), d = unit(rs); d[1] = d[1] * 0.7 + 0.1; const dn = norm(d);
+        const v = 1.3 + 1.2 * rs(), s = 0.15 + (1 - Math.exp(-2.6 * tb)) / 2.6 * v;
+        const sz = (0.16 + 0.42 * easeOut(tb / 1.1, 2)) * (0.65 + 0.6 * rs());
+        dust.add(dn[0] * s, 0.15 + dn[1] * s + 0.12 * tb, dn[2] * s, sz, 0.66, 0.6, 0.52, 0.72 * sstep(0, 0.06, tb) * F, 0.9, 0.5, 0.2, 0.5 * Math.exp(-tb * 4), j * 7 + 2, 1.15);
+      }
+      // 塵土環：在岩石下緣往外推的一圈（像衝擊波揚起的灰）
+      const NR = mob ? 9 : 18;
+      for (let j = 0; j < NR; j++) {
+        const rs = RNG(seed, 360 + j), a = j / NR * 6.2832 + rs() * 0.3, s = 0.3 + (1 - Math.exp(-3.2 * tb)) / 3.2 * (2.6 + 0.6 * rs());
+        dust.add(Math.cos(a) * s, -0.25 + 0.06 * rs() + 0.05 * tb, Math.sin(a) * s, (0.12 + 0.24 * easeOut(tb / 0.9, 2)) * (0.8 + 0.4 * rs()), 0.7, 0.64, 0.56, 0.6 * sstep(0, 0.05, tb) * F, 0, 0, 0, 0, 100 + j * 5, 1.2);
+      }
+      // 碎石：往外噴、受重力落下、翻滾
+      const NP = mob ? 18 : 40;
+      for (let i = 0; i < NP; i++) {
+        const rs = RNG(seed, 400 + i), d = unit(rs); d[1] = d[1] * 0.6 + 0.35; const v = 1.6 + 2.2 * rs(), k = 1.2, s = 0.1 + (1 - Math.exp(-k * tb)) / k * v;
+        tumble(q, rs, tb, 3); const sz = (0.03 + 0.07 * rs()) * (1 - sstep(0.7, 1, e));
+        peb.add(d[0] * s, 0.15 + d[1] * s - 2.2 * tb * tb, d[2] * s, q, sz * 1.25, sz, sz * 1.1, 0.5, 0.44, 0.37, 1, 0.35 * Math.exp(-tb * 3), i * 3 + 1, 0, 0);
+      }
     }
-    return t < DUR && (t < TB || !boom || boom.alive);
+    crk.end(); dust.end(); peb.end(); gl.end();
+    return t < DUR;
   }
   return api(obj, update, () => { for (const h of [rock, boom]) if (h && h.dispose) { try { h.dispose(); } catch (e) {} } });
 }
 
 // ================== 8. 暴風雪（冰＋風，8 秒；原點＝地面中心，opts.radius 控制範圍） ==================
-// 強風斜斜往 +x、往下掃過：一條條寬的風雪帶＋大量被吹成短線的雪花＋翻滾的冰晶＋雪霧
+// 強風斜斜往 +x、往下掃過：很多條細的風雪絲帶（橫向柔和漸淡、沿長度有細絲紋，沒有硬邊）＋大量很小的雪屑短線＋細冰屑
+// ＋翻滾的冰晶＋雪霧＋貼地吹過的吹雪帶。離鏡頭 2 公尺內的東西都會淡掉（站在暴風雪裡不會被大白片糊住）
 export function createBlizzard(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 81, DUR = opts.dur ?? 8, R = opts.radius ?? 2.5, HH = Math.max(1.6, R * 0.8);
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
-  const NF = mob ? 200 : 520, NW = mob ? 9 : 20, NI = mob ? 10 : 26, NM = mob ? 6 : 14, NSTR = 3;
-  const mist = new Puffs(NM, { order: 1, oct: 2, shade: [0.7, 0.76, 0.86], soft: 0.02 }); obj.add(mist.mesh);
-  const wind = new Ribbons(NW * NSTR * 28 * 2 + 8, { order: 2, core: 0xffffff, halo: 0xb8cce6, coreW: 0.18, haloA: 0.55 }); obj.add(wind.mesh);
-  const ice = new Solids(G.shard, NI, 1, { order: 3 }); obj.add(ice.mesh);
-  const snow = new Ribbons(NF * 4 + 8, { order: 4, core: 0xffffff, halo: 0x6f86a8, coreW: 0.6, haloA: 0.6 }); obj.add(snow.mesh);
+  const NF = mob ? 160 : 320, NW = mob ? 10 : 18, NI = 6, NG = mob ? 12 : 24, NM = mob ? 5 : 9, NGB = mob ? 5 : 9, NSTR = 3, NPW = 22, NPG = 18;   // V0.1.27：雪屑 ≤ 400（B §5）
+  const NEAR = [0.5, 2.0];
+  const mist = new Puffs(NM, { order: 1, oct: 2, shade: [0.66, 0.72, 0.84], soft: 0.02, near: [0.8, 2.6] }); obj.add(mist.mesh);
+  const ground = new Ribbons(NGB * NPG * 2 + 8, { order: 1, mode: 2, core: 0xffffff, halo: 0x9fb2cc, coreW: 0, haloA: 0.42, streak: 6, near: NEAR }); obj.add(ground.mesh);
+  const wind = new Ribbons(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: 0xffffff, halo: 0x9db4d4, coreW: 0.07, haloA: 0.5, streak: 7, minPx: 0.8, near: NEAR }); obj.add(wind.mesh);
+  const ice = new Solids(G.shard, NI + NG, 1, { order: 3, near: [0.4, 1.4] }); obj.add(ice.mesh);
+  const snow = new Ribbons(NF * 4 + 8, { order: 4, mode: 2, core: 0xffffff, halo: 0x6f86a8, coreW: 0, haloA: 0.75, minPx: 0.7, near: [0.4, 1.6] }); obj.add(snow.mesh);
   const q = new THREE.Quaternion();
-  const WD = norm([1, -0.38, 0.22]);
+  const WD = norm([1, -0.38, 0.22]), WG = norm([1, 0, 0.22]);
   const wrap = (v, a, b) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
   // 範圍邊緣淡出（水平圓柱＋上下）
   const edge = (x, y, z) => (1 - sstep(R * 0.7, R, Math.hypot(x, z))) * sstep(0, 0.25, y) * (1 - sstep(HH * 0.8, HH, y));
+  const edgeH = (x, z) => 1 - sstep(R * 0.65, R, Math.hypot(x, z));
+  const P = [], W = [], B = [];
   function update(t) {
-    mist.begin(t); wind.begin(); ice.begin(); snow.begin();
+    mist.begin(t); ground.begin(); wind.begin(); ice.begin(); snow.begin();
     const F = sstep(0, 0.8, t) * (1 - sstep(DUR - 0.9, DUR, t));
     const gust = 0.85 + 0.15 * Math.sin(t * 1.7) + 0.1 * Math.sin(t * 4.1);
-    // 風雪帶：沿風向的長帶，帶有波浪，兩端漸細
-    for (let i = 0; i < NW; i++) {
-      const r = RNG(seed, i), L = (1.2 + 1.2 * r()) * Math.min(1.6, R * 0.6), v = (2.6 + 1.4 * r()) * gust;
-      const ox = (r() * 2 - 1) * R, oy = r() * HH, oz = (r() * 2 - 1) * R, ph = r() * 6.28, amp = 0.05 + 0.12 * r(), w = (0.025 + 0.05 * r()) * (0.7 + 0.3 * R / 2.5);
-      const s0 = v * t;
-      let cx = wrap(ox + WD[0] * s0, -R * 1.2, R * 1.2), cy = wrap(oy + WD[1] * s0, -0.1, HH + 0.1), cz = wrap(oz + WD[2] * s0, -R * 1.2, R * 1.2);
-      // 每條風雪帶由幾股細絲組成（像被吹開的絲綢），各自有一點錯位
+    const ws = 0.7 + 0.3 * R / 2.5;
+    // V0.1.27 改（B §8.1 暴風雪＝風形・冰質）：貼地的寬扁漩渦（寬：高 ≈ 3：1），雪流線沿螺旋走（不是滿畫面的斜線），外圈 6 片冰片繞著轉。舊版見 old/V0.1.26/fx3d/fusion.js
+    const HV = Math.min(HH, R * 0.33), om = rr => (1.5 + 1.2 * (1 - rr / R)) * gust;   // 內圈轉得快
+    const edgeS = (rr, y) => (1 - sstep(R * 0.85, R * 1.02, rr)) * sstep(0, 0.05, y) * (1 - sstep(HV * 0.85, HV * 1.1, y));
+    for (let i = 0; i < NW; i++) {   // 雪流線：沿著圓周、往內收一點、往上一點（螺旋）
+      const r = RNG(seed, i), rr0 = R * (0.25 + 0.7 * r()), y0 = HV * (0.08 + 0.75 * r()), L = (0.9 + 1.1 * r()) * Math.min(rr0, 1.4), th0 = r() * 6.28 + om(rr0) * t, amp = 0.02 + 0.04 * r(), w = (0.012 + 0.02 * r()) * ws, ph = r() * 6.28;
       for (let st = 0; st < NSTR; st++) {
-        const so = (st - 1) * w * 1.6, sph = st * 1.1, P = [], W = [], B = []; const NP = 26, bw = st === 1 ? 1 : 0.55;
-        for (let k = 0; k < NP; k++) {
-          const u = k / (NP - 1), s = (u - 0.5) * L * (st === 1 ? 1 : 0.8);
-          const wv = Math.sin(u * 5 + ph + t * 3 + sph * 0.3) * amp + so, wv2 = Math.cos(u * 3.3 + ph * 1.7 + t * 2) * amp * 0.7 + so * 0.5;
-          const x = cx + WD[0] * s - WD[1] * wv, y = cy + WD[1] * s + WD[0] * wv, z = cz + WD[2] * s + wv2;
-          P.push(x, y, z); const bell = Math.sin(u * Math.PI);
-          W.push(w * bw * (0.25 + 0.75 * bell)); B.push(0.8 * bw * bell * bell * edge(x, y, z) * F);
+        const so = (st - 1) * w * 2.2; P.length = W.length = B.length = 0; const bw = st === 1 ? 1 : 0.55;
+        for (let k = 0; k < NPW; k++) {
+          const u = k / (NPW - 1), th = th0 + (u - 0.5) * L / rr0, rr = rr0 * (1 + 0.14 * (0.5 - u)) + so, y = y0 + 0.12 * (u - 0.5) + Math.sin(u * 5 + ph + t * 3) * amp;
+          const x = Math.cos(th) * rr, z = Math.sin(th) * rr; P.push(x, y, z); const bell = Math.sin(u * Math.PI);
+          W.push(w * (0.2 + 0.8 * bell)); B.push(0.8 * bw * bell * bell * edgeS(rr, y) * F);
         }
         wind.curve(P, W, B);
       }
     }
-    // 雪花：被風吹成短短的線（長度跟風速成正比），加上小亂流
-    for (let i = 0; i < NF; i++) {
-      const r = RNG(seed, 1000 + i), v = (2.4 + 2.0 * r()) * gust;
-      const s0 = v * t, tw = r() * 6.28;
-      const x = wrap(r() * 2 * R - R + WD[0] * s0 + 0.12 * Math.sin(t * 3 + tw), -R, R), y = wrap(r() * HH + WD[1] * s0 + 0.1 * Math.sin(t * 4.3 + tw * 2), 0, HH), z = wrap(r() * 2 * R - R + WD[2] * s0 + 0.12 * Math.cos(t * 2.7 + tw), -R, R);
-      const e = edge(x, y, z) * F; if (e < 0.02) continue;
-      const len = 0.03 + 0.03 * v, sz = 0.008 + 0.01 * r();
-      snow.spark(x, y, z, WD[0], WD[1], WD[2], len, sz, (0.9 + 0.6 * r()) * e);
+    for (let i = 0; i < NGB; i++) {   // 貼地吹雪：寬一點的淡白雪帶貼著地面繞
+      const r = RNG(seed, 500 + i), rr0 = R * (0.35 + 0.6 * r()), L = (1.0 + 1.0 * r()) * Math.min(rr0, 1.4), th0 = r() * 6.28 + om(rr0) * 0.8 * t, y0 = 0.03 + 0.06 * r(), w = (0.05 + 0.06 * r()) * ws;
+      P.length = W.length = B.length = 0;
+      for (let k = 0; k < NPG; k++) { const u = k / (NPG - 1), th = th0 + (u - 0.5) * L / rr0; P.push(Math.cos(th) * rr0, y0, Math.sin(th) * rr0); const bell = Math.sin(u * Math.PI); W.push(w * (0.3 + 0.7 * bell)); B.push(0.5 * bell * edgeH(Math.cos(th) * rr0, Math.sin(th) * rr0) * F); }
+      ground.curve(P, W, B);
     }
-    // 冰晶：翻滾著被吹過
-    for (let i = 0; i < NI; i++) {
-      const r = RNG(seed, 2000 + i), v = (2.0 + 1.5 * r()) * gust, s0 = v * t;
-      const x = wrap(r() * 2 * R - R + WD[0] * s0, -R, R), y = wrap(r() * HH + WD[1] * s0, 0, HH), z = wrap(r() * 2 * R - R + WD[2] * s0, -R, R);
-      const e = edge(x, y, z) * F; if (e < 0.05) continue;
-      tumble(q, r, t, 3); const s = (0.03 + 0.04 * r()) * e;
-      ice.add(x, y, z, q, s, s, s, 1, 1, 1, 0.9, 0, i);
+    for (let i = 0; i < NF; i++) {   // 雪屑：沿切線方向的短線，繞著轉
+      const r = RNG(seed, 1000 + i), rr = R * (0.12 + 0.88 * Math.sqrt(r())), th = r() * 6.28 + om(rr) * t, y = HV * r() * (1 - 0.5 * rr / R) + 0.03 * Math.sin(t * 4 + i);
+      const e = edgeS(rr, y) * F; if (e < 0.02) continue;
+      const tx = -Math.sin(th), tz = Math.cos(th), v = om(rr) * rr;
+      snow.spark(Math.cos(th) * rr, y, Math.sin(th) * rr, tx, 0.08, tz, 0.02 + 0.012 * v, 0.0035 + 0.004 * r(), (0.9 + 0.6 * r()) * e);
     }
-    // 雪霧：大團、淡、跟著風飄
-    for (let i = 0; i < NM; i++) {
-      const r = RNG(seed, 3000 + i), v = 1.2 + 0.8 * r(), s0 = v * t;
-      const x = wrap(r() * 2 * R - R + WD[0] * s0, -R, R), y = wrap(r() * HH * 0.8 + WD[1] * s0 * 0.4, 0.1, HH * 0.8), z = wrap(r() * 2 * R - R + WD[2] * s0, -R, R);
-      const e = edge(x, y, z) * F; if (e < 0.03) continue;
-      mist.add(x, y, z, (0.7 + 0.5 * r()) * (0.6 + 0.4 * R / 2.5), 0.95, 0.97, 1, 0.13 * e, 0, 0, 0, 0, i * 7, 1.4);
+    for (let i = 0; i < NI + NG; i++) {   // 外圈 6 片大冰片＋少量細冰屑
+      const big = i < NI, r = RNG(seed, 2000 + i), rr = big ? R * (0.82 + 0.1 * r()) : R * (0.2 + 0.75 * r()), th = (big ? i / NI * 6.2832 : r() * 6.28) + om(rr) * t * (big ? 0.7 : 1), y = big ? HV * (0.35 + 0.3 * r()) : HV * r();
+      const e = (big ? 1 : edgeS(rr, y)) * F; if (e < 0.05) continue;
+      tumble(q, r, t, big ? 2 : 6); const sz = (big ? 0.07 + 0.04 * r() : 0.006 + 0.008 * r()) * e;
+      ice.add(Math.cos(th) * rr, y, Math.sin(th) * rr, q, sz, sz * (big ? 1.6 : 1.6), sz, 1, 1, 1, 0.92, 0, i, big ? 0 : 0.3);
     }
-    mist.end(); wind.end(); ice.end(); snow.end();
+    for (let i = 0; i < NM; i++) {   // 雪霧：低低的幾團，跟著繞
+      const r = RNG(seed, 3000 + i), rr = R * (0.3 + 0.6 * r()), th = r() * 6.28 + om(rr) * 0.6 * t, y = HV * (0.2 + 0.5 * r());
+      const e = edgeS(rr, y) * F; if (e < 0.03) continue;
+      mist.add(Math.cos(th) * rr, y * 0.6, Math.sin(th) * rr, (0.16 + 0.14 * r()) * (0.6 + 0.4 * R / 2.5), 0.95, 0.97, 1, 0.35 * e, 0, 0, 0, 0, i * 7, 1.4);   // 雪霧小團、貼地
+    }
+    mist.end(); ground.end(); wind.end(); ice.end(); snow.end();
     return t < DUR;
   }
   return api(obj, update);
@@ -1089,7 +1209,7 @@ export function createFusedOrb(a, b, opts = {}) {
       }
     };
   } else if (aura === 2) {   // 雷：在核心外面亂竄、偶爾往外劈的電弧
-    const rib = new Ribbons(mob ? 1600 : 3600, { order: 6, core: 0xfbf6ff, halo: 0x9a5cff });
+    const rib = new Ribbons(mob ? 1600 : 3600, { order: 6, mode: 1, core: 0xfdfbff, halo: 0x7a50ff });
     const gl = new Glows(10, { order: 0 }); parts = [gl, rib];
     upd = (t, fly, dl) => {
       const NA = mob ? 4 : 7, kj = Math.floor(t * 20);
