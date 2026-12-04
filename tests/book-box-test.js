@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
       const p = w.clone().add(m).multiplyScalar(0.5); space.localToWorld(p); BOOK.body.worldToLocal(p); out.push({ i, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), inBox: bookIn(i), bx: bookBoxX(hh) == null ? null : +bookBoxX(hh).toFixed(2) }); } return { hands: out, page: BOOK.page, flip: !!BOOK.flip }; })()`);
     const out = {};
     // 1. 看著書（往下約 45°）時，手在鏡頭畫面各位置 → 書的座標
-    look(-0.75); resetGame(); for (let i = 0; i < 6; i++) await frame('open', { x: 0, y: -0.01 });
+    S.dbg('VR.pitch = -Math.atan2(VR_EYE - BOOK_VR.h, BOOK_VR.fwd); VR.yaw = 0;'); resetGame();   // 低頭看著書（書往下幾度就低頭幾度） for (let i = 0; i < 6; i++) await frame('open', { x: 0, y: -0.01 });
     out.grid = [];
     for (const y of [0.03, -0.03]) for (const x of [-0.24, -0.18, -0.12, -0.06, 0, 0.06, 0.12, 0.18, 0.24]) { for (let i = 0; i < 6; i++) await frame('open', { x, y }); const p = probe(), hh = p.hands[0] || {}; out.grid.push({ rx: x, ry: y, bx: hh.bx, by: hh.y, bz: hh.z, inBox: hh.inBox }); }
     // 2. 翻頁：右 1/3 → 中間、左 1/3 → 中間（先找出框裡右邊、左邊、中間各是鏡頭畫面的哪個 x）
@@ -37,9 +37,13 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
       away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); const p0 = probe().page; await move(R, M); const p1 = probe().page;
       away(); for (let i = 0; i < 6; i++) await frame('open', { x: L.x, y: L.y }); const p2 = probe().page; await move(L, M); const p3 = probe().page;
       away(); for (let i = 0; i < 6; i++) await frame('open', { x: M.x, y: M.y }); await move(M, R); const p4 = probe().page;
-      out.flip = { start: p0, afterRtoM: p1, beforeL: p2, afterLtoM: p3, afterMtoR: p4 };
+      // V0.1.20：翻過一次後，手不離開框再從右移到中間 → 不能翻；離開框再伸進來 → 可以翻
+      away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); await move(R, M); const p5 = probe().page;
+      await move(M, R); await move(R, M); const p6 = probe().page;
+      away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); await move(R, M); const p7 = probe().page;
+      out.flip = { start: p0, afterRtoM: p1, beforeL: p2, afterLtoM: p3, afterMtoR: p4, rearm: { first: p5, stayInBox: p6, afterLeave: p7 } };
       out.flipInfo = S.dbg(`({ pages: BOOK_PAGES.length, log: fireLog.filter(x => x.startsWith('book')) })`);
-      out.pass = p1 === p0 + 1 && p3 === p2 - 1 && p4 === p3;
+      out.pass = p1 === p0 + 1 && p3 === p2 - 1 && p4 === p3 && p5 === p4 + 1 && p6 === p5 && p7 === p6 + 1;
       // 3. 框裡的手：放招被擋（canCast）
       out.block = S.dbg(`({ inBox: bookIn(0) || bookIn(1), canCast0: canCast(0, lastHands), canCast1: canCast(1, lastHands) })`);
     }
@@ -54,5 +58,6 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
     return out;
   });
   console.log(JSON.stringify(res, null, 1)); if (errs.length) console.log('PAGEERRORS', errs.slice(0, 5));
+  if (process.argv[3]) { await pg.evaluate(async () => { const S = document.getElementById('game').contentWindow.__sim; S.dbg('VR.pitch = -Math.atan2(VR_EYE - BOOK_VR.h, BOOK_VR.fwd); VR.yaw = 0;'); resetGame(); for (let i = 0; i < 8; i++) { applyPose(POSES.open, { x: 0.12, y: 0.01 }); S.mpFrame(await detectA(), 640 / 480, 1 / 30, true); S.dbg('vrTick(1/30); bookTick(1/30);'); } }); await pg.screenshot({ path: require('path').join(process.argv[3], 'book-box.png') }); }
   await b.close(); srv.close();
 })().catch(e => { console.error('ERROR', e); process.exit(1); });

@@ -468,42 +468,47 @@ function drawSigil(x, el, r, w) {   // 元素符號（鍊金術風格）：火�
 }
 
 const _texCache = new Map();
-function simpleSealTex(cA, cB, mobile) {
-  const key = cA + '_' + cB + (mobile ? 'm' : '');
+// V0.1.20（使用者要求）：線條約 2 倍粗、亮度約 1.6 倍；外圈（圓＋符文）和中間星形分成兩張，反方向轉
+function simpleSealTex(cA, cB, mobile, part, dark = false) {   // dark：暗色描邊版（墊在底下，亮背景上線條才不會糊成一片白）
+  const key = cA + '_' + cB + (mobile ? 'm' : '') + part + (dark ? 'd' : '');
   if (_texCache.has(key)) return _texCache.get(key);
   const N = mobile ? 256 : 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const x = cv.getContext('2d'), c = N / 2, hex = v => '#' + v.toString(16).padStart(6, '0');
+  const x = cv.getContext('2d'), c = N / 2, DK = 'rgba(8,6,20,1)', hex = v => (dark ? DK : '#' + v.toString(16).padStart(6, '0'));
   x.translate(c, c);
-  const ring = (r, w, col, blur) => { x.beginPath(); x.arc(0, 0, r * c, 0, Math.PI * 2); x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
-  ring(0.92, 0.06, hex(cA), 0.08); ring(0.92, 0.024, '#ffffff', 0.03);   // 外圈：一個清楚的圓
-  ring(0.68, 0.025, hex(cA), 0.04);                                       // 符文帶內緣（細）
-  // 符文：沿著圓排一圈
-  const n = 12;   // 符文（線條畫的，不是文字）
-  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; x.save(); x.rotate(a); x.translate(0, -0.81 * c);
-    x.shadowColor = x.strokeStyle = hex(cB); x.shadowBlur = 0.05 * c; drawRune(x, k * 5 + 2, 0.15 * c, 0.04 * c);
-    x.shadowBlur = 0; x.strokeStyle = 'rgba(255,255,255,0.85)'; drawRune(x, k * 5 + 2, 0.15 * c, 0.018 * c); x.restore(); }
-  // 中間一顆五角星（一筆畫的星形，尖角碰到內圈）：先畫元素色的光，再疊一條白色的細線
-  const star = (w, col, blur) => { x.beginPath(); for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + k * 2 * (Math.PI * 2 / 5), px = Math.cos(a) * 0.6 * c, py = Math.sin(a) * 0.6 * c; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
-    x.closePath(); x.lineJoin = 'round'; x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
-  star(0.05, hex(cA), 0.07); star(0.02, 'rgba(255,255,255,0.9)', 0.02);
+  const ring = (r, w, col, blur) => { if (dark) { if (col === '#ffffff') return; col = DK; w += 0.03; blur = 0; } x.beginPath(); x.arc(0, 0, r * c, 0, Math.PI * 2); x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
+  if (part === 'outer') {
+    ring(0.86, 0.12, hex(cA), 0.08); ring(0.86, 0.048, '#ffffff', 0.03);   // 外圈：一個清楚的圓
+    ring(0.62, 0.05, hex(cA), 0.04);                                       // 符文帶內緣
+    const n = 12;   // 符文（線條畫的，不是文字），沿著圓排一圈
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; x.save(); x.rotate(a); x.translate(0, -0.74 * c);
+      x.shadowColor = x.strokeStyle = hex(cB); x.shadowBlur = dark ? 0 : 0.05 * c; drawRune(x, k * 5 + 2, 0.14 * c, (dark ? 0.11 : 0.08) * c);
+      if (!dark) { x.shadowBlur = 0; x.strokeStyle = 'rgba(255,255,255,0.9)'; drawRune(x, k * 5 + 2, 0.14 * c, 0.036 * c); } x.restore(); }
+  } else {
+    // 中間一顆五角星（一筆畫的星形，尖角碰到內圈）：先畫元素色的光，再疊一條白色的線
+    const star = (w, col, blur) => { x.beginPath(); for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + k * 2 * (Math.PI * 2 / 5), px = Math.cos(a) * 0.56 * c, py = Math.sin(a) * 0.56 * c; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
+      x.closePath(); x.lineJoin = 'round'; x.lineWidth = w * c; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur * c; x.stroke(); };
+    if (dark) star(0.13, DK, 0); else { star(0.1, hex(cA), 0.07); star(0.04, 'rgba(255,255,255,0.95)', 0.02); }
+  }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   _texCache.set(key, t); return t;
 }
 export function createPalmSeal(opts = {}) {
   const el = typeof opts.el === 'number' ? opts.el : 5, el2 = typeof opts.el2 === 'number' ? opts.el2 : el;
   const cA = COL[Math.max(0, Math.min(5, el))], cB = COL[Math.max(0, Math.min(5, el2))];
-  const mat = new THREE.MeshBasicMaterial({ map: simpleSealTex(cA, cB, !!opts.mobile), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0 });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.renderOrder = opts.order ?? 0; mesh.frustumCulled = false;
-  const obj = new THREE.Group(); obj.add(mesh);
+  const obj = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), BRIGHT = 1.6;
+  const mk = (part, dark) => { const mat = new THREE.MeshBasicMaterial({ map: simpleSealTex(cA, cB, !!opts.mobile, part, dark), transparent: true, depthWrite: false, depthTest: false, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0 });
+    if (!dark) mat.color.setScalar(BRIGHT); const m = new THREE.Mesh(geo, mat); m.renderOrder = (opts.order ?? 0) - (dark ? 1 : 0); m.frustumCulled = false; obj.add(m); return m; };
+  const outerD = mk('outer', true), innerD = mk('inner', true), outer = mk('outer'), inner = mk('inner'), DARK_OP = 0.45;
   return {
     obj,
     update(t, dt, st = {}) {
       const f = st.fade ?? 1, grow = Math.min(1, t / 0.18);                 // 0.18 秒展開
-      mesh.scale.setScalar(0.6 + 0.4 * (1 - Math.pow(1 - grow, 3)));
-      mesh.rotation.z = t * 0.6;                                             // 慢慢轉
-      mat.opacity = f * grow * (0.9 + 0.1 * Math.sin(t * 9));
+      const sc = 0.6 + 0.4 * (1 - Math.pow(1 - grow, 3)); for (const m of [outer, inner, outerD, innerD]) m.scale.setScalar(sc);
+      outer.rotation.z = outerD.rotation.z = -t * 2.1;                       // 外圈順時針，約 3 秒一圈
+      inner.rotation.z = innerD.rotation.z = t * 1.6;                        // 中間星形反方向轉
+      const op = f * grow * (0.9 + 0.1 * Math.sin(t * 9)); outer.material.opacity = inner.material.opacity = op; outerD.material.opacity = innerD.material.opacity = op * DARK_OP;
       return f > 0 || t < 0.2;
     },
-    dispose() { mesh.geometry.dispose(); mat.dispose(); },
+    dispose() { geo.dispose(); for (const m of [outer, inner, outerD, innerD]) m.material.dispose(); },
   };
 }

@@ -110,13 +110,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.19","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.19","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.19","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.19","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.19","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.19","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.19","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.19","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.19"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.20","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.20","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.20","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.20","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.20","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.20","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.20","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.20","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.20"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.19 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.20 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -198,7 +198,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.19';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.20';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -247,6 +247,7 @@ const space = new THREE.Group(); scene.add(space);
 // 「落點」：森林模式的範圍招式（流星雨、元素柱、漩渦、原地爆…）照原本的寫法在手邊那一小塊「虛擬座標」裡跑，
 // 但實際畫出來、判定打中的位置都搬到森林裡的落點（放大 G 倍、直立在地上）。ANC＝目前正在執行的招式用的落點（沒有＝null，一切照舊）
 let ANC = null; const ancs = [], ancTmp = new THREE.Vector3();
+let CAST_TAG = null;   // V0.1.20：現在產生的特效屬於哪一次施法（特效再產生的特效也跟著同一個；手上的法陣等它們都結束才淡掉）
 { const add0 = space.add.bind(space), rem0 = space.remove.bind(space); space.add0 = add0;
   space.add = function (...o) { if (ANC) { ANC.g.add(...o); return this; } return add0(...o); };   // 招式執行中新加的東西 → 放進落點那一組
   space.remove = function (...o) { for (const x of o) { if (x && x.parent && x.parent !== space) x.parent.remove(x); else rem0(x); } return this; }; }
@@ -580,6 +581,28 @@ const FM = { w: null, mix: 1, on: /[?&]fm=1/.test(location.search), collect: new
 { const q = new URLSearchParams(location.search).get('fmmix'); if (q != null) FM.mix = +q; }
 const FCH = [['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
   ...['index', 'middle', 'ring', 'pinky'].map(f => ['wrist', f + '-finger-phalanx-proximal', f + '-finger-phalanx-intermediate', f + '-finger-phalanx-distal', f + '-finger-tip'])];
+// 方向小模型的特徵（V0.1.20）：21 個關節在畫面上的位置（相對手腕、除以手掌長）＋ MediaPipe 3D 骨架（相對手腕、除以手掌長）＝ 105 個數字
+//   mir：左手時把 x 反過來，模型只要學右手（左右手用 G.chiE 記住的）
+let JN = null;   // 關節名稱（JMAP 在後面才宣告，第一次用時才建）
+function dirFeat(h, mir) {
+  if (!JN) JN = Object.keys(JMAP).filter(n => !n.endsWith('-metacarpal') || n === 'thumb-metacarpal');
+  const s = mir ? -1 : 1, out = [];
+  for (const gp of [n => h.get(n), n => (h.cget ? h.cget(n) : h.get(n))]) {
+    const w = gp('wrist'), m = gp('middle-finger-phalanx-proximal'); if (!w || !m) return null;
+    const two = out.length === 0, L = two ? Math.hypot(m.x - w.x, m.y - w.y) || 1e-6 : w.distanceTo(m) || 1e-6;
+    for (const n of JN) { const v = gp(n); if (!v) return null; out.push(s * (v.x - w.x) / L, (v.y - w.y) / L); if (!two) out.push((v.z - w.z) / L); }
+  }
+  return out;
+}
+// 方向小模型（V0.1.20，3D 測試手資料在 DGX 訓練）：估掌心朝哪、食指指哪（含往鏡頭前後），補 MediaPipe 深度不準。網址 ?dm=0 關閉、?dm=1 強制開
+const DM = { w: null, on: !/[?&]dm=0/.test(location.search), force: /[?&]dm=1/.test(location.search) };
+function dmRun(h, chi) {
+  if (!DM.w) return null; const mir = chi < 0, f = dirFeat(h, mir); if (!f) return null;
+  const M = DM.w; let x = f.map((v, i) => (v - M.mean[i]) / M.std[i]);
+  M.layers.forEach((L, li) => { const y = L.b.slice(); for (let o = 0; o < y.length; o++) { const row = L.W[o]; let s = y[o]; for (let i = 0; i < x.length; i++) s += row[i] * x[i]; y[o] = li < M.layers.length - 1 ? Math.max(0, s) : s; } x = y; });
+  const v = (a, b, c) => { const r = new V3(mir ? -a : a, b, c); return r.lengthSq() > 1e-8 ? r.normalize() : null; };
+  return { palm: v(x[0], x[1], x[2]), idx: v(x[3], x[4], x[5]) };
+}
 function fingerFeat(h, dorsal) {
   const out = [];
   const one = (gp, two) => {   // gp：關節位置；two：只用畫面上的 x、y
@@ -613,6 +636,7 @@ function fmRun(ff) {   // 回傳 5 根手指各自 [伸直, 半彎, 全彎] 的�
   M.layers.forEach((L, li) => { const y = L.b.slice(); for (let o = 0; o < y.length; o++) { const row = L.W[o]; let s = y[o]; for (let i = 0; i < x.length; i++) s += row[i] * x[i]; y[o] = li < M.layers.length - 1 ? Math.max(0, s) : s; } x = y; });
   return [0, 1, 2, 3, 4].map(j => { const z = x.slice(j * 3, j * 3 + 3), m = Math.max(...z), e = z.map(v => Math.exp(v - m)), s = e[0] + e[1] + e[2]; return e.map(v => v / s); });
 }
+if (DM.on) fetch('./dir-model.json?v=' + APP_VER).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.layers && (j.use || DM.force)) DM.w = j; }).catch(() => {});
 if (FM.on) fetch('./finger-model.json?v=' + APP_VER).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.layers) { FM.w = j; if (!/[?&]fmmix=/.test(location.search) && j.mix != null) FM.mix = j.mix; } }).catch(() => {});
 function classify(h, prev = {}) {
   const cg = n => (h.cget ? h.cget(n) : h.get(n));
@@ -836,6 +860,17 @@ function handScale(h) {
   const w = cg('wrist'), m = cg('middle-finger-phalanx-proximal');
   return w && m ? clamp(w.distanceTo(m) / HAND_REF, 0.75, 1.3) : null;
 }
+// 左右手：chi = +1 → 掌心那面是 -nrm（手機、前鏡頭時的右手）；-1 → 掌心是 +nrm
+function chiTick(g, h, dt) {
+  const pf = palmFrame(h); g.pose0 = pf; if (!pf || !h.hd) return;
+  const lab = (h.hd === 'Right' ? 1 : -1) * (h.fr === false ? -1 : 1);
+  const tips = ['index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip'];
+  let curl = 0; for (const n of tips) curl += h.get(n).clone().sub(pf.o).dot(pf.nrm); curl /= 4 * (pf.hs || 1);
+  const cv = clamp(-curl / 0.2, -1, 1) * (Math.abs(pf.nrm.z) > 0.7 ? 1 : 0.3);   // 手轉側面時彎的方向不準，權重降低
+  const v = clamp(0.65 * lab + 0.35 * cv, -1, 1);
+  g.chiT = (g.chiT || 0) + dt; const tau = g.chiT < 0.4 ? 0.12 : 1.5;
+  g.chiE = (g.chiE || 0) + (v - (g.chiE || 0)) * (1 - Math.exp(-dt / tau));
+}
 const newG = () => ({ ps: 'none', pe: {}, fE: 0, sE: 0, fist: false, sword: false, raw: null, lostT: 0, notFistT: 0, scale: 0, pose: null, openT: 0, lastOpen: 0, sinceOpen: 9, fistRise: false });
 // 手勢穩定化：每幀的信心值做時間平滑（約 0.1 秒），超過 0.6 才成立、低於 0.3 才解除；偶爾一兩幀判錯不會影響
 const EV_TAU = 0.1, EV_ON = 0.6, EV_OFF = 0.3, FIST_ON = 0.5, FIST_OFF = 0.25;   // 握拳門檻比較低（寬鬆）
@@ -845,12 +880,18 @@ function updG(g, h, dt) {
     g.raw = null; g.lostT += dt; g.sinceOpen += dt;
     if (g.lostT > 0.3) { g.ps = 'none'; g.pe = {}; }
     if (g.lostT > 0.7) { g.fE = g.sE = 0; g.fist = g.sword = false; g.pose = null; }   // 手消失太久：清掉舊的手勢
+    if (g.lostT > 0.5) { g.chiE = 0; g.chiT = 0; }   // 左右手要重新認
     return;
   }
   g.lostT = 0;
   const c = classify(h, g) || { fist: false, sword: false, open: false, fistE: 0, swordE: 0, openE: 0 };
   g.raw = c;
-  if (h.dorsal != null) g.dors = (g.dors || 0) * 0.7 + (h.dorsal ? 0.3 : 0);   // 手背朝鏡頭的程度（平滑，側面時會在中間）
+  // V0.1.20 左右手（決定法線哪一面是掌心）：手往後仰時 MediaPipe 常把右手認成左手（3D 測試手後仰 30° 有 3/4 認錯），掌心、手背就整個翻過來（元素球跑到手背那面）。
+  //   改成「記住這隻手是左手還是右手」：剛出現 0.4 秒內很快決定，之後要連續約 1.5 秒都說反了才會改；每幀的證據＝模型的左右手標籤＋手指往哪一面彎（手指總是往掌心那面彎）
+  chiTick(g, h, dt);
+  g.dm = DM.w && g.chiT > 0.1 && Math.abs(g.chiE || 0) > 0.2 ? dmRun(h, g.chiE) : null;   // 方向模型（要先知道左右手）
+  const dorsNow = g.chiT > 0.25 && Math.abs(g.chiE) > 0.3 && g.pose0 ? (-Math.sign(g.chiE) * g.pose0.nrm.z < 0) : h.dorsal;
+  if (dorsNow != null) g.dors = (g.dors || 0) * 0.7 + (dorsNow ? 0.3 : 0);   // 手背朝鏡頭的程度（平滑，側面時會在中間）
   if ((g.dors || 0) > 0.65) g.back = true; else if ((g.dors || 0) < 0.35) g.back = false;
   if (typeof SIM_PATCH !== 'undefined' && SIM_PATCH) g.back = true;   // 測試用   // 手背朝鏡頭（有緩衝，側面時不會一直切換）
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
@@ -1818,17 +1859,18 @@ function tickLits(dt) {
 function fx3dAdd(h, pos, scale = 1, o = {}) {
   if (!h || !h.obj) return null;
   fx3dOrder(h.obj, o.order ?? 30); h.obj.position.copy(pos); h.obj.scale.multiplyScalar(scale); if (o.rot) h.obj.quaternion.copy(o.rot);
-  space.add(h.obj); const e = { h, age: 0, max: o.max ?? 10, state: o.state || {}, onEnd: o.onEnd, follow: o.follow }; fx3dLive.push(e);
+  space.add(h.obj); const e = { h, age: 0, max: o.max ?? 10, state: o.state || {}, onEnd: o.onEnd, follow: o.follow, tag: CAST_TAG }; fx3dLive.push(e);
   if (o.lit) fxLit(h.obj, o.lit[0], o.lit[1]);
   return e;
 }
 function fx3dKill(e) { const i = fx3dLive.indexOf(e); if (i >= 0) fx3dLive.splice(i, 1); space.remove(e.h.obj); try { e.h.dispose && e.h.dispose(); } catch (er) {} }
 function tickFx3d(dt) {
   tickLits(dt);
-  for (let n = fx3dLive.length - 1; n >= 0; n--) { const e = fx3dLive[n]; e.age += dt;
+  for (let n = fx3dLive.length - 1; n >= 0; n--) { const e = fx3dLive[n]; e.age += dt; CAST_TAG = e.tag || null;
     if (e.follow) e.follow(e, dt);
     let alive = true; try { alive = e.h.update(e.age, dt, e.state) !== false; } catch (er) { console.warn(er); alive = false; }
     if (!alive || e.age > e.max) { if (e.onEnd) e.onEnd(e); fx3dKill(e); } }
+  CAST_TAG = null;
 }
 const palmSeals = [];
 function palmSealSpawn(i, el, kind, el2 = undefined, hold = null) {
@@ -1886,7 +1928,7 @@ function boom(pos, big = 1, el = 0) {
   if (el === 0) ring(pos, 0.7 * S, 0.24, 0x99531d, 0.025); else if (el === 3) ring(pos, 0.55 * S, 0.22, 0xc8fff6, 0.035, 3); else if (el !== 4) ring(pos, 0.75 * S, 0.5, EL[el].glow, 0.05);   // 火：細、快；風：切成三段的刃環   // 每種元素都有一圈自己顏色的衝擊波（土只要地面那一圈）
   if (el === 0) {   // 火：火球膨脹、火團、餘燼、黑煙
     const m = makeFire(34, el); m.material.uniforms.radial.value = 1;
-    m.position.copy(pos); booms.push({ m, age: 0, dur: 0.5, S, pos: pos.clone() });   // 火球：90ms 撐到最大、之後由內往外燒穿，最後剩一絲一絲
+    m.position.copy(pos); booms.push({ m, age: 0, dur: 0.5, S, pos: pos.clone(), tag: CAST_TAG });   // 火球：90ms 撐到最大、之後由內往外燒穿，最後剩一絲一絲
     flash(pos, 0.35 * S, 0.1, EL[el].glow);
     for (let i = 0; i < 8; i++) { const d = rv3(1).normalize(); emit(pos.clone().addScaledVector(d, 0.08 * S), d.multiplyScalar((5.5 + rf() * 1.5) * S), 0.4 + rf() * 0.15, 0.03 * S, 'flame', 10, el, { hot: true }); }   // 白黃主絲：穿出火團外緣、急停
     for (let i = 0; i < 20; i++) { const d = rv3(1).normalize(), big = i < 3; emit(pos.clone().addScaledVector(d, 0.05 * S), d.multiplyScalar((big ? 4 : 3 + rf() * 2.5) * S), big ? 0.45 : 0.3 + rf() * 0.2, (big ? 0.06 : 0.025 + rf() * 0.02) * S, 'flame', 9, el); }   // 細絲：快彈出、急停、往上飄、燒斷（3 條主絲粗亮）
@@ -1955,6 +1997,13 @@ function canCast(i, hands) {
 }
 let PALM_LIFT = 0.07;   // 元素球離手心多高（手機，乘上手的大小）
 let SIM_SPOT = null;   // 測試用：指定掌心位置（特效圖鑑截圖）
+// 手機模式：掌心朝哪（單位向量）。V0.1.20：有方向模型就用模型；沒有就用記住的左右手決定法線哪一面是掌心（以前看左右手標籤，手後仰時會整個翻面）
+function palmDir(i) {
+  const pf = G[i].pose && G[i].pose.pf; if (!pf) return null;
+  if (G[i].dm && G[i].dm.palm && (!DM.w.use || DM.w.use.palm)) return G[i].dm.palm.clone();
+  const n = pf.nrm, sgn = Math.abs(G[i].chiE || 0) > 0.2 ? -Math.sign(G[i].chiE) : (n.z >= 0 ? 1 : -1) * (G[i].back ? -1 : 1);
+  return n.clone().multiplyScalar(sgn);
+}
 function palmSpot(i) {
   if (SIM_SPOT) return SIM_SPOT.clone().add(new V3(i === 0 ? -SIM_SPOT.dx : i === 1 ? SIM_SPOT.dx : 0, 0, 0));
   const p = G[i].pose; if (!p) return null; const pf = p.pf, hs = G[i].scale || 1;
@@ -1962,8 +2011,7 @@ function palmSpot(i) {
   const o = pf.o.clone().addScaledVector(pf.fwd, 0.025 * hs);
   if (!phoneLike()) { o.addScaledVector(pf.nrm, (i === 1 ? 1 : -1) * 0.08 * hs); return o; }   // MR：右手 nrm 朝掌心、左手相反
   // 手機：左右手不一定分得出來 → 用「手心朝鏡頭還是手背朝鏡頭」決定法線哪一邊是手心（手心朝鏡頭 = 法線朝鏡頭那一邊）
-  const n = pf.nrm, sgn = (n.z >= 0 ? 1 : -1) * (G[i].back ? -1 : 1), z0 = o.z;
-  o.addScaledVector(n, sgn * PALM_LIFT * hs); o.z = z0;   // 深度不動（手機畫面只看 x、y）
+  const z0 = o.z; o.addScaledVector(palmDir(i), PALM_LIFT * hs); o.z = z0;   // 深度不動（手機畫面只看 x、y）
   return o;
 }
 // 判斷「推」用的手掌位置：MR 用世界座標；手機用鏡頭座標（x 右、y 上、z = 離鏡頭的距離，公尺）
@@ -2151,7 +2199,14 @@ function castCombo(i, sk, spot, hs) {
   }
   fireLog.push('combo:' + n + ':' + sk.style);
 }
+// V0.1.20 手上的法陣：招式的特效（丟出去的球、範圍招、持續招）還在，法陣就不消失
+const tagAlive = tg => shots.some(f => f.tag === tg && !f.dead) || lfx.some(f => f.tag === tg) || fx3dLive.some(e => e.tag === tg) || booms.some(b => b.tag === tg);
 function castSkill(i, c, sk, hands) {
+  if (sk.sub || sk._tg) return castSkill0(i, c, sk, hands);
+  const tg = { i }, prev = CAST_TAG; CAST_TAG = tg; c.sealTag = tg;
+  try { return castSkill0(i, c, { ...sk, _tg: tg }, hands); } finally { CAST_TAG = prev; }
+}
+function castSkill0(i, c, sk, hands) {
   if (sk.boost > 1 && !sk._b) return withBoost(sk.boost, () => castSkill(i, c, { ...sk, _b: true }, hands));   // 多屬性：威力加成
   if ((sk.rep || 1) > 1 && !sk.sub) {   // 連：同一招再放幾次（每 0.35 秒一次）；雙屬性兩種元素輪流
     fireLog.push('cast:' + sk.name); const n = sk.rep;
@@ -2162,7 +2217,8 @@ function castSkill(i, c, sk, hands) {
   const spot = palmSpot(i); if (!spot) return;
   if (MON.vr && !ANC && !VR_HAND[sk.kind]) return vrArea(spot, sk, () => castSkill(i, c, sk, hands));   // 森林：範圍型的招式放到落點去
   const hs = (G[i].scale || 1) * (G[i].vs || 1) * (sk.size || 1); if (!sk.quiet) fireLog.push('cast:' + sk.name);
-  if (!sk.sub && sk.kind !== 'ward') palmSealSpawn(i, sk.el, sk.kind, sk.el2, sk.kind === 'orb' ? () => C[i].st === 'ball' : null);
+  if (!sk.sub && sk.kind !== 'ward') { const tg = sk._tg;   // 拿著元素球、或這招的特效還在（使用者選「只看特效」：每招都用張開收尾，看手勢的話張開就永遠不消失）
+    palmSealSpawn(i, sk.el, sk.kind, sk.el2, () => (sk.kind === 'orb' && C[i].st === 'ball') || (!!tg && tagAlive(tg))); }
   if (sk.kind === 'orb') {
     c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = sk.multi || 1; c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
@@ -2285,6 +2341,7 @@ function tickFire(dt, hands) {
           const side = new V3().crossVectors(pv.dir, Math.abs(pv.dir.y) > 0.9 ? new V3(1, 0, 0) : WUP).normalize(); return new V3().crossVectors(side, pv.dir).normalize(); })();
         const step = c.multi > 1 ? (120 / (c.multi - 1)) * Math.PI / 180 : 0;
         const dirs = c.multi > 1 ? Array.from({ length: c.multi }, (_, j) => j - (c.multi - 1) / 2).map(s2 => pv.dir.clone().applyAxisAngle(ax, s2 * step)) : [pv.dir.clone()];
+        CAST_TAG = c.sealTag || null;   // 丟出去的球也算這一招（法陣等球炸完才淡掉）
         for (const [di, d] of dirs.entries()) {
           const el0 = c.mix ? (di % 2 ? c.el2 : c.el) : c.el, m = makeOrb(el0, 33);
           if (phoneLike() && h.kz && h.pc) {   // 手機：在鏡頭座標裡飛（有真的深度），畫的時候再投影回畫面
@@ -2292,7 +2349,7 @@ function tickFire(dt, hands) {
             shots.push({ m, el: el0, cp: new V3(c.pos.x / kd * Z / FY, c.pos.y / kd * Z / FY, Z), p0: FY * kd / Z, dir: d, speed: clamp(pv.vNow * 1.5, 1.2, 2.5) * (el0 === 1 ? 1.3 : 1), D, age: 0, life: 2.5, pos: c.pos.clone(), em: {} });
           } else shots.push({ m, el: el0, pos: c.pos.clone(), dir: d, speed: (phoneLike() ? clamp(pv.vNow * 2, 1.6, 3.5) : clamp(pv.vNow * 3, 5, 14)) * (el0 === 1 ? 1.3 : 1), D, age: 0, life: phoneLike() ? 1.4 : 1.6, em: {} });
         }
-        c.st = 'none'; c.lastPs = g.ps; c.hist.length = 0; sfx('throw'); fireLog.push('throw'); lastThrow = { dir: pv.dir.toArray(), dist: pv.dist, dur: pv.dur, n: dirs.length, dirs: dirs.map(d => d.toArray()) };
+        CAST_TAG = null; c.st = 'none'; c.lastPs = g.ps; c.hist.length = 0; sfx('throw'); fireLog.push('throw'); lastThrow = { dir: pv.dir.toArray(), dist: pv.dist, dur: pv.dur, n: dirs.length, dirs: dirs.map(d => d.toArray()) };
       }
     }
   }
@@ -2419,7 +2476,7 @@ function animFire(dt, t) {
   animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t); animLfx(dt, t); tickFx3d(dt); tickPalmSeals(dt);
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
-    const f = shots[n]; f.age += dt; ANC = f.a3 || null;
+    const f = shots[n]; f.age += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
     if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
     if (MON.vr && !f.v3 && !f.meteor && !f.no3 && !f.a3) vrShot3(f);
     let D = f.D, end = f.age >= f.life, hitCam = false;
@@ -2465,7 +2522,7 @@ function animFire(dt, t) {
       else { boom(f.pos, Math.max(0.7, D / f.D) * (f.big || 1), f.el); if (f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
     }
   }
-  ANC = null; shotCollide();
+  ANC = null; CAST_TAG = null; shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
   for (let n = booms.length - 1; n >= 0; n--) {
     const x = booms[n]; x.age += dt; const u = x.age / x.dur;
@@ -2613,15 +2670,15 @@ function duoAxisBlock(i, dir) {
 }
 // ---------- 持續型特效（流星雨、結界、元素柱、環繞球、漩渦、終極大招、雙手融合）：每個都持續好幾秒，不是一瞬間 ----------
 const lfx = [];
-function addLfx(f) { f.t = 0; if (ANC) f.a3 = ANC; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
+function addLfx(f) { f.t = 0; if (ANC) f.a3 = ANC; if (CAST_TAG && !f.tag) f.tag = CAST_TAG; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
 function animLfx(dt, t) {
   for (let n = lfx.length - 1; n >= 0; n--) {
-    const f = lfx[n]; f.t += dt; ANC = f.a3 || null;
+    const f = lfx[n]; f.t += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
     FX_BOOST = f.boost || 1;   // 這個特效建立時的威力（之後爆開、扣血也一樣大）
     if (f.t >= f.dur) { if (f.end) f.end(f); if (f.kill) f.kill(f); lfx.splice(n, 1); FX_BOOST = 1; continue; }
     f.upd(f, dt, t); FX_BOOST = 1;
   }
-  ANC = null;
+  ANC = null; CAST_TAG = null;
 }
 function clearLfx() { for (const f of lfx) if (f.kill) f.kill(f); lfx.length = 0; ultOverlay(0, 0); }
 const hhK = () => (ortho.top - ortho.bottom) / 2 * (k || 1), hwK = () => ortho.right * (k || 1);
@@ -3356,7 +3413,7 @@ function homing(f, dt) {
 }
 // 森林：把剛丟出去的球改成「立體飛行」。從手的位置出發，朝「手所在的那個方位、前方 24 公尺的地面」飛（手偏左就往左前方），甩的方向再帶一點偏移；
 // 畫面上看起來是從手往地平線飛過去、越來越小（不會一直被手擋住）
-{ const push0 = shots.push.bind(shots); shots.push = (...fs) => { if (ANC) for (const f of fs) f.a3 = ANC; return push0(...fs); }; }   // 落點裡丟出來的球（流星、隕石）也屬於那個落點
+{ const push0 = shots.push.bind(shots); shots.push = (...fs) => { for (const f of fs) { if (ANC) f.a3 = ANC; if (CAST_TAG && !f.tag) f.tag = CAST_TAG; } return push0(...fs); }; }   // 落點裡丟出來的球（流星、隕石）也屬於那個落點
 function vrShot3(f) {
   if (!f.pos) f.pos = new V3(); if (f.cp) { const pr = FY * (k || 1) / Math.max(f.cp.z, 0.12); f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); }
   const lat = new V3(f.dir.x, f.dir.y, 0); if (lat.length() > 1) lat.normalize();
@@ -4137,6 +4194,8 @@ function handsFromResult(r, asp, front) {
     pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
     wl: ((r.worldLandmarks || [])[i] || []).map(p => new V3(front ? -p.x : p.x, -p.y, -p.z)),
     ml: toMl((r.gestures || [])[i]),
+    fr: !!front,
+    hd: ((((r.handedness || r.handednesses || [])[i] || [])[0] || {}).categoryName) || null,   // 模型認的左右手標籤（看外觀，翻面也對）：手機模式拿來決定法線哪一面是掌心
     // 手背朝鏡頭：左右手標籤（看外觀判斷，翻面也對）跟指根左右順序一起看；畫面鏡像時兩個會一起反過來，判斷不變。3D 手實測：手心 108/108、手背 101/108
     dors: (() => { const hd = (((r.handedness || r.handednesses || [])[i] || [])[0] || {}).categoryName; if (!hd) return null; const cs = (lm[5].x - lm[0].x) * (lm[17].y - lm[0].y) - (lm[5].y - lm[0].y) * (lm[17].x - lm[0].x); return (hd === 'Right') === (cs > 0); })(),
   })).filter(h => h.wl.length === 21);
@@ -4184,7 +4243,7 @@ function handsFromResult(r, asp, front) {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => { const z = h.wl[j].z; if (!persp) return new V3(p.x * kk, p.y * kk, z); const f = (pD - z / kk) / pD; return new V3((pcx + (p.x - pcx) * f) * kk, (pcy + (p.y - pcy) * f) * kk, z); });
     return {
-      visible: true, vrDist: h.vrDist, vrDistOld: h.vrDistOld, vrBase: h.vrBase, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
+      visible: true, vrDist: h.vrDist, vrDistOld: h.vrDistOld, vrBase: h.vrBase, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, hd: h.hd, fr: h.fr, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
@@ -4252,6 +4311,8 @@ function assignSlots(list, now) {
     // 「附近」的範圍隨消失的時間放大：手快速移動、漏偵測幾幀後，仍然認得是同一隻手（以前固定 0.25，會被當成另一隻手）
     const near = [0, 1].filter(i => fresh(i) && dist(h, i) < SLOT_NEAR + 2.5 * (now - slotMem[i].t)).sort((i, j) => dist(h, i) - dist(h, j));
     let s = near.length ? near[0] : (h.sx < 0 ? 0 : 1);
+    // V0.1.20：畫面上只有一隻手、另一個槽也沒有手 → 就是同一隻手揮太快（3D 測試手揮 0.3 公尺、約 3 公尺／秒時 MediaPipe 會漏 1～2 格，回來時被分到另一個槽，球留在原本的槽丟不出去）
+    if (!near.length && fresh(0) !== fresh(1)) { const f = fresh(0) ? 0 : 1; if (dist(h, f) < 0.9) s = f; }
     // 另一隻手剛剛還在、而且就在這附近：不要搶它的槽
     if (!near.length && fresh(s) && fresh(1 - s)) s = dist(h, 0) <= dist(h, 1) ? 0 : 1;
     out[s] = h;
@@ -4337,14 +4398,31 @@ function magTick(i, c, g, eps, h, dt) {
   }
   c.gcd = Math.max(0, (c.gcd || 0) - dt);
   // 開槍＝手槍 → 比一（拇指收下去＝扣扳機）：先比手槍（上膛），再連續 3 幀比一就開一槍；拇指翹回手槍＝再上膛
-  const ps2 = vis(h) ? g.ps : 'none';
-  if (ps2 === 'gun') { c.cock = true; c.foldN = 0; }
+  const ps2 = vis(h) ? g.ps : 'none'; c.aimT = (c.aimT || 0) + dt;
+  if (ps2 === 'gun') { c.cock = true; c.foldN = 0; const d = idxDir(h); if (d && d.ok) { c.aimD = c.aimD ? c.aimD.lerp(d.v, 0.5).normalize() : d.v.clone(); c.aimT = 0; } }
   else if (ps2 === 'point' && c.cock) { if (++c.foldN >= 3) { c.cock = false; c.foldN = 0; if (c.mag.length && c.gcd <= 0) { fireBullet(i, c.mag.shift(), h); c.gcd = 0.1; } else if (!c.mag.length) { sfx('click'); fireLog.push('dry'); } } }
   else if (ps2 !== 'point') { c.cock = false; c.foldN = 0; }
 }
+// 射擊方向（V0.1.20）：食指根→指尖。3D 測試手實測「比一」時 MediaPipe 常把伸直的食指看成彎進去（指尖朝鏡頭、畫面上很短），方向會整個反掉（59/96）；
+//   手槍姿勢時食指方向很準（94/96）→ 開槍（手槍→比一）時，食指在畫面上太短、或跟剛才手槍的方向差超過 70°，就用剛才（0.6 秒內）手槍時記下的方向；都沒有就用手掌方向（手腕→中指根）
+function idxDir(h) {
+  const a0 = h.get('index-finger-phalanx-proximal'), a1 = h.get('index-finger-tip'), w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); if (!a0 || !a1 || !w || !m) return null;
+  const v = a1.clone().sub(a0), L2 = Math.hypot(v.x, v.y), P2 = Math.hypot(m.x - w.x, m.y - w.y) || 1e-6;
+  return { v: v.normalize(), ok: L2 / P2 > 0.45, palm: m.clone().sub(w).normalize() };
+}
+function aimDir(i, h) { const v = aimDir0(i, h), m = G[i] && G[i].dm && G[i].dm.idx; if (!v || !m || (DM.w.use && !DM.w.use.idx)) return v;
+  // 畫面上的方向用規則（很準），往鏡頭前後的角度用方向模型（MediaPipe 的深度量不準）
+  const xy = Math.hypot(v.x, v.y); if (xy < 1e-6) return v; const k = Math.sqrt(Math.max(0, 1 - m.z * m.z)) / xy; return new V3(v.x * k, v.y * k, m.z).normalize(); }
+function aimDir0(i, h) {
+  const d = idxDir(h); if (!d) return null; const c = C[i], mem = c && c.aimD && c.aimT < 0.6 ? c.aimD : null;
+  const a2 = (p, q) => { const x = Math.hypot(p.x, p.y), y = Math.hypot(q.x, q.y); return x < 1e-6 || y < 1e-6 ? 0 : (p.x * q.x + p.y * q.y) / x / y; };
+  if (d.ok && (!mem || a2(d.v, mem) > Math.cos(70 * Math.PI / 180))) return d.v;
+  if (mem) return mem.clone();
+  return d.ok ? d.v : d.palm;
+}
 function fireBullet(i, el, h) {
   const a0 = h.get('index-finger-phalanx-proximal'), a1 = h.get('index-finger-tip'); if (!a0 || !a1) return;
-  const d = a1.clone().sub(a0).normalize(), hs = G[i].scale || 1;
+  const d = aimDir(i, h) || a1.clone().sub(a0).normalize(), hs = G[i].scale || 1;
   if (el < 0) goldShot(a1, d);
   else {
     const sp = [1, 1.2, 1.6, 1.4, 1.1][el], D = FB_D * hs * 0.5, m = makeOrb(el, 33);
@@ -5846,6 +5924,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     hsMode: (m, kk) => { HS_MODE = m; if (kk) HS_WK = kk; },
     pureFinger: on => { PURE_FINGER = !!on; },
     f5: () => G.map(g => g.raw && g.raw.m ? g.raw.m.f5 : null).filter(Boolean),
+    df: () => lastHands.map((h, i) => (vis(h) && i < 2 ? { x: dirFeat(h, false).map(v => +v.toFixed(4)), chi: +(G[i].chiE || 0).toFixed(2), hd: h.hd } : null)).filter(Boolean),   // 方向小模型的特徵（產生訓練資料用）
     ff: () => G.map(g => (g.raw && g.raw.m && g.raw.m.ff ? g.raw.m.ff : null)).filter(Boolean),   // 手指小模型的特徵（產生訓練資料用）
     fmInfo: () => ({ loaded: !!FM.w, on: FM.on, mix: FM.mix, n: FM.w ? FM.w.mean.length : 0, fm: G.map(g => (g.raw && g.raw.m ? g.raw.m.fm : null)) }),
     hsRatio: () => G.map(g => g.raw && g.raw.m ? g.raw.m.hsr : null).filter(Boolean),
@@ -6326,7 +6405,7 @@ function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BO
 //   手要真的碰到書、握拳或比 OK 捏住 0.12 秒（只是攤開手摸書、撥過去都沒有效果），從右頁往書背拉＝把右頁翻過去（下一頁），從左頁往書背拉＝上一頁；書頁跟著手轉，拉過垂直就直接翻過去，沒過垂直就放手會落回來
 // 書的位置（V0.1.9 起）：放在手伸得到的地方——眼睛前下方約 0.78 公尺（V0.1.10 是 0.6，V0.1.11 使用者說太近、難翻 → 拉遠 1.3 倍）（往下約 35 度），跟手那一層差不多深，手真的碰得到書；書頁 45 度面向玩家、攤開約 46 × 31 公分
 //   （之前試過 0.36～2.4 公尺：太近很難翻、太遠看不到也碰不到）
-const BOOK_VR = (() => { const d = 0.6 * 1.3, a = 45 * Math.PI / 180;   /* V0.1.11：再放低（往下 35 → 45 度） */ return { fwd: d * Math.cos(a), h: VR_EYE - d * Math.sin(a), S: 0.45, tilt: -Math.PI / 4 }; })();
+const BOOK_VR = (() => { const d = 0.6 * 1.3, a = 55 * Math.PI / 180;   /* V0.1.11：再放低（往下 35 → 45 度）；V0.1.20 使用者要再低：往下 55 度、書頁躺平一點（跟水平夾 45 → 30 度） */ return { fwd: d * Math.cos(a), h: VR_EYE - d * Math.sin(a), S: 0.45, tilt: -60 * Math.PI / 180 }; })();
 function bookFitVR() {
   const g = BOOK.g; if (g.parent !== VR.scene) { VR.scene.add(g); BOOK.body.rotation.x = 0; }
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
@@ -6339,11 +6418,12 @@ function bookFit() {   // 大小、位置：畫面下方中間，寬度不超過
   BOOK.g.position.set(BOOK.bx, BOOK.by, 0.05 * S); BOOK.g.scale.setScalar(S);
 }
 function bookFlip(dir) {   // dir：+1 下一頁、-1 上一頁
-  if (!BOOK.on || BOOK.flip) return false; const np = BOOK.page + dir; if (np < 0 || np >= BOOK_PAGES.length) { toast(np < 0 ? '已經是第一頁' : '已經是最後一頁', 1500); return false; }
+  if (!BOOK.on || BOOK.flip || BOOK.cool > 0) return false;   // V0.1.20：翻完 1 秒內不再翻（使用者回報翻頁有 bug：一次翻好幾頁）
+  const np = BOOK.page + dir; if (np < 0 || np >= BOOK_PAGES.length) { toast(np < 0 ? '已經是第一頁' : '已經是最後一頁', 1500); return false; }
   const a = BOOK.cur, b = a ? 0 : 2; bookDrawL(BOOK.cv[b], np); bookDrawR(BOOK.cv[b + 1], np, 0); BOOK.tex[b].needsUpdate = BOOK.tex[b + 1].needsUpdate = true;
   if (dir > 0) { BOOK.pR.material.map = BOOK.tex[b + 1]; BOOK.fF.material.map = BOOK.tex[a + 1]; BOOK.fB.material.map = BOOK.tex[b]; }   // 往前翻：右頁掀起來翻到左邊
   else { BOOK.pL.material.map = BOOK.tex[b]; BOOK.fB.material.map = BOOK.tex[a]; BOOK.fF.material.map = BOOK.tex[b + 1]; }   // 往回翻：左頁掀起來翻到右邊
-  BOOK.flip = { dir, u: 0, np, b, tgt: 1 }; BOOK.pv.visible = true; BOOK.pv.rotation.y = dir > 0 ? 0 : -Math.PI; sfx('whoosh'); fireLog.push('book:' + (np + 1)); return true;
+  BOOK.flip = { dir, u: 0, np, b, tgt: 1 }; BOOK.pv.visible = true; BOOK.pv.rotation.y = dir > 0 ? 0 : -Math.PI; sfx('whoosh'); fireLog.push('book:' + (np + 1)); BOOK.cool = 1; return true;
 }
 function bookHit(cx, cy) {   // 螢幕上的點（像素）有沒有在書上
   if (!BOOK.on || !BOOK.g) return false;
@@ -6354,7 +6434,7 @@ function bookHit(cx, cy) {   // 螢幕上的點（像素）有沒有在書上
   return Math.abs(x - BOOK.bx) < 0.56 * BOOK.S && Math.abs(y - BOOK.by) < 0.34 * BOOK.S;
 }
 function bookTick(dt) {
-  if (!BOOK.on || !BOOK.g) return; bookFit(); BOOK.t += dt; BOOK.cd = Math.max(0, BOOK.cd - dt);
+  if (!BOOK.on || !BOOK.g) return; bookFit(); BOOK.t += dt; BOOK.cd = Math.max(0, BOOK.cd - dt); BOOK.cool = Math.max(0, (BOOK.cool || 0) - dt);
   BOOK.body.position.y = 0.006 * Math.sin(BOOK.t * 1.6);   // 輕輕浮動
   const f = BOOK.flip;
   if (f) { if (!f.hand) f.u = f.tgt === 0 ? Math.max(0, f.u - dt / 0.3) : Math.min(1, f.u + dt / (f.from ? 0.3 : 0.45));
@@ -6403,14 +6483,16 @@ function bookBoxX(h) {   // 這隻手伸進框裡的點（書的座標）平均�
   return n ? sx / n : null;
 }
 function bookBoxTick() {   // 回傳：有沒有手在框裡
-  BOOK.inBox = BOOK.inBox || {}; BOOK.zs = BOOK.zs || {}; let any = false; const T = BOOK_BOX.x / 3;
+  BOOK.inBox = BOOK.inBox || {}; BOOK.zs = BOOK.zs || {}; BOOK.used = BOOK.used || {}; let any = false; const T = BOOK_BOX.x / 3;
   if (DEBUG && !BOOK.boxLine) { const b = BOOK_BOX, L = BOOK.boxLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * b.x, 2 * b.y, b.z1 - b.z0)), new THREE.LineBasicMaterial({ color: 0x40ffd0 })); L.position.z = (b.z0 + b.z1) / 2; BOOK.body.add(L);
     for (const sx of [-1, 1]) { const d = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.001, 2 * b.y)), new THREE.LineBasicMaterial({ color: 0x40ffd0 })); d.position.x = sx * T; d.position.z = 0.01; BOOK.body.add(d); } }
   for (let i = 0; i < MAXH; i++) { const h = lastHands[i], bx = vis(h) ? bookBoxX(longHand(h)) : null;
-    if (bx == null) { delete BOOK.inBox[i]; delete BOOK.zs[i]; continue; }
+    // V0.1.20：這隻手在框裡翻過一次之後，要離開框（或離開鏡頭）0.2 秒以上、再伸進來才能再翻（防止亂翻）；只閃掉一兩格不算離開
+    if (bx == null) { delete BOOK.inBox[i]; delete BOOK.zs[i]; if (BOOK.used[i] != null && (BOOK.used[i] += BOOK.dt || 1 / 30) >= 0.2) delete BOOK.used[i]; continue; }
+    if (BOOK.used[i] != null) BOOK.used[i] = 0;
     BOOK.inBox[i] = true; any = true;
     const z = bx > T ? 'R' : bx < -T ? 'L' : 'M', pz = BOOK.zs[i];
-    if (pz === 'R' && z !== 'R') bookFlip(1); else if (pz === 'L' && z !== 'L') bookFlip(-1);   // 右 1/3 → 中間＝下一頁、左 1/3 → 中間＝上一頁
+    if (BOOK.used[i] == null && ((pz === 'R' && z !== 'R' && bookFlip(1)) || (pz === 'L' && z !== 'L' && bookFlip(-1)))) BOOK.used[i] = 0;   // 右 1/3 → 中間＝下一頁、左 1/3 → 中間＝上一頁
     BOOK.zs[i] = z; }
   return any;
 }
