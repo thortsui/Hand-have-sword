@@ -110,13 +110,13 @@ button:disabled{opacity:.55}
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.22","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.22","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.22","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.22","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.22","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.22","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.22","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.22","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.22"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.23","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.23","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.23","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.23","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.23","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.23","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.23","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.23","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.23","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.23"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.22 ⟳</div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.23 ⟳</div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <ol>
@@ -199,7 +199,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.22';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.23';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1795,7 +1795,7 @@ function makeOrb(el, order = 32) {
 }
 // ---------- 3D 特效模組（fx3d/*.js，真的 3D：MR 從側面、上面看也對）----------
 // 背景載入（不拖慢開遊戲）；還沒載好、或網址加 ?fx2d 就用原本的特效
-const FX3D = [null, null, null, null, null], FX3X = { fuse: null, storm: null, stance: null, seal: null };
+const FX3D = [null, null, null, null, null], FX3X = { fuse: null, storm: null, stance: null, seal: null, dome: null };
 const FX3D_ON = !new URLSearchParams(location.search).has('fx2d');
 const fx3dErr = [];   // 3D 特效出過的錯（不讓遊戲當掉；測試時查這裡）
 function fx3dSafe(m, name) {   // 模組的每個 create*：出錯就回傳 null（改用舊特效），update 出錯就讓那個特效結束
@@ -1819,7 +1819,7 @@ addEventListener('resize', () => setTimeout(fx3dVH, 50));
 function loadFx3d() {
   if (!FX3D_ON) return;
   ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(`./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
-  ['fusion', 'storm', 'stance', 'seal'].forEach(n => import(`./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fusion', 'storm', 'stance', 'seal', 'dome'].forEach(n => import(`./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
 }
 setTimeout(loadFx3d, 50);
 const fx3dLive = [];
@@ -1875,8 +1875,20 @@ function fx3dAdd(h, pos, scale = 1, o = {}) {
   return e;
 }
 function fx3dKill(e) { const i = fx3dLive.indexOf(e); if (i >= 0) fx3dLive.splice(i, 1); space.remove(e.h.obj); try { e.h.dispose && e.h.dispose(); } catch (er) {} }
+// V0.1.23（使用者要求）：森林裡丟出去的元素球落地爆炸 → 地上罩一個半球（元素顏色），清楚標出這一下打到的範圍；停 0.8 秒再消失（傷害只有爆炸那一下）
+const vrDomes = [];
+function domeAt(pos, rUnits, el) {
+  if (!MON.vr || !VR.scene || !FX3X.dome || !FX3X.dome.createDome) return;
+  const w = space.localToWorld(pos.clone()), r = rUnits / (vrConv || 1);
+  const h = FX3X.dome.createDome({ el: el == null || el < 0 ? 5 : el, radius: clamp(r, 0.8, 8), linger: 0.8, mobile: MOBILE }); if (!h) return;
+  h.obj.position.set(w.x, 0, w.z); h.obj.renderOrder = 30; VR.scene.add(h.obj); vrDomes.push({ h, t: 0 }); fireLog.push('dome:' + el);   // 模組自己設大小（scale＝半徑）、內部圖層順序；這裡只放位置
+}
+function tickDomes(dt) {
+  for (let n = vrDomes.length - 1; n >= 0; n--) { const d = vrDomes[n]; d.t += dt; let alive = true; try { alive = d.h.update(d.t, dt) !== false; } catch (er) { alive = false; }
+    if (!alive || d.t > 4 || !MON.vr) { try { d.h.dispose && d.h.dispose(); } catch (er) {} d.h.obj.parent && d.h.obj.parent.remove(d.h.obj); vrDomes.splice(n, 1); } }
+}
 function tickFx3d(dt) {
-  tickLits(dt);
+  tickLits(dt); tickDomes(dt);
   for (let n = fx3dLive.length - 1; n >= 0; n--) { const e = fx3dLive[n]; e.age += dt; CAST_TAG = e.tag || null;
     if (e.follow) e.follow(e, dt);
     let alive = true; try { alive = e.h.update(e.age, dt, e.state) !== false; } catch (er) { console.warn(er); alive = false; }
@@ -2129,7 +2141,7 @@ const VR_AK = { ougi: [1.0, 1], combo: [0.9, 0.9], chain: [0.7, 0.6], ring: [0.8
 function vrArea(spot, sk, fn) {
   const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
   const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
-  for (const m of MON.list) if (m.hp > 0 && m.w) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 45 && d < bd) { bd = d; best = m; } }
+  for (const m of MON.list) if (m.hp > 0 && m.w) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
   const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : VR_MON);
   const Gs = Rw * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
   g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
@@ -2500,7 +2512,7 @@ function animFire(dt, t) {
       else f.vel.addScaledVector(tv.set(0, -1, 0).applyQuaternion(tq.copy(scene.quaternion).invert()), 4.9 * vrConv * dt);   // 重力（一半，魔法飛得比石頭飄）→ 拋物線
       f.pos.addScaledVector(f.vel, dt); f.dir.copy(f.vel).normalize(); fd.copy(f.dir);
       const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * Math.min(2.4, 1 + f.age / 0.25 * 1.4);   // 離手後 0.25 秒內長到 2.4 倍，之後大小固定（真的變遠才變小，不是把圖縮小）
-      space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 48) end = true;
+      space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 62) end = true;   /* V0.1.23 怪物從 45～55 公尺出現：球要飛得到（原本 48） */
       if (f.sh) { const hgt = Math.max(0, vrW.y), sr = D / vrConv * 0.7 * (1 + hgt * 0.12); f.sh.position.set(vrW.x, 0.04, vrW.z); f.sh.scale.setScalar(sr); f.sh.material.opacity = 0.42 / (1 + hgt * 0.45); f.sh.visible = true; }   // 地上的影子：跟著球跑，球越高影子越大越淡
     } else if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
       f.cp.addScaledVector(f.dir, f.speed * dt);
@@ -2531,7 +2543,7 @@ function animFire(dt, t) {
       else if (f.imb != null) react(f.el, f.imb, f.pos.clone());
       else if (impactReact(f, D)) { /* 落點剛好有別的元素剛爆開 → 融合 */ }
       else if (f.meteor) { boom(f.pos, f.mk || 2.6, f.el); if (!f.mk) flash(f.pos, 1.5 * S, 0.4, EL[f.el].glow); }
-      else { boom(f.pos, Math.max(0.7, D / f.D) * (f.big || 1), f.el); if (f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); }
+      else { const bg = Math.max(0.7, D / f.D) * (f.big || 1); boom(f.pos, bg, f.el); if (f.big) flash(f.pos, D * 4, 0.3, EL[f.el].glow); if (f.v3) domeAt(f.pos, 0.25 * fxS() * bg * FX_K, f.el); }   // 森林：地上半球＝boom 裡 monBlast 的範圍
     }
   }
   ANC = null; CAST_TAG = null; shotCollide();
@@ -5315,7 +5327,7 @@ function monSpawn(type, x, y) {
   const inn = type === 'eboss' ? (MON.ebForce ?? Math.floor(Math.random() * 5)) : 0, m = makeMon(type, inn), T = m.T, U = monU(), w = MON.wave;
   if (type === 'eboss') { m.inn = inn; m.name = EB_NAME[inn]; }
   m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1)) * (w <= 5 ? 0.75 : 1); if (w <= 5 && type === 'boss') m.maxHp = m.hp = m.hp * 0.6;   // 前 5 波：走慢 25%、第 5 波的史萊姆王血少 40%
-  if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = 24 + Math.random() * 10; m.w = { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
+  if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = VR_SPAWN_D + Math.random() * 10; m.w = { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   /* V0.1.23 使用者：離玩家遠一點，來得及反應（24～34 → 45～55 公尺） */   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
     x = 9e3; y = 9e3;
     VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
   if (x === undefined && MON.ar) { x = (Math.random() * 2 - 1) * ortho.right * 0.85; y = ortho.bottom + (ortho.top - ortho.bottom) * 0.62; }   // 對外模式：從地平線（畫面中上）出現
@@ -5327,8 +5339,16 @@ function monSpawn(type, x, y) {
   if (MON.ar) m.r = m.rBase * 0.35;   // 對外模式：一出現就是遠處的大小
   Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, st: null, rcd: 0, kcd: 0, wcd: 0, zcd: 0, zapT: 0, stun: 0, lastEl: 0, pd: 0 });
   if (m.inn != null) { m.st = { el: m.inn, t: 1e9 }; monBanner(`${m.name}出現！弱點：${EL_NAME[EB_WEAK[m.inn]]}（用屬性反應打它）`); }
-  MON.list.push(m); return m;
+  MON.list.push(m);
+  // V0.1.23（使用者：怪物數量 3 倍，但總共要丟的招差不多）：森林裡小怪一次出一群 3 隻（擠在 1.6～2.8 公尺內，範圍招一次打到好幾隻），每隻血、分數、撞到玩家扣的血都是 1/3
+  if (MON.vr && !MON.packing && m.inn == null && type !== 'boss' && m.w) {
+    MON.packing = true; const pack = [m];
+    try { for (let k = 1; k < VR_PACK; k++) { const o = monSpawn(type), a = Math.random() * 6.283, r = 1.6 + Math.random() * 1.2; o.w.x = m.w.x + Math.cos(a) * r; o.w.z = m.w.z + Math.sin(a) * r * 0.7; o.ph = m.ph + k * 1.7; pack.push(o); } } finally { MON.packing = false; }
+    for (const q of pack) { q.maxHp = q.hp = q.maxHp / VR_PACK; q.pk = 1 / VR_PACK; }
+  }
+  return m;
 }
+const VR_SPAWN_D = 45, VR_PACK = 3;
 function monFree(m) { monBurnStop(m); (m.g.parent || scene).remove(m.g); if (m.sh) { m.sh.parent && m.sh.parent.remove(m.sh); m.sh.material.dispose(); } for (const x of m.mats) x.dispose(); }
 const monKd = () => k || 1;
 const monLocal = m => (MON.vr && m.l3 ? m.l3.clone() : new V3(m.x * monKd(), m.y * monKd(), 0));   // 森林：怪物真正的立體位置
@@ -5492,7 +5512,7 @@ function monKill(m, byPlayer) {
   for (let n = 0; n < 30; n++) emit(p, rv3(R * 7), 0.25 + rf() * 0.25, R * 0.12, 'spark', 2, el, { nd: true });
   flash(p, R * 4, 0.25, byPlayer ? EL[el].glow : 0xff3020);
   monFree(m);
-  if (byPlayer) { MON.score += m.T.pts; MON.kills++; sfx(m.type === 'boss' ? 'mega' : 'shatter'); if (m.type === 'boss') shake(1); }
+  if (byPlayer) { MON.score += Math.max(1, Math.round(m.T.pts * (m.pk || 1))); MON.kills++; sfx(m.type === 'boss' ? 'mega' : 'shatter'); if (m.type === 'boss') shake(1); }
 }
 function monWaveStart() {
   const w = ++MON.wave, easy = w <= 5, n = easy ? 3 + w : Math.round(3 + w + 1.5 * (w - 5)), q = [];   /* 第 6 波起慢慢加：6 波 11 隻、8 波 16 隻、10 波 21 隻（不會從 9 隻一下跳到 17 隻） */   // 前 5 波（V0.1.11）：怪物少一點（4～8 隻）、走慢一點、間隔長一點、石像少，只靠基礎魔法慢慢打也能過
@@ -5875,7 +5895,7 @@ function tickMon(dt) {
     // 碰到玩家畫面：扣血、怪物消失
     if (MON.vr ? vrS.reach : (Math.abs(m.x) < R.x + m.r * 0.55 && m.y < R.yt + m.r * 0.55 && m.y > R.yb - m.r)) {
       if (MON.shieldT > 0) { const d2 = Math.hypot(m.x, m.y) || 1; m.x += m.x / d2 * U * 0.8; m.y += m.y / d2 * U * 0.8; m.kx += m.x / d2 * U * 10; m.ky += m.y / d2 * U * 10; flash(monLocal(m), m.r * kd * 3, 0.15, 0xffd86a); monHurt(m, 1, -1, true); continue; }   // 光之盾：彈開
-      MON.hp = Math.max(0, MON.hp - m.T.dmg); MON.hurtT = 0.45; shake(0.7); sfx('boom'); monKill(m, false); fireLog.push('mon-hit');
+      MON.hp = Math.max(0, MON.hp - m.T.dmg * (m.pk || 1)); MON.hurtT = 0.45; shake(0.7); sfx('boom'); monKill(m, false); fireLog.push('mon-hit');
       $('monFrame').classList.add('hurt'); if (MON.hp <= 0) { monOver(); break; } continue;
     }
     // 畫面
@@ -5897,7 +5917,7 @@ function tickMon(dt) {
   monLblTick(dt); monZapTick(dt); if (!frz) monGatherTick(dt);
   if (MON.hurtT > 0 && (MON.hurtT -= dt) <= 0) $('monFrame').classList.remove('hurt');
   const eb = MON.list.find(m => m.inn != null);
-  const tx = `❤ ${MON.hp}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}` + (eb ? `　${eb.name}弱點：${EL_NAME[EB_WEAK[eb.inn]]}` : '');
+  const tx = `❤ ${Math.ceil(MON.hp - 1e-6)}／${MON.maxHp}　第 ${Math.max(1, MON.wave)} 波　分數 ${MON.score}` + (eb ? `　${eb.name}弱點：${EL_NAME[EB_WEAK[eb.inn]]}` : '');
   if (tx !== MON.hudTx) { MON.hudTx = tx; $('monHud').textContent = tx; }
 }
 $('monAgain').onclick = () => { monReset(); };

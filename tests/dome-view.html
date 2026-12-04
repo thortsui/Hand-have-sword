@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><title>半球範圍預覽</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#lb{position:fixed;left:8px;top:6px;color:#fff;font:14px sans-serif;text-shadow:0 0 3px #000}</style></head>
+<body><div id="lb"></div>
+<script type="module">
+// 半球攻擊範圍預覽：上半＝黃昏暗綠地面、下半＝亮灰地面；6 種元素並排（火 冰 雷 風 土 金）
+// 網址參數 ?t=秒數 只看單一時間點；給截圖腳本用 window.showAt(秒數)
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { createDome } from '../fx3d/dome.js';
+const W = 1500, H = 900, mobile = new URLSearchParams(location.search).has('mobile');
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); ren.setScissorTest(true); document.body.appendChild(ren.domElement);
+const NAMES = ['火', '冰', '雷', '風', '土', '金'], RADII = [2.5, 2.5, 2.5, 2.5, 2.5, 2.5];
+function makeScene(groundCol, bgCol, light) {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(bgCol);
+  sc.add(new THREE.HemisphereLight(light ? 0xffffff : 0xb8a6d8, light ? 0x888888 : 0x1a2418, light ? 2.2 : 2.6));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshLambertMaterial({ color: groundCol })); g.rotation.x = -Math.PI / 2; sc.add(g);
+  const domes = NAMES.map((_, i) => { const d = createDome({ el: i, radius: RADII[i], linger: 0.8, mobile }); d.obj.position.set((i - 2.5) * 6, 0, 0); sc.add(d.obj); return d; });
+  // 站在範圍裡的 170 cm 參考柱（看比例）
+  const pm = new THREE.MeshLambertMaterial({ color: light ? 0x555555 : 0x99886a });
+  for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.7, 10), pm); p.position.set((i - 2.5) * 6 + 1.2, 0.85, 0.6); sc.add(p); }
+  return { sc, domes };
+}
+const A = makeScene(0x1f3a22, 0x2a2438, false), B = makeScene(0xc4c6c8, 0xdfe5ec, true);
+const cam = new THREE.PerspectiveCamera(42, W / (H / 2), 0.1, 200); cam.position.set(0, 9, 19); cam.lookAt(0, 0.8, 0);
+function draw() { for (const [s, y] of [[A, H / 2], [B, 0]]) { ren.setViewport(0, y, W, H / 2); ren.setScissor(0, y, W, H / 2); ren.render(s.sc, cam); } }
+window.showAt = (tt, near) => {
+  if (near) { cam.position.set(-9, 1.6, 6.5); cam.lookAt(-9, 0.9, 0); } else { cam.position.set(0, 9, 19); cam.lookAt(0, 0.8, 0); }   // 從 0 一格一格（1/60 秒）播到 tt，確定性
+  for (const s of [A, B]) { s.domes.forEach((d, i) => { d.dispose(); }); s.domes = NAMES.map((_, i) => { const d = createDome({ el: i, radius: RADII[i], linger: 0.8, mobile }); d.obj.position.set((i - 2.5) * 6, 0, 0); s.sc.add(d.obj); return d; }); }
+  const dt = 1 / 60; let t = 0, alive = true; while (t + dt <= tt + 1e-6) { t += dt; for (const s of [A, B]) for (const d of s.domes) alive = d.update(t, dt) && alive; }
+  draw(); document.getElementById('lb').textContent = `t=${tt.toFixed(2)}s　火 冰 雷 風 土 金（左→右）${alive ? '' : '　已播完'}`; return alive;
+};
+const q = new URLSearchParams(location.search);
+if (q.has('t')) window.showAt(+q.get('t'));
+else { let t0 = performance.now(), last = t0; (function loop(now) { const dt = (now - last) / 1000; last = now; const t = (now - t0) / 1000;
+  for (const s of [A, B]) for (let i = 0; i < 6; i++) if (!s.domes[i].update(t, dt)) { s.domes[i].dispose(); const d = createDome({ el: i, radius: RADII[i], mobile }); d.obj.position.set((i - 2.5) * 6, 0, 0); s.sc.add(d.obj); s.domes[i] = d; }
+  draw(); requestAnimationFrame(loop); })(t0); }
+window.done = true;
+</script></body></html>
