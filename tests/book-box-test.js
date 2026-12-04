@@ -37,13 +37,15 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
       away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); const p0 = probe().page; await move(R, M); const p1 = probe().page;
       away(); for (let i = 0; i < 6; i++) await frame('open', { x: L.x, y: L.y }); const p2 = probe().page; await move(L, M); const p3 = probe().page;
       away(); for (let i = 0; i < 6; i++) await frame('open', { x: M.x, y: M.y }); await move(M, R); const p4 = probe().page;
-      // V0.1.20：翻過一次後，手不離開框再從右移到中間 → 不能翻；離開框再伸進來 → 可以翻
-      away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); await move(R, M); const p5 = probe().page;
-      await move(M, R); await move(R, M); const p6 = probe().page;
-      away(); for (let i = 0; i < 6; i++) await frame('open', { x: R.x, y: R.y }); await move(R, M); const p7 = probe().page;
-      out.flip = { start: p0, afterRtoM: p1, beforeL: p2, afterLtoM: p3, afterMtoR: p4, rearm: { first: p5, stayInBox: p6, afterLeave: p7 } };
+      // V0.1.21：只看食指指尖撥過約書寬 1/4。手腕位置不動、只轉手（指尖撥過去）→ 也要能翻；往左撥＝下一頁、往右＝上一頁
+      const flick = async (P, a0, a1, n = 6) => { for (let i = 0; i < 8; i++) await frame('open', { x: P.x, y: P.y, rz: a0 }); for (let i = 0; i <= n; i++) await frame('open', { x: P.x, y: P.y, rz: a0 + (a1 - a0) * i / n }); for (let i = 0; i < 18; i++) await frame('open', { x: P.x, y: P.y, rz: a1 }); };
+      S.dbg('BOOK.page = 5; bookRedraw && bookRedraw();');
+      const tipX = () => S.dbg(`(() => { const h = lastHands.find(x => vis(x)); return h ? bookTipX(longHand(h)) : null; })()`);
+      away(); await flick(M, 35, 35, 1); const f0 = probe().page, tA = tipX(); await flick(M, 35, -35); const f1 = probe().page, tB = tipX();
+      away(); await flick(M, -35, -35, 1); const f2 = probe().page; await flick(M, -35, 35); const f3 = probe().page;
+      out.flip = { start: p0, afterRtoM: p1, beforeL: p2, afterLtoM: p3, afterMtoR: p4, flick: { start: f0, tipFrom: tA, tipTo: tB, afterFlickA: f1, beforeB: f2, afterFlickB: f3 } };
       out.flipInfo = S.dbg(`({ pages: BOOK_PAGES.length, log: fireLog.filter(x => x.startsWith('book')) })`);
-      out.pass = p1 === p0 + 1 && p3 === p2 - 1 && p4 === p3 && p5 === p4 + 1 && p6 === p5 && p7 === p6 + 1;
+      out.pass = p1 === p0 + 1 && p3 === p2 - 1 && p4 === p3 - 1 && f1 !== f0 && f3 !== f2 && f1 - f0 === -(f3 - f2);   // 右→中＝下一頁、左→中＝上一頁、中→右（往右撥）＝上一頁；轉手撥指尖兩個方向各翻一頁、方向相反
       // 3. 框裡的手：放招被擋（canCast）
       out.block = S.dbg(`({ inBox: bookIn(0) || bookIn(1), canCast0: canCast(0, lastHands), canCast1: canCast(1, lastHands) })`);
     }
