@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 #video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;background:#000}
 #video.mirror{transform:scaleX(-1)}
 #video2{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#000}
-#video.pip{inset:auto;top:calc(8px + env(safe-area-inset-top));right:8px;width:min(30vw,200px);height:min(40vw,266px);object-fit:cover;z-index:3;border-radius:3px;box-shadow:0 0 0 1px var(--gold),0 2px 10px rgba(0,0,0,.6)}
+#video.pip{inset:auto;top:calc(8px + env(safe-area-inset-top));right:8px;width:min(38vw,250px);height:min(50.7vw,333px);object-fit:cover;z-index:3;border-radius:3px;box-shadow:0 0 0 1px var(--gold),0 2px 10px rgba(0,0,0,.6)}
 
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;transform:translateZ(0);will-change:transform}
 #video.mini{object-fit:fill}
@@ -107,7 +107,7 @@ body:has(#newbie:not([hidden])) #bossBar{display:none}
 body.monster:not(.ar) #newbie{bottom:auto;top:calc(124px + env(safe-area-inset-top))}
 @media (max-width:640px){body.monster:not(.ar) #newbie{top:calc(172px + env(safe-area-inset-top))}body.monster.ar #newbie{bottom:calc(210px + env(safe-area-inset-bottom))}}
 /* VR 森林模式：看不到鏡頭畫面（只用來偵測手）；左下角搖桿 */
-body.vr #video{opacity:1!important;pointer-events:none;inset:auto!important;top:calc(140px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(26vw,150px)!important;height:auto!important;max-height:42vh;object-fit:contain!important;clip-path:none!important;z-index:3;border-radius:3px;box-shadow:0 0 0 1px var(--gold),0 2px 10px rgba(0,0,0,.6)}   /* 森林模式（V0.1.12）：左上角小視窗看鏡頭拍到的真實畫面；V0.1.16 改成照鏡頭的比例（手機直拿＝直的），整張顯示不裁切 */
+body.vr #video{opacity:1!important;pointer-events:none;inset:auto!important;top:calc(140px + env(safe-area-inset-top))!important;left:8px!important;right:auto!important;width:min(36vw,210px)!important;height:auto!important;max-height:46vh;object-fit:contain!important;clip-path:none!important;z-index:3;border-radius:3px;box-shadow:0 0 0 1px var(--gold),0 2px 10px rgba(0,0,0,.6)}   /* 森林模式（V0.1.12）：左上角小視窗看鏡頭拍到的真實畫面；V0.1.16 改成照鏡頭的比例（手機直拿＝直的），整張顯示不裁切 */
 @media (max-width:640px){body.vr #video{top:calc(150px + env(safe-area-inset-top))!important}}
 body.vr canvas{touch-action:none}
 #arPick{z-index:5}#arPick .hint{max-width:440px;margin:0 auto 14px;line-height:1.7}
@@ -217,13 +217,13 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.33","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.33","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.33","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.33","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.33","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.33","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.33","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.33","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.33","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.33","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.33","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.33","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.33","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.33","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.33","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.33","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.33"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.34","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.34","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.34","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.34","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.34","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.34","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.34","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.34","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.34","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.34","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.34","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.34","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.34","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.34","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.34","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.34","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.34"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.33 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.34 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -352,7 +352,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.33';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.34';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4674,7 +4674,8 @@ function wkStart() {
 }
 function wkSend(full) {
   WK.busy = true; WK.sentT = performance.now();
-  createImageBitmap(video).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; try { WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); } catch (e) { try { bmp.close(); } catch (e2) {} wkFail('post ' + ((e && e.name) || e)); } },   /* 畫面送不過去（postMessage 丟例外）以前沒人接：跳「未處理的錯誤」紅框、WK.busy 永遠卡住 → 改回主執行緒辨識 */
+  const vW = video.videoWidth, vH = video.videoHeight, sc0 = Math.min(1, 800 / Math.max(vW, vH, 1));   // V0.1.34：鏡頭拉到 1280 時，送去辨識的畫面縮到長邊 800（範圍一樣大，傳圖不變慢）
+  (sc0 < 1 ? createImageBitmap(video, { resizeWidth: Math.round(vW * sc0), resizeHeight: Math.round(vH * sc0), resizeQuality: 'medium' }) : createImageBitmap(video)).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; try { WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); } catch (e) { try { bmp.close(); } catch (e2) {} wkFail('post ' + ((e && e.name) || e)); } },   /* 畫面送不過去（postMessage 丟例外）以前沒人接：跳「未處理的錯誤」紅框、WK.busy 永遠卡住 → 改回主執行緒辨識 */
     () => { WK.busy = false; WK.cmp = null; if (++WK.ibFail > 8) wkFail('bitmap'); });
 }
 function stopCam() { stopCam.gen = (stopCam.gen || 0) + 1;   /* 每關一次鏡頭就換一個編號：還在等鏡頭的 startCam 回來時發現編號變了，就把剛拿到的鏡頭關掉（以前切換鏡頭途中按「結束」，鏡頭會留在主選單開著） */ for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
@@ -4683,7 +4684,37 @@ function stopCam() { stopCam.gen = (stopCam.gen || 0) + 1;   /* 每關一次鏡�
 // 對外模式可以自己選鏡頭：「前鏡頭偵測手＋後鏡頭當背景」或「只用後（外）鏡頭」（手伸到後鏡頭前面比）。在遊戲中按「切換鏡頭」切換，選擇會記住
 let arBack = false, arForce = false; try { arBack = localStorage.getItem('runeArBack') === '1'; } catch (e) {}
 // V0.1.29（使用者要求：森林模式的偵測範圍盡可能最大、手機以直拿為主）：鏡頭縮放調到最小（有些手機預設 1 倍以上或支援 0.x 倍廣角），拍到的範圍最大
-function camWide(st) { try { const t = st && st.getVideoTracks()[0], c = t && t.getCapabilities ? t.getCapabilities() : null; if (c && c.zoom && c.zoom.min != null) t.applyConstraints({ advanced: [{ zoom: c.zoom.min }] }).then(() => fireLog.push('cam:zoom' + c.zoom.min)).catch(() => {}); } catch (e) {} }
+// V0.1.34（使用者：鏡頭盡可能用到最滿、抓手機型號把鏡頭拉到目前最大）：
+//   ① 讀手機型號（Android Chrome 給得出型號；iPhone 瀏覽器不給型號，只記螢幕尺寸）和這支鏡頭的能力（最大解析度、縮放範圍）
+//   ② 改成感光元件原生的 4:3、不裁切（resizeMode none）、縮放調到最小 → 拍到的範圍最大；長邊最多 1280（再高範圍不會更大，只會讓辨識變慢）
+//   ③ 改完確認方向沒有被換掉（直拿還是直的畫面），變成橫的就退回原本的設定。?debug 會顯示型號、能力、套用前後的尺寸
+const CAMINFO = { model: '', caps: null, before: '', after: '', lens: '' };
+(async () => { try { const ua = navigator.userAgentData; if (ua && ua.getHighEntropyValues) { const v = await ua.getHighEntropyValues(['model', 'platformVersion']); CAMINFO.model = (v.model || '') + (v.platform ? '（' + v.platform + ' ' + (v.platformVersion || '') + '）' : ''); } } catch (e) {}
+  if (!CAMINFO.model) { const m = navigator.userAgent.match(/iPhone|iPad|Android[^;)]*;[^;)]*/); CAMINFO.model = (m ? m[0] : 'unknown') + `（螢幕 ${screen.width}×${screen.height} @${devicePixelRatio}x）`; } })();
+async function camMax(st) {
+  const t = st && st.getVideoTracks()[0]; if (!t || !t.getCapabilities) return;
+  let c = null; try { c = t.getCapabilities(); } catch (e) { return; }
+  const s0 = t.getSettings(), port = MOBILE ? innerHeight > innerWidth : false;
+  CAMINFO.caps = { w: c.width && c.width.max, h: c.height && c.height.max, zoom: c.zoom ? [c.zoom.min, c.zoom.max] : null, resize: c.resizeMode || null };
+  CAMINFO.before = `${s0.width}x${s0.height}${s0.zoom != null ? ' zoom' + s0.zoom : ''}`;
+  const Lmax = Math.max((c.width && c.width.max) || 0, (c.height && c.height.max) || 0), L = Math.min(MOBILE ? 1280 : 1920, Lmax || 0);
+  const cons = {}; if (MOBILE && L) { const w = port ? Math.round(L * 3 / 4) : L, h = port ? L : Math.round(L * 3 / 4); Object.assign(cons, { width: { ideal: w }, height: { ideal: h }, aspectRatio: { ideal: port ? 3 / 4 : 4 / 3 } }); if (c.resizeMode && c.resizeMode.includes('none')) cons.resizeMode = { ideal: 'none' }; }
+  if (c.zoom && c.zoom.min != null) cons.advanced = [{ zoom: c.zoom.min }];
+  if (!Object.keys(cons).length) return;
+  try { await withTimeout(t.applyConstraints(cons), 2000, 'cam-max'); } catch (e) { if (c.zoom && c.zoom.min != null) try { await t.applyConstraints({ advanced: [{ zoom: c.zoom.min }] }); } catch (e2) {} }
+  let s1 = t.getSettings();
+  if (MOBILE && s0.width && s1.width && (s0.height > s0.width) !== (s1.height > s1.width)) { try { await t.applyConstraints({ width: { ideal: s0.width }, height: { ideal: s0.height }, aspectRatio: { ideal: s0.width / s0.height } }); } catch (e) {} s1 = t.getSettings(); }   // 方向被換掉：退回
+  CAMINFO.after = `${s1.width}x${s1.height}${s1.zoom != null ? ' zoom' + s1.zoom : ''}`; fireLog.push('cam:max ' + CAMINFO.after);
+}
+function camWide(st) { return camMax(st).catch(() => {}); }
+// 後鏡頭有超廣角（iPhone 的「後置超廣角相機」等）就改用它，拍到的範圍更大
+async function camUltra(back, cons) {
+  try { const t = back.getVideoTracks()[0], cur = t.getSettings().deviceId, list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const uw = list.find(d => d.deviceId !== cur && /ultra ?wide|超廣角|超广角|ultrawide/i.test(d.label)); if (!uw) return back;
+    const st2 = await withTimeout(navigator.mediaDevices.getUserMedia({ video: { ...cons, facingMode: undefined, deviceId: { exact: uw.deviceId } } }), 4000, 'uw');
+    back.getTracks().forEach(x => x.stop()); CAMINFO.lens = uw.label; return st2;
+  } catch (e) { return back; }
+}
 async function startCamAR() {
   const port = innerHeight > innerWidth; camPort = port; const gen = stopCam.gen;   // gen：這次開鏡頭的編號（中途被關掉或又開一次就作廢）
   const cons = f => ({ video: { facingMode: f, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 } } });
@@ -4692,6 +4723,7 @@ async function startCamAR() {
   const gum = (c, ms) => { const p = navigator.mediaDevices.getUserMedia(c); return withTimeout(p, ms, 'cam-timeout').catch(e => { p.then(st => st.getTracks().forEach(t => t.stop())).catch(() => {}); throw e; }); };
   let dual = null; try { dual = localStorage.getItem('runeDualCam'); } catch (e) {}
   try { back = await gum(cons({ exact: 'environment' }), 8000); } catch (e) { back = null; }
+  if (back) back = await camUltra(back, cons('environment').video);   // V0.1.34：有超廣角就用超廣角
   const wantFront = !arBack || !back;   // 選了「只用後鏡頭」就不開前鏡頭（後鏡頭開不了才退回前鏡頭）
   if (wantFront && (dual !== '0' || !back || arForce)) { try { front = await gum(cons('user'), back ? 3500 : 8000); } catch (e) { front = null; } }
   arForce = false;
@@ -4702,7 +4734,7 @@ async function startCamAR() {
   const v2 = $('video2');
   if (front && back) { stream = front; stream2 = back; v2.srcObject = back; v2.hidden = false; await v2.play().catch(() => {}); video.classList.add('pip'); facing = 'user'; }
   else { stream = front || back; facing = front ? 'user' : 'environment'; if (!front) toast(arBack ? '只用後鏡頭：把手伸到後鏡頭前面比（按「切換鏡頭」可改回前鏡頭偵測手）' : '這支手機不能同時開前後鏡頭：改用後鏡頭，把手伸到後鏡頭前面比'); else if (!back) toast('後鏡頭開不起來：改用前鏡頭'); }
-  camWide(stream); video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
+  if (stream2) await camWide(stream2); await camWide(stream); video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
   await playCam(video);
   fitOrtho(); lastVT = -1;
 }
@@ -4735,7 +4767,7 @@ async function startCam() {
     } catch (e) { camTry.push(`${w}x${h}→失敗`); } }
   if (!stream) { const st2 = await navigator.mediaDevices.getUserMedia({ video: v }); if (stale(st2)) return; stream = st2; }   // 同上：中途被關掉就不接這個鏡頭
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
-  camWide(stream); video.srcObject = stream; video.hidden = false;
+  await camWide(stream); video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
   await playCam(video);
   fitOrtho(); lastVT = -1;
@@ -4859,7 +4891,7 @@ function detectPhone() {
 }
 // MediaPipe 結果 → 手的介面（關節位置、3D 骨架、模型手勢分數）
 const toMl = cats => (cats && cats.length ? Object.fromEntries(cats.map(c => [c.categoryName, c.score])) : null);
-const VR_FULL = !/[?&]vrfull=0/.test(location.search), VR_REACH_K = 1.15;   // V0.1.29：直拿時 1.4（鏡頭畫面約 71% 就碰到螢幕邊；手太靠鏡頭邊緣時手掌出框、模型就認不到，所以手不用伸到鏡頭邊也能碰到螢幕的每個角落）
+const VR_FULL = !/[?&]vrfull=0/.test(location.search), AR_FULL = !/[?&]arfull=0/.test(location.search), VR_REACH_K = 1.15;   // V0.1.29：直拿時 1.4（鏡頭畫面約 71% 就碰到螢幕邊；手太靠鏡頭邊緣時手掌出框、模型就認不到，所以手不用伸到鏡頭邊也能碰到螢幕的每個角落）
 function handsFromResult(r, asp, front) {
   const raw = (r.landmarks || []).map((lm, i) => ({
     pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
@@ -4899,6 +4931,13 @@ function handsFromResult(r, asp, front) {
     h.pc0 = [c.x, c.y];
     if (VR_FULL) { const RK = innerHeight > innerWidth ? 1.4 : VR_REACH_K, ha = asp / 2, gx = (ortho.right - ortho.left) / 2 / ha * RK, gy = (ortho.top - ortho.bottom) / 2 / 0.5 * RK;
       const dx = (ortho.right + ortho.left) / 2 + c.x * gx - c.x, dy = (ortho.top + ortho.bottom) / 2 + c.y * gy - c.y; for (const q of h.pts) { q.x += dx; q.y += dy; } }
+  }
+  // V0.1.34（使用者：手機鏡頭能更大）：AR 模式（前鏡頭偵測手、後鏡頭當背景，鏡頭畫面在角落小視窗）也照森林的做法——手的位置（整隻手平移、大小不變）照比例放大到整個螢幕：
+  //   直拿時手伸到鏡頭畫面約 71% 就碰到螢幕邊、橫拿 87%（以前直拿只能在螢幕中間一段，上下兩端碰不到）。只用後鏡頭（手出現在背景畫面裡）時不放大，骨骼才對得上。網址 ?arfull=0 關閉
+  if (AR_FULL && MON.ar && !MON.vr && video.classList.contains('pip')) for (const h of raw) {
+    const c = [0, 5, 9, 17].reduce((v, j) => v.add(h.pts[j]), new V3()).multiplyScalar(0.25); h.pc0 = [c.x, c.y];
+    const RK = innerHeight > innerWidth ? 1.4 : VR_REACH_K, gx = (ortho.right - ortho.left) / 2 / (asp / 2) * RK, gy = (ortho.top - ortho.bottom) / 2 / 0.5 * RK;
+    const dx = (ortho.right + ortho.left) / 2 + c.x * gx - c.x, dy = (ortho.top + ortho.bottom) / 2 + c.y * gy - c.y; for (const q of h.pts) { q.x += dx; q.y += dy; }
   }
   // 畫面單位 → 公尺：看手掌在畫面上多大（手腕～中指根的長度、食指根～小指根的寬度 × 1.6，取大的那個；手轉側面時通常只有一邊變短）
   // 以前用 MediaPipe 推的 3D 骨頭長度 ÷ 畫面長度：手背朝鏡頭時 3D 手掌寬度會被推成一半（6.8→3.4 公分），比例掉 40%，畫面上的手、劍、特效全部放大 1.6 倍（手變粗）
@@ -5317,7 +5356,7 @@ function castShield() {
 }
 // ⑤ 隱藏彩蛋「六七衝鋒」：一個黑色的人，兩手掌心朝上一上一下搖擺，往鏡頭衝過來
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
-function castSixSeven() {
+function castSixSevenOld() {
   const ph = phoneLike(), g = new THREE.Group(), mats = [], has3d = FX3D_ON && !!FX3X.stance;   // V0.1.27：有立體 67 就只留 67（拿掉黑色方塊人、後面的白色橢圓光暈）
   const M = () => { const m = new THREE.MeshBasicMaterial({ color: 0x0b0b0e, transparent: true, depthTest: false }); mats.push(m); return m; };
   const box = (w, h, d, x, y, parent = g) => { const m = new THREE.Mesh(MBOX, M()); m.scale.set(w, h, d); m.position.set(x, y, 0); m.renderOrder = 41; parent.add(m); return m; };
@@ -5346,6 +5385,49 @@ function castSixSeven() {
     if (!hitDone && T > 1.8) { hitDone = true; shake(1); sfx('boom');
       if (MON.on) for (const m of MON.list.slice()) { const d = Math.hypot(m.x, m.y) || 1, U = monU(); m.kx += m.x / d * U * 14; m.ky += m.y / d * U * 14; monHurt(m, 3, -1, true); } }
   }, kill() { space.remove(g); for (const m of mats) m.dispose(); glow.material.dispose(); } });
+}
+// V0.1.34（使用者：六七的特效就直接放一個人大喊著六七衝出來）：一個真的人（fx3d/avatar.js）從遠處衝過來，兩手掌心朝上一上一下輪流搖，
+//   頭上冒出「六七！」，語音大喊「六七！」；衝到面前把怪物撞飛（傷害、擊退照舊）。人形模組還沒載好時用舊版
+let AVMOD = null; if (FX3D_ON) import('./fx3d/avatar.js?v=' + APP_VER).then(m => { AVMOD = m; }).catch(e => console.warn('avatar', e));
+const SIX = { av: null, bub: null, busy: false };
+function sixAvatar() {
+  if (SIX.av || !AVMOD) return SIX.av;
+  const a = SIX.av = AVMOD.createAvatar({ mobile: MOBILE, noTag: true, cls: 'villager', color: 0xd8a040, hat: false, hair: 0x241a12 });
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.strokeStyle = '#1a1208'; x.lineWidth = 6; x.beginPath(); x.roundRect(8, 8, 240, 92, 22); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(110, 98); x.lineTo(128, 124); x.lineTo(146, 98); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.fillRect(112, 92, 32, 9);
+  x.fillStyle = '#c8202a'; x.font = `bold 64px ${FT_TITLE}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('六七！', 128, 56);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  SIX.bub = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false })); SIX.bub.renderOrder = 60; SIX.bub.scale.set(0.9, 0.45, 1); SIX.bub.position.set(0, 2.25, 0); a.obj.add(SIX.bub);
+  a.obj.traverse(o => { o.renderOrder = Math.max(o.renderOrder, 41); if (o.material && o !== SIX.bub) { o.material.transparent = true; o.material.needsUpdate = true; } }); return a;   // 一開始就設成半透明（淡出時才不用重編著色器）
+}
+function sixShout() {
+  if (WARM.on) return;
+  try { if (!window.speechSynthesis) return; speechSynthesis.cancel();
+    for (const [t, r, pt] of [['六七！', 1.15, 1.5], ['六七！', 1.3, 1.7]]) { const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = r; u.pitch = pt; u.volume = 1; speechSynthesis.speak(u); }
+  } catch (e) {}
+}
+function castSixSeven() {
+  const a = sixAvatar(); if (!a || SIX.busy) { if (!a) castSixSevenOld(); return; }
+  SIX.busy = true; const ph = phoneLike(), vr = MON.vr && VR.scene, par = vr ? VR.scene : space; par.add(a.obj); a.obj.visible = true; SIX.bub.visible = true;
+  const fw = new V3(-Math.sin(VR.yaw), 0, -Math.cos(VR.yaw)), p0 = vr ? new V3(VR.px, 0, VR.pz) : null;
+  sixShout(); sfx('whoosh'); let hitDone = false, sh2 = false;
+  addLfx({ name: 'sixseven', dur: 2.8, upd(f, dt) {
+    const T = f.t, w = T * 13, u2 = Math.pow(Math.min(1, T / 2.4), 2.2), fade = T > 2.4 ? Math.max(0, 1 - (T - 2.4) / 0.4) : 1;
+    // 兩手掌心朝上、一上一下輪流搖（六、七）
+    const hy = 0.12 * Math.sin(w), hands = [AVMOD.handPoints('open', 0, [0.3, -0.5 + hy, -0.32], [Math.PI / 2, Math.PI, 0]), AVMOD.handPoints('open', 1, [0.3, -0.5 - hy, -0.32], [Math.PI / 2, Math.PI, 0])];
+    let yaw = Math.PI, pos;
+    if (vr) { const d = 10 - 8.4 * u2; pos = p0.clone().addScaledVector(fw, d); yaw = VR.yaw + Math.PI; a.obj.scale.setScalar(1); }
+    else if (ph) { const u = FXU(), sc = u * (0.22 + 2.6 * u2) / 1.75, bob = Math.abs(Math.sin(w * 0.8)) * 0.06; a.obj.scale.setScalar(sc); pos = new V3(Math.sin(T * 2.2) * u * 0.15 * (1 - u2), (scrB() + hhK() * (0.15 + 0.25 * u2)) + bob * sc * 1.7 - sc * 0.3, 0); }
+    else { const cam = camLocal(), fw2 = new V3(); camera.getWorldDirection(fw2); fw2.y = 0; fw2.normalize(); pos = cam.clone().addScaledVector(fw2, 5 - 4.6 * u2); pos.y = cam.y - 1.55; yaw = Math.atan2(cam.x - pos.x, cam.z - pos.z) + Math.PI; a.obj.scale.setScalar(1); }
+    a.obj.position.copy(pos); a.setPose({ pos: pos.toArray(), yaw, pitch: -0.15, hands, busy: 0, blockHp: 1 }); a.update(dt);
+    SIX.bub.scale.set(0.9 * (1 + 0.12 * Math.sin(T * 18)), 0.45 * (1 + 0.12 * Math.sin(T * 18)), 1); SIX.bub.material.opacity = fade;
+    if (fade < 1 || f.op !== 1) { f.op = fade; a.obj.traverse(o => { if (o.material && o !== SIX.bub) o.material.opacity = fade; }); }
+    if ((f.bt = (f.bt || 0) - dt) <= 0) { f.bt = Math.PI / 13; sfx(f.alt ? 'seven' : 'six'); f.alt = !f.alt; }
+    if (!sh2 && T > 1.2) { sh2 = true; sixShout(); }
+    if (!hitDone && T > 1.8) { hitDone = true; shake(1); sfx('boom');
+      if (MON.on) for (const m of MON.list.slice()) { const d = Math.hypot(m.x, m.y) || 1, U = monU(); m.kx += m.x / d * U * 14; m.ky += m.y / d * U * 14; monHurt(m, 3, -1, true); } }
+  }, kill() { a.obj.removeFromParent(); a.obj.traverse(o => { if (o.material && o !== SIX.bub) o.material.opacity = 1; }); SIX.busy = false; } });
 }
 // 技能表示範
 function stanceItem(s) {
@@ -7090,9 +7172,18 @@ $('nbSkip').onclick = () => newbieEnd(false);
 // 做法：進模式時在「準備法術特效」遮罩底下，把每一種招式（種類×元素）、架式都靜音預演一次，每一小步都 renderer.compile 兩個場景；
 //   預演期間的材質不 dispose（攔下來）→ 這些著色器一直有人在用，之後真的放招就直接用，不再編譯、也不會被釋放。
 const WARM = { on: false, done: {}, list: null, i: 0, held: [], t: 0, saved: null, box: null };
-function fxWarmList() {
+// V0.1.34：著色器常駐。three.js 在某種材質全部被釋放時，會把那份著色器文字從快取刪掉，下次放同一招就變成「新的」著色器、整個重編
+//   （DGX 實測：電漿爆、雷火天降等每放一次就多 3～4 個著色器、那一格卡 2.5 秒）。改成：要釋放的材質如果是某個著色器的最後一個使用者，就留著它撐住（每個著色器只留一個）
+const SHADER_KEEP = new Map(), MAT_DISPOSE0 = THREE.Material.prototype.dispose;
+THREE.Material.prototype.dispose = function () {
+  let pr = null; try { pr = renderer.properties.get(this).currentProgram; } catch (e) {}
+  if (pr && !SHADER_KEEP.has(pr)) { SHADER_KEEP.set(pr, this); return; }
+  if (pr && SHADER_KEEP.get(pr) === this) return;   // 同一個材質被釋放第二次（有些特效會重複 dispose）：留著的那個永遠不放
+  return MAT_DISPOSE0.call(this);
+};
+function fxWarmList() {   // V0.1.34：連階數（破／極／神）、雙元素的實際組合也分開預熱（散射・神、冰火三連以前漏掉）
   const out = [], seen = new Set();
-  for (const sk of SKILLS) { const k = sk.kind + '|' + sk.el + '|' + (sk.el2 != null ? 2 : '') + '|' + (sk.ougi2 ? 'o2' : ''); if (seen.has(k)) continue; seen.add(k); out.push({ sk }); }
+  for (const sk of SKILLS) { const k = sk.kind + '|' + sk.el + '|' + (sk.el2 != null ? 2 : '') + '|' + (sk.ougi2 ? 'o2' + sk.sub : '') + '|' + (sk.num && sk.num.length >= 5 ? 'god' : ''); if (seen.has(k)) continue; seen.add(k); out.push({ sk }); }
   for (const st2 of STANCES) out.push({ stance: st2 });
   return out;
 }
@@ -7101,7 +7192,7 @@ function fxWarmStart(force) {
   if (WARM.on || (!force && WARM.done[key])) return; WARM.key = key;
   if (!WARM.box) { const d = WARM.box = document.createElement('div'); d.id = 'warmBox'; d.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0b0907;color:#e9d29a;font:bold 18px ' + FT_TITLE + ';letter-spacing:.15em'; document.body.appendChild(d); }
   WARM.box.textContent = '準備法術特效…'; WARM.box.hidden = false;
-  WARM.list = fxWarmList(); WARM.i = 0; WARM.on = true; WARM.t = 0; WARM.held = []; WARM.cull = new Map(); scene.traverse(o => WARM.cull.set(o, o.frustumCulled));
+  sixAvatar(); WARM.list = fxWarmList(); WARM.i = 0; WARM.on = true; WARM.t = 0; WARM.held = []; WARM.cull = new Map(); scene.traverse(o => WARM.cull.set(o, o.frustumCulled));
   WARM.saved = { lt: lastThrow, fl: fireLog.length, dispose: THREE.Material.prototype.dispose, shake: SETTINGS.shake };
   THREE.Material.prototype.dispose = function () { WARM.held.push(this); };   // 預演時不釋放 → 著色器常駐
   SETTINGS.shake = false;
@@ -7110,6 +7201,7 @@ function fxWarmTick() {
   if (!WARM.on) return;
   // 真的畫一次（遮罩擋著看不到）：只 compile 的話驅動程式要到第一次畫才真正連結著色器，DGX 實測一樣會卡
   const cam = MON.vr ? VR.cam : MON.on ? monCam() : camera, comp = () => { try { scene.traverse(o => { o.frustumCulled = false; });
+    renderer.compile(scene, cam); if (MON.vr && VR.scene) renderer.compile(VR.scene, VR.cam);   // 先全部編好（畫面上這一格沒東西可畫的特效也編到）
     if (MON.vr && VR.scene) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; } else renderer.render(scene, cam); } catch (e) { renderer.autoClear = true; } };
   const N = 8;
   for (let b = 0; b < N && WARM.i < WARM.list.length; b++, WARM.i++) {
@@ -7119,15 +7211,18 @@ function fxWarmTick() {
     try { if (it.sk) { const i = MAXH - 1; castSkill(i, C[i], { ...it.sk }, hs2); } else it.stance.fn([hs2[0], hs2[1]]); } catch (e) { console.warn('預熱', e); }
   }
   for (let k = 0; k < 7; k++) { try { animFire(0.25, (WARM.t += 0.25)); } catch (e) {} comp(); }   // 每 0.25 秒畫一次（爆炸、殘影、後續的隕石都畫到）
+  for (let k = 0; k < 24; k++) { try { animFire(0.25, (WARM.t += 0.25)); } catch (e) {} if (k % 6 === 5) comp(); }   // 再讓特效自己播完（硬清掉的話有些特效不會釋放模型）；雷雲之類晚出現的也順便編到
+  try { if (MON.vr) vrAreaTick(4); } catch (e) {}
   clearFire(); IMPACTS.length = 0; for (const r2 of rings) { space.remove(r2.m); r2.m.material.dispose(); } rings.length = 0; for (const q of boltFx) { space.remove(q.l); q.l.geometry.dispose(); q.l.material.dispose(); } boltFx.length = 0;
   WARM.box.textContent = `準備法術特效… ${Math.round(WARM.i / WARM.list.length * 100)}%`;
   if (WARM.i >= WARM.list.length) fxWarmEnd();
 }
 function fxWarmEnd() {
   for (let k = 0; k < 20; k++) { try { animFire(0.2, (WARM.t += 0.2)); } catch (e) {} }   // 還在飛的子彈、殘留的粒子跑完
+  try { if (MON.vr) { vrAreaTick(4); vrAreaTick(4); } } catch (e) {}
   clearFire(); SIM_SPOT = null; const S = WARM.saved; THREE.Material.prototype.dispose = S.dispose; SETTINGS.shake = S.shake;
   for (const [o, f] of WARM.cull) o.frustumCulled = f; WARM.cull = null;
-  { const keep = new Set(), kept = []; for (const m of WARM.held) { const pr = renderer.properties.get(m).currentProgram; if (pr && !keep.has(pr)) { keep.add(pr); kept.push(m); } else m.dispose(); } WARM.held = kept; }   // 每個著色器留一個材質撐著，其他的照常釋放
+  { const held = WARM.held; WARM.held = []; for (const m of held) m.dispose(); }   // 預演時攔下的材質現在照常釋放：每個著色器的最後一個會被 SHADER_KEEP 留住
   lastThrow = S.lt; fireLog.length = Math.min(fireLog.length, S.fl); shakeA = 0; MON.shieldT = 0; MON.freezeT = 0; stance.lock = ''; stance.cd = 0;
   for (const m of MON.list) { m.hp = Math.max(m.hp, 1); }
   $('monBanner').hidden = true; WARM.on = false; WARM.done[WARM.key] = true; WARM.box.hidden = true; perfEma = 16; perfT = 0;
@@ -7267,7 +7362,7 @@ function stEpilogue(n) {
 }
 async function stLoad() {
   if (!STORY.mod) STORY.mod = await import('./fx3d/town.js?v=' + APP_VER);
-  if (!STORY.avMod) STORY.avMod = COOP.avMod || await import('./fx3d/avatar.js?v=' + APP_VER);
+  if (!STORY.avMod) STORY.avMod = COOP.avMod || AVMOD || await import('./fx3d/avatar.js?v=' + APP_VER);
 }
 async function storyStart() {
   if (!MON.vr || !VR.scene) return;
@@ -7931,7 +8026,7 @@ renderer.setAnimationLoop(ms => {
       tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands);
       let tx = hudText(hands);
       if (DEBUG) { const fi = window.__fitInfo(); tx += `
-鏡頭 ${fi.vw}×${fi.vh}（試過 ${camTry.slice(-3).join('、') || '—'}）　顯示 ${fi.video ? fi.video.join(',') : '公式'}　1 單位＝${fi.vhPx}px　辨識用的畫面 ${WK.bw || fi.vw}×${WK.bh || fi.vh}`; }
+鏡頭 ${fi.vw}×${fi.vh}（試過 ${camTry.slice(-3).join('、') || '—'}）　型號 ${CAMINFO.model}　能力 ${CAMINFO.caps ? CAMINFO.caps.w + 'x' + CAMINFO.caps.h + (CAMINFO.caps.zoom ? ' zoom' + CAMINFO.caps.zoom.join('～') : '') : '—'}　拉大 ${CAMINFO.before}→${CAMINFO.after}${CAMINFO.lens ? '　鏡頭 ' + CAMINFO.lens : ''}　顯示 ${fi.video ? fi.video.join(',') : '公式'}　1 單位＝${fi.vhPx}px　辨識用的畫面 ${WK.bw || fi.vw}×${WK.bh || fi.vh}`; }
       if (DEBUG) tx += `
 辨識：${WK.st === 'on' ? '另一條執行緒' : '主執行緒'}（${WK.st}${WK.why ? ' ' + WK.why : ''}）${WK.hzW ? ' ' + WK.hzW.toFixed(0) + '/秒' : ''}${WK.hzM ? '（原本 ' + WK.hzM.toFixed(0) + '/秒）' : ''}　著色器保留 ${PIN.n}`;
       if (DEBUG) tx += [0, 1].map(i => { const r = G[i].raw; return `
