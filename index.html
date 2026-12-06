@@ -217,7 +217,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.29","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.29","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.29","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.29","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.29","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.29","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.29","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.29","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.29","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.29","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.29","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.29","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.29","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.29","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.29","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.29","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.29"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.30","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.30","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.30","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.30","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.30","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.30","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.30","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.30","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.30","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.30","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.30","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.30","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.30","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.30","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.30","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.30","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.30"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
@@ -351,7 +351,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.29';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.30';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4679,6 +4679,8 @@ function stopCam() { stopCam.gen = (stopCam.gen || 0) + 1;   /* 每關一次鏡�
 // 手機不能同時開兩個鏡頭時：只用後鏡頭，手伸到後鏡頭前面比
 // 對外模式可以自己選鏡頭：「前鏡頭偵測手＋後鏡頭當背景」或「只用後（外）鏡頭」（手伸到後鏡頭前面比）。在遊戲中按「切換鏡頭」切換，選擇會記住
 let arBack = false, arForce = false; try { arBack = localStorage.getItem('runeArBack') === '1'; } catch (e) {}
+// V0.1.29（使用者要求：森林模式的偵測範圍盡可能最大、手機以直拿為主）：鏡頭縮放調到最小（有些手機預設 1 倍以上或支援 0.x 倍廣角），拍到的範圍最大
+function camWide(st) { try { const t = st && st.getVideoTracks()[0], c = t && t.getCapabilities ? t.getCapabilities() : null; if (c && c.zoom && c.zoom.min != null) t.applyConstraints({ advanced: [{ zoom: c.zoom.min }] }).then(() => fireLog.push('cam:zoom' + c.zoom.min)).catch(() => {}); } catch (e) {} }
 async function startCamAR() {
   const port = innerHeight > innerWidth; camPort = port; const gen = stopCam.gen;   // gen：這次開鏡頭的編號（中途被關掉或又開一次就作廢）
   const cons = f => ({ video: { facingMode: f, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 } } });
@@ -4697,7 +4699,7 @@ async function startCamAR() {
   const v2 = $('video2');
   if (front && back) { stream = front; stream2 = back; v2.srcObject = back; v2.hidden = false; await v2.play().catch(() => {}); video.classList.add('pip'); facing = 'user'; }
   else { stream = front || back; facing = front ? 'user' : 'environment'; if (!front) toast(arBack ? '只用後鏡頭：把手伸到後鏡頭前面比（按「切換鏡頭」可改回前鏡頭偵測手）' : '這支手機不能同時開前後鏡頭：改用後鏡頭，把手伸到後鏡頭前面比'); else if (!back) toast('後鏡頭開不起來：改用前鏡頭'); }
-  video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
+  camWide(stream); video.srcObject = stream; video.hidden = false; video.classList.toggle('mirror', facing === 'user');
   await playCam(video);
   fitOrtho(); lastVT = -1;
 }
@@ -4730,7 +4732,7 @@ async function startCam() {
     } catch (e) { camTry.push(`${w}x${h}→失敗`); } }
   if (!stream) { const st2 = await navigator.mediaDevices.getUserMedia({ video: v }); if (stale(st2)) return; stream = st2; }   // 同上：中途被關掉就不接這個鏡頭
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
-  video.srcObject = stream; video.hidden = false;
+  camWide(stream); video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
   await playCam(video);
   fitOrtho(); lastVT = -1;
@@ -4854,7 +4856,7 @@ function detectPhone() {
 }
 // MediaPipe 結果 → 手的介面（關節位置、3D 骨架、模型手勢分數）
 const toMl = cats => (cats && cats.length ? Object.fromEntries(cats.map(c => [c.categoryName, c.score])) : null);
-const VR_FULL = !/[?&]vrfull=0/.test(location.search), VR_REACH_K = 1.15;
+const VR_FULL = !/[?&]vrfull=0/.test(location.search), VR_REACH_K = 1.15;   // V0.1.29：直拿時 1.4（鏡頭畫面約 71% 就碰到螢幕邊；手太靠鏡頭邊緣時手掌出框、模型就認不到，所以手不用伸到鏡頭邊也能碰到螢幕的每個角落）
 function handsFromResult(r, asp, front) {
   const raw = (r.landmarks || []).map((lm, i) => ({
     pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
@@ -4892,7 +4894,7 @@ function handsFromResult(r, asp, front) {
     //   直拿時手只能到螢幕下面約 44%、中間約 72%。改成把手的位置（整隻手平移，大小不變）照比例放大：鏡頭畫面的 87% 就碰到螢幕邊（VR_REACH_K）。
     //   「往鏡頭推」「揮動」這些判斷用的 pc 還是真的手的位置（pc0），靈敏度不變。網址 ?vrfull=0 關閉
     h.pc0 = [c.x, c.y];
-    if (VR_FULL) { const ha = asp / 2, gx = (ortho.right - ortho.left) / 2 / ha * VR_REACH_K, gy = (ortho.top - ortho.bottom) / 2 / 0.5 * VR_REACH_K;
+    if (VR_FULL) { const RK = innerHeight > innerWidth ? 1.4 : VR_REACH_K, ha = asp / 2, gx = (ortho.right - ortho.left) / 2 / ha * RK, gy = (ortho.top - ortho.bottom) / 2 / 0.5 * RK;
       const dx = (ortho.right + ortho.left) / 2 + c.x * gx - c.x, dy = (ortho.top + ortho.bottom) / 2 + c.y * gy - c.y; for (const q of h.pts) { q.x += dx; q.y += dy; } }
   }
   // 畫面單位 → 公尺：看手掌在畫面上多大（手腕～中指根的長度、食指根～小指根的寬度 × 1.6，取大的那個；手轉側面時通常只有一邊變短）
