@@ -3766,7 +3766,7 @@ const handMask = Array.from({ length: MAXH }, (_, i) => {
 });
 const setStencil = (m, ref, func) => { m.stencilWrite = ref > 0; m.stencilRef = ref; m.stencilFunc = func; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; };
 function ballStencil(i, key) {   // key：0 = 正常；i+1 = 不畫在第 i 隻手上
-  const b = balls[i]; if (!b || b.userData.stKey === key) return; b.userData.stKey = key;
+  const b = balls[i]; if (!b || !b.traverse || b.userData.stKey === key) return; b.userData.stKey = key;   /* 沒有 traverse 的球直接跳過：融合特效模組沒載到（或 ?fx2d）時，雙屬性球是 makeDuoOrb 的 2D 備用物件（不是 3D 物件），以前這裡每格丟 TypeError: b.traverse is not a function */
   b.traverse(o => { if (o.material) for (const m of [].concat(o.material)) setStencil(m, key, key ? THREE.NotEqualStencilFunc : THREE.AlwaysStencilFunc); });
 }
 let patchOn = 0;
@@ -4337,7 +4337,7 @@ function handsFromResult(r, asp, front) {
 const slotMem = Array(10).fill(null), SLOT_KEEP = 0.6, SLOT_NEAR = 0.25;
 // 三隻手以上（或剛才有第 3 隻以上的手）：每隻手接到離它最近、還新鮮的槽；新的手優先補主要的槽 0、1（左邊→0、右邊→1），再放 2 以後
 function assignMany(list, now) {
-  const out = Array(MAXH).fill(null), fresh = i => slotMem[i] && now - slotMem[i].t < SLOT_KEEP;
+  const out = Array(MAXH).fill(null), fresh = i => !!slotMem[i] && now - slotMem[i].t < SLOT_KEEP;   /* 一律回傳 true／false：以前沒紀錄回 null、過期回 false，fresh(0) !== fresh(1) 會誤判成「只有一隻手還在」→ 讀到 null 當掉 */
   const pairs = [];
   list.forEach((h, a) => { for (let i = 0; i < MAXH; i++) if (fresh(i)) { const d = Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y); if (d < SLOT_NEAR + 2.5 * (now - slotMem[i].t)) pairs.push([d, a, i]); } });
   pairs.sort((x, y) => x[0] - y[0]); const usedH = new Set();
@@ -4355,7 +4355,7 @@ function assignMany(list, now) {
 // 雙手動作：兩手一起比某個架式、兩手都拿著球而且靠近（準備合體）、一手握拳一手劍指而且靠近（拔劍）。好幾對都符合時，選兩手最近的（通常是同一個人）
 function swapSlots(a, b, list) {
   if (a === b) return;
-  for (const arr of [list, C, G, filt, gateN, lastRaw, slotMem, balls, tRings]) { const x = arr[a]; arr[a] = arr[b]; arr[b] = x; }
+  for (const arr of [list, C, G, filt, gateN, lastRaw, slotMem, balls, tRings, handAge, handGone]) { const x = arr[a]; arr[a] = arr[b]; arr[b] = x; }   /* 防誤判的計時（handAge、handGone）也要跟著手一起換：以前沒換，換到槽 0、1 的手會被當成「剛出現」而消失 0.5 秒，剛比出來的雙手技被打斷 */
 }
 function pairWants(i, j, list) {
   if (!vis(list[i]) || !vis(list[j])) return null;
@@ -4378,7 +4378,7 @@ function promotePair(list) {
 function assignSlots(list, now) {
   if (list.length > 2 || slotMem.some((m, i) => i >= 2 && m && now - m.t < SLOT_KEEP)) return assignMany(list, now);
   const out = Array(MAXH).fill(null);
-  const fresh = i => slotMem[i] && now - slotMem[i].t < SLOT_KEEP;
+  const fresh = i => !!slotMem[i] && now - slotMem[i].t < SLOT_KEEP;   /* 一律回傳 true／false：以前沒紀錄回 null、過期回 false，fresh(0) !== fresh(1) 會誤判成「只有一隻手還在」→ 讀到 null 當掉 */
   const dist = (h, i) => Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y);
   if (list.length >= 2) {
     let [a, b] = list[0].sx <= list[1].sx ? [list[0], list[1]] : [list[1], list[0]];   // a 在畫面左邊

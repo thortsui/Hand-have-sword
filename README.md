@@ -1217,6 +1217,11 @@
   - 還沒解決（不擋上版）：手機上大招的 draw call 仍高於標準預算，要等實機 FPS 決定要不要再優化。
 - 2026-12-05：推上線（d59992f），確認 https://thortsui.github.io/Hand-have-sword/ 打得開、線上版本是 V0.1.27；fx3d/glbmon.js、assets/models/eboss.glb、舊版 https://thortsui.github.io/Hand-have-sword/old/V0.1.26/ 與 old/V0.1.26/fx3d/fire.js 都回應 200。
 
+- 2026-12-06：版本 V0.1.27b（緊急修正，使用者 iPhone 回報紅框「null is not an object (evaluating 'slotMem[i].x')」）：
+  - **原因**：進模式後只出現過畫面左邊的一隻手、它離開超過 0.6 秒再出現時，手的記憶判斷把「沒紀錄（null）」和「過期（false）」當成不同狀態，誤以為另一隻手剛剛還在，去讀不存在的位置就當掉（V0.1.20 就有）。改成一律用 true／false 判斷。
+  - 仔細檢查時另外修了兩個：三隻手以上換槽時，防誤判的計時沒跟著手一起換，剛比出來的雙手技會被打斷 0.5 秒；融合特效模組沒載到（或 `?fx2d`）時拿雙屬性球會出錯。`old/V0.1.26/` 也一起修。
+  - 驗證（DGX）：線上原版在 Chromium、WebKit 都重現同一個錯誤，修正後 17 個情境都不再出錯；五個模式隨機手部進出壓力測試共約 46 萬格（Chromium＋WebKit）0 個例外；newmon、yj 測試通過。
+
 ## 技能列表
 
 ### 單手技（每個手勢停一下再換下一個）
