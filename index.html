@@ -217,7 +217,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.28","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.28","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.28","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.28","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.28","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.28","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.28","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.28","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.28","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.28","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.28","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.28","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.28","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.28","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.28","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.28","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.28"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.29","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.29","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.29","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.29","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.29","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.29","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.29","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.29","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.29","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.29","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.29","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.29","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.29","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.29","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.29","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.29","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.29"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
@@ -351,7 +351,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.28';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.29';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -2090,6 +2090,7 @@ function tickLits(dt) {
 }
 const LIT_SUM = 0.3;   // V0.1.27 PC（B4）：好幾道光疊在一起時整片染色的上限 0.9 → 0.3（萬雷天牢以前整個畫面染紫）
 function litDrop(tgt) { for (const L of lits) if (L.tgt === tgt) { L.out = 1; L.m.visible = false; } }   // 球消失的同一格就把它的光收掉（撞擊那一格旁邊不會留一團光斑）
+const fx3dAddK = (o = {}) => ANC && ANC.vk ? ANC.vk : !ANC && !MON.vr && phoneLike() && !o.noCamK ? CAM_VK * (innerHeight > innerWidth ? 0.8 : 1) : 1;   // fx3dAdd 另外乘上的縮放
 function fx3dAdd(h, pos, scale = 1, o = {}) {
   if (!h || !h.obj) return null;
   if (ANC && ANC.vk) scale *= ANC.vk;   // V0.1.27 PC：森林落點的特效縮小（見 VR_VK）
@@ -2415,9 +2416,12 @@ function novaAt(spot, el, hs, k2 = 1) {   // 一圈往外擴的爆發（跟「�
   if (fx3dHas(el, 'createNova')) nova3d(spot, el, S2);
   else boom(spot, 1.9 * k2, el); sfx(SND_EL[el]);
 }
+// V0.1.29（使用者要求「隕石要從天空掉下來」）：3D 畫面（森林、MR）的隕石起點拉到落點上方約 8 單位（以前 3.2，森林視角看起來是半空中冒出來），下墜約 0.9 秒看得到；天雷照舊快 2.5 倍
+// 森林落點（ANC）是縮放過的群組座標：換算成公尺（起點在怪物上方約 8 公尺、偏左後方），速度也換算，下墜一樣約 0.9 秒
+const SKY_V = 9, skyK = () => (ANC && ANC.G ? (vrConv || 1) / ANC.G : 1), skyStart = tgt => tgt.clone().add(new V3(-1.4, 8, -1).multiplyScalar(skyK())), skyV = () => SKY_V * skyK();
 function meteorAt(el, tgt, hs, mk = 0.9, big = 1) {   // 一顆流星從天上砸到 tgt
-  const ph = phoneLike() && !(FX_CLASSIC && ANC) /* V0.1.28 classic：森林落點用 3D 拋落（以前從畫面外的高空瞬間掉下，看不到隕石） */, st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5));
-  dropMeteor(el, st0, tgt, (ph ? 2.4 : 6) * (el === 2 ? 2 : 1), FB_D * hs * (ph ? 0.9 : 1.3) * big, mk);
+  const ph = phoneLike() && !ANC /* V0.1.29：森林落點一律用 3D 從天上掉（V0.1.28 只有 classic） */, st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : skyStart(tgt);
+  dropMeteor(el, st0, tgt, (ph ? 2.4 : skyV()) * (el === 2 ? 2 : 1), FB_D * hs * (ph ? 0.9 : 1.3) * big, mk);
 }
 // 地上的導引紋：一條條細線（元素色＋暗色描邊），0.2 秒畫出來、停一下、淡掉
 function guideMarks(el, paths, dur) {
@@ -2512,7 +2516,7 @@ function dmgFuse(name, mid, S) {
   addLfx({ name: 'fuseDmg', dur: F3[1], upd(f, dt) { if (name === '暴風雪' || name === '熔岩爆') monBlast(mid, 0.5 * S, 1.2 * dt * FX_BOOST, els[0]); }, end() { monBlast(mid, 0.4 * S, 4 * FX_BOOST, els[1]); } });
 }
 function dmgMeteor(el, tgt, hs, mk = 0.9) {   // 跟 meteorAt＋dropMeteor 同樣的落地時間
-  const ph = phoneLike() && !(FX_CLASSIC && ANC), st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5)), sp = (ph ? 2.4 : 6) * (el === 2 ? 2 : 1) * (el === 2 ? 2.5 : 1);
+  const ph = phoneLike() && !ANC, st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : skyStart(tgt), sp = (ph ? 2.4 : skyV()) * (el === 2 ? 2 : 1) * (el === 2 ? 2.5 : 1);
   const p = tgt.clone(); addLfx({ name: 'metDmg', dur: st0.distanceTo(tgt) / sp, upd() {}, end() { dmgBoom(p, mk || 2.6, el); } });
 }
 function dmgPillar(i, el, spot, hs) {   // 跟 castPillar 同樣的柱子範圍、2.4 秒
@@ -2573,7 +2577,7 @@ function miniBody(M, q, D) {
   visOnly(() => boom(q, 0.7, M.qual));
 }
 function fusedMeteorV(M, tgt, D, dur, land, adj, lite = false) {   // lite：頭只用形元素的球（一顆融合球要 ~11 個 draw call，小隕石、流星雨用 lite）
-  const ph = phoneLike(), st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5)), m = lite ? makeOrb(M.form, 33) : makeDuoOrb(M.form, M.qual), dir = tgt.clone().sub(st0).normalize(), sp = st0.distanceTo(tgt) / dur;
+  const ph = phoneLike() && !ANC, st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : skyStart(tgt), m = lite ? makeOrb(M.form, 33) : makeDuoOrb(M.form, M.qual), dir = tgt.clone().sub(st0).normalize(), sp = st0.distanceTo(tgt) / dur;
   const ad = adj && hasAdj(adj) ? fx3dAdd(FX3X.storm.createAdjuncts({ ...adj, shape: 'sphere', R: 1, end: dur + 0.3 }), st0, D * 0.9, { max: dur + 0.4, order: 31 }) : null;
   addLfx({ name: 'fmeteor', dur, upd(f, dt, t) { const p = st0.clone().addScaledVector(dir, sp * f.t); m.userData.upd(p, D, t, dir.clone().negate(), dt, 1.2); trail(f.em, p, D * 0.8, M.qual, dt, fxS(), dir.clone().multiplyScalar(ph ? 0 : sp), true); if (ad) ad.h.obj.position.copy(p); },
     end() { land(tgt.clone()); }, kill() { m.userData.kill(); if (ad) fx3dKill(ad); } });
@@ -2739,8 +2743,9 @@ function castSkill0(i, c, sk, hands) {
     sfx(sk.el === 2 ? 'zap' : 'throw'); lastThrow = { dir: d0.toArray(), n: dirs.length, bolt: sk.name };
   } else if (sk.kind === 'meteor') {   // 隕石：從上方斜斜砸下來（天雷特別快）
     let tgt, start, speed;
-    if (phoneLike()) { const kd = k || 1, mt = monAim(spot); tgt = mt || spot.clone(); start = new V3(tgt.x - 0.25 * ortho.top * kd, ortho.top * kd * 1.15, 0); speed = 1.6; }
-    else { const nrm = (G[i].pose && G[i].pose.pf ? G[i].pose.pf.nrm.clone() : new V3(0, 0, -1)).multiplyScalar(i === 1 ? 1 : -1); nrm.y = 0; if (nrm.lengthSq() < 1e-4) nrm.set(0, 0, -1); tgt = spot.clone().addScaledVector(nrm.normalize(), 0.8); start = tgt.clone().add(new V3(-0.6, 3, -0.4)); speed = 5; }
+    if (ANC) { tgt = monAim(spot) || spot.clone(); start = skyStart(tgt); speed = skyV(); }   // V0.1.29：森林落點：從怪物上方的天空砸下來（以前用手機畫面座標，起點只比落點高一點點，0.17 秒就落地，看起來是半空中冒出來）
+    else if (phoneLike()) { const kd = k || 1, mt = monAim(spot); tgt = mt || spot.clone(); start = new V3(tgt.x - 0.25 * ortho.top * kd, ortho.top * kd * 1.15, 0); speed = 1.6; }
+    else { const nrm = (G[i].pose && G[i].pose.pf ? G[i].pose.pf.nrm.clone() : new V3(0, 0, -1)).multiplyScalar(i === 1 ? 1 : -1); nrm.y = 0; if (nrm.lengthSq() < 1e-4) nrm.set(0, 0, -1); tgt = spot.clone().addScaledVector(nrm.normalize(), 0.8); start = skyStart(tgt); speed = skyV(); }
     const dist = start.distanceTo(tgt); if (sk.el === 2) speed *= 3;
     if (sk.fv && fx3dHas(sk.fv.form, 'createMeteor')) { dropMeteor(sk.fv.form, start, tgt, speed / (sk.el === 2 ? 2.5 : 1), FB_D * hs * 2.6, 0); const f = shots[shots.length - 1]; f.el = sk.el; fvShot(f, sk.fv, 2.6); } else   // V0.1.27：融合隕石：頭＝形元素、尾＝質元素（傷害元素照舊）
     if (fx3dHas(sk.el, 'createMeteor')) dropMeteor(sk.el, start, tgt, speed / (sk.el === 2 ? 2.5 : 1), FB_D * hs * 2.6, 0); else
@@ -3219,9 +3224,9 @@ function boomNoFlash(pos, big, el) {
 function dropMeteor(el, start, tgt, speed, D, mk) {
   const sp = speed * (el === 2 ? 2.5 : 1), dist = start.distanceTo(tgt);
   if (fx3dHas(el, 'createMeteor')) {
-    const sc = D * FX3D_K.meteor * FX3D_K.meteorEl[el] * camK(), life = dist / sp,   /* V0.1.27 PC：鏡頭畫面再縮（天火隕石、冰隕石以前落地佔滿畫面） */ from = start.clone().sub(tgt).divideScalar(sc);
+    const sc = D * FX3D_K.meteor * FX3D_K.meteorEl[el] * camK() * (el === 2 && ANC ? 0.45 : 1) /* V0.1.29 森林天雷：落地的閃電爆開以前蓋住半個畫面 */, life = dist / sp,   /* V0.1.27 PC：鏡頭畫面再縮（天火隕石、冰隕石以前落地佔滿畫面） */ from = start.clone().sub(tgt).divideScalar(sc * fx3dAddK());   // V0.1.29：起點要除掉 fx3dAdd 另外乘的縮放（森林以前起點跟著縮成一半，隕石從很低的地方出現）
     const cf = FX_CLASSIC && ANC;   // V0.1.28 classic 森林落點：隕石的地面染色降低、落地爆炸不加白閃（冰隕石、下擊暴流 L>80；直式天火隕石地面橘光）
-    fx3dAdd(FX3D[el].createMeteor({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), from, to: new V3(), dur: life, fallTime: life, land: life }), tgt, sc, { max: life + 1.2, lit: [3, el === 4 ? { dark: true, a: 0.35 } : { el, a: cf ? 0.1 : 0.3, dim: 0.18 }] });
+    fx3dAdd(FX3D[el].createMeteor({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), from, to: new V3(), dur: life, fallTime: life, land: life, branchK: Math.min(1, 6.5 / Math.max(1e-3, from.length())) /* V0.1.29 天雷：主幹從天上拉長了，分岔照原本的長度（不然變成蓋住畫面的一大團） */ }), tgt, sc, { max: life + 1.2, lit: [3, el === 4 ? { dark: true, a: 0.35 } : { el, a: cf ? 0.1 : 0.3, dim: 0.18 }] });
     shots.push({ m: ghostOrb(el), pos: start.clone(), dir: tgt.clone().sub(start).divideScalar(dist), speed: sp, D, age: 0, life, el, meteor: true, mk, em: {}, ...(camK() < 1 ? { hitFx(f2) { const b = f2.mk || 2.6; dmgBoom(f2.pos, b, f2.el); visOnly(() => boom(f2.pos, b * 0.55, f2.el)); } } : cf ? { hitFx(f2) { const b = f2.mk || 2.6; dmgBoom(f2.pos, b, f2.el); boomNoFlash(f2.pos, b * 0.7, f2.el); } } : {}) }); return;   // V0.1.27 PC：鏡頭畫面：落地爆炸只畫 0.55 倍、不加大白閃（以前天火隕石落地佔半個畫面）；傷害、落點反應照舊
   }
   shots.push({ m: makeOrb(el, 33), pos: start.clone(), dir: tgt.clone().sub(start).divideScalar(dist), speed: sp, D, age: 0, life: dist / sp, el, meteor: true, mk, em: {} });
@@ -3236,16 +3241,16 @@ function castRain(i, el, spot, hs, fv = null, fvVis = true, gid0 = null) {
     f.acc -= dt;
     while (f.acc <= 0) {
       f.acc += el === 2 ? 0.08 : 0.12; let st0, tg;
-      if (phoneLike()) { const hh = hhK(), mt = ANC || rf() < 0.7 ? monAim(null, true) : null, x = mt ? mt.x : rnd(hwK() * 0.85); tg = mt || new V3(x, scrB() * (0.1 + rf() * 0.7), 0); st0 = new V3(x - 0.35 * hh, scrT() * 1.15, 0); }   // 怪物模式：七成瞄準怪物
-      else { tg = new V3(c0.x + rnd(1.4), gy, c0.z + rnd(1.4)); st0 = tg.clone().add(new V3(-0.8, 3.2, -0.5)); }
-      if (fv) { const sp = (phoneLike() ? 2.4 : 6) * (el === 2 ? 2.5 : 1), dist = st0.distanceTo(tg), D = FB_D * hs * (phoneLike() ? 0.9 : 1.3);
+      if (phoneLike()) { const hh = hhK(), mt = ANC || rf() < 0.7 ? monAim(null, true) : null, x = mt ? mt.x : rnd(hwK() * 0.85); tg = mt || new V3(x, scrB() * (0.1 + rf() * 0.7), 0); st0 = ANC ? skyStart(tg) : new V3(x - 0.35 * hh, scrT() * 1.15, 0); }   // 怪物模式：七成瞄準怪物
+      else { tg = new V3(c0.x + rnd(1.4), gy, c0.z + rnd(1.4)); st0 = skyStart(tg); }
+      if (fv) { const sp = (ANC ? skyV() : phoneLike() ? 2.4 : SKY_V) * (el === 2 ? 2.5 : 1), dist = st0.distanceTo(tg), D = FB_D * hs * (phoneLike() ? 0.9 : 1.3);
         shots.push({ m: ghostOrb(el), pos: st0.clone(), dir: tg.clone().sub(st0).divideScalar(dist), speed: sp, D, age: 0, life: dist / sp, el, meteor: true, mk: 0.9, em: {}, noTrail: true, gid, hitFx(f2) { dmgBoom(f2.pos, 0.9, f2.el); } });
         if (fvVis && f.n++ % (MOBILE ? 6 : 4) === 0) fusedMeteorV(fv, tg, D, dist / sp, q => miniBody(fv, q, D), null, true);   // V0.1.27 PC：落地＝主體的縮小版（例：冰火＝小蒸氣爆），不再是單元素爆炸
         continue; }
       if (MOBILE && (f.m2 = (f.m2 || 0) + 1) % 2 === 0) {   // V0.1.27 PC：手機：一半的隕石只算傷害、不畫（同時在空中的 3D 隕石＋落地爆炸減半，B §5 手機預算）；落點反應照舊
-        const sp = (phoneLike() ? 2.4 : 6) * (el === 2 ? 2.5 : 1), dist = st0.distanceTo(tg);
+        const sp = (ANC ? skyV() : phoneLike() ? 2.4 : SKY_V) * (el === 2 ? 2.5 : 1), dist = st0.distanceTo(tg);
         shots.push({ m: ghostOrb(el), pos: st0.clone(), dir: tg.clone().sub(st0).divideScalar(dist), speed: sp, D: FB_D * hs * (phoneLike() ? 0.9 : 1.3), age: 0, life: dist / sp, el, meteor: true, mk: 0.9, em: {}, noTrail: true, hitFx(f2) { dmgBoom(f2.pos, 0.9, f2.el); } }); continue; }
-      dropMeteor(el, st0, tg, phoneLike() ? 2.4 : 6, FB_D * hs * (phoneLike() ? 0.9 : 1.3), 0.9);
+      dropMeteor(el, st0, tg, ANC ? skyV() : phoneLike() ? 2.4 : SKY_V, FB_D * hs * (phoneLike() ? 0.9 : 1.3), 0.9);
       if (el === 2) boltBurst(() => [[st0, tg]], 0.12, 0x8a6cff, 1, 10, 0.12, 0.02);
     }
   } });
@@ -3605,14 +3610,14 @@ function castUlt(i, spot, hs) {
       if (NU && T > 4.3 && T < 8.3 && (f.mr = (f.mr || 0) - dt) <= 0) { f.mr = 0.1; const el = Math.floor(rf() * 5);   // 新版：舊版 40 顆隕石的傷害照算（不畫）
         let st0, tg, sp, D; const mk = ph ? 1 : 1.2;   // 跟舊版 dropMeteor 同樣的起點、終點、速度、大小（只是不畫）：落地傷害、落點反應都照舊
         if (ph) { const hh = hhK(), x = rnd(hwK() * 0.9); st0 = new V3(x - 0.3 * hh, hh * 1.15, 0); tg = new V3(x, -hh * (0.2 + rf() * 0.7), 0); sp = 2.6; D = u * 0.16; }
-        else { tg = new V3(c0.x + rnd(2.5), groundY(c0), c0.z + rnd(2.5)); st0 = tg.clone().add(new V3(-1, 4, -0.6)); sp = 7; D = 0.14; }
+        else { tg = new V3(c0.x + rnd(2.5), groundY(c0), c0.z + rnd(2.5)); st0 = skyStart(tg); sp = skyV(); D = 0.14; }
         sp *= el === 2 ? 2.5 : 1; const dist = st0.distanceTo(tg);
         shots.push({ m: ghostOrb(el), pos: st0, dir: tg.clone().sub(st0).divideScalar(dist), speed: sp, D, age: 0, life: dist / sp, el, meteor: true, mk, em: {}, noTrail: true, hitFx(f2) { dmgBoom(f2.pos, mk, f2.el); } }); }
       if (NU && f.fm && T > 4.4) { const j = Math.floor((T - 4.4) / 0.55); if (j < 5 && !(f.fmd = f.fmd || [])[j]) { f.fmd[j] = 1; const M2 = f.fm[j], tg = ph ? new V3(((j - 2) / 2.2) * hwK(), -hhK() * (0.35 + 0.25 * (j % 2)), 0) : new V3(c0.x + Math.cos(j * 1.2566) * 1.6, groundY(c0), c0.z + Math.sin(j * 1.2566) * 1.6);
         fusedMeteorV(M2, tg, ph ? u * 0.16 : 0.16, 0.6, q => visOnly(() => boom(q, 1.2, M2.qual)), null, MOBILE); } }   // 五種融合主體（各一）的小型餘波
       if (!NU && T > 4.3 && T < 8.3 && (f.mr = (f.mr || 0) - dt) <= 0) { f.mr = 0.1; const el = Math.floor(rf() * 5);
         if (ph) { const hh = hhK(), x = rnd(hwK() * 0.9); dropMeteor(el, new V3(x - 0.3 * hh, hh * 1.15, 0), new V3(x, -hh * (0.2 + rf() * 0.7), 0), 2.6, u * 0.16, 1); }
-        else { const tg = new V3(c0.x + rnd(2.5), groundY(c0), c0.z + rnd(2.5)); dropMeteor(el, tg.clone().add(new V3(-1, 4, -0.6)), tg, 7, 0.14, 1.2); } }
+        else { const tg = new V3(c0.x + rnd(2.5), groundY(c0), c0.z + rnd(2.5)); dropMeteor(el, skyStart(tg), tg, skyV(), 0.14, 1.2); } }
       if (T < 7 && (f.sb = (f.sb || 0) - dt) <= 0) { f.sb = 0.35; (NU ? dmgBoom : boom)(keepIn(c0.clone().add(ph ? new V3(rnd(u * 2), rnd(u * 1.2), 0) : rv3(u * 2)), 0.3 * u), 1.4, Math.floor(rf() * 5)); }
       rate(f.em, 'emb', 120 * Math.max(0, 1 - (T - 4) / 5), dt, () => emit(c0.clone().add(rv3(u * 0.8)), new V3(rnd(0.3), 0.8 + rf() * 0.6, 0).multiplyScalar(u), 1.5 + rf(), u * 0.02, 'ember', 0.3, 0));
       rate(f.em, 'smk', (FX_CLASSIC ? 10 : 25) * Math.max(0, 1 - (T - 4) / (FX_CLASSIC ? 2.5 : 5)), dt, () => emit(c0.clone().add(rv3(u * 0.6)), new V3(rnd(0.2), 0.5, 0).multiplyScalar(u), FX_CLASSIC ? 1.4 : 2.5, u * (FX_CLASSIC ? 0.22 : 0.5), 'smoke', 0.5, 0));   // V0.1.28 classic：餘波煙小、少、快散（以前罩住畫面 60～70%）

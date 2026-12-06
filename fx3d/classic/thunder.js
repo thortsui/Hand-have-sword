@@ -555,6 +555,7 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
 export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
   const mob = !!opts.mobile, seed = opts.seed ?? 71, TL = opts.land ?? 0.38, DUR = opts.dur ?? 0.75;
   const S = opts.from ? [opts.from.x, opts.from.y, opts.from.z] : [-1.6, 6.2, 0.8];
+  const BK = opts.branchK ?? 1;   // V0.1.29：主幹很長時（從天上劈下來），分岔、鋸齒照原本的絕對長度
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const gl0 = new Glows(3, { order: 0 }); obj.add(gl0.mesh);
   const trail = new Ribbons(400, { order: 1, coreW: 0, haloA: 0.55, halo: 0x7446ff, depthTest: false }); obj.add(trail.mesh);
@@ -571,7 +572,7 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
     const ldB = landed ? ret : 0.9 + 0.3 * H(1, k);
     const rcMain = RNG(seed, 1, landed ? Math.floor(tr * 5) * 0 : 0), rf = RNG(seed, 2, k);
     const mainW = landed ? 0.13 * (0.6 + 0.4 * Math.min(1, ret)) : 0.05;
-    const P = strike(rib, rcMain, rf, S, [0, 0, 0], { lv: mob ? 6 : 8, ro: 0.15, fa: 0.72, fi: 3, w0: mainW, w1: mainW * 1.1, b0: ldB * A, b1: ldB * A * 1.1, br: mob ? 2 : 9, sp: 1.0, bl: 0.34, grow }, mob ? 1 : 2);
+    const P = strike(rib, rcMain, rf, S, [0, 0, 0], { lv: mob ? 6 : 8, ro: 0.15 * Math.max(0.4, BK), fa: 0.72, fi: 3, w0: mainW, w1: mainW * 1.1, b0: ldB * A, b1: ldB * A * 1.1, br: mob ? 2 : 9, sp: 1.0, bl: 0.34 * BK, grow }, mob ? 1 : 2);
     // 通道外的寬紫色電離尾
     const n = P.length / 3, cut = Math.max(2, Math.floor((n - 1) * grow) + 1);
     trail.line(P.slice(0, cut * 3), 0.3 * (landed ? 1.2 : 0.8), 0.35, 0.5 * A, (landed ? 1 : 0.8) * A);

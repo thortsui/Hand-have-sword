@@ -502,19 +502,23 @@ export function createBolt(opts = {}) {
 export function createMeteor(opts = {}) {
   const { mobile = false, seed = 7, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
+  // V0.1.29：opts.from／opts.dur（obj 本身座標，主程式把 obj 放在落點）：沿路徑從天上砸到原點，到了回傳 false（爆炸由主程式做）；以前沒有下墜，隕石直接出現在落點
+  const moving = !!opts.from, from = moving ? new THREE.Vector3().copy(opts.from) : null, DUR = Math.max(.05, opts.dur ?? opts.fallTime ?? .9);
+  const head = new THREE.Group(); obj.add(head); if (moving) head.position.copy(from);
   const P = { rc: .26, shell: .22, reach: 2.6, ns: 6.5, na: 1.0, spd: 7, den: 1.45, glow: 1.3, glowR: .5, steps: 24, stepsM: 9, smoke: 1, taper: .55, lift: .06, front: .8, near: nearOpt(opts, [.8, 2]), hb: opts.hb ?? 1 };
-  const fb = makeFlameball(P, mobile, seed, mobile ? { ROCK: 1 } : { ROCK: 1, SMOKE: 1 }); obj.add(fb.mesh); fb.u._ds = .6;   // V0.1.28 PX1：直式時隕石本體／尾焰多降飽和
+  const fb = makeFlameball(P, mobile, seed, mobile ? { ROCK: 1 } : { ROCK: 1, SMOKE: 1 }); head.add(fb.mesh); fb.u._ds = .6;   // V0.1.28 PX1：直式時隕石本體／尾焰多降飽和
   const sp = makeSparks({ mob: mobile, count: mobile ? 18 : 46, mode: 4, seed, order: 11, size: .016, stretch: .02, spd: .9, rad: .28, len: 2.4, grav: .25 });
-  obj.add(sp.mesh);
+  head.add(sp.mesh);
   const deb = makeSparks({ mob: mobile, count: mobile ? 6 : 14, mode: 4, seed: seed + 3, order: 11, size: .03, stretch: .004, spd: .6, rad: .3, len: 1.6, grav: .4 });
-  obj.add(deb.mesh); setNear([sp, deb], fb.u.uNear.value.toArray()); if (mobile) deb.mesh.visible = false;   // V0.1.28 PX1：手機省一個 draw call
+  head.add(deb.mesh); setNear([sp, deb], fb.u.uNear.value.toArray()); if (mobile) deb.mesh.visible = false;   // V0.1.28 PX1：手機省一個 draw call
   let age = 0; const dirL = new THREE.Vector3(), upL = new THREE.Vector3(), wd = new THREE.Vector3(.55, -1, .25).normalize();
-  if (opts.dir) wd.copy(opts.dir).normalize();
+  if (opts.dir) wd.copy(opts.dir).normalize(); else if (moving && from.lengthSq() > 1e-6) wd.copy(from).negate().normalize();
   return {
     obj,
     update(t, dt, state = {}) {
       age += dt || 0;
       if (state.dir) wd.copy(state.dir);
+      if (moving) { const k = Math.min(1, age / DUR); head.position.copy(from).multiplyScalar(1 - k); if (k >= 1) return false; }
       toLocal(fb.mesh, wd, dirL); toLocal(fb.mesh, WUP, upL);
       const u = fb.u; u.uT.value = age; u.uUp.value.copy(dirL).negate();
       u.uReach.value = P.reach * (.3 + .7 * easeOut(age / .35));
