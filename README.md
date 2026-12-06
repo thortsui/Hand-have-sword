@@ -1241,6 +1241,7 @@
     - 備用手（手模型載入前）改成膠囊骨節，沒有環紋。
   - 驗證（DGX）：最終審核三輪後不通過 0 項；回歸 t.js（Chromium＋WebKit，三種風格各 400 招 0 錯誤）、book、newbie、rigbook、book-box、newmon（含新怪物）、yj、xr（手勢 119/120）、arvr、lineup（15 種）、shadow、五個模式＋結算、森林打到第 6～7 波（新怪物出現、能打死、符掉暴走）、連機直連＋轉傳（含新怪物同步、第二次開房）、old/V0.1.26 全部通過；壓力測試 16.8 萬格 0 例外。
   - 還沒解決（不擋上版）：手機上部分招式的 draw call 仍高於標準預算；森林裡手上的火球在測試環境看不清楚（舊版也一樣），要實機確認；連機時其他玩家看到的殭屍是平滑移動、看不到跳躍。
+- 2026-12-06：推上線（2ab0f81），確認 https://thortsui.github.io/Hand-have-sword/ 打得開、線上版本是 V0.1.28；fx3d/classic/fire.js、fx3d/classic/storm.js、assets/models/skeleton.glb、assets/models/jiangshi.glb、net.js、https://thortsui.github.io/Hand-have-sword/old/V0.1.26/ 都回應 200。
 
 ## 技能列表
 
