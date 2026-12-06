@@ -217,13 +217,13 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.32","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.32","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.32","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.32","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.32","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.32","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.32","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.32","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.32","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.32","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.32","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.32","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.32","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.32","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.32","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.32","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.32"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.33","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.33","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.33","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.33","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.33","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.33","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.33","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.33","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.33","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.33","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.33","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.33","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.33","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.33","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.33","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.33","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.33"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.32 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.33 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -352,7 +352,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.32';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.33';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4392,7 +4392,7 @@ function noiseFx(len, type, f0, f1, vol) {   // 火焰、爆炸用的噪音
   g.gain.value = vol; src.connect(f).connect(g).connect(actx.destination); src.start();
 }
 function sfx(name) {
-  if (!actx) return;
+  if (!actx || WARM.on) return;   // 預熱時靜音
   if (name === 'start') [520, 780].forEach(f => tone(f, 0.06, 0.35));
   else if (name === 'iai') { sheathNoise(); tone(2400, 0.03, 0.25); }
   else if (name === 'done') [880, 1320, 1760, 2640].forEach((f, i) => tone(f, 0.12 / (i + 1), 1.6));
@@ -5026,7 +5026,7 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); if (MON.vr) tutShow('vr'); else tutHide(false); if (MON.yj) toast('比劍訣停一下＝召出飛劍。劍訣指向敵人，飛劍就飛過去', 6000); $('tutBtn').hidden = !MON.vr;   // V0.1.16：手機鏡頭、AR 模式不放魔法書（只有森林有）
-    showHands(true); sword.rotation.set(0, 0, 0);
+    showHands(true); sword.rotation.set(0, 0, 0); fxWarmStart();   // V0.1.33：進模式先把法術特效的著色器編好（放招不再頓一下）
     if (!MOBILE) listCams();
   } catch (e) {
     stopCam(); video.hidden = true; monSetup(false);
@@ -6618,7 +6618,7 @@ function monWaveStart() {
   if (COOP.on) coopWaveStart();
   MON.queue = q; MON.spawnT = 0.5; monBanner(w % 5 === 0 ? `第 ${w} 波　史萊姆王` : `第 ${w} 波`);
 }
-function monBanner(t) { const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+function monBanner(t) { if (WARM.on) return; const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 // V0.1.27 PU：開場一句話依模式換（≤12 字、不用驚嘆號）
 function monStartLine() { return COOP.on ? '守住身後的城牆' : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
 // V0.1.27 PU 改（舊版做法見 old/V0.1.26/index.html）：戰鬥 HUD 不用 emoji、改成血條——左上：暗紅血條＋白色殘影條（魂系）＋數字、波數／分數、本波強化圖示；
@@ -7084,6 +7084,54 @@ function newbieTick(dt) {
   else if (S.step === 1) { if (C.some(c => c.st === 'ball')) { S.step = 2; newbieShow(); sfx('tick'); } }
 }
 $('nbSkip').onclick = () => newbieEnd(false);
+// ---------- 法術特效預熱（V0.1.33，使用者回報「開技能的時候會突然頓一下」）----------
+// 原因（DGX 實測）：每一招第一次放，three.js 才編譯那一招的著色器，那一格卡很久（軟體繪圖 0.5～4 秒，手機約 0.1～0.5 秒）；
+//   特效結束時材質被 dispose，著色器跟著被釋放，部分招式第二次放又要重編。
+// 做法：進模式時在「準備法術特效」遮罩底下，把每一種招式（種類×元素）、架式都靜音預演一次，每一小步都 renderer.compile 兩個場景；
+//   預演期間的材質不 dispose（攔下來）→ 這些著色器一直有人在用，之後真的放招就直接用，不再編譯、也不會被釋放。
+const WARM = { on: false, done: {}, list: null, i: 0, held: [], t: 0, saved: null, box: null };
+function fxWarmList() {
+  const out = [], seen = new Set();
+  for (const sk of SKILLS) { const k = sk.kind + '|' + sk.el + '|' + (sk.el2 != null ? 2 : '') + '|' + (sk.ougi2 ? 'o2' : ''); if (seen.has(k)) continue; seen.add(k); out.push({ sk }); }
+  for (const st2 of STANCES) out.push({ stance: st2 });
+  return out;
+}
+function fxWarmStart(force) {
+  const key = (MON.vr ? 'vr' : MON.ar ? 'ar' : 'flat') + (SHADOW.on ? 's' : '');
+  if (WARM.on || (!force && WARM.done[key])) return; WARM.key = key;
+  if (!WARM.box) { const d = WARM.box = document.createElement('div'); d.id = 'warmBox'; d.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0b0907;color:#e9d29a;font:bold 18px ' + FT_TITLE + ';letter-spacing:.15em'; document.body.appendChild(d); }
+  WARM.box.textContent = '準備法術特效…'; WARM.box.hidden = false;
+  WARM.list = fxWarmList(); WARM.i = 0; WARM.on = true; WARM.t = 0; WARM.held = []; WARM.cull = new Map(); scene.traverse(o => WARM.cull.set(o, o.frustumCulled));
+  WARM.saved = { lt: lastThrow, fl: fireLog.length, dispose: THREE.Material.prototype.dispose, shake: SETTINGS.shake };
+  THREE.Material.prototype.dispose = function () { WARM.held.push(this); };   // 預演時不釋放 → 著色器常駐
+  SETTINGS.shake = false;
+}
+function fxWarmTick() {
+  if (!WARM.on) return;
+  // 真的畫一次（遮罩擋著看不到）：只 compile 的話驅動程式要到第一次畫才真正連結著色器，DGX 實測一樣會卡
+  const cam = MON.vr ? VR.cam : MON.on ? monCam() : camera, comp = () => { try { scene.traverse(o => { o.frustumCulled = false; });
+    if (MON.vr && VR.scene) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; } else renderer.render(scene, cam); } catch (e) { renderer.autoClear = true; } };
+  const N = 8;
+  for (let b = 0; b < N && WARM.i < WARM.list.length; b++, WARM.i++) {
+    const it = WARM.list[WARM.i]; SIM_SPOT = new V3((b - N / 2) * 0.08, 0.05, 0); SIM_SPOT.dx = 0.12;
+    const fake = j => { const o = palmSpot(j); return { get: n => n === 'index-finger-tip' ? o.clone().add(new V3(0.03, 0.04, 0)) : o.clone(), visible: true }; };
+    const hs2 = Array.from({ length: MAXH }, (_, j) => fake(j)); lastHands = hs2;
+    try { if (it.sk) { const i = MAXH - 1; castSkill(i, C[i], { ...it.sk }, hs2); } else it.stance.fn([hs2[0], hs2[1]]); } catch (e) { console.warn('預熱', e); }
+  }
+  for (let k = 0; k < 7; k++) { try { animFire(0.25, (WARM.t += 0.25)); } catch (e) {} comp(); }   // 每 0.25 秒畫一次（爆炸、殘影、後續的隕石都畫到）
+  clearFire(); IMPACTS.length = 0; for (const r2 of rings) { space.remove(r2.m); r2.m.material.dispose(); } rings.length = 0; for (const q of boltFx) { space.remove(q.l); q.l.geometry.dispose(); q.l.material.dispose(); } boltFx.length = 0;
+  WARM.box.textContent = `準備法術特效… ${Math.round(WARM.i / WARM.list.length * 100)}%`;
+  if (WARM.i >= WARM.list.length) fxWarmEnd();
+}
+function fxWarmEnd() {
+  for (let k = 0; k < 20; k++) { try { animFire(0.2, (WARM.t += 0.2)); } catch (e) {} }   // 還在飛的子彈、殘留的粒子跑完
+  clearFire(); SIM_SPOT = null; const S = WARM.saved; THREE.Material.prototype.dispose = S.dispose; SETTINGS.shake = S.shake;
+  for (const [o, f] of WARM.cull) o.frustumCulled = f; WARM.cull = null;
+  { const keep = new Set(), kept = []; for (const m of WARM.held) { const pr = renderer.properties.get(m).currentProgram; if (pr && !keep.has(pr)) { keep.add(pr); kept.push(m); } else m.dispose(); } WARM.held = kept; }   // 每個著色器留一個材質撐著，其他的照常釋放
+  lastThrow = S.lt; fireLog.length = Math.min(fireLog.length, S.fl); shakeA = 0; MON.shieldT = 0; MON.freezeT = 0; stance.lock = ''; stance.cd = 0;
+  for (const m of MON.list) { m.hp = Math.max(m.hp, 1); }
+  $('monBanner').hidden = true; WARM.on = false; WARM.done[WARM.key] = true; WARM.box.hidden = true; perfEma = 16; perfT = 0;
+}
 // ---------- 劇情模式《符文劍》（V0.1.32，使用者給的五幕劇本）----------
 // 第一幕：白天城鎮，用火／風／土／雷／冰五訣做生活小事＋拔劍 → 第二幕：深夜慘劇＋黑白時鐘第一次回溯（24→27 歲）
 // → 第三幕：鏡前、窗外告別、黃昏城門（第三人稱）、冰訣四重連印封門 → 第四幕：森林限時防守，倒下就回溯（每次 +3 歲，手慢慢變老）
@@ -7096,10 +7144,13 @@ const ST_STYLE = document.createElement('style'); ST_STYLE.textContent = `
 #stVig.night{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 40%,rgba(60,6,0,.55) 75%,rgba(10,0,0,.92) 100%)}
 #stVig.blue{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(6,14,40,.55) 78%,rgba(2,6,20,.9) 100%)}
 #stVig.dusk{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(60,20,6,.35) 85%,rgba(20,6,2,.7) 100%)}
-#stSay{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));width:min(92vw,640px);z-index:8;background:rgba(14,10,8,.78);border:1px solid rgba(201,180,138,.55);border-radius:4px;padding:10px 14px 12px;color:#f1e6d0;font:16px/1.6 ${FT_BODY};box-shadow:0 4px 18px rgba(0,0,0,.5);cursor:pointer}
-#stSay b{display:block;color:#d9b56a;font:bold 14px ${FT_TITLE};letter-spacing:.12em;margin-bottom:2px}
-#stSay.nar{background:rgba(10,8,6,.6);font-style:italic;color:#e6dccb}
-#stSay small{display:block;text-align:right;color:rgba(241,230,208,.45);font-size:11px;margin-top:2px}
+#stSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(94vw,680px);min-height:96px;z-index:8;background:rgba(0,0,0,.9);border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000;padding:12px 18px 16px;color:#fff;font:19px/1.7 ${FT_BODY};letter-spacing:.04em;cursor:pointer;user-select:none}   /* V0.1.33 使用者：參考勇者鬥惡龍的說話模式（黑底白框、逐字打出、點一下才往下） */
+#stSay b{display:block;color:#fff;font:bold 17px ${FT_BODY};letter-spacing:.1em;margin-bottom:2px}
+#stSay b:empty{display:none}
+#stSay.nar{color:#e8e2d4}
+#stSay small{position:absolute;right:16px;bottom:4px;color:#fff;font-size:15px;opacity:0;animation:stBlink .8s steps(2) infinite}
+#stSay.done small{opacity:1}
+@keyframes stBlink{0%{visibility:visible}50%{visibility:hidden}}
 #stHint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(44% + env(safe-area-inset-bottom));z-index:8;background:rgba(40,28,10,.82);border:1px solid #d9a441;color:#ffe7b0;border-radius:3px;padding:6px 14px;font:bold 15px ${FT_BODY};text-align:center;max-width:92vw;pointer-events:none}
 #stHint i{font-style:normal;color:#8fdcff}
 #stTitle{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#f3e7cf;font:bold clamp(22px,5vw,40px) ${FT_TITLE};letter-spacing:.2em;text-shadow:0 2px 12px #000,0 0 24px rgba(0,0,0,.8);opacity:0;transition:opacity .8s;text-align:center;padding:0 6vw}
@@ -7107,8 +7158,8 @@ const ST_STYLE = document.createElement('style'); ST_STYLE.textContent = `
 #stFade{position:fixed;inset:0;z-index:9;pointer-events:none;background:#fff;opacity:0;transition:opacity .6s}
 #stClock{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
 #stRewind{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:9}
-#stTimer{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:6;color:#ffd9a0;font:bold 18px ${FT_TITLE};letter-spacing:.1em;text-shadow:0 1px 6px #000;pointer-events:none}
-#stSkip{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;font-size:13px;padding:6px 10px}
+#stTimer{position:fixed;left:50%;transform:translateX(-50%);top:calc(36px + env(safe-area-inset-top));z-index:6;color:#ffd9a0;font:bold 18px ${FT_TITLE};letter-spacing:.1em;text-shadow:0 1px 6px #000;pointer-events:none}
+#stSkip{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));z-index:9;font-size:13px;padding:6px 10px}
 #stEnd{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse,#101a38,#03060f);color:#f1e6d0;text-align:center;padding:24px}
 #stEnd h1{font:bold 54px ${FT_TITLE};letter-spacing:.4em;color:#e9d29a;margin:0}
 #stEnd p{font:16px/1.8 ${FT_BODY};margin:0;max-width:560px}
@@ -7118,8 +7169,8 @@ body.story.stfight #monHud,body.story.stfight #monBanner{visibility:visible}
 body.story #newbie,body.story #tutBtn{display:none}`;
 document.head.appendChild(ST_STYLE);
 const ST_UI = (() => { const mk = (tag, id, html = '') => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; e.hidden = true; document.body.appendChild(e); return e; };
-  const U = { vig: mk('div', 'stVig'), say: mk('div', 'stSay', '<b id="stWho"></b><span id="stTxt"></span><small>點一下繼續</small>'), hint: mk('div', 'stHint'), title: mk('div', 'stTitle'), fade: mk('div', 'stFade'),
-    clock: mk('canvas', 'stClock'), rewind: mk('button', 'stRewind', '發動時間逆轉'), timer: mk('div', 'stTimer'), skip: mk('button', 'stSkip', '跳過對話'), end: mk('div', 'stEnd') };
+  const U = { vig: mk('div', 'stVig'), say: mk('div', 'stSay', '<b id="stWho"></b><span id="stTxt"></span><small>▼</small>'), hint: mk('div', 'stHint'), title: mk('div', 'stTitle'), fade: mk('div', 'stFade'),
+    clock: mk('canvas', 'stClock'), rewind: mk('button', 'stRewind', '發動時間逆轉'), timer: mk('div', 'stTimer'), skip: mk('button', 'stSkip', '跳過這段'), end: mk('div', 'stEnd') };
   U.vig.hidden = false; U.fade.hidden = false; U.title.hidden = false; U.skip.className = 'sub'; return U; })();
 const ST_ROBE = 0x1b2a55, ST_ROBE_C = 0x2a4a9a;
 // 依回溯次數決定的樣子（A 年輕黑髮、B 鬍渣疲憊、C 兩鬢斑白微駝、D 滿頭白髮佝僂）
@@ -7246,7 +7297,7 @@ function stGo(i) {
   STORY.i = i; STORY.t = 0; STORY.hold = 0; STORY.done = 0; const s = STORY.steps[i]; if (!s) { storyStop(); return; }
   ST_UI.say.hidden = s.k !== 'say'; if (s.k !== 'title') ST_UI.title.classList.remove('on'); if (s.k !== 'task' && s.k !== 'chain' && s.k !== 'draw') ST_UI.hint.hidden = true;
   const E = STORY.town, K = s.k;
-  if (K === 'say') { $('stWho').textContent = s.w; $('stTxt').textContent = s.t; ST_UI.say.classList.toggle('nar', !s.w); s.dur = clamp(1.6 + s.t.length * 0.11, 2.6, 9); }
+  if (K === 'say') { $('stWho').textContent = s.w; s.full = s.w ? '「' + s.t + '」' : s.t; $('stTxt').textContent = ''; s.n = 0; ST_UI.say.classList.toggle('nar', !s.w); ST_UI.say.classList.remove('done'); }
   else if (K === 'title') { ST_UI.title.innerHTML = s.t.replace('\n', '<br><small style="font-size:.6em;letter-spacing:.15em">') + '</small>'; ST_UI.title.classList.add('on'); }
   else if (K === 'scene') { stFlash(s.grade === 'night' ? '#000' : '#fff'); if (s.env) stEnv(s.env); if (s.time && E) E.setTime(s.time); if ('grade' in s) stGrade(s.grade); stView(E.spots[s.s]); stThird(null); if (BOOK.on) { BOOK.on = false; BOOK.g.visible = false; } stNext(); }
   else if (K === 'fx') { E && E.fx(s.f); stNext(); }
@@ -7315,11 +7366,10 @@ function stClockStart(onDone, first) {
 function stClockTick(dt) {
   const K = STORY.clock; K.t += dt; const c = ST_UI.clock, x = c.getContext('2d');
   if (K.ph === 'wait') {
-    const two = stPose('open') && G[0] && G[1] && G[0].ps === 'open' && G[1].ps === 'open', one = stPose('open');
-    K.hold = two ? K.hold + dt : one ? K.hold + dt * 0.3 : Math.max(0, K.hold - dt);
+    const two = G[0] && G[1] && G[0].ps === 'open' && G[1].ps === 'open';   // V0.1.33 使用者：回溯一定要真的比出動作（雙手張開）才算，拿掉按鈕和單手慢慢累積
+    K.hold = two ? K.hold + dt : Math.max(0, K.hold - dt);
     if (STORY.fake === 'open') K.hold = 9;
-    if (K.t > 5) ST_UI.rewind.hidden = false;
-    if (K.hold > 0.5 || K.go) { K.ph = 'spin'; K.t = 0; ST_UI.rewind.hidden = true; ST_UI.hint.hidden = true; for (let b = 0; b < 3; b++) STORY.mod.bell(actx, b * 1.1); }
+    if (K.hold > 0.5) { K.ph = 'spin'; K.t = 0; ST_UI.rewind.hidden = true; ST_UI.hint.hidden = true; for (let b = 0; b < 3; b++) STORY.mod.bell(actx, b * 1.1); }
     STORY.mod.drawClock(x, c.width, c.height, performance.now() / 1000, 0);
   } else if (K.ph === 'spin') {
     const u = clamp(K.t / 3.4, 0, 1); STORY.mod.drawClock(x, c.width, c.height, performance.now() / 1000, u);
@@ -7327,7 +7377,6 @@ function stClockTick(dt) {
     if (K.t >= 3.4) { stFlash('#fff'); ST_UI.clock.hidden = true; stGrade(''); STORY.clock = null; BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; K.onDone(); }
   }
 }
-ST_UI.rewind.onclick = () => { if (STORY.clock) STORY.clock.go = true; };
 // 第四幕：森林限時防守。時間錨點＝城門剛被冰封的那一秒；倒下就回溯（+3 歲），撐過 STORY.LIMIT 秒就算贏
 function stBattle() {
   stThird(null); stView({ x: 0, z: 0, yaw: 0, pitch: -0.12 }); STORY.lock = null; stGrade('dusk');
@@ -7362,7 +7411,19 @@ function stEnd() {
   e.hidden = false; ST_UI.skip.hidden = true; ST_UI.say.hidden = true;
   $('stAgain').onclick = () => { e.hidden = true; storyStart(); }; $('stQuit').onclick = () => { e.hidden = true; $('endBtn').click(); };
 }
-ST_UI.say.onclick = () => { const s = STORY.steps[STORY.i]; if (STORY.on && s && s.k === 'say') stNext(); };
+function stBlip() { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = 'square'; o.frequency.value = 880; g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.04); }
+function stClick() {
+  if (!STORY.on || !ST_UI.end.hidden) return; const s = STORY.steps[STORY.i]; if (!s) return;
+  if (STORY.clock) { if (STORY.clock.ph === 'spin') STORY.clock.t = 99; return; }   // 回溯：雙手張開一定要比到才算（不能點掉）；指針逆轉的動畫可以點掉
+  const K = s.k;
+  if (K === 'say') { if (s.n < s.full.length) { s.n = s.full.length; $('stTxt').textContent = s.full; ST_UI.say.classList.add('done'); } else { sfx('tick'); stNext(); } }
+  else if (K === 'title') STORY.t = 99;
+  else if (K === 'shatter' || K === 'epi' || K === 'leave') STORY.t = 99;
+  else if ((K === 'task' || K === 'draw' || K === 'chain') && STORY.done) STORY.t = 99;   // 手勢完成後的特效停頓可以點掉；手勢本身要比
+  if (STORY.walk) STORY.walk.t = 99;
+}
+addEventListener('pointerdown', e => { if (!STORY.on || e.target.closest('button') || e.target.closest('#skills')) return; stClick(); });
+addEventListener('keydown', e => { if (STORY.on && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); stClick(); } });
 ST_UI.skip.onclick = () => { let i = STORY.i; while (STORY.steps[i] && (STORY.steps[i].k === 'say' || STORY.steps[i].k === 'title')) i++; if (i !== STORY.i) { ST_UI.title.classList.remove('on'); stGo(i); } };
 // vrTick 開頭：劇情鎖住位置時不讓鍵盤／搖桿走動
 function stPre() { if (!STORY.on) return; if (STORY.lock) { VR.keys = {}; VR.jx = VR.jy = 0; VR.wheel = 0; } }
@@ -7380,8 +7441,8 @@ function storyTick(dt) {
   if (STORY.third) { const T = STORY.third, c = VR.cam; c.position.set(...T.cam); c.lookAt(stV.set(...T.look)); c.updateMatrixWorld(true); scene.visible = false; if (BOOK.g) BOOK.g.visible = false; }
   if (STORY.clock) { stClockTick(dt); return; }
   const s = STORY.steps[STORY.i]; if (!s) return; STORY.t += dt;
-  if (s.k === 'say') { if (STORY.t > s.dur) stNext(); }
-  else if (s.k === 'title') { if (STORY.t > 2.6) { ST_UI.title.classList.remove('on'); if (STORY.t > 3.3) stNext(); } }
+  if (s.k === 'say') { if (s.n < s.full.length) { const n = Math.min(s.full.length, Math.floor(STORY.t * 28)); if (n > s.n) { if (Math.floor(n / 2) > Math.floor(s.n / 2)) stBlip(); s.n = n; $('stTxt').textContent = s.full.slice(0, n); if (n >= s.full.length) ST_UI.say.classList.add('done'); } } }   // 逐字打出（每秒 28 字），打完出現閃爍的 ▼，點一下才往下
+  else if (s.k === 'title') { if (STORY.t > 2.6) { ST_UI.title.classList.remove('on'); if (STORY.t > 3.3) stNext(); } }   // 點一下＝t 設成 99 → 直接下一步
   else if (s.k === 'shatter') { if (STORY.t > 1.0) { ST_UI.fade.style.transition = 'opacity .5s'; ST_UI.fade.style.background = '#000'; } if (STORY.t > 1.6) stNext(); }
   else if (s.k === 'task') {
     if (!STORY.done) { STORY.hold = stPose(s.pose) ? STORY.hold + dt : Math.max(0, STORY.hold - dt * 2);
@@ -7878,7 +7939,7 @@ ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : 
       if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
     if (MON.vr) vrTick(dt);
-    updateHum(); perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
+    updateHum(); if (WARM.on) fxWarmTick(); else perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
     if (MON.vr) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }   // 先畫森林，再把手、特效、怪物疊上去
     else renderer.render(scene, monCam());
   } else if (mode === 'sim') {
@@ -7943,6 +8004,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top, thumbX: g.raw.m.thumbX, latT: g.raw.m.latT, tDown: g.raw.m.thumbDown, tU: g.raw.m.tUp } : null),
     stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
     monAR(on) { MON.ar = !!on; document.body.classList.toggle('ar', !!on); $('monFrame').hidden = !!on; video.classList.toggle('mini', !on); fitOrtho(); },
+    warm(f) { if (f) fxWarmStart(true); for (let k = 0; k < 400 && WARM.on; k++) fxWarmTick(); return { on: WARM.on, n: WARM.list && WARM.list.length, held: WARM.held.length }; },
     story(c) { if (c === 'start') storyStart(); else if (c === 'die') monOver(); else if (c && typeof c === 'object' && c.go != null) stGo(c.go); else if (c && typeof c === 'object' && 'fake' in c) STORY.fake = c.fake; else if (c && c.rew != null) { STORY.rew = c.rew; stAgeHands(); } else if (c === 'die') monOver(); return { on: STORY.on, i: STORY.i, k: STORY.steps[STORY.i] && STORY.steps[STORY.i].k, n: STORY.steps.length, rew: STORY.rew, clock: !!STORY.clock, third: !!STORY.third, env: STORY.env, bt: +STORY.bt.toFixed(1), ci: STORY.ci, say: $('stTxt').textContent.slice(0, 20), end: !ST_UI.end.hidden, ice: STORY.gate && STORY.gate.ice.state }; },
     vr(on, kk = 0.45) { MON.ar = MON.vr = !!on; this.monster(on, kk); },
     yj(on) { MON.yj = !!on; yjReset(); },   // 測試用：御劍模式
