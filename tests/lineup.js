@@ -9,10 +9,10 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(`http://localhost:${port}/index.html?sim`, { timeout: 120000 }); await pg.waitForFunction(() => window.__sim && window.__runeOK, null, { timeout: 120000 });
   const info = await pg.evaluate(async (BRIGHT) => { const S = window.__sim; document.getElementById('panel').hidden = true; S.phoneLike(true); S.vr(true); S.vrView(0, 0, 0, -0.12);
-    const ALL = ['slime', 'boss', 'bat', 'golem', 'eboss', 'icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'];
+    const ALL = ['slime', 'boss', 'bat', 'golem', 'eboss', 'icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];
     for (let i = 0; i < 80 && !S.dbg('!!VR.forest && !!GLBMON && ' + JSON.stringify(ALL) + '.every(t => GLBMON.has(t))'); i++) await new Promise(r => setTimeout(r, 250));
     S.dbg('MON.list.forEach(monFree); MON.list.length = 0; MON.queue = []; MON.breakT = 1e9; MON.packing = true;');
-    const pos = [[-5.5, -7], [-3.2, -8.5], [-1.2, -6.5], [1.2, -8.5], [4.2, -9.5], [6.2, -7], [-6.5, -12], [-3.5, -13.5], [-1, -12], [1.6, -13], [4.2, -13.5], [7.5, -14], [0.2, -5]];
+    const pos = [[-5.5, -7], [-3.2, -8.5], [-1.2, -6.5], [1.2, -8.5], [4.2, -9.5], [6.2, -7], [-6.5, -12], [-3.5, -13.5], [-1, -12], [1.6, -13], [4.2, -13.5], [7.5, -14], [0.2, -5], [-2.6, -4.6], [2.8, -4.8]];
     ALL.forEach((t, k) => S.dbg(`(() => { const m = monSpawn('${t}'); m.w.x = VR.px + ${pos[k][0]}; m.w.z = VR.pz + ${pos[k][1]}; m.sp = 0; m.under = false; })()`));
     S.dbg('MON.packing = false;');
     if (BRIGHT) S.dbg('VR.forest.root.children.forEach(o => { if (!o.isLight) o.visible = false; }); VR.scene.background = new THREE.Color(0xd8d4cc); VR.scene.fog = null;');

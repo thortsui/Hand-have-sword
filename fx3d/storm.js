@@ -348,7 +348,7 @@ void main(){ float y=vY; float fr=abs(dot(normalize(vN),vV)); float u=vAng-y*uTw
   const front = funnelShell(obj, fu, mob, FIRE_SHELL, { rm: 1.0, tw: 5.5, sp: 2.4, back: false, roFront: 6, bulge: 0.22, uniforms: { uHot: U(0) } });
   front.meshes[0].geometry.dispose(); front.meshes[0].geometry = back.geo;
   // 火舌：沿漏斗螺旋往上竄
-  const tongues = ribbons(obj, { n: mob ? 6 : 10, seg: mob ? 12 : 18,   // V0.1.27：火舌減量（主體是色帶殼，火舌只是邊緣點綴） seed: 11, mob, split: true, ro: 3, roFront: 7, uniforms: fu,
+  const tongues = ribbons(obj, { n: mob ? 6 : 10, seg: mob ? 12 : 18, /* V0.1.27：火舌減量（主體是色帶殼，火舌只是邊緣點綴） */ seed: 11, mob, split: true, ro: 3, roFront: 7, uniforms: fu,
     curve: /* glsl */`${FUN}
 vec3 curve(float s,float id,vec4 r,out float w,out float a,out vec3 col){
   float ph=fract(uT*(.32+.22*r.y)+r.x); float L=.2+.28*r.z; float y=-.12+ph*1.2+(s-.5)*L; float yc=clamp(y,0.,1.);

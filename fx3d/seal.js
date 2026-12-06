@@ -621,7 +621,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(vV); if (dot(N, V) < 0.0) N =
   vec3 L = normalize(vec3(0.4, 0.8, 0.5)); float dif = clamp(dot(N, L), 0.0, 1.0); vec3 R = reflect(-V, N); float sp = pow(max(dot(R, L), 0.0), 22.0);
   vec3 c; float a;
   if (uKind < 0.5) { float fr = pow(1.0 - ndv, 2.0);   // 冰：玻璃
-    c = mix(uCol * 0.5, vec3(0.9, 0.97, 1.0), fr * 0.75 + 0.12 + 0.2 * dif) + vec3(1.0) * sp * 1.2; a = 0.62 + 0.38 * fr; }
+    c = mix(uCol * 0.5, mix(uCol, vec3(0.92, 0.98, 1.0), 0.45), fr * 0.7 + 0.1 + 0.25 * dif) + vec3(1.0) * sp * 0.9; a = 0.62 + 0.38 * fr; }
   else { float inner = smoothstep(0.0, 1.0, dot(N, normalize(-vec3(vLP.xy, 0.0))));   // 岩石：漫射＋朝法陣中心那面被元素光照亮
     c = uCol * (0.25 + 0.85 * dif) + uGlow * inner * 0.9 + vec3(0.25) * sp; a = 1.0; }
   a *= uOp; if (a < 0.003) discard; gl_FragColor = vec4(c * a, a); }`;
@@ -720,21 +720,21 @@ export function createWardSeal(opts = {}) {
       sols.push(add(solRing(nn(10, 16), flatGeo(new THREE.IcosahedronGeometry(1, 0)), solMat(0x2a1610, 0xff6a1a, 1), 3.1, (i, a, h1, h2) => [0.5 + (h1 - 0.5) * 0.03, 0.04 + 0.03 * h2, 0.03 + 0.015 * h1, 0.03, h1 * 2], SP), 2));   // 焦黑石
     } else if (el === 1) {
       const g = new THREE.OctahedronGeometry(1, 0); g.scale(1, 1, 0.45);
-      sols.push(add(solRing(nn(14, 22), flatGeo(g), solMat(0x5a9ccc, col, 0), 1.7, (i, a, h1, h2) => [0.5 + (h2 - 0.5) * 0.04, (i % 3 === 0 ? 0.3 : 0.17) * (0.75 + 0.5 * h1) * HK, 0.05 + 0.03 * h2, 0.035, -0.12 + 0.24 * h1], SP), 2));   // 冰牆片
+      sols.push(add(solRing(nn(14, 22), flatGeo(g), solMat(0x8fd8ff, col, 0), 1.7, (i, a, h1, h2) => [0.5 + (h2 - 0.5) * 0.04, (i % 3 === 0 ? 0.3 : 0.17) * (0.75 + 0.5 * h1) * HK, 0.05 + 0.03 * h2, 0.035, -0.12 + 0.24 * h1], SP), 2));   // 冰牆片
     } else if (el === 2) {
       sols.push(add(solRing(nn(8, 12), flatGeo(new THREE.OctahedronGeometry(1, 0)), solMat(0x2a1660, 0x9b7bff, 1), 2.9, (i, a, h1) => [0.5, (0.3 + 0.04 * h1) * HK, 0.012, 0.012, 0], SP), 2));   // 暗紫樁
       arcs = makeArcs(nn(5, 8), 14, 0x9b7bff, 0.5, 0.012, 0.06, 0.008, 4.4, 0.11 * HK, arc ? SP : 0); add(arcs.me, 5);
       arcs2 = makeArcs(nn(4, 7), 14, 0x9b7bff, 0.5, 0.012, 0.06, 0.007, 9.1, 0.24 * HK, arc ? SP : 0); add(arcs2.me, 5);   // 兩層電網
     } else if (el === 3) {
       for (let i = 0; i < (mobile ? 3 : 4); i++) {
-        const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 }, uCol: { value: new THREE.Color(col) }, uR: { value: 0.5 - i * 0.025 }, uW: { value: 0.014 - i * 0.002 },
+        const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 }, uCol: { value: new THREE.Color(col) }, uR: { value: 0.5 - i * 0.025 }, uW: { value: 0.022 - i * 0.003 },
           uTx: { value: [0.1, -0.08, 0.12, -0.05][i] }, uTy: { value: [0.06, 0.1, -0.08, 0.04][i] }, uZ: { value: (0.03 + i * 0.075) * HK }, uSpd: { value: [0.6, -0.5, 0.75, -0.4][i] }, uOff: { value: i * 0.27 } },
           vertexShader: RIB_VS, fragmentShader: RIB_FS.replace('a * 0.22', 'a * 0.6').replace('void main(){', arc ? 'void main(){ if (sin(vAV.x) < -0.02) discard;' : 'void main(){'), side: THREE.DoubleSide, ...PREMUL });
         ribs.push(add(new THREE.Mesh(ribbonGeo(mobile ? 64 : 128), m), 5)); }
       sols.push(add(solRing(nn(10, 16), flatGeo(new THREE.TetrahedronGeometry(1, 0)), solMat(0x1e4a40, 0x9ef0d8, 1), 6.3, (i, a, h1, h2) => [0.47 + 0.05 * h1, (0.02 + 0.02 * h2) * HK, 0.012, 0.012, h1 * 3], SP), 2));   // 暗綠塵屑（跟著轉）
     } else {
       const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.8 + 0.35 * hash(Math.round(p.getX(i) * 7) * 3.1 + Math.round(p.getY(i) * 7) * 5.3 + Math.round(p.getZ(i) * 7) * 7.9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
-      sols.push(add(solRing(nn(9, 14), flatGeo(g), solMat(0x6a6256, 0x7a5a26, 1), 4.2, (i, a, h1, h2) => [0.5 + (h2 - 0.5) * 0.03, (i % 2 ? 0.16 : 0.28) * (0.8 + 0.4 * h1) * HK, 0.045 + 0.02 * h2, 0.04, (h1 - 0.5) * 0.3], SP), 2));   // 岩柱圍欄
+      sols.push(add(solRing(nn(9, 14), flatGeo(g), solMat(0x6a6256, 0xa8823a, 1), 4.2, (i, a, h1, h2) => [0.5 + (h2 - 0.5) * 0.03, (i % 2 ? 0.16 : 0.28) * (0.8 + 0.4 * h1) * HK, 0.045 + 0.02 * h2, 0.04, (h1 - 0.5) * 0.3], SP), 2));   // 岩柱圍欄
     }
   } else if (el === 0) {
     const g = tongueGeo(mobile ? 18 : 32, 7.7);

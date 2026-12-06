@@ -217,13 +217,13 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.27","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.27","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.27","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.27","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.27","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.27","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.27","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.27","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.27","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.27"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.28","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.28","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.28","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.28","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.28","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.28","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.28","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.28","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.28","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.28","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.28","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.28","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.28","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.28","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.28","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.28","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.28"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.27b <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.28 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -294,7 +294,7 @@ body.monster.ar #ver:not(.new){display:none}
   </div>
   <div id="skSet" hidden>
     <h3>畫面</h3>
-    <label class="setRow"><input type="checkbox" id="setFxOld"><span><b>使用舊版特效（V0.1.26）</b><br><small>魔法特效換回上一版（切換後會重新整理）。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
+    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
     <h3>舒適與無障礙</h3>
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
@@ -351,7 +351,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.27b';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.28';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -1130,7 +1130,7 @@ const HAND_DEB = 0.5, HAND_GRACE = 0.25, handAge = [], handGone = [];
 function debounceHands(hs, dt) {
   return hs.map((h, i) => {
     if (h && h.visible) { handGone[i] = 0; handAge[i] = (handAge[i] || 0) + dt; return handAge[i] >= HAND_DEB ? h : { ...h, visible: false }; }
-    handGone[i] = (handGone[i] || 0) + dt; if (handGone[i] >= HAND_GRACE - 1e-6) handAge[i] = 0; return h;
+    handGone[i] = (handGone[i] || 0) + dt; if (handGone[i] >= (C[i] && C[i].st !== 'none' ? 0.6 : HAND_GRACE) - 1e-6) handAge[i] = 0;   /* 手上拿著球／正在施法的手：追丟 0.6 秒內回來不用重新等 0.5 秒。以前 0.25 秒就重新計時，手回來還要隱形 0.5 秒，球的「消失 0.6 秒才散掉」寬限實際只剩 0.25 秒 */ return h;
   });
 }
 function smoothHands(hands, dt) {
@@ -2001,10 +2001,13 @@ function makeOrb(el, order = 32) {
 const FX3D = [null, null, null, null, null], FX3X = { fuse: null, storm: null, stance: null, seal: null, dome: null };
 const FX3D_ON = !new URLSearchParams(location.search).has('fx2d');
 // V0.1.27（使用者：上一版的特效先保留，之後再決定用哪一版）：設定裡可以切「特效版本：新版／舊版（V0.1.26）」；舊版的特效模組完整保存在 old/V0.1.26/fx3d/（整個舊版也能直接開 old/V0.1.26/）
-let FX_OLD = false; try { const q = new URLSearchParams(location.search).get('fxver'); if (q) localStorage.setItem('runeFxVer', q); FX_OLD = localStorage.getItem('runeFxVer') === 'old'; } catch (e) {}
+// V0.1.28：招式特效三種風格 —— classic（預設：原本 V0.1.26 的風格、平面光片改成立體，fx3d/classic/）、lowpoly（V0.1.27 低多邊形）、old（V0.1.26 原樣）。法陣（seal／dome／stance）classic 與 lowpoly 都用新版
+let FX_STYLE = 'classic'; try { const q = new URLSearchParams(location.search).get('fxver'); if (q) localStorage.setItem('runeFxVer', q === 'new' ? 'lowpoly' : q); const v = localStorage.getItem('runeFxVer'); if (v === 'old' || v === 'lowpoly' || v === 'classic') FX_STYLE = v; } catch (e) {}
+const FX_OLD = FX_STYLE === 'old', FX_CLASSIC = FX_STYLE === 'classic';
 const FX_BASE = FX_OLD ? './old/V0.1.26/fx3d/' : '';
+const fxPath = n => FX_BASE ? `${FX_BASE}${n}.js` : (FX_CLASSIC && ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'].includes(n) ? `./fx3d/classic/${n}.js` : `./fx3d/${n}.js`);
 // V0.1.25 寫實怪物模型：新的 8 種（monsters2.js）、原本的 5 種（monsters1.js）；載不到就用舊的程式模型
-const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'];
+const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];   // V0.1.28 PM：骷髏士兵、中式殭屍
 let MON2 = null, MON1 = null, FOREST2 = null, GLBMON = null;
 let GLB_WAIT = FX3D_ON && !FX_OLD;   // V0.1.27（批判者 #3）：Blender 模型還沒載完時先不出怪（等最多 12 秒），不再退回舊模型
 if (FX3D_ON) import('./fx3d/glbmon.js?v=' + APP_VER).then(m => { GLBMON = m; m.preload(m.TYPES, MOBILE).then(() => { GLB_WAIT = false; }); setTimeout(() => { GLB_WAIT = false; }, 12000); }).catch(e => { GLB_WAIT = false; console.warn('glbmon 載入失敗', e); });   // 常見的先載；還沒載到的種類先用舊模型（GLBMON.has 會是 false）   // V0.1.27 Blender 模型（assets/models/*.glb）
@@ -2031,8 +2034,8 @@ function fx3dVH() { let h = innerHeight; try { h = renderer.getDrawingBufferSize
 addEventListener('resize', () => setTimeout(fx3dVH, 50));
 function loadFx3d() {
   if (!FX3D_ON) return;
-  ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(FX_BASE ? `${FX_BASE}${n}.js` : `./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
-  ['fusion', 'storm', 'stance', 'seal', 'dome'].forEach(n => import(FX_BASE ? `${FX_BASE}${n}.js` : `./fx3d/${n}.js`).then(m => { fx3dMods.push(m); fx3dVH(); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fusion', 'storm', 'stance', 'seal', 'dome'].forEach(n => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
 }
 setTimeout(loadFx3d, 50);
 const fx3dLive = [];
@@ -2377,6 +2380,7 @@ const VR_HAND = { orb: 1, bolt: 1, spread: 1, ward: 1, orbit: 1, cannon: 1, barr
 // 每一類招式：[原本在手邊時大約佔多大（畫面高度的幾成）→ 決定放大幾倍, 傷害範圍至少是大圈的幾成]
 // V0.1.27 PC：森林落點裡 3D 特效「只畫面」再縮小的倍數（以前冰柱約 22 公尺高、冰隕石頭比半個畫面大、整個鏡頭被特效吞掉）；傷害範圍不受影響（fx3dAdd 只縮模組）
 const CAM_VK = 0.55;   // 手機鏡頭／AR 畫面的 3D 特效整體縮放（見 fx3dAdd）
+const VR_VK_CLASSIC = { vortex: 0.45, pillar: 0.6, rain: 0.5, fuse: 0.85, meteor: 0.62 };   // V0.1.28 PC：classic 風格的冰晶、風漩渦、冰柱比較亮，森林落點再小一級（L>80）
 const camK = () => (!ANC && !MON.vr && phoneLike() ? 0.6 : 1);   // 鏡頭畫面上「範圍很大」的模組（爆發、隕石、漩渦、終焉）再乘的倍數
 const VR_VK = { pillar: 0.45, vortex: 0.5, meteor: 0.55, nova: 0.6, ougi: 0.45, rain: 0.7, chain: 0.8, ring: 0.8, cross: 0.8, combo: 0.85, fuse: 0.85, fuseN: 0.85, ult: 0.85 };
 const VR_AK = { ougi: [1.0, 1], combo: [0.9, 0.9], chain: [0.7, 0.6], ring: [0.8, 0.7], cross: [0.8, 0.7], nova: [1.0, 0.9], rain: [0.8, 0], meteor: [0.5, 0.6], pillar: [0.3, 0.5], vortex: [0.3, 0.5], fuse: [0.9, 0.9], fuseN: [0.9, 0.9], ult: [0.9, 1] };
@@ -2384,13 +2388,13 @@ const VR_AK = { ougi: [1.0, 1], combo: [0.9, 0.9], chain: [0.7, 0.6], ring: [0.8
 function vrArea(spot, sk, fn) {
   const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
   const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
-  for (const m of MON.list) if (m.hp > 0 && m.w && !m.under) { const dx = m.w.x - c.position.x, dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
+  for (const m of MON.list) if (m.hp > 0 && m.w && !m.under && Number.isFinite(m.wr) && Number.isFinite(m.w.x) && Number.isFinite(m.w.z)) { const dx = m.w.x - c.position.x,   /* V0.1.28 PC：跳過位置／大小是 NaN 的怪物（被凍住後偶爾出現，整個落點群組變 NaN → 萬雷天牢在森林整招看不到） */ dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
   const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : VR_MON);
   const Rv = Math.min(Rw, (best ? bd : 10) * 0.6);   // V0.1.27：特效看起來的半徑最多＝到鏡頭距離 × 0.6（近的怪物：冰刺、爆炸不會衝到鏡頭前）；傷害範圍照舊
   const Gs = Rv * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
   g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
   g.position.copy(spot).multiplyScalar(-Gs).applyQuaternion(g.quaternion).add(space.worldToLocal(new V3(wx, wy, wz))); g.updateMatrix(); space.add0(g);
-  const a = { vk: (VR_VK[sk.kind] ?? 1) * (innerHeight > innerWidth ? 0.7 : 1) /* 直式畫面視角窄：再縮 */, g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rv * vrConv / Gs, gy: spot.y - wy * vrConv / Gs }; /* gy：落點的地面（虛擬座標的 y；以前特效對到怪物身體中心高度 → 平放地上的特效懸空） */ ancs.push(a); vrRing(wx, wz, Rw, el); coopFx({ k: 'area', x: +wx.toFixed(2), z: +wz.toFixed(2), R: +Rw.toFixed(2), el }); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
+  const a = { vk: (VR_VK[sk.kind] ?? 1) * (innerHeight > innerWidth ? 0.7 : 1) /* 直式畫面視角窄：再縮 */ * (FX_CLASSIC ? (VR_VK_CLASSIC[sk.kind] ?? 1) * (sk.kind === 'ougi' && sk.sub == null ? (sk.el === 4 ? 3.4 : sk.el === 2 ? 1.3 : 1) : 1) /* 強化奧義不放大（萬雷天牢・冰晶雷暴以前冰晶白霧蓋滿） */ /* 萬雷天牢、星隕大地在森林以前小到看不見 */ : 1), g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rv * vrConv / Gs, gy: spot.y - wy * vrConv / Gs }; /* gy：落點的地面（虛擬座標的 y；以前特效對到怪物身體中心高度 → 平放地上的特效懸空） */ ancs.push(a); vrRing(wx, wz, Rw, el); coopFx({ k: 'area', x: +wx.toFixed(2), z: +wz.toFixed(2), R: +Rw.toFixed(2), el }); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
   const prev = ANC; ANC = a; try { return fn(); } finally { ANC = prev; }
 }
 // ---------- 新招式、奧義、三／四屬性招式：用既有的 3D 特效（爆炸、爆發、元素柱、流星、漩渦、衝擊波）排出新的編排 ----------
@@ -2412,7 +2416,7 @@ function novaAt(spot, el, hs, k2 = 1) {   // 一圈往外擴的爆發（跟「�
   else boom(spot, 1.9 * k2, el); sfx(SND_EL[el]);
 }
 function meteorAt(el, tgt, hs, mk = 0.9, big = 1) {   // 一顆流星從天上砸到 tgt
-  const ph = phoneLike(), st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5));
+  const ph = phoneLike() && !(FX_CLASSIC && ANC) /* V0.1.28 classic：森林落點用 3D 拋落（以前從畫面外的高空瞬間掉下，看不到隕石） */, st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5));
   dropMeteor(el, st0, tgt, (ph ? 2.4 : 6) * (el === 2 ? 2 : 1), FB_D * hs * (ph ? 0.9 : 1.3) * big, mk);
 }
 // 地上的導引紋：一條條細線（元素色＋暗色描邊），0.2 秒畫出來、停一下、淡掉
@@ -2508,7 +2512,7 @@ function dmgFuse(name, mid, S) {
   addLfx({ name: 'fuseDmg', dur: F3[1], upd(f, dt) { if (name === '暴風雪' || name === '熔岩爆') monBlast(mid, 0.5 * S, 1.2 * dt * FX_BOOST, els[0]); }, end() { monBlast(mid, 0.4 * S, 4 * FX_BOOST, els[1]); } });
 }
 function dmgMeteor(el, tgt, hs, mk = 0.9) {   // 跟 meteorAt＋dropMeteor 同樣的落地時間
-  const ph = phoneLike(), st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5)), sp = (ph ? 2.4 : 6) * (el === 2 ? 2 : 1) * (el === 2 ? 2.5 : 1);
+  const ph = phoneLike() && !(FX_CLASSIC && ANC), st0 = ph ? new V3(tgt.x - 0.35 * hhK(), scrT() * 1.15, tgt.z) : tgt.clone().add(new V3(-0.8, 3.2, -0.5)), sp = (ph ? 2.4 : 6) * (el === 2 ? 2 : 1) * (el === 2 ? 2.5 : 1);
   const p = tgt.clone(); addLfx({ name: 'metDmg', dur: st0.distanceTo(tgt) / sp, upd() {}, end() { dmgBoom(p, mk || 2.6, el); } });
 }
 function dmgPillar(i, el, spot, hs) {   // 跟 castPillar 同樣的柱子範圍、2.4 秒
@@ -2523,7 +2527,7 @@ function adjOf(M, extra = {}) {
 }
 const hasAdj = A => !!(A.rocks || A.ice || A.arcs);
 const STORM_FUN = { 0: { R0: 0.1, R1: 0.52, Rp: 1.2 }, 4: { R0: 0.16, R1: 0.82, Rp: 1.25 }, 3: { R0: 0.08, R1: 0.95, Rp: 1.7 } };
-const FUSE_PEAK = { '蒸氣爆炸': 0.45, '電漿爆': 0.7, '冰晶雷暴': 2.25, '熔岩爆': 0.3, '冰岩崩': 2.3, '磁暴岩': 2.45, '巨岩爆': 1.0, '暴風雪': 0.6 };
+const FUSE_PEAK = { '蒸氣爆炸': FX_CLASSIC ? 0.1 : 0.45 /* classic 的蒸氣是 V0.1.26 版：一開始就炸開 */, '電漿爆': 0.7, '冰晶雷暴': 2.25, '熔岩爆': 0.3, '冰岩崩': 2.3, '磁暴岩': 2.45, '巨岩爆': 1.0, '暴風雪': 0.6 };
 const FUSE_BR = { '蒸氣爆炸': 1.4, '電漿爆': 1.0, '冰晶雷暴': 0.95, '熔岩爆': 1.1, '冰岩崩': 1.4, '磁暴岩': 1.0, '巨岩爆': 0.8, '暴風雪': 2.2 };   // 各融合模組看起來的半徑（模組單位）
 const FUSE_VK = 0.55;   // 組合技的主體比一般雙元素融合小一點（以前疊加起來佔滿整個畫面；B §3-B5：≤ 畫面 50%、高峰還看得到 ≥ 60% 怪物）
 // 放一個主體（只畫）＋附屬。o：vol 體積倍數、lead 主體晚幾秒出現（附屬先出現、從 gatherW 的距離被吸過來）、life 持續型多久後引爆、extra 附屬的額外參數
@@ -2531,17 +2535,19 @@ const FUSE_VK = 0.55;   // 組合技的主體比一般雙元素融合小一點�
 function fuseBody(M, pos, S, o = {}) {
   const F = M.F, nm = F.name, vol = o.vol || 1, lead = o.lead || 0, A = adjOf(M, o.extra);
   if (F.kind === 'tornado' || F.kind === 'cloud') {
-    const cloud = F.kind === 'cloud', life = o.life || 2.0, sc = fR0() * (fxFlat() ? 2.4 : 1.7) * Math.sqrt(vol) * (o.sk || 1);   // 手機鏡頭：整根龍捲留在畫面裡   // 大小跟編排半徑走（森林的落點、手機、MR 都一致）：龍捲高 ≈ 5 倍編排半徑
+    const cloud = F.kind === 'cloud', life = o.life || 2.0, sc = fR0() * (fxFlat() ? 2.4 : 1.7) * (FX_CLASSIC ? vol * (ANC ? (innerHeight > innerWidth ? 0.7 : 1.65) : 1.6) : Math.sqrt(vol)) * (o.sk || 1);   /* V0.1.28 classic：每多一屬性 +15%（線性），森林 ×2.6、鏡頭 ×1.6（以前四屬性龍捲在森林只佔畫面寬 5%） */   // 手機鏡頭：整根龍捲留在畫面裡   // 大小跟編排半徑走（森林的落點、手機、MR 都一致）：龍捲高 ≈ 5 倍編排半徑
     const base = pos.clone(); if (fxFlat()) base.y = groundY(base);
-    const P = fxFlat() ? base.clone().addScaledVector(WUP, cloud ? sc * 1.25 : sc * 1.15) : pos.clone(), /* 手機：主體中心在手的位置 */ mk = cloud ? 'createThunderCloud' : F.el === 0 ? 'createFireTornado' : F.el === 4 ? 'createSandstorm' : 'createTornado';
+    const ky = FX_CLASSIC && ANC && !cloud ? 0.5 : 1, vk0 = (ANC && ANC.vk) || 1;   /* V0.1.28 classic 森林：龍捲寬度要有份量、但整根要入鏡 → 只把高度壓到 0.62 */
+    const P = fxFlat() ? base.clone().addScaledVector(WUP, cloud ? sc * 1.25 : sc * 1.15 * (ky < 1 ? ky * vk0 : 1)) : pos.clone(), /* 手機：主體中心在手的位置 */ mk = cloud ? 'createThunderCloud' : F.el === 0 ? 'createFireTornado' : F.el === 4 ? 'createSandstorm' : 'createTornado';
     const peak = lead + life, fun = STORM_FUN[F.el] || STORM_FUN[3];
     if (hasAdj(A)) { const orb = (fun.R1 * 0.6 + 0.1) * sc, g = o.gatherW ? Math.max(1, o.gatherW / orb) : 1;
-      fx3dAdd(FX3X.storm.createAdjuncts({ ...A, shape: cloud ? 'cloud' : 'funnel', H: 2.5, ...fun, peak, gather: g, gatherT: Math.max(0.35, lead), end: peak + 1.4 }), P, sc, { max: peak + 1.6, order: 31 }); }
+      fx3dAdd(FX3X.storm.createAdjuncts({ ...A, shape: cloud ? 'cloud' : 'funnel', H: 2.5 * ky, ...fun, peak, gather: g, gatherT: Math.max(0.35, lead), end: peak + 1.4 }), P, sc, { max: peak + 1.6, order: 31 }); }
     tline('fuseBody', peak + 0.1, [[lead, () => {
       const st = { pos: P.clone(), fade: 0.01, camera };
-      fx3dAdd(FX3X.storm[mk]({ mobile: MOBILE }), P, sc, { max: life + 1.3, state: st, follow: e => { const a = e.age; if (a < life || cloud) { e.state.fade = a < life ? Math.min(1, 0.01 + a / 0.6) : 0; return; }
-        const u = Math.min(1, (a - life) / 0.4); e.h.obj.scale.set(sc * (1 + 1.6 * u), sc * (1 + 0.25 * u), sc * (1 + 1.6 * u)); e.state.fade = Math.max(0, 1 - u * u); },   // 龍捲引爆＝漏斗自己往外炸開、由上往下散掉（不再另外放一顆火球＋放射光，B T2／X4）   // 引爆那一格主體就換成爆開的特效（同時存在的 draw call 不超過預算）
+      const te = fx3dAdd(FX3X.storm[mk]({ mobile: MOBILE }), P, sc, { max: life + 1.3, state: st, follow: e => { const a = e.age; if (a < life || cloud) { e.state.fade = a < life ? Math.min(1, 0.01 + a / 0.6) : 0; return; }
+        const u = Math.min(1, (a - life) / 0.4), s0 = e.s0 ?? (e.s0 = e.h.obj.scale.x); const ex = FX_CLASSIC && innerHeight > innerWidth ? 0.7 : 1.6; e.h.obj.scale.set(s0 * (1 + ex * u), s0 * ky * (1 + 0.25 * u), s0 * (1 + ex * u));   /* 直式畫面：引爆時往外炸開的幅度小一點 */ e.state.fade = Math.max(0, 1 - u * u); },   // 龍捲引爆＝漏斗自己往外炸開、由上往下散掉（不再另外放一顆火球＋放射光，B T2／X4）   // 引爆那一格主體就換成爆開的特效（同時存在的 draw call 不超過預算）
         lit: cloud || F.el === 4 ? [2.6, { dark: true, a: 0.45 }] : F.el === 0 ? [2.4, { el: 0, a: MON.vr ? 0.3 : 0.18, dim: 0.2 }] : [2.2, { dark: true, a: 0.2 }] });
+      if (te && ky < 1) te.h.obj.scale.y *= ky;
       sfx(cloud ? 'zap' : 'whoosh'); }], [peak, () => {   // 高峰：龍捲／雷雲引爆（只有這一下）
       if (cloud && typeof FX3X.storm.createBurst === 'function') fx3dAdd(FX3X.storm.createBurst('thunder', { mobile: MOBILE }), P, sc * 0.5, { max: 3, lit: [3, { a: MON.vr ? 0.4 : 0.22, flash: !SETTINGS.reduceFlash, dim: true }] });
       if (!cloud) ring(fxFlat() ? base : pos, sc * 1.4, 0.5, EL[F.el === 3 ? M.qual : F.el].glow, 0.04);   // 地面一圈衝擊環
@@ -2550,12 +2556,12 @@ function fuseBody(M, pos, S, o = {}) {
   }
   const F3 = FUSE3D[nm], fz = FX3X.fuse; if (!F3 || typeof fz[F3[0]] !== 'function') { tline('fuseBody', lead + 0.1, [[lead, () => visOnly(() => boom(pos, 2.2, M.qual))]]); return { peak: lead }; }
   const p = pos.clone(); if (F3[2] && !phoneLike()) p.y = groundY(p);
-  const rot = F3[2] ? fx3dTilt(0.6) : fx3dFace(p), sc = S * FUSE3D_K * vol * FUSE_VK * (nm === '蒸氣爆炸' ? 0.8 : 1), pk = FUSE_PEAK[nm] ?? 0.3, peak = lead + pk, br = FUSE_BR[nm] || 0.9;
+  const rot = F3[2] ? fx3dTilt(0.6) : fx3dFace(p), sc = S * FUSE3D_K * vol * FUSE_VK * (FX_CLASSIC && ANC ? (nm === '暴風雪' ? 0.5 : nm === '蒸氣爆炸' ? 1.3 : nm === '熔岩爆' ? 0.55 : nm === '冰晶雷暴' ? 1 : 1.8) : 1) /* classic 森林：主體要有份量（暴風雪貼地，再大一些） */ * (nm === '蒸氣爆炸' ? 0.8 : 1), pk = FUSE_PEAK[nm] ?? 0.3, peak = lead + pk, br = FUSE_BR[nm] || 0.9;
   if (hasAdj(A)) { const orb = br * 1.35 * sc, g = o.gatherW ? Math.max(1, o.gatherW / orb) : 1;
     fx3dAdd(FX3X.storm.createAdjuncts({ ...A, shape: 'sphere', R: br, peak, gather: g, gatherT: Math.max(0.35, lead), end: peak + 1.4 }), p.clone().addScaledVector(WUP, F3[2] ? br * 0.5 * sc : 0), sc, { rot, max: peak + 1.6, order: 31 }); }
   tline('fuseBody', lead + 0.1, [[lead, () => {
     if (fz.setCamera) fz.setCamera(camera); const els = [M.form, M.qual];
-    fx3dAdd(fz[F3[0]]({ mobile: MOBILE, radius: 2.5, ...(nm === '暴風雪' ? { dur: o.life || 3 } : {}) }), p, sc, { rot, max: (nm === '暴風雪' ? (o.life || 3) : F3[1]) + 1, lit: nm === '巨岩爆' || nm === '冰岩崩' || nm === '磁暴岩' ? null : [1.6, { el: els[1], a: MON.vr ? 0.5 : 0.15, tint: 0.6, capK: 1.2 }] });
+    fx3dAdd(fz[F3[0]]({ mobile: MOBILE, radius: 2.5, ...(nm === '暴風雪' ? { dur: Math.max(2.5, o.life || 3) /* V0.1.28：以前崩界只給 0.85 秒，暴風雪還沒長出來就收掉（三元崩界看不到主體） */ } : {}) }), p, sc, { rot, max: (nm === '暴風雪' ? Math.max(2.5, o.life || 3) : F3[1]) + 1, lit: nm === '巨岩爆' || nm === '冰岩崩' || nm === '磁暴岩' ? null : [1.6, { el: els[1], a: MON.vr ? 0.5 : 0.15, tint: 0.6, capK: 1.2 }] });
     shk(1); sfx('boom'); fireLog.push('fuseBody:' + nm); }]]);
   return { peak };
 }
@@ -2639,11 +2645,11 @@ function castFuseN(i, sk, spot, hs) {
   prs.forEach(([a, b2], k2) => { if (k2 === 0 && ent0) return; addLfx({ name: 'fuseNDmg', dur: k2 * 0.6, boost: FX_BOOST * (k2 ? 0.8 : 1), upd() {}, end() {
     const F = FUSE[FKEY(a, b2)], S2 = fxS() * 1.6, p = k2 ? keepIn((palmSpot(i) || spot).clone().add(offK(k2)), 0.35 * S2) : mid;
     if (F.kind === 'instant') dmgFuse(F.name, p, S2); else { dmgBoom(p, 1.6, a); dmgBoom(p, 1.2, b2); } } }); });
-  if (!same) fuseBody(M, mid, S, { vol: 1 + 0.15 * (n - 1), life: 1.6 });
+  if (!same) fuseBody(M, mid, S, { vol: 1 + 0.15 * (n - 1), life: 1.6, sk: FX_CLASSIC && ANC ? 0.55 : 1 /* classic 森林：多重融合整根龍捲要入鏡 */ });
 }
 function entAdj(e, M) {   // 跟著手的風暴掛上附屬（土＝環繞岩、雷＝岩間電弧、冰＝冰刺殼），一起移動、一起消失
   const A = adjOf(M); if (!e.fx3 || !hasAdj(A)) return; const h = e.fx3.h, fun = STORM_FUN[M.F.el] || STORM_FUN[3];
-  const ad = FX3X.storm.createAdjuncts({ ...A, shape: e.kind === 'cloud' ? 'cloud' : 'funnel', H: 2.5, ...fun, end: 999 }); fx3dOrder(ad.obj, 31); h.obj.add(ad.obj);
+  const ad = FX3X.storm.createAdjuncts({ ...A, shape: e.kind === 'cloud' ? 'cloud' : 'funnel', H: 2.5, ...fun, end: 999 }); if (!ad) return;   /* 附屬特效建立失敗（模組內部出錯時回 null）：就不掛附屬，以前直接讀 ad.obj 會丟 TypeError */ fx3dOrder(ad.obj, 31); h.obj.add(ad.obj);
   const u0 = h.update, d0 = h.dispose; h.update = (t, dt, st) => { ad.update(t, dt, {}); ad.obj.visible = !st || st.fade == null || st.fade > 0.05; return u0(t, dt, st); }; h.dispose = () => { try { ad.dispose(); } catch (er) {} if (d0) d0(); };
 }
 // 三屬性、四屬性的 5 種編排（els＝這一招用到的屬性）：舊版（疊加）做法，使用舊版特效時用
@@ -2683,6 +2689,7 @@ function fvSk(sk, e, M, rk = 0) {
   return { ...sk, el: le, del: e, el2o: k === 'orbit' && M.form !== le ? M.form : undefined, sub: true, quiet: true };
 }
 function fvShot(f, M, mk = 0) {
+  if (FX_CLASSIC && MON.vr && !f.meteor) { f.D *= 1.4; f.rib = true; }   // V0.1.28 classic 森林：融合彈大一點＋帶狀拖尾（土雷射擊以前飛出去幾乎看不到）
   f.tel = M.qual; f.hitFx = (f2, D) => { const bg = mk || Math.max(0.7, D / f2.D) * (f2.big || 1); dmgBoom(f2.pos, bg, f2.el); visOnly(() => boom(f2.pos, bg, M.qual)); };
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
@@ -2690,7 +2697,7 @@ function castSkill0(i, c, sk, hands) {
   if (sk.boost > 1 && !sk._b) return withBoost(sk.boost, () => castSkill(i, c, { ...sk, _b: true }, hands));   // 多屬性：威力加成
   if ((sk.rep || 1) > 1 && !sk.sub) {   // 連：同一招再放幾次（每 0.35 秒一次）；雙屬性兩種元素輪流
     fireLog.push('cast:' + sk.name); const n = sk.rep;
-    const FV = newCombo() && (sk.els || sk.el2 !== undefined) ? fusionMain(sk.els || [sk.el, sk.el2]) : null, one = (e, rk = 0) => (FV ? fvSk(sk, e, FV, rk) : { ...sk, el: e, sub: true, quiet: true });   // V0.1.27：雙／多屬性＝每一發都長一樣（融合外觀，B §8.3）
+    const FV = newCombo() && (sk.els || sk.el2 !== undefined) ? fusionMain(sk.els || [sk.el, sk.el2]) : null, fg = 'fv' + (++FV_GID), one = (e, rk = 0) => (FV ? { ...fvSk(sk, e, FV, rk), fvGid: FX_CLASSIC ? fg : null } : { ...sk, el: e, sub: true, quiet: true });   // V0.1.28：同一招每一輪的融合彈共用一個群組（彼此不互相起反應）   // V0.1.27：雙／多屬性＝每一發都長一樣（融合外觀，B §8.3）
     castSkill(i, c, one(sk.el), hands);
     addLfx({ name: 'rep', dur: 0.35 * n + 0.1, k: 1, upd(f) { while (f.k < n && f.t >= f.k * 0.35) { const e = sk.els ? sk.els[f.k % sk.els.length] : sk.el2 !== undefined && f.k % 2 ? sk.el2 : sk.el; withBoost(sk.boost || 1, () => castSkill(i, c, one(e, f.k), lastHands)); f.k++; } } });
     return;
@@ -2739,7 +2746,7 @@ function castSkill0(i, c, sk, hands) {
     if (fx3dHas(sk.el, 'createMeteor')) dropMeteor(sk.el, start, tgt, speed / (sk.el === 2 ? 2.5 : 1), FB_D * hs * 2.6, 0); else
     shots.push({ m: makeOrb(sk.el, 33), pos: start, dir: tgt.clone().sub(start).divideScalar(dist), speed, D: FB_D * hs * 2.6, age: 0, life: dist / speed, el: sk.el, meteor: true, em: {} });
     sfx('throw');
-  } else if (sk.kind === 'rain') castRain(i, sk.el, spot, hs, sk.fv || null, !sk.fvK);
+  } else if (sk.kind === 'rain') castRain(i, sk.el, spot, hs, sk.fv || null, !sk.fvK, sk.fvGid);
   else if (sk.kind === 'ward') castWard(i, sk.el, spot, hs, sk.del ?? sk.el);   // V0.1.27：del＝傷害元素（雙／多屬性：畫面一樣、傷害元素照舊輪流）
   else if (sk.kind === 'pillar') castPillar(i, sk.el, spot, hs, sk.del ?? sk.el);
   else if (sk.kind === 'orbit') castOrbit(i, sk.el, spot, hs, sk.el2o, sk.del ?? sk.el);
@@ -2971,7 +2978,8 @@ function animFire(dt, t) {
   animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t); animLfx(dt, t); tickFx3d(dt); tickPalmSeals(dt);
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
-    const f = shots[n]; f.age += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
+    const f = shots[n]; try {   // 單一顆飛行球出錯：收掉、移出清單（以前沒接，同一顆每格再丟一次，畫面停住）；catch 在這個迴圈最下面
+    f.age += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
     if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
     if (MON.vr && !f.v3 && !f.meteor && !f.no3 && !f.a3) vrShot3(f);
     let D = f.D, end = f.age >= f.life, hitCam = false;
@@ -3017,6 +3025,7 @@ function animFire(dt, t) {
       else if (f.meteor) { boom(f.pos, f.mk || 2.6, f.el); if (!f.mk) flash(f.pos, 1.5 * S, 0.4, EL[f.el].glow); }
       else { const bg = Math.max(0.7, D / f.D) * (f.big || 1); boom(f.pos, bg, f.el); if (f.big) flash(f.pos, D * 1.6, 0.12, EL[f.el].glow); if (f.v3) domeAt(f.pos, 0.25 * fxS() * bg * FX_K, f.el); }   // 森林：地上半球＝boom 裡 monBlast 的範圍
     }
+    } catch (er) { console.warn('飛行球出錯，已移除：', er); fireLog.push('shot-err'); try { f.m.userData.kill(); } catch (e2) {} const q = shots.indexOf(f); if (q >= 0) shots.splice(q, 1); }   // 對應上面的 try：出錯的球直接移除，其他球和後面的畫面照常
   }
   ANC = null; CAST_TAG = null; shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
@@ -3171,8 +3180,12 @@ function animLfx(dt, t) {
   for (let n = lfx.length - 1; n >= 0; n--) {
     const f = lfx[n]; f.t += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
     FX_BOOST = f.boost || 1;   // 這個特效建立時的威力（之後爆開、扣血也一樣大）
-    if (f.t >= f.dur) { if (f.end) f.end(f); if (f.kill) f.kill(f); lfx.splice(n, 1); FX_BOOST = 1; continue; }
-    f.upd(f, dt, t); FX_BOOST = 1;
+    // 單一特效出錯（upd／end 丟例外）：把它收掉、移出清單就好。以前沒接，同一個特效每格再丟一次，後面的畫面（renderer.render）永遠畫不到，整個遊戲停住
+    try {
+      if (f.t >= f.dur) { if (f.end) f.end(f); if (f.kill) f.kill(f); lfx.splice(n, 1); FX_BOOST = 1; continue; }
+      f.upd(f, dt, t);
+    } catch (er) { console.warn('特效出錯，已移除：', f.name, er); fireLog.push('lfx-err:' + f.name); try { if (f.kill) f.kill(f); } catch (e2) {} const q = lfx.indexOf(f); if (q >= 0) lfx.splice(q, 1); }
+    FX_BOOST = 1;
   }
   ANC = null; CAST_TAG = null;
 }
@@ -3196,21 +3209,29 @@ function frontPoint(i, spot, dist = 1) {
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 const groundY = p => (ANC && ANC.gy != null ? ANC.gy : phoneLike() ? scrB() + hhK() * 0.05 : Math.max(0, p.y - 1.0));
+// V0.1.28 PC：只畫 3D 爆炸本體（不加星芒白閃、不加技能光），傷害另外算；classic 森林的隕石落地用
+function boomNoFlash(pos, big, el) {
+  if (!fx3dHas(el, 'createExplosion')) return visOnly(() => boom(pos, big, el));
+  const S = Math.min(fxS() * big * FX_K, fxS() / FX_BOOST * FX_K * 2.6);
+  fx3dAdd(FX3D[el].createExplosion({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), dir: new V3(0, 0, 1), normal: new V3(0, 0, 1) }), pos, S * FX3D_K.boom * FX3D_K.boomEl[el], { rot: fx3dFace(pos), max: 3 });
+  sfx(el === 1 ? 'shatter' : el === 2 ? 'zap' : el === 3 ? 'whoosh' : el === 4 ? 'rumble' : 'boom');
+}
 function dropMeteor(el, start, tgt, speed, D, mk) {
   const sp = speed * (el === 2 ? 2.5 : 1), dist = start.distanceTo(tgt);
   if (fx3dHas(el, 'createMeteor')) {
     const sc = D * FX3D_K.meteor * FX3D_K.meteorEl[el] * camK(), life = dist / sp,   /* V0.1.27 PC：鏡頭畫面再縮（天火隕石、冰隕石以前落地佔滿畫面） */ from = start.clone().sub(tgt).divideScalar(sc);
-    fx3dAdd(FX3D[el].createMeteor({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), from, to: new V3(), dur: life, fallTime: life, land: life }), tgt, sc, { max: life + 1.2, lit: [3, el === 4 ? { dark: true, a: 0.35 } : { el, a: 0.3, dim: 0.18 }] });
-    shots.push({ m: ghostOrb(el), pos: start.clone(), dir: tgt.clone().sub(start).divideScalar(dist), speed: sp, D, age: 0, life, el, meteor: true, mk, em: {}, ...(camK() < 1 ? { hitFx(f2) { const b = f2.mk || 2.6; dmgBoom(f2.pos, b, f2.el); visOnly(() => boom(f2.pos, b * 0.55, f2.el)); } } : {}) }); return;   // V0.1.27 PC：鏡頭畫面：落地爆炸只畫 0.55 倍、不加大白閃（以前天火隕石落地佔半個畫面）；傷害、落點反應照舊
+    const cf = FX_CLASSIC && ANC;   // V0.1.28 classic 森林落點：隕石的地面染色降低、落地爆炸不加白閃（冰隕石、下擊暴流 L>80；直式天火隕石地面橘光）
+    fx3dAdd(FX3D[el].createMeteor({ el, mobile: MOBILE, seed: Math.floor(rf() * 999), from, to: new V3(), dur: life, fallTime: life, land: life }), tgt, sc, { max: life + 1.2, lit: [3, el === 4 ? { dark: true, a: 0.35 } : { el, a: cf ? 0.1 : 0.3, dim: 0.18 }] });
+    shots.push({ m: ghostOrb(el), pos: start.clone(), dir: tgt.clone().sub(start).divideScalar(dist), speed: sp, D, age: 0, life, el, meteor: true, mk, em: {}, ...(camK() < 1 ? { hitFx(f2) { const b = f2.mk || 2.6; dmgBoom(f2.pos, b, f2.el); visOnly(() => boom(f2.pos, b * 0.55, f2.el)); } } : cf ? { hitFx(f2) { const b = f2.mk || 2.6; dmgBoom(f2.pos, b, f2.el); boomNoFlash(f2.pos, b * 0.7, f2.el); } } : {}) }); return;   // V0.1.27 PC：鏡頭畫面：落地爆炸只畫 0.55 倍、不加大白閃（以前天火隕石落地佔半個畫面）；傷害、落點反應照舊
   }
   shots.push({ m: makeOrb(el, 33), pos: start.clone(), dir: tgt.clone().sub(start).divideScalar(dist), speed: sp, D, age: 0, life: dist / sp, el, meteor: true, mk, em: {} });
 }
 const PKC = el => (el === 3 ? { col: [0.85, 1, 0.95] } : null);
 // 流星雨：3 秒內從天上落下一顆又一顆（雷系是落雷，特別快）
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）：fv＝融合（雙／多屬性）：傷害照舊（每顆隕石都算、元素照舊），畫面只有 fvVis 那一輪每 4 顆畫 1 顆一樣的融合隕石（B §8.3：5～8 顆相同融合隕石）
-function castRain(i, el, spot, hs, fv = null, fvVis = true) {
+function castRain(i, el, spot, hs, fv = null, fvVis = true, gid0 = null) {
   const c0 = frontPoint(i, spot, 1.4), gy = groundY(c0); sfx('mega');
-  const gid = 'fv' + (++FV_GID);   // V0.1.27：同一招的融合隕石彼此不互相起落點反應（一招一個主體；跟別的招式、別的元素的落點照舊會反應）
+  const gid = gid0 || 'fv' + (++FV_GID);   // V0.1.27：同一招的融合隕石彼此不互相起落點反應（一招一個主體；跟別的招式、別的元素的落點照舊會反應）
   addLfx({ name: 'rain', dur: 3.2, acc: 0, n: 0, upd(f, dt) {
     f.acc -= dt;
     while (f.acc <= 0) {
@@ -3415,7 +3436,7 @@ function castWard(i, el, spot, hs, del = el) {   // V0.1.27：el＝畫面、del�
 }
 // 怪物碰到結界：被擋住（推回盾的外側）＋掛上結界的元素（每隻每 0.8 秒一次）
 function wardTouch(m, wd) {
-  if (!(m.wardCd > fxT)) { m.wardCd = fxT + 0.8; monHurt(m, 0.3 * FX_BOOST, wd.el, true); const p = monLocal(m); flash(p, monR(m) * 2.5, 0.12, EL[wd.el].glow); for (let k2 = 0; k2 < 10; k2++) emit(p, rv3(monR(m) * 4), 0.3, monR(m) * 0.1, 'spark', 2, wd.el, { nd: true }); }
+  if (!(m.wardCd > fxT)) { m.wardCd = fxT + 0.8; monHurt(m, 0.3 * FX_BOOST, wd.el, true); const p = monLocal(m); flash(p, monR(m) * 1.1, 0.08, EL[wd.el].glow)   /* V0.1.27：碰結界的閃光縮小（以前 2.5 倍，風結界在亮背景整片洗白） */; for (let k2 = 0; k2 < 10; k2++) emit(p, rv3(monR(m) * 4), 0.3, monR(m) * 0.1, 'spark', 2, wd.el, { nd: true }); }
 }
 function wardBlockVR(m) {   // 森林：盾是一面直立的圓盾（朝玩家），怪物走到盾前面就停住
   for (const wd of WARDS) { if (!wd.alive || !wd.W) continue;
@@ -3489,7 +3510,7 @@ function castPillar(i, el, spot, hs, del = el) {   // V0.1.27：del＝傷害元�
 }
 // 環繞球：五顆小球繞著手轉 6 秒，時間到就往外飛出去
 function castOrbit(i, el, spot, hs, el2 = null, del = el) {   // V0.1.27：el2＝融合（雙／多屬性）：五顆一樣的二合一球（形 el2＋質 el）
-  const R = FB_D * hs * 2.0, D = FB_D * hs * 0.55, orbs = [0, 1, 2, 3, 4].map((_, j) => el2 != null && !(MOBILE && j % 2) ? makeDuoOrb(el2, el) : makeOrb(el, 33))   /* 手機：二合一球一顆要 ~11 個 draw call → 一半換成質元素的單球 */, ph = phoneLike(); sfx(SND_EL[el]);
+  const R = FB_D * hs * 2.0, D = FB_D * hs * 0.55, orbs = [0, 1, 2, 3, 4].map((_, j) => el2 != null && !(MOBILE && (FX_CLASSIC || j % 2)) ? makeDuoOrb(el2, el) : makeOrb(el, 33))   /* 手機：二合一球一顆要 ~11 個 draw call → 一半換成質元素的單球 */, ph = phoneLike(); sfx(SND_EL[el]);
   addLfx({ name: 'orbit', dur: 6, pos: spot.clone(), upd(f, dt, t) {
     const sp = palmSpot(i); if (sp) f.pos.lerp(sp, 1 - Math.exp(-dt / 0.06));
     orbs.forEach((m, j) => { const a = t * 3 + j * 1.2566, p = f.pos.clone().add(ph ? new V3(Math.cos(a) * R, Math.sin(a) * R, 0) : new V3(Math.cos(a) * R, Math.sin(a * 0.5) * R * 0.3, Math.sin(a) * R));
@@ -3594,7 +3615,7 @@ function castUlt(i, spot, hs) {
         else { const tg = new V3(c0.x + rnd(2.5), groundY(c0), c0.z + rnd(2.5)); dropMeteor(el, tg.clone().add(new V3(-1, 4, -0.6)), tg, 7, 0.14, 1.2); } }
       if (T < 7 && (f.sb = (f.sb || 0) - dt) <= 0) { f.sb = 0.35; (NU ? dmgBoom : boom)(keepIn(c0.clone().add(ph ? new V3(rnd(u * 2), rnd(u * 1.2), 0) : rv3(u * 2)), 0.3 * u), 1.4, Math.floor(rf() * 5)); }
       rate(f.em, 'emb', 120 * Math.max(0, 1 - (T - 4) / 5), dt, () => emit(c0.clone().add(rv3(u * 0.8)), new V3(rnd(0.3), 0.8 + rf() * 0.6, 0).multiplyScalar(u), 1.5 + rf(), u * 0.02, 'ember', 0.3, 0));
-      rate(f.em, 'smk', 25 * Math.max(0, 1 - (T - 4) / 5), dt, () => emit(c0.clone().add(rv3(u * 0.6)), new V3(rnd(0.2), 0.5, 0).multiplyScalar(u), 2.5, u * 0.5, 'smoke', 0.5, 0));
+      rate(f.em, 'smk', (FX_CLASSIC ? 10 : 25) * Math.max(0, 1 - (T - 4) / (FX_CLASSIC ? 2.5 : 5)), dt, () => emit(c0.clone().add(rv3(u * 0.6)), new V3(rnd(0.2), 0.5, 0).multiplyScalar(u), FX_CLASSIC ? 1.4 : 2.5, u * (FX_CLASSIC ? 0.22 : 0.5), 'smoke', 0.5, 0));   // V0.1.28 classic：餘波煙小、少、快散（以前罩住畫面 60～70%）
     }
   }, end() { ultOverlay(0, 0); },
   kill() { for (const m of orbs) m.userData.kill(); orbs.length = 0; for (const o of [hole]) { space.remove(o); o.material.dispose(); } for (const l of [pillar, bl]) { space.remove(l); l.geometry.dispose(); l.material.dispose(); } ultOverlay(0, 0); } });
@@ -3907,9 +3928,9 @@ const ENT3D = e => { const v = e.vEl ?? e.el; return e.kind === 'cloud' ? 'creat
 const ENT3D_BURST = e => { const v = e.vEl ?? e.el; return e.kind === 'cloud' ? 'thunder' : v === 0 ? 'fire' : v === 4 ? 'sand' : 'wind'; };
 function ent3d(e) {
   if (!FX3D_ON || !FX3X.storm || typeof FX3X.storm[ENT3D(e)] !== 'function') return;
-  const sc = entScale() * (e.kind === 'cloud' ? 0.5 : 0.55) * (ANC ? 0.6 : 1);   // 龍捲：模組高 2（中心在原點）→ 遊戲裡從手的位置往上 1.1 倍
+  const sc = entScale() * (e.kind === 'cloud' ? 0.5 : 0.55) * (ANC ? (FX_CLASSIC ? 1.25 : 0.6) : 1);   // V0.1.28 classic：森林的雙元素龍捲寬約畫面 10～12%   // 龍捲：模組高 2（中心在原點）→ 遊戲裡從手的位置往上 1.1 倍
   e.fx3up = e.kind === 'cloud' ? 0 : sc;
-  e.anc = !!ANC; if (ANC && ANC.gy != null) { e.pos.y = e.tgt.y = ANC.gy; e.fx3up = e.kind === 'cloud' ? sc * 0.55 : sc * 1.25; }   // V0.1.27 PC：森林落點：龍捲底部貼地（以前中心在地面下、只露出上半截像火桶）；雷雲在目標上空（雲底高過怪物頭）
+  e.anc = !!ANC; if (ANC && ANC.gy != null) { e.pos.y = e.tgt.y = ANC.gy; e.fx3up = e.kind === 'cloud' ? sc * (FX_CLASSIC ? -0.15 : 0.55) /* classic：雲體壓低到入鏡 */ : sc * 1.25; }   // V0.1.27 PC：森林落點：龍捲底部貼地（以前中心在地面下、只露出上半截像火桶）；雷雲在目標上空（雲底高過怪物頭）
   const st = { pos: e.pos.clone().addScaledVector(WUP, e.fx3up), fade: 0.01, camera };
   const ve = e.vEl ?? e.el; e.fx3 = fx3dAdd(FX3X.storm[ENT3D(e)]({ mobile: MOBILE }), st.pos, sc, { max: 999, state: st, lit: e.kind === 'cloud' || ve === 4 ? [2.6, { dark: true, a: 0.45 }] : ve === 0 ? [2.4, { el: 0, a: 0.3, dim: 0.2 }] : [2.2, { dark: true, a: 0.2 }] });
 }
@@ -3942,7 +3963,7 @@ function fuseInstant(name, mid, S) {
     if (fz.setCamera) fz.setCamera(camera);
     const pos = mid.clone(); if (F3[2] && !phoneLike()) pos.y = groundY(pos);
     const els = FUSE_ELS_OF(name);
-    fx3dAdd(fz[F3[0]]({ mobile: MOBILE, radius: 2.5 }), pos, S * FUSE3D_K, { rot: F3[2] ? fx3dTilt(0.6) : fx3dFace(pos), max: F3[1] + 1, lit: name === '巨岩爆' || name === '冰岩崩' || name === '磁暴岩' ? null : [1.6, { el: els[0], a: MON.vr ? 0.5 : 0.15, tint: 0.6, capK: 1.2 }] });   // V0.1.27：不再加外圈灰褐霧；鏡頭畫面減半
+    fx3dAdd(fz[F3[0]]({ mobile: MOBILE, radius: 2.5 }), pos, S * FUSE3D_K * (FX_CLASSIC && ANC && name === '暴風雪' ? 0.4 : 1) /* classic 森林：暴風雪雪牆寬約畫面 13～15% */, { rot: F3[2] ? fx3dTilt(0.6) : fx3dFace(pos), max: F3[1] + 1, lit: name === '巨岩爆' || name === '冰岩崩' || name === '磁暴岩' ? null : [1.6, { el: els[0], a: MON.vr ? 0.5 : 0.15, tint: 0.6, capK: 1.2 }] });   // V0.1.27：不再加外圈灰褐霧；鏡頭畫面減半
     shake(1); sfx('boom'); fireLog.push('lfx:' + name);
     if (MON.on) { monBlast(mid, 0.35 * S, 3 * FX_BOOST, els[0]); addLfx({ name: 'fuse3d', dur: F3[1], upd(f, dt) { if (name === '暴風雪' || name === '熔岩爆') monBlast(mid, 0.5 * S, 1.2 * dt * FX_BOOST, els[0]); }, end() { monBlast(mid, 0.4 * S, 4 * FX_BOOST, els[1]); } }); }
     return;
@@ -4645,16 +4666,16 @@ function wkStart() {
 }
 function wkSend(full) {
   WK.busy = true; WK.sentT = performance.now();
-  createImageBitmap(video).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); },
+  createImageBitmap(video).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; try { WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); } catch (e) { try { bmp.close(); } catch (e2) {} wkFail('post ' + ((e && e.name) || e)); } },   /* 畫面送不過去（postMessage 丟例外）以前沒人接：跳「未處理的錯誤」紅框、WK.busy 永遠卡住 → 改回主執行緒辨識 */
     () => { WK.busy = false; WK.cmp = null; if (++WK.ibFail > 8) wkFail('bitmap'); });
 }
-function stopCam() { for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
+function stopCam() { stopCam.gen = (stopCam.gen || 0) + 1;   /* 每關一次鏡頭就換一個編號：還在等鏡頭的 startCam 回來時發現編號變了，就把剛拿到的鏡頭關掉（以前切換鏡頭途中按「結束」，鏡頭會留在主選單開著） */ for (const st2 of [stream, stream2]) if (st2) st2.getTracks().forEach(t => t.stop()); stream = stream2 = null; const v2 = $('video2'); v2.srcObject = null; v2.hidden = true; video.classList.remove('pip'); }
 // 對外模式（手機）：同時開後鏡頭（全螢幕背景，怪物從畫面深處走過來）和前鏡頭（右上角小窗，偵測自己的手）
 // 手機不能同時開兩個鏡頭時：只用後鏡頭，手伸到後鏡頭前面比
 // 對外模式可以自己選鏡頭：「前鏡頭偵測手＋後鏡頭當背景」或「只用後（外）鏡頭」（手伸到後鏡頭前面比）。在遊戲中按「切換鏡頭」切換，選擇會記住
 let arBack = false, arForce = false; try { arBack = localStorage.getItem('runeArBack') === '1'; } catch (e) {}
 async function startCamAR() {
-  const port = innerHeight > innerWidth; camPort = port;
+  const port = innerHeight > innerWidth; camPort = port; const gen = stopCam.gen;   // gen：這次開鏡頭的編號（中途被關掉或又開一次就作廢）
   const cons = f => ({ video: { facingMode: f, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 } } });
   let back = null, front = null;
   // 載入加速：每個鏡頭最多等幾秒（有些手機開第二個鏡頭會卡很久才失敗）；這支手機上次不能同時開兩個鏡頭，就直接只開後鏡頭
@@ -4664,6 +4685,7 @@ async function startCamAR() {
   const wantFront = !arBack || !back;   // 選了「只用後鏡頭」就不開前鏡頭（後鏡頭開不了才退回前鏡頭）
   if (wantFront && (dual !== '0' || !back || arForce)) { try { front = await gum(cons('user'), back ? 3500 : 8000); } catch (e) { front = null; } }
   arForce = false;
+  if (gen !== stopCam.gen) { for (const s of [front, back]) if (s) s.getTracks().forEach(t => t.stop()); return; }   // 等鏡頭的時候已經按了「結束」或又切換一次：這次拿到的鏡頭直接關掉，不要留著
   if (front && back && (front.getVideoTracks()[0]?.readyState === 'ended' || back.getVideoTracks()[0]?.readyState === 'ended')) { front.getTracks().forEach(t => t.stop()); front = null; }
   if (back && wantFront) { try { localStorage.setItem('runeDualCam', front ? '1' : '0'); } catch (e) {} }
   if (!front && !back) throw new Error('找不到鏡頭');
@@ -4693,14 +4715,15 @@ async function startCam() {
     : { ...(camDev ? { deviceId: { exact: camDev } } : {}), width: { ideal: 1280 }, height: { ideal: 720 } };
   // V0.1.18：手機直拿時一定要拿到「直的」畫面（判定範圍最大）：依序試 720×960（指定 3:4）→ 480×640（指定 3:4）→ 480×640（建議 3:4）（拍到的範圍只看直或橫，解析度太高手機會變慢），拿到直的就用；
   //   都拿不到直的（有些 iPhone 只給橫的 4:3）才用最後拿到的。以前只「建議」3:4，iPhone 常照樣給橫的，直拿時只剩中間一條
-  stream = null;
+  stream = null; const gen = stopCam.gen, stale = s => { if (gen === stopCam.gen) return false; s.getTracks().forEach(t => t.stop()); return true; };   // 等鏡頭的時候已經按了「結束」或又切換一次：這次拿到的鏡頭直接關掉（以前會留在主選單開著，或被後一次蓋掉沒人關）
   if (MOBILE && port) for (const [w, h, ex] of [[720, 960, true], [480, 640, true], [480, 640, false]]) {
     try { const st2 = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: w }, height: { ideal: h }, aspectRatio: ex ? { exact: 3 / 4 } : { ideal: 3 / 4 } } });
+      if (stale(st2)) return;
       const se = st2.getVideoTracks()[0]?.getSettings() || {}; camTry.push(`${w}x${h}→${se.width}x${se.height}`);
       if (se.width && se.height && se.height > se.width) { stream = st2; break; }
       if (stream) stream.getTracks().forEach(t => t.stop()); stream = st2;   // 先留著（萬一都拿不到直的）
     } catch (e) { camTry.push(`${w}x${h}→失敗`); } }
-  if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: v });
+  if (!stream) { const st2 = await navigator.mediaDevices.getUserMedia({ video: v }); if (stale(st2)) return; stream = st2; }   // 同上：中途被關掉就不接這個鏡頭
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
   video.srcObject = stream; video.hidden = false;
   video.classList.toggle('mirror', facing === 'user');
@@ -4910,6 +4933,17 @@ function assignMany(list, now) {
     let i = pref.find(j => !out[j] && !fresh(j)); if (i === undefined) i = [...Array(MAXH).keys()].find(j => j >= 2 && !out[j] && !fresh(j));
     if (i === undefined) i = [...Array(MAXH).keys()].find(j => !out[j]); if (i !== undefined) out[i] = h;
   }
+  // 主要的槽 0、1 空了超過 0.6 秒、而槽 2 以上還有手：搬下來（連同手上的球、連招紀錄一起換）。
+  //   以前某一格多偵測到一個誤判，真的手被排到槽 2，誤判消失後它一直留在槽 2：畫面顯示「未偵測」，拔劍、架式也做不了。正在做雙手動作時不搬（跟 promotePair 同一個條件）
+  if (st === 'idle' && duo.st === 'none' && !stance.key && !stance.lock) {
+    const emp = [0, 1].filter(j => !out[j] && !fresh(j)), up = []; for (let q = 2; q < MAXH; q++) if (out[q]) up.push(q);
+    if (emp.length && up.length) {
+      up.sort((a, b) => out[a].sx - out[b].sx);   // 由畫面左到右
+      if (emp.length === 2 && up.length === 1) swapSlots(up[0], out[up[0]].sx < 0 ? 0 : 1, out);   // 只有一隻手：左半邊→槽 0、右半邊→槽 1
+      else if (emp.length === 2) { const a = up[0], b = up[up.length - 1]; swapSlots(a, 0, out); swapSlots(b, 1, out); }   // 最左的→槽 0、最右的→槽 1
+      else swapSlots(emp[0] === 0 ? up[0] : up[up.length - 1], emp[0], out);
+    }
+  }
   for (let i = 0; i < MAXH; i++) if (out[i]) slotMem[i] = { x: out[i].sx, y: out[i].sy, t: now };
   return out;
 }
@@ -4977,6 +5011,7 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
     MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj; yjReset(); if (vr && MOBILE) facing = 'user';
     const rs = await Promise.allSettled([startCam(), ensureLandmarker()]);   // 模型和鏡頭同時準備（以前模型全部好了才開鏡頭）；兩邊都結束才處理錯誤，鏡頭才關得掉
     const bad = rs.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
+    MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj;   // 再設一次：「載入中…」時開關技能表會跑 toPreview → monSetup(false)，把 AR／森林旗標清掉，載完變成一般鏡頭打怪
     monSetup(mon);
     mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
@@ -5010,7 +5045,7 @@ async function listCams() {
   $('flipBtn').hidden = cams.length < 2;
 }
 $('flipBtn').onclick = async () => {
-  if (MOBILE && MON.ar && !MON.vr) {   // 對外模式：在「前鏡頭偵測手＋後鏡頭背景」和「只用後鏡頭」之間切換
+  if (MOBILE && MON.ar && (!MON.vr || VR.arPass)) {   /* AR＋VR 視角也走這裡（它用的是 AR 的雙鏡頭，startCam 不看 facing；以前按了沒作用） */   // 對外模式：在「前鏡頭偵測手＋後鏡頭背景」和「只用後鏡頭」之間切換
     arBack = !arBack; arForce = true; try { localStorage.setItem('runeArBack', arBack ? '1' : '0'); } catch (e) {}
     $('flipBtn').disabled = true; toast('');
     try { slotMem.fill(null); await startCam(); if (!arBack && stream2) toast('前鏡頭偵測手、後鏡頭當背景'); } catch (e) { toast('無法切換鏡頭：' + (e.message || e)); }
@@ -5334,6 +5369,9 @@ const MT = {
   mole: { name: '殭屍鼴鼠', r: 0.8, hp: 3.5, sp: 1.1, dmg: 1.5, pts: 25, col: 0x6b5a78 },
   mirror: { name: '鏡面魔像', r: 1.9, hp: 9, sp: 0.4, dmg: 2.5, pts: 45, col: 0xc8ccd6, heavy: true },
   mimic: { name: '寶箱怪', r: 0.6, hp: 3, sp: 1.0, dmg: 0, pts: 50, col: 0xd4a020 },
+  // V0.1.28 PM（使用者選定）：骷髏士兵＝成群小兵（一次 3～4 隻、血＝史萊姆 0.6 倍、速度＝史萊姆 1.4 倍）；中式殭屍＝一跳一跳、額頭符被打掉就暴走、怕火和雷（×2）、血＝史萊姆 2.2 倍
+  skeleton: { name: '骷髏士兵', r: 1.1, hp: 1.8, sp: 1.12, dmg: 0.7, pts: 12, col: 0xd8d0bc, deb: 0xe2dac6 },
+  jiangshi: { name: '中式殭屍', r: 1.2, hp: 6.6, sp: 1, dmg: 1.5, pts: 45, col: 0x1f3a3e, deb: 0x1f3a3e, weak2: [0, 2] },
   eboss: { name: '元素魔像', r: 2.1, hp: 80, sp: 0.3, dmg: 4, pts: 300, col: 0x9a9aa8, heavy: true },   // 自帶屬性的魔王：一般攻擊幾乎打不動，要用屬性反應打（弱點反應傷害最高）
 };
 const EB_NAME = ['炎之魔像', '冰之魔像', '雷之魔像', '風之魔像', '岩之魔像'], EB_COL = [0xff5a1a, 0x7fd4ff, 0xa07cff, 0x6fffe0, 0xc8823a];
@@ -5945,7 +5983,7 @@ function makeMon(type, inn = 0) {
     const inner = grp(0, -(VR_FOOT[type] || 1), 0, P.body); inner.scale.setScalar(1 / (T.r * VR_MON));
     let mod = null; if (GLBMON && GLBMON.has(type)) { try { mod = GLBMON.createMonster(type, { mobile: MOBILE }); } catch (e) { mod = null; } }   // V0.1.27：Blender 做的模型優先
     if (!mod && MON2) { try { mod = MON2.createMonster(type, { mobile: MOBILE, seed: Math.random() * 1e4 }); } catch (e) { mod = null; } }
-    if (mod) { inner.add(mod.obj); P.mod = mod; } else add(MG.i1, body, 0, 0, 0, 1, 1, 1, P.body);
+    if (mod) { inner.add(mod.obj); P.mod = mod; } else { const tall = type === 'skeleton' || type === 'jiangshi'; add(MG.i1, body, 0, 0, 0, tall ? 0.45 : 1, tall ? 1.2 : 1, tall ? 0.45 : 1, P.body); }   // V0.1.28 PM：骷髏、殭屍的 Blender 模型還沒到 → 先用細長的替代形狀
   } else if (type === 'eboss') {   // 元素魔像：浮在半空的元素水晶身體、深色岩石護甲、頭上一圈水晶角、身邊繞著水晶碎片；顏色看屬性
     const ec = EB_COL[inn], crys = M(ec, { roughness: 0.2, metalness: 0.3, emissive: ec, emissiveIntensity: 0.35 }), dark = M(0x3b3a46, { roughness: 0.9 }), glow = B(ec), wht = B(0xffffff);
     body = crys; P.body = grp(0, 0, 0);
@@ -6024,7 +6062,7 @@ function monSpawn(type, x, y) {
   m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1)) * (w <= 5 ? 0.75 : 1); if (w <= 5 && type === 'boss') m.maxHp = m.hp = m.hp * 0.6;   // 前 5 波：走慢 25%、第 5 波的史萊姆王血少 40%
   if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = VR_SPAWN_D + Math.random() * 10; m.w = COOP.on && COOP.inForest ? { x: (Math.random() * 2 - 1) * (WALL_W / 2 - 4), z: WALL_Z - d } : { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   /* V0.1.23 使用者：離玩家遠一點，來得及反應（24～34 → 45～55 公尺） */   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
     x = 9e3; y = 9e3;
-    VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); if (SHADOW.on) monShadow(m); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
+    VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.wr = T.r * VR_MON; m.wy = m.wr * (VR_FOOT[type] || 1);   /* V0.1.28 PM：一生出來就有大小（以前要等第一格 vrMon 才有，時間停止中生的怪是 undefined → NaN） */ m.sh =new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); if (SHADOW.on) monShadow(m); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
   if (x === undefined && MON.ar) { x = (Math.random() * 2 - 1) * ortho.right * 0.85; y = ortho.bottom + (ortho.top - ortho.bottom) * 0.62; }   // 對外模式：從地平線（畫面中上）出現
   if (x === undefined) {   // 統一成前方 180 度（V0.1.6）：只從畫面上半部的邊緣（左、上、右）外面一點點進場，不會從下半部兩側冒出來
     const a = (Math.random() * 180) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), hw = ortho.right + m.r, yT = ortho.top + m.r, yB = ortho.bottom - m.r;
@@ -6038,11 +6076,12 @@ function monSpawn(type, x, y) {
   MON.list.push(m);
   // V0.1.23（使用者：怪物數量 3 倍，但總共要丟的招差不多）：森林裡小怪一次出一群 3 隻（擠在 1.6～2.8 公尺內，範圍招一次打到好幾隻），每隻血、分數、撞到玩家扣的血都是 1/3
   if (COOP.on && !COOP.remoteSpawn) { m.nid = COOP.nid++; COOP.byNid.set(m.nid, m); }
-  const early = MON.wave <= 3, PK = type === 'crow' ? (early ? 3 : 5) : ['knight', 'mirror', 'mimic', 'fairy', 'lizard'].includes(type) ? 1 : early ? 2 : VR_PACK;   // V0.1.25（使用者：前面怪物量太大打不完）：前 3 波一群 2 隻、烏鴉 3 隻   // 烏鴉 5 隻一群；大隻、特殊的單獨出現
+  if (type === 'jiangshi') { m.fu = true; m.jhits = 0; m.jdmg = 0; m.jph = 0; m.jt = Math.random() * 0.5; m.jy = 0; }   // V0.1.28 PM：殭屍額頭貼著符（fu）
+  const early = MON.wave <= 3, PK = type === 'crow' ? (early ? 3 : 5) : type === 'skeleton' ? 3 + (Math.random() < 0.5 ? 1 : 0) : ['knight', 'mirror', 'mimic', 'fairy', 'lizard', 'jiangshi'].includes(type) ? 1 : early ? 2 : VR_PACK;   // V0.1.28 PM：骷髏士兵一次 3～4 隻；殭屍單獨出現   // V0.1.25（使用者：前面怪物量太大打不完）：前 3 波一群 2 隻、烏鴉 3 隻   // 烏鴉 5 隻一群；大隻、特殊的單獨出現
   if (MON.vr && PK > 1 && !MON.packing && !COOP.remoteSpawn && m.inn == null && type !== 'boss' && m.w) {
     MON.packing = true; const pack = [m];
     try { for (let k = 1; k < PK; k++) { const o = monSpawn(type), a = Math.random() * 6.283, r = 1.6 + Math.random() * 1.2; o.w.x = m.w.x + Math.cos(a) * r; o.w.z = m.w.z + Math.sin(a) * r * 0.7; o.ph = m.ph + k * 1.7; pack.push(o); } } finally { MON.packing = false; }
-    for (const q of pack) { q.maxHp = q.hp = q.maxHp / PK; q.pk = 1 / PK; }
+    if (type !== 'skeleton') for (const q of pack) { q.maxHp = q.hp = q.maxHp / PK; q.pk = 1 / PK; }   // 骷髏士兵：每隻是完整的一隻小兵（血、分數、傷害不分攤）
   }
   return m;
 }
@@ -6084,7 +6123,7 @@ function monSt(m, el) {   // 掛上屬性（不會觸發反應）
 const LBL_TX = {};
 const LBL_DOM = (() => { const d = document.createElement('div'); d.id = 'monLbls'; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden'; document.body.appendChild(d); return d; })();
 const _lv = new V3();
-function monLabel(m, text, col) {   // 反應的名字：在怪物頭上浮起來、慢慢淡掉
+function monLabel(m, text, col, opt) {   // 反應的名字：在怪物頭上浮起來、慢慢淡掉。opt.big＝大一級＋暗紅黑邊、跟著怪物頭頂、停留 opt.life 秒（暴走用）
   const L = MON.lbl || (MON.lbl = []);
   if (renderer.xr && renderer.xr.isPresenting) {
     let tx = LBL_TX[text];
@@ -6095,26 +6134,30 @@ function monLabel(m, text, col) {   // 反應的名字：在怪物頭上浮起�
   }
   const el = document.createElement('div'); el.textContent = text;
   el.style.cssText = `position:absolute;left:0;top:0;font-family:${FT_TITLE};font-weight:700;font-size:clamp(15px,4.2vw,22px);letter-spacing:.06em;line-height:1.25;white-space:nowrap;max-width:30vw;overflow:hidden;text-overflow:clip;color:#${new THREE.Color(col).getHexString()};text-shadow:0 0 2px #000,0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000,0 -1px 2px #000;opacity:0;will-change:transform,opacity`;
+  if (opt && opt.big) el.style.cssText += ';font-size:clamp(19px,5.4vw,28px);color:#a8140e;text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 2px #000,-1px -1px 2px #000,1px -1px 2px #000,-1px 1px 2px #000;max-width:40vw';
   LBL_DOM.appendChild(el);
-  let wp; try { const b = monBody(m); m.g.updateWorldMatrix(true, false); wp = m.g.localToWorld(new V3(0, Math.max(b.yt, 1.3) + 0.35, 0));   /* 在血條上面 */ } catch (e) { wp = m.g.getWorldPosition(new V3()); }
-  L.push({ el, wp, age: 0, vr: !!MON.vr });
+  let wp; try { m.g.updateWorldMatrix(true, false); wp = m.g.localToWorld(new V3(0, monBarY(m) + (opt && opt.big ? 0.6 : 0.3), 0));   /* 在血條上面（V0.1.28：血條高度依模型實際頭頂） */ } catch (e) { wp = m.g.getWorldPosition(new V3()); }
+  L.push({ el, wp, age: 0, vr: !!MON.vr, life: (opt && opt.life) || 0.9, fm: opt && opt.big ? m : null, rise: opt && opt.big ? 0 : 34 });
 }
 function monLblFree(o) { if (o.s) { o.s.parent && o.s.parent.remove(o.s); o.s.material.dispose(); } if (o.el) o.el.remove(); }
 function monLblTick(dt) {
   const L = MON.lbl || []; if (!L.length) return;
   let br = null; const bn = $('monBanner'); if (bn && !bn.hidden && bn.classList.contains('go') && +getComputedStyle(bn).opacity > 0.05) br = bn.getBoundingClientRect();
   const W = innerWidth, H = innerHeight, placed = [];
-  for (let n = L.length - 1; n >= 0; n--) { const o = L[n]; o.age += dt;
-    if (o.age >= 0.9) { monLblFree(o); L.splice(n, 1); continue; }
+  for (let n = L.length - 1; n >= 0; n--) { const o = L[n]; o.age += dt; const LF = o.life || 0.9;
+    if (o.age >= LF) { monLblFree(o); L.splice(n, 1); continue; }
+    if (o.fm && o.fm.hp > 0 && o.fm.g.parent) { o.fm.g.updateWorldMatrix(true, false); o.fm.g.localToWorld(o.wp.set(0, monBarY(o.fm) + 0.6, 0)); }   // 跟著怪物頭頂走
     if (o.s) { o.s.position.y += o.sc * 0.9 * dt; o.s.material.opacity = Math.min(1, (1 - o.age / 0.9) * 2.5); continue; }
     const cam = o.vr ? VR.cam : MON.on ? monCam() : camera; if (!cam) continue; _lv.copy(o.wp).project(cam);
     if (_lv.z > 1 || Math.abs(_lv.x) > 1.3 || Math.abs(_lv.y) > 1.3) { o.el.style.opacity = 0; continue; }
-    const w = o.el.offsetWidth, h = o.el.offsetHeight; let x = (_lv.x + 1) / 2 * W, y = (1 - _lv.y) / 2 * H - 34 * o.age;   // y＝字的底邊
+    const w = o.el.offsetWidth, h = o.el.offsetHeight; let x = (_lv.x + 1) / 2 * W, y = (1 - _lv.y) / 2 * H - (o.rise ?? 34) * o.age;   // y＝字的底邊
     x = clamp(x, w / 2 + 8, W - w / 2 - 8); y = clamp(y, h + 8, H - 8);
+    if (o.fm && o.fm.g.parent) { const bY = monBarY(o.fm), q1 = o.fm.g.localToWorld(new V3(0, bY - 0.09, 0)).project(cam), q2 = o.fm.g.localToWorld(new V3(0, bY + 0.09, 0)).project(cam), yb = (1 - q1.y) / 2 * H, yt = (1 - q2.y) / 2 * H;   // 大字（暴走）被畫面上緣擠到血條上 → 改放血條正下方
+      if (y - h < yb + 2 && y > yt - 2) y = yb + h + 4; }
     if (br && x + w / 2 > br.left && x - w / 2 < br.right && y > br.top && y - h < br.bottom) y = br.bottom + h + 6 < H - 8 ? br.bottom + h + 6 : br.top - 6;   // 不跟橫幅疊（C3.3）
     for (const p of placed) if (x + w / 2 > p[0] && x - w / 2 < p[2] && y > p[1] && y - h < p[3]) y = p[1] - 2;   // 幾個同時出現：往上排
     placed.push([x - w / 2, y - h, x + w / 2, y]);
-    o.el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px)`; o.el.style.opacity = Math.min(1, o.age / 0.06, (1 - o.age / 0.9) * 2.5).toFixed(3); }
+    o.el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px)`; o.el.style.opacity = Math.min(1, o.age / 0.06, (1 - o.age / LF) * 2.5).toFixed(3); }
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function monReact(m, a, b) {   // m 身上有 a，被 b 打到
@@ -6195,6 +6238,8 @@ function monHurt(m, dmg, el, hit, noChain) {
     if (el === m.inn) { if (hit && !(m.immT > fxT)) { monLabel(m, '無效', 0xb0b0b0); m.immT = fxT + 0.8; } return; }
     dmg *= EB_NORMAL; }
   if (el === 4) dmg *= 1.4;   // 土：重擊
+  if (m.T.weak2 && m.T.weak2.includes(el)) dmg *= 2;   // V0.1.28 PM：怕的元素傷害 ×2（中式殭屍：火、雷）
+  if (m.type === 'jiangshi' && m.fu) { if (hit) m.jhits++; m.jdmg += dmg; if (m.jhits >= 3 || m.jdmg > m.maxHp * 0.4) monJsRage(m); }   // 殭屍：被打 3 下或累計受傷 > 40% → 符被打掉、暴走
   m.hp -= dmg; if (hit) { m.flashT = 0.12; try { monHitFx(m, el); } catch (e) {} } else if (el >= 0) m.dotT = 0.1;   /* 燃燒的持續扣血（el -1）不泛紅 */ if (el >= 0) m.lastEl = el;   // 一次性的打擊才閃白光；持續傷害只微微泛紅
   if (m.hp <= 0) { monKill(m, true); return; }
   if (el < 0) return;
@@ -6294,8 +6339,8 @@ function mbAdd(par, pos, col, mode, sp, life, upd, own) {
   return mfxAdd(par, o, life, (e, dt, k) => upd(o, U, k), () => { if (MB_POOL.length < 48) MB_POOL.push(o); else o.material.dispose(); }, own); }
 const elCol = (el, w = 0.3) => new THREE.Color(el >= 0 && EL[el] ? EL[el].glow : 0xffd890).lerp(MFX_W, w);
 // 身體的範圍（怪物自己的座標，半徑＝1 的單位）：yb 腳底、yt 頭頂、rr 粗細。寫實模型用身高、半徑（公尺，monsters2.js 的數字）換算
-const SH_EL0 = [1.05, 1.05], SH_EL = { golem: [1.4, 1.0], knight: [0.6, 0.95], mirror: [0.95, 0.7], lizard: [0.8, 1.35], mimic: [1.1, 0.85], icehog: [1.0, 1.2], mole: [1.0, 1.15], eboss: [1.1, 1.1], bat: [0.9, 0.9], crow: [0.9, 0.9], fairy: [0.9, 0.9] };   // 腳下影子的橢圓（左右, 前後）× 半徑
-const MON_HR = { icehog: [0.42, 0.3], knight: [2.02, 0.45], lizard: [0.95, 0.6], mole: [1.02, 0.5], mirror: [2.55, 0.8], mimic: [0.95, 0.45] };
+const SH_EL0 = [1.05, 1.05], SH_EL = { golem: [1.4, 1.0], knight: [0.6, 0.95], mirror: [0.95, 0.7], lizard: [0.8, 1.35], mimic: [1.1, 0.85], icehog: [1.0, 1.2], mole: [1.0, 1.15], eboss: [1.1, 1.1], bat: [0.9, 0.9], crow: [0.9, 0.9], fairy: [0.9, 0.9], skeleton: [0.6, 0.8], jiangshi: [0.65, 0.85] };   // 腳下影子的橢圓（左右, 前後）× 半徑
+const MON_HR = { icehog: [0.42, 0.3], knight: [2.02, 0.45], lizard: [0.95, 0.6], mole: [1.02, 0.5], mirror: [2.55, 0.8], mimic: [0.95, 0.45], skeleton: [1.6, 0.32], jiangshi: [1.82, 0.36] };   // 殭屍高度含官帽
 function monBody(m) {
   if (m.bd) return m.bd; const hr = MON_HR[m.type], f = VR_FOOT[m.type] || 1;
   if (hr) { const w = m.T.r * VR_MON, h = (m.mod && m.mod.height) || hr[0], r = (m.mod && m.mod.radius) || hr[1]; return (m.bd = { yb: -f, yt: -f + h / w, rr: clamp(r / w, 0.5, 1.2) }); }
@@ -6322,7 +6367,7 @@ function monSparks(par, p, u, col, n, o = {}) {
     im.instanceMatrix.needsUpdate = true; mat.opacity = 1 - k * k; }, () => { if (SPK_POOL.length < 24) SPK_POOL.push(im); else { mat.dispose(); im.dispose(); } }, o.own);
 }
 // 碎塊：怪物材質色的立體碎片（有重力、落地彈一下再淡出）
-const DEB = { slime: 'jelly', boss: 'jelly', golem: 'rock', mole: 'rock', lizard: 'rock', knight: 'plate', mirror: 'mirror', mimic: 'wood', icehog: 'ice', eboss: 'ice', bat: 'feather', crow: 'feather', fairy: 'glow' };
+const DEB = { slime: 'jelly', boss: 'jelly', golem: 'rock', mole: 'rock', lizard: 'rock', knight: 'plate', mirror: 'mirror', mimic: 'wood', icehog: 'ice', eboss: 'ice', bat: 'feather', crow: 'feather', fairy: 'glow', skeleton: 'ice', jiangshi: 'plate' }   // 骷髏＝骨白尖碎片、殭屍＝暗青官服布片;
 let DEB_G = null; const DEB_POOL = {};
 function debGeo() { return DEB_G || (DEB_G = { rock: new THREE.DodecahedronGeometry(1, 0), jelly: new THREE.TetrahedronGeometry(1, 0).scale(0.7, 1.3, 0.55),   /* V0.1.27 PM：尖角碎片（舊：圓圓的二十面體＝爆米花） */ plate: new THREE.BoxGeometry(1, 0.16, 0.75), ice: new THREE.OctahedronGeometry(1, 0).scale(0.45, 1, 0.45), feather: new THREE.BoxGeometry(0.35, 0.03, 1) }); }
 function monDebris(par, p, u, kind, col, n, o = {}) {
@@ -6350,7 +6395,7 @@ function monDeathFx(m, el, byPlayer) {
   const par = m.g.parent; if (!par) return; const p = monC(m, new V3()), R = monBR(m), col = byPlayer ? elCol(el, 0.3) : new THREE.Color(0xff4a2a);
   mbAdd(par, p, col, 0, 10, 0.22, (o, U, k) => { o.scale.setScalar(R * (0.6 + 1.3 * Math.sqrt(k))); U.uR.value = 0.8; U.uW.value = 0.03 + 0.03 * k; U.uA.value = (1 - k) * (1 - k); }, 'g');
   monSparks(par, p, R * 0.6, col, MON.vr ? (MOBILE ? 12 : 22) : 8, { own: 'g' });
-  const kind = DEB[m.type] || 'rock', dc = m.type === 'eboss' ? EB_COL[m.inn ?? 0] : m.P && m.P.sc ? m.P.sc[0] : kind === 'plate' ? 0x3a3c48 : kind === 'mirror' ? 0xdfe6ee : kind === 'wood' ? 0x7a4a24 : kind === 'ice' ? 0xcdeeff : kind === 'glow' ? 0xffe9a0 : m.T.col;
+  const kind = DEB[m.type] || 'rock', dc = m.T.deb != null ? m.T.deb : m.type === 'eboss' ? EB_COL[m.inn ?? 0] :m.P && m.P.sc ? m.P.sc[0] : kind === 'plate' ? 0x3a3c48 : kind === 'mirror' ? 0xdfe6ee : kind === 'wood' ? 0x7a4a24 : kind === 'ice' ? 0xcdeeff : kind === 'glow' ? 0xffe9a0 : m.T.col;
   monDebris(par, p, R * 0.8, kind, dc, Math.round((MON.vr ? (MOBILE ? 8 : 14) : (MOBILE ? 5 : 7)) * (m.type === 'boss' || m.type === 'eboss' ? 1.6 : 1)), { ground: MON.vr ? 0 : p.y - R, sz: MON.vr ? 1 : 0.6, own: 'g' });
 }
 // 反應：面向鏡頭的柔光片（約 R×2、0.15 秒）＋一圈細環
@@ -6555,7 +6600,7 @@ function monWaveStart() {
   const w = ++MON.wave, easy = w <= 5, n = easy ? (MON.vr ? 1 + w : 3 + w) : Math.round(3 + w + 1.5 * (w - 5)), q = [];   // V0.1.25：森林前 5 波少一點（一群一群出：1 波 2 群≈4 隻 … 5 波 6 群）   /* 第 6 波起慢慢加：6 波 11 隻、8 波 16 隻、10 波 21 隻（不會從 9 隻一下跳到 17 隻） */   // 前 5 波（V0.1.11）：怪物少一點（4～8 隻）、走慢一點、間隔長一點、石像少，只靠基礎魔法慢慢打也能過
   BUFF.el = -1;   // 寶箱強化只到這一波結束
   // V0.1.25：森林裡一半左右換成新怪物（隨波次解鎖）：2 波起刺蝟、烏鴉；3 波起蜥蜴、鼴鼠、精靈；4 波起騎士、鏡面魔像；寶箱怪每波 15% 機率多一隻（不算數量）
-  const NEW = MON.vr ? ['icehog', 'crow'].concat(w >= 3 ? ['lizard', 'mole', 'fairy'] : [], w >= 4 ? ['knight', 'mirror'] : []) : [];
+  const NEW = MON.vr ? ['icehog', 'crow'].concat(w >= 3 ? ['lizard', 'mole', 'fairy'] : [], w >= 4 ? ['knight', 'mirror'] : [], w >= 6 ? ['skeleton', 'jiangshi'] : [], w >= 9 ? ['skeleton', 'jiangshi'] : []) : [];   // V0.1.28 PM：骷髏士兵、中式殭屍第 6 波起出現，第 9 波起機率加倍
   for (let j = 0; j < n; j++) { const r = Math.random(); q.push(NEW.length && w >= 2 && Math.random() < (easy ? 0.3 : 0.5) ? NEW[Math.floor(Math.random() * NEW.length)] : w >= 3 && r < (easy ? 0.1 : 0.18) ? 'golem' : w >= 2 && r < 0.45 ? 'bat' : 'slime'); }
   if (MON.vr && w >= 2 && Math.random() < 0.15) q.splice(Math.floor(Math.random() * q.length), 0, 'mimic');
   if (w % 5 === 0) q.push('boss');
@@ -6598,7 +6643,7 @@ function monHudTick() {
   HUDS.hp = hp; if (HUDS.vigT > 0 && (HUDS.vigT -= 1 / 60) <= 0) $('hurtVig').classList.remove('on');
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
-function monClear() { for (const m of MON.list) monFree(m); MON.list.length = 0; for (const o of MON.lbl || []) monLblFree(o); MON.lbl = []; for (const f of MONP) monPFree(f); MONP.length = 0;   /* V0.1.27 PM：DOM 反應字、飛行中的敵方火球一起收 */ for (const z of MON.zaps || []) zapFree(z); MON.zaps = []; MON.gath = []; mfxClear(); }
+function monClear() { for (const m of MON.list) { m.hp = 0;   /* 清掉的怪血量歸零：還在飛的飛劍（御劍）才知道目標沒了會飛回來，以前「再戰一次」後飛劍照樣打中舊的怪、新的一輪多拿分數 */ monFree(m); } MON.list.length = 0; for (const o of MON.lbl || []) monLblFree(o); MON.lbl = []; for (const f of MONP) monPFree(f); MONP.length = 0;   /* V0.1.27 PM：DOM 反應字、飛行中的敵方火球一起收 */ for (const z of MON.zaps || []) zapFree(z); MON.zaps = []; MON.gath = []; mfxClear(); }
 function monReset() {
   monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '', freezeT: 0, shieldT: 0 });
   $('monOver').hidden = true; $('monFrame').classList.remove('hurt'); HUDS.hp = -1; monBanner(monStartLine());   // V0.1.27 PU：開場橫幅依模式換說法（森林沒有「中間的畫面」）
@@ -6854,17 +6899,24 @@ function vrhPose(i, h) {
 // 手的 3D 模型（備用）：照骨骼把一節一節的指節、手掌用圓球擺出來
 const VR_SEG = OCC_SEG.concat([['wrist', 'middle-finger-phalanx-proximal', 0.017], ['wrist', 'ring-finger-phalanx-proximal', 0.017], ['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal', 0.013],
   ['middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal', 0.013], ['ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal', 0.012], ['wrist', 'thumb-metacarpal', 0.015]]);
-const VR_STEPS = 9, vrHand = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshLambertMaterial({ color: VRH_SKIN }), VR_SEG.length * VR_STEPS * MAXH);   // V0.1.27：備用圓球手（手模型還沒載好時）低飽和膚色；不用切面——一串切面小球疊起來會變成階梯條紋（最終審核 #10）
-vrHand.renderOrder = 1; vrHand.frustumCulled = false; vrHand.count = 0; vrHand.visible = false; space.add(vrHand);
+// V0.1.27 改（舊版做法見 old/V0.1.26/index.html）：備用手（手模型還沒載好時）改「膠囊骨節」——每一節＝一根平滑圓柱＋兩端圓球，
+//   不再用一串小球排出來（一串球會看出一圈圈環紋／階梯，最終審核 #10）；低飽和膚色、平滑著色
+const VRH_MAT2 = new THREE.MeshLambertMaterial({ color: VRH_SKIN });
+const vrHand = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), VRH_MAT2, VR_SEG.length * 2 * MAXH);
+const vrBoneC = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14, 1, true), VRH_MAT2, VR_SEG.length * MAXH);
+for (const m of [vrHand, vrBoneC]) { m.renderOrder = 1; m.frustumCulled = false; m.count = 0; m.visible = false; space.add(m); }
+const vrcY = new V3(0, 1, 0), vrcQ = new THREE.Quaternion(), vrcD = new V3();
 function updateVrHands(hands) {
-  let n = 0;
+  let n = 0, nc = 0;
   for (let i = 0; i < MAXH; i++) { const on = MON.vr && vis(hands[i]), h = on ? longHand(hands[i]) : hands[i], H = VRH.pool[i];
     if (on && VRH.st === 2 && vrhPose(i, h)) continue;
     if (H && H.ok) H.root.visible = false;
     if (!on) continue; const hs = G[i].scale || 1;
-    for (const [a, b, r] of VR_SEG) { const pa = h.get(a), pb = h.get(b); if (!pa || !pb || pa === pb) continue; os.setScalar(r * hs * 1.12);
-      for (let t = 0; t < VR_STEPS; t++) { ov.lerpVectors(pa, pb, t / (VR_STEPS - 1)); M4.compose(ov, QI, os); vrHand.setMatrixAt(n++, M4); } } }
+    for (const [a, b, r] of VR_SEG) { const pa = h.get(a), pb = h.get(b); if (!pa || !pb || pa === pb) continue; const rr = r * hs * 1.12; os.setScalar(rr);
+      M4.compose(pa, QI, os); vrHand.setMatrixAt(n++, M4); M4.compose(pb, QI, os); vrHand.setMatrixAt(n++, M4);   // 兩端圓球
+      vrcD.subVectors(pb, pa); const L = vrcD.length(); if (L < 1e-6) continue; vrcQ.setFromUnitVectors(vrcY, vrcD.divideScalar(L)); ov.lerpVectors(pa, pb, 0.5); os.set(rr, L, rr); M4.compose(ov, vrcQ, os); vrBoneC.setMatrixAt(nc++, M4); } }   // 中間圓柱
   vrHand.count = n; vrHand.visible = n > 0; if (n) vrHand.instanceMatrix.needsUpdate = true;
+  vrBoneC.count = nc; vrBoneC.visible = nc > 0; if (nc) vrBoneC.instanceMatrix.needsUpdate = true;
 }
 // 真實 3D 光影：最亮的幾個技能光各配一盞點光源（最亮的 nsh 盞投影子，只畫 layer 1＝怪物、小屋的影子，樹太多不畫）
 function shadowLights(dt) {
@@ -6888,7 +6940,7 @@ function vrSetup(on) {
   document.body.classList.toggle('vr', on); $('vrStick').hidden = !on || !MOBILE; VR.jx = VR.jy = 0; VR.keys = {};   // 電腦版不顯示搖桿（用鍵盤）
   if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
   document.body.classList.toggle('arpass', on && !!VR.arPass); if (on) { vrBuild(); vrArPass(!!VR.arPass); }
-  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.12;   /* V0.1.16：一開始稍微往下看就好，書只露出上緣（-0.3 時直拿手機書會蓋住下半個畫面） */ VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下搖桿移動，拖曳畫面轉視角' : 'W A S D 移動、Q E 轉向，滑鼠拖曳看四周', 7000); } else { vrHand.count = 0; vrHand.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
+  if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.12;   /* V0.1.16：一開始稍微往下看就好，書只露出上緣（-0.3 時直拿手機書會蓋住下半個畫面） */ VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(MOBILE ? '左下搖桿移動，拖曳畫面轉視角' : 'W A S D 移動、Q E 轉向，滑鼠拖曳看四周', 7000); } else { vrHand.count = 0; vrHand.visible = false; vrBoneC.count = 0; vrBoneC.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function vrTick(dt) {
@@ -6910,8 +6962,8 @@ function vrTick(dt) {
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
 const VR_D = VR_REACH, VR_HAND_K = 1, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_HAND_K：手那一層再往外推幾倍（V0.1.8 試過 1.5，V0.1.9 使用者要求復原 → 1）
    // VR_D：手和畫面那一層放在鏡頭前面幾公尺；vrConv：特效座標的 1 公尺＝幾個單位；vrEye：鏡頭在特效座標裡的位置
-const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25, icehog: 1, crow: 4.2, knight: 1, fairy: 4.6, lizard: 1, mole: 1, mirror: 1, mimic: 1 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
-const MON_WEAVE = { lizard: 0.55, icehog: 0.5, crow: 0.6, mole: 0.45, knight: 0.25, mirror: 0.2 };   // 斜向接近的角度（弧度，約 12～35°）
+const vrV = new V3(), VR_SHG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), VR_FOOT = { slime: 0.8, boss: 0.8, golem: 0.85, bat: 2.6, eboss: 1.25, icehog: 1, crow: 4.2, knight: 1, fairy: 4.6, lizard: 1, mole: 1, mirror: 1, mimic: 1, skeleton: 1, jiangshi: 1 };   // VR_FOOT：身體中心離地多高（× 半徑）→ 腳底剛好貼地；蝙蝠在飛
+const MON_WEAVE = { skeleton: 0.3, jiangshi: 0.6, lizard: 0.55, icehog: 0.5, crow: 0.6, mole: 0.45, knight: 0.25, mirror: 0.2 };   // 斜向接近的角度（弧度，約 12～35°）
 function vrMon(m, dt, U) {
   const CT = COOP.on && COOP.inForest ? coopTarget(m, dt) : null;
   const dx = (CT ? CT.x : VR.px) - m.w.x, dz = (CT ? CT.z : VR.pz) - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
@@ -6921,14 +6973,14 @@ function vrMon(m, dt, U) {
   if (CT && CT.client) { const a = Math.min(1, dt * 8); m.w.x += (CT.x - m.w.x) * a; m.w.z += (CT.z - m.w.z) * a; }   // 連機的玩家：照房主的位置平滑跟過去
   else { if (CT && CT.stop) sp = 0;
     let mx = ux, mz = uz; if (MON_WEAVE[m.type] && dd > 4) { const a = MON_WEAVE[m.type] * (0.75 + 0.25 * Math.sin(m.age * 0.9 + m.ph)) * Math.sign(Math.sin(m.age * 0.22 + m.ph) || 1), c = Math.cos(a), s2 = Math.sin(a); mx = ux * c - uz * s2; mz = uz * c + ux * s2; }   // V0.1.27 PM：斜著接近（蛇行／盤旋），側面剪影露出來
-    m.w.x += (mx * sp - ux * kb - uz * lat) * dt; m.w.z += (mz * sp - uz * kb + ux * lat) * dt; if (sp > 0.05) { m.mvx = mx; m.mvz = mz; } else m.mvx = null; }
+    m.w.x += (mx * sp - ux * kb - uz * lat) * dt; m.w.z += (mz * sp - uz * kb + ux * lat) * dt; if (sp > 0.05) { m.mvx = mx; m.mvz = mz; } else if (m.type !== 'jiangshi' || m.atk) m.mvx = null; }   // 殭屍：跳與跳之間站定時維持斜向（常看到 3/4 側面的平舉手），前搖才轉正
   if (WARDS.length) wardBlockVR(m);   // 魔法結界擋住
   if (!CT && m.w.z > VR.pz - 0.5) m.w.z = VR.pz - 0.5;   // 怪物永遠在玩家「路的前方」那 180 度：玩家往前走也不會把怪物甩到背後（不用回頭找）
   let reach = CT ? !!(CT.wall && m.w.z > WALL_Z - 0.2 - (m.wr || 0.5)) : dd < 1.4;   // 連機：走到牆才算
   const aR = Math.max(2.2, m.T.r * VR_MON + 1.4); m.atkIn = !CT && dd < aR;   // V0.1.27 PM：近戰在 2.2 公尺（大隻的再遠一點）就停下前搖：整隻在畫面裡看得到（舊版 1.4 公尺時小怪在視線下方、Boss 會把鏡頭包住）
   m.near2 = CT ? !!(CT.wall && m.w.z > WALL_Z - 1.2 - (m.wr || 0.5)) : dd < aR + 0.7;   // 前搖結束時還在這個距離內才算打到（被擊退出去＝揮空）
   if (reach && MON.shieldT > 0) { m.w.x -= ux * 4; m.w.z -= uz * 4; monHurt(m, 1, -1, true); reach = false; }   // 光之盾：彈開
-  const wr = m.T.r * VR_MON, c = VR.cam; m.wr = wr; m.hopS = hopS; m.wy = wr * (VR_FOOT[m.type] || 1) + hopS * wr * 0.7;   // 離地高度：腳底貼地＋跳起來的高度
+  const wr = m.T.r * VR_MON, c = VR.cam; m.wr = wr; m.hopS = hopS; m.wy = wr * (VR_FOOT[m.type] || 1) + hopS * wr * 0.7 + (m.jy || 0);   // 離地高度（V0.1.28 PM：＋殭屍跳起來的高度 jy）：腳底貼地＋跳起來的高度
   space.worldToLocal((m.l3 || (m.l3 = new V3())).set(m.w.x, m.wy, m.w.z));
   vrV.set(m.w.x, m.wy, m.w.z).applyMatrix4(c.matrixWorldInverse);
   const zc = -vrV.z; if (zc < 0.4) { m.x = 9e3; m.y = 9e3; return { reach, vis: false, near: 0 }; }   // 在背後或貼太近：不畫、也打不到
@@ -7039,6 +7091,22 @@ function monTgt(m) {   // 怪物要攻擊的目標：單人＝玩家；連機＝
   if (COOP.on && COOP.inForest) { let b = null, bd = 30; for (const p of COOP.players.values()) { if (!(p.block > 0) || !p.ready) continue; const d = Math.hypot(p.x - m.w.x, p.z - m.w.z); if (d < bd) { bd = d; b = p; } } return b ? { x: b.x, z: b.z, p: b } : { x: m.w.x, z: WALL_Z, wall: true }; }
   return { x: VR.px, z: VR.pz };
 }
+// V0.1.28 PM：怪物數值保險——每格先檢查位置、大小、擊退、血量是不是有限數；正常就記下來，壞掉就還原成上一格的值（每隻怪只 console.warn 一次）
+const MSANE_K = ['x', 'y', 'r', 'kx', 'ky', 'hp', 'wr', 'wy'];
+function monSane(m) {
+  const g = m.g, w = m.w, ok = v => v === undefined || Number.isFinite(v);
+  let bad = null; for (const k of MSANE_K) if (!ok(m[k])) { bad = k; break; }
+  if (!bad && w && !(Number.isFinite(w.x) && Number.isFinite(w.z))) bad = 'w';
+  if (!bad && m.l3 && !(Number.isFinite(m.l3.x) && Number.isFinite(m.l3.y) && Number.isFinite(m.l3.z))) bad = 'l3';
+  if (!bad && g && !(Number.isFinite(g.position.x) && Number.isFinite(g.position.y) && Number.isFinite(g.position.z) && Number.isFinite(g.scale.x) && Number.isFinite(g.scale.y) && Number.isFinite(g.scale.z))) bad = 'g';
+  const s = m._ok || (m._ok = {});
+  if (!bad) { for (const k of MSANE_K) s[k] = m[k]; if (w) { s.wx = w.x; s.wz = w.z; } if (m.l3) (s.l3 || (s.l3 = new V3())).copy(m.l3); if (g) { (s.gp || (s.gp = new V3())).copy(g.position); (s.gs || (s.gs = new V3())).copy(g.scale); } return; }
+  if (!m._warned) { m._warned = true; console.warn('怪物數值變成非有限數，已還原上一格', m.type, bad); }
+  for (const k of MSANE_K) if (!ok(m[k])) m[k] = s[k] ?? (k === 'kx' || k === 'ky' ? 0 : k === 'hp' ? m.maxHp || 1 : k === 'wr' ? m.T.r * VR_MON : k === 'wy' ? (m.wr || 0.6) : 0);
+  if (w && !(Number.isFinite(w.x) && Number.isFinite(w.z))) { w.x = s.wx ?? VR.px; w.z = s.wz ?? VR.pz - 20; }
+  if (m.l3 && !(Number.isFinite(m.l3.x) && Number.isFinite(m.l3.y) && Number.isFinite(m.l3.z))) { if (s.l3) m.l3.copy(s.l3); else m.l3 = null; }
+  if (g) { if (!(Number.isFinite(g.position.x) && Number.isFinite(g.position.y) && Number.isFinite(g.position.z))) g.position.copy(s.gp || new V3(w ? w.x : 0, 0, w ? w.z : 0)); if (!(Number.isFinite(g.scale.x) && Number.isFinite(g.scale.y) && Number.isFinite(g.scale.z))) g.scale.copy(s.gs || new V3(1, 1, 1)); }
+}
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）：nd＝攻擊從哪個方向來（畫面座標 [x, y, 在背後?]），給方向性受傷暈影用
 function monHitTarget(t, dmg, nd) {   // 怪物的遠程攻擊打到目標
   if (t.p) { t.p.block = Math.max(0, t.p.block - dmg * 2); return; }
@@ -7107,7 +7175,7 @@ function monShieldBounce(m) {   // 光之盾：把怪物彈開（森林／平面
   const U = monU(), d2 = Math.hypot(m.x, m.y) || 1; m.x += m.x / d2 * U * 0.8; m.y += m.y / d2 * U * 0.8; m.kx += m.x / d2 * U * 10; m.ky += m.y / d2 * U * 10; flash(monLocal(m), m.r * monKd() * 3, 0.15, 0xffd86a); monHurt(m, 1, -1, true);
 }
 function monStrike(m) {   // 判定那一下：扣血（跟舊版碰到就扣的數字一樣）
-  MON.hp = Math.max(0, MON.hp - m.T.dmg * (m.pk || 1)); MON.hurtT = 0.45; shake(0.7); sfx('boom'); fireLog.push('mon-hit');
+  MON.hp = Math.max(0, MON.hp - m.T.dmg * (m.pk || 1) * (m.rage ? 1.5 : 1)); MON.hurtT = 0.45; shake(0.7); sfx('boom'); fireLog.push('mon-hit');   // 暴走的殭屍：傷害 1.5 倍
   $('monFrame').classList.add('hurt'); monHurtDir(monNdc(m)); if (MON.hp <= 0) monOver();
 }
 // 每格：回傳 0＝繼續、1＝怪物退場了、2＝玩家倒下（結束這一輪）。near＝現在還在打得到的距離
@@ -7144,12 +7212,19 @@ function monAtkBody(m) {   // 整隻的前搖姿勢（舊模型沒有 attack 動
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html：綠→黃→紅）：怪物頭上血條＝暗紅單色＋白色殘影條（主 agent 拍板第 6 條），被打後殘影停 0.35 秒再縮
 const MBAR_COL = 0x8a1a14;
+// 血條高度（怪物自己的座標，半徑＝1 單位）：寫實／Blender 模型量一次實際外框（含帽子、角），比預設 1.25 高的就放到頂上方 0.15 m
+function monBarY(m) {
+  if (m.barY != null) return m.barY; let y = 1.25;
+  const hr = MON_HR[m.type]; if (hr && MON.vr) { const wr = m.T.r * VR_MON, top = -(VR_FOOT[m.type] || 1) + hr[0] / wr; y = Math.max(y, top + 0.15 / wr); }   // 身高（MON_HR，殭屍含官帽）＋0.15 m
+  return (m.barY = y);
+}
 function monBarTick(m, dt) {
   if (!(m.hp < m.maxHp) || !m.hb) return; const u = Math.max(0, m.hp / m.maxHp);
   if (!m.hl) { const hl = new THREE.Mesh(MPL, new THREE.MeshBasicMaterial({ color: 0xeee6d8, transparent: true, opacity: 0.85, depthTest: false })); hl.position.set(0, 1.25, 1.005); m.g.add(hl); m.mats.push(hl.material); m.hl = hl; m.hlu = 1; m.hlT = 0; m.hlP = 1;
     m.hf.material.color.setHex(MBAR_COL); m.hf.material.transparent = true; m.hb.material.color.setHex(0x0a0605); m.hb.material.opacity = 0.78; m.hb.renderOrder = 60; hl.renderOrder = 61; m.hf.renderOrder = 62; }
   if (u < m.hlP - 1e-6) m.hlT = 0; m.hlP = u;
   if (u < m.hlu) { m.hlT += dt; if (m.hlT > 0.35) m.hlu = Math.max(u, m.hlu - dt * 0.9); } else m.hlu = u;
+  const by = monBarY(m); m.hb.position.y = by; m.hf.position.y = by; m.hl.position.y = by;   // V0.1.28 PM：血條在頭（含帽子）頂上方 0.15 m，不壓住殭屍的帽子和符
   m.hb.visible = m.hf.visible = m.hl.visible = true; m.hf.scale.set(1.6 * u + 1e-4, 0.13, 1); m.hf.position.x = -0.8 * (1 - u); m.hl.scale.set(1.6 * m.hlu + 1e-4, 0.13, 1); m.hl.position.x = -0.8 * (1 - m.hlu);
 }
 // 色盲輔助（SETTINGS.colorblind）：身上有元素狀態時，頭上加一個形狀記號（火＝三角火舌、冰＝六角雪晶、雷＝折線、風＝螺旋、土＝方塊），元素色＋暗邊
@@ -7185,6 +7260,16 @@ function monShieldInd(m) {
     const b = monBody(m); m.g.updateMatrix(); o.position.copy(c.set(0, b.yb + (b.yt - b.yb) * 0.56, b.rr * 0.95).applyMatrix4(m.g.matrix)); o.scale.setScalar(m.g.scale.x * b.rr * 0.8);
     U.uR.value = 0.8; U.uW.value = 0.045; U.uRot.value += 0.012; U.uA.value = clamp((m.spc - 0.35) / 0.4, 0, 1) * (SETTINGS.reduceFlash ? 0.85 : 0.72 + 0.28 * Math.sin(fxT * 6)); });
 }
+// V0.1.28 PM：中式殭屍的符被打掉 → 暴走（停頓 0.2 秒、傷害 1.5 倍）；額頭一張黃符紙左右飄著落地（不放橫幅）
+let FU_G = null;
+function monJsRage(m) {
+  if (!m.fu) return; m.fu = false; m.rage = true; fireLog.push('js-rage'); monLabel(m, '暴走', 0xa8140e, { big: true, life: 0.8 }); sfx('crackle');   // V0.1.28：字大一級、暗紅黑邊、跟著頭頂、0.8 秒
+  const par = m.g.parent; if (!par) return;
+  try { const b = monBody(m), u = m.g.scale.x; m.g.updateMatrix(); const p0 = new V3(0, b.yt - (b.yt - b.yb) * 0.14, b.rr * 0.9).applyMatrix4(m.g.matrix),   /* 額頭（帽簷下） */ gy = MON.vr ? 0.02 : p0.y - (b.yt - b.yb) * u;
+    const mat = new THREE.MeshLambertMaterial({ color: 0xd8b448, emissive: 0x2a1e06, side: THREE.DoubleSide, transparent: true }), o = new THREE.Mesh(FU_G || (FU_G = new THREE.PlaneGeometry(0.11, 0.28)), mat); o.renderOrder = 63; mat.depthTest = false;   /* 畫在血條上面，永遠看得到 */ const sc = (MON.vr ? 1 : u * 0.6) * 1.5, ph = rf() * 6.28, fw = new V3(0, 0, 1).applyQuaternion(m.g.quaternion).setY(0).normalize();   // V0.1.28：放大 1.5 倍；先往前（朝玩家）彈出 0.25 秒，再左右飄著落地
+    mfxAdd(par, o, 1.6, (e) => { const t = e.age, pop = Math.min(1, t / 0.25), fall = clamp((t - 0.2) / 1.15, 0, 1); o.position.copy(p0).addScaledVector(fw, 0.4 * sc * (1 - Math.pow(1 - pop, 2))); o.position.y = p0.y - 0.05 * sc * Math.min(1, t / 0.25) + (gy - p0.y) * (1 - Math.pow(1 - fall, 1.6)); o.position.x += Math.sin(t * 5 + ph) * 0.18 * sc * fall; o.rotation.set(0.3 * Math.sin(t * 6), t * 2.5, 0.6 * Math.sin(t * 5 + ph)); o.scale.setScalar(sc); mat.opacity = Math.min(1, (1.6 - t) / 0.3); }, () => mat.dispose(), m);
+  } catch (e) { console.warn(e); }
+}
 function monBlockFx(m) {   // 打到舉盾的騎士：鏘＋冷鋼色火花從盾面彈開
   monSnd('clang'); try { const par = m.g.parent, b = monBody(m), c = new V3(0, b.yb + (b.yt - b.yb) * 0.56, b.rr * 1.05); m.g.updateMatrix(); c.applyMatrix4(m.g.matrix); monSparks(par, c, monBR(m) * 0.45, 0xe4eaff, MOBILE ? 8 : 14, { life: 0.25, own: m });
     mbAdd(par, c, new THREE.Color(0xdfe6ff), 0, 6, 0.12, (o, U, k) => { o.scale.setScalar(m.g.scale.x * b.rr * (0.8 + 0.5 * k)); U.uR.value = 0.7; U.uW.value = 0.05; U.uA.value = 1 - k; }, m); } catch (e) { console.warn(e); }
@@ -7215,6 +7300,11 @@ function monSpecial(m, dt) {
     if (near) { const ox = near.w.x - t.x, oz = near.w.z - t.z, L = Math.hypot(ox, oz) || 1; m.fx2 = near.w.x + ox / L * 3; m.fz2 = near.w.z + oz / L * 3; m.w.x += (m.fx2 - m.w.x) * Math.min(1, dt * 0.8); m.w.z += (m.fz2 - m.w.z) * Math.min(1, dt * 0.8); m.sp = 0.15; }
     m.hcd = (m.hcd ?? 2) - dt; m.spc = Math.max(0, (m.spc || 0) - dt * 2);
     if (m.hcd <= 0) { m.hcd = 3; m.spc = 1; let n2 = 0; for (const o of MON.list) { if (o === m || o.hp <= 0 || !o.w) continue; if (Math.hypot(o.w.x - m.w.x, o.w.z - m.w.z) < 5 && o.hp < o.maxHp) { o.hp = Math.min(o.maxHp, o.hp + Math.max(0.6, o.maxHp * 0.12)); monLabel(o, '+', 0x9cffb6); try { monHealFx(m, o); } catch (e) {} n2++; } } if (n2) sfx('arm'); }
+  } else if (m.type === 'jiangshi') {   // V0.1.28 PM 中式殭屍：一跳一跳——跳 0.35 秒（離地 0.35 m、往前 0.9 m）→ 站定（額頭有符 0.7 秒、符掉了暴走 0.2 秒）→ 再跳
+    const HOP = 0.35, REST = m.rage ? 0.2 : 0.7, still = !monSpd(m); if (!still) m.jt += dt; else if (m.jhop) { m.jhop = false; m.jt = 0; }   // 前搖／凍住／麻痺：落地站定
+    if (m.jhop) { const u = Math.min(1, m.jt / HOP); m.jph = u; m.jy = 0.35 * Math.sin(Math.PI * u); m.sp = 0.9 / HOP / 2.2; if (m.jt >= HOP) { m.jhop = false; m.jt = 0; m.jph = 0; m.jy = 0; m.sp = 0; } }
+    else { m.sp = 0; m.jph = 0; m.jy = 0; if (m.jt >= REST && !still) { m.jhop = true; m.jt = 0; } }
+    if (still && !m.jhop) m.jy = 0;
   } else if (m.type === 'mimic') {   // 寶箱怪：不攻擊，往旁邊逃
     m.sp = 0.15; if (m.side == null) m.side = Math.random() < 0.5 ? -1 : 1; m.w.x += m.side * m.T.sp * 1.4 * dt; m.w.z -= m.T.sp * 0.4 * dt * (d < 15 ? 1 : 0);
     if (Math.abs(m.w.x - VR.px) > 18) m.side = -m.side; m.spc = 0.5 + 0.5 * Math.sin(m.age * 6);
@@ -7315,14 +7405,17 @@ function tickMon(dt) {
   }
   if (swordReady()) { const { b0, b1 } = bladePts(); DMG_SWORD = true; try { monSeg(b0, b1, 0.025, 30, ench.el, dt); } finally { DMG_SWORD = false; } if (COOP.on && COOP.cls === 'warrior' && ench.el < 0) coopWarriorEnch(b0, b1); }   // 劍砍到也會扣血（每秒 12 → 30，劍身判定 1.5 → 2.5 公分）
   for (const m of MON.list.slice()) {
+    monSane(m);   // V0.1.28 PM：保險——位置／大小／血量出現非有限數就還原成上一格的值
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
     m.rcd -= dt; if (m.st && !frz) { if ((m.st.t -= dt) <= 0) m.st = null; else if (m.st.el === 0) { if (m.inn == null && !coopIsClient()) { monHurt(m, 0.8 * dt, -1, false); if (m.hp <= 0) continue; } if (m.inn !== 0) monBurnTick(m, dt); } }   /* 火魔像不套燃燒外殼（只在裂縫發光） */   // 屬性 3 秒後消失；燃燒中持續扣血（火粒子不算傷害，不然會一直續燒）
-    m.flashT -= dt; if (frz) { const fq = clamp(m.flashT / 0.12, 0, 1) * 0.38; m.body.emissive.setRGB(Math.max(fq, 0.1), Math.max(fq, 0.15), Math.max(fq, 0.3)); monBarTick(m, 0); continue; }   // 時間停止：定住
+    m.flashT -= dt; if (frz) { const fq = clamp(m.flashT / 0.12, 0, 1) * 0.38; m.body.emissive.setRGB(Math.max(fq, 0.1), Math.max(fq, 0.15), Math.max(fq, 0.3)); monBarTick(m, 0);
+      if (MON.vr && m.w && !m.l3) { vrMon(m, 0, U); m.g.position.set(m.w.x, m.wy, m.w.z); m.g.scale.setScalar(m.wr); }   /* V0.1.28 PM（NaN 根因）：時間停止中才生出來的怪物從沒跑過 vrMon → m.wr、m.wy、m.l3 都是 undefined，森林落點挑到牠時 6×wr＝NaN、整個落點群組變 NaN；這裡補算一次（dt＝0 不會移動），也把牠從地下 -50 放到地面 */
+      continue; }   // 時間停止：定住
     m.stun -= dt; if (!(m.st && m.st.el === 1)) m.age += dt;   // 凍結：動作也停住
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
     // 對外模式：往玩家（畫面下方中間）走，越近越大、看起來越快（假的透視）
-    const vrS = MON.vr ? vrMon(m, dt, U) : null; if (MON.vr && MT[m.type] && MON2_TYPES.includes(m.type) && !coopIsClient()) monSpecial(m, dt);
+    const vrS = MON.vr ? vrMon(m, dt, U) : null; if (m.hp <= 0) continue;   /* 這隻怪剛在 vrMon 裡被光之盾彈死（已經收掉）：這一格後面的出場、攻擊、血條、特效都不要再跑 */ if (MON.vr && MT[m.type] && MON2_TYPES.includes(m.type) && !coopIsClient()) monSpecial(m, dt);
     if (!coopIsClient()) { if (monBig(m) && !m.entD) { m.entD = 1; monBossEnter(m); } monBossTick(m, dt); if (m.type === 'icehog') monIcehogTick(m, dt); }   // V0.1.27 PM：Boss 出場前搖、刺蝟預兆
     if (m.type === 'knight') monShieldInd(m);   // V0.1.27 PM：舉盾提示
     let arP = 1; if (MON.ar && !MON.vr) { if (m.ar0 === undefined) m.ar0 = m.y; arP = clamp((m.ar0 - m.y) / Math.max(0.01, m.ar0 - ortho.bottom), 0, 1); m.r = m.rBase * (0.35 + 1.4 * arP); }
@@ -7354,7 +7447,7 @@ function tickMon(dt) {
     if (m.m1) { try { const wd = m.atk && m.atk.ph === 'wind'; m.m1.update(frz ? 0 : dt, { moving: monSpd(m) > 0, hop: (m.type === 'slime' || m.type === 'boss') && monSpd(m) ? Math.max(0, Math.sin(m.age * 5 + m.ph)) : 0, flap: wd ? Math.PI / 2 : m.age * 14 + m.ph, attack: monAtkPose(m), hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); } catch (e) {} }   /* 蝙蝠前搖：翅膀張到最大停住；元素魔像：attack 舉臂 */
     else if (m.type === 'eboss') { m.P.orb.rotation.y += dt * 1.4; m.P.body.position.y = 0.06 * Math.sin(m.age * 2 + m.ph); const s = Math.sin(m.age * 2.5 + m.ph) * 0.1; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s;
       if (m.inn > 0) rate(m, 'ia', MOBILE ? 8 : 16, dt, () => { const p = monLocal(m), R = monR(m), e = m.inn; emit(p.clone().add(rv3(R * 1.1)), e === 1 ? new V3(rnd(R * 0.3), -R * 0.4, 0) : e === 3 ? new V3(-R * 2.5, R * 0.3, 0).applyAxisAngle(WUP, rf() * 6.28) : new V3(rnd(R * 0.6), R * (e === 4 ? -0.5 : 0.8), 0), 0.5 + rf() * 0.4, R * (e === 2 ? 0.08 : 0.12), e === 1 ? 'snow' : e === 4 ? 'sand' : 'spark', 1, e, { nd: true }); }); }   // 身邊飄著自己元素的粒子（冰：雪花、雷：電火花、風：風痕、岩：砂）
-    else if (m.mod) { try { m.mod.update(dt, { moving: !m.stopT && monSpd(m) > 0, speed: m.sp, attack: monAtkPose(m), special: m.under ? 1 : (m.spc || 0), hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); m.mod.setFlash(clamp((m.flashT || 0) / 0.12, 0, 1) * 0.38);   /* 閃白依剩餘時間衰減、只混 38% */ if (m.type === 'mirror' && m.mod.setTint) m.mod.setTint(m.mel ?? -1); } catch (e) {} }
+    else if (m.mod) { try { m.mod.update(dt, { moving: !m.stopT && monSpd(m) > 0, speed: m.sp, attack: monAtkPose(m), rage: !!m.rage, hop: m.jph || 0, special: m.under ? 1 : (m.spc || 0), hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); m.mod.setFlash(clamp((m.flashT || 0) / 0.12, 0, 1) * 0.38);   /* 閃白依剩餘時間衰減、只混 38% */ if (m.type === 'mirror' && m.mod.setTint) m.mod.setTint(m.mel ?? -1); } catch (e) {} }
     else if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
     if (m.type === 'bat' && !m.m1) { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
     if (m.type === 'golem' && !m.m1) { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
@@ -7795,7 +7888,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setShadow').checked = SHADOW.on; $('setFxOld').checked = FX_OLD; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; return; }
+  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -8115,7 +8208,7 @@ $('tutBtn').onclick = () => { if (BOOK.on) tutHide(true); else { try { localStor
 $('skBtn2').onclick = () => openSkills();
 $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); if (mode === 'preview' || mode === 'armory') toPreview(); };
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
-$('setFxOld').onchange = e => { try { localStorage.setItem('runeFxVer', e.target.checked ? 'old' : 'new'); } catch (er) {} location.reload(); };
+$('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.target.value); } catch (er) {} location.reload(); };
 // V0.1.27 PU：舒適與無障礙設定（存 localStorage 'runeSettings'，全域 SETTINGS）
 for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關']])
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; settingsSave(); toast(SETTINGS[k] ? on : off, 1500); };
@@ -8142,7 +8235,7 @@ checkXR();
 //   丟出去的招（給大家看）。房主每秒 10 次廣播：怪物位置／血／屬性、牆的血、波次、每個玩家的位置和手。不同人的元素在房主那邊照單人的規則互相反應。
 const COOP = { on: false, role: null, net: null, me: null, players: new Map(), started: false, inForest: false, nid: 1, byNid: new Map(), pend: new Map(), stT: 0, snapT: 0,
   visual: false, applying: false, remoteSpawn: false, flies: [], avatars: new Map(), avMod: null, code: '', cls: 'villager', block: 0, blockMax: 0, wallMax: 20, downT: 0 };
-const WALL_Z = 3, WALL_W = 44, COOP_ST_HZ = 12, COOP_SNAP_HZ = 10, COOP_TYPES = ['slime', 'bat', 'golem', 'boss', 'eboss', 'icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'];
+const WALL_Z = 3, WALL_W = 44, COOP_ST_HZ = 12, COOP_SNAP_HZ = 10, COOP_TYPES = ['slime', 'bat', 'golem', 'boss', 'eboss', 'icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];
 const CLS = {   // 使用者給的職業；擋怪值＝原本的「血量」（只有牆有血，職業血量改成擋怪：怪物撞到人會被擋下、攻擊這個人的擋怪值，用完就擋不住）
   mage: { name: '法師', block: 6, magic: 2, sword: 0.5 },
   warrior: { name: '魔法戰士', block: 16, magic: 0.5, sword: 2, oneHand: true },
@@ -8158,7 +8251,7 @@ async function coopNet() { if (!COOP.net) COOP.net = await import('./net.js?v=' 
 // 大廳
 $('coopBtn').onclick = () => { $('panel').hidden = true; $('coopLobby').hidden = false; $('coopStep1').hidden = false; $('coopRoom').hidden = true; coopMsg('');
   try { $('coopName').value = localStorage.getItem('hhsName') || $('coopName').value; } catch (e) {} };
-$('coopBack').onclick = () => { $('coopLobby').hidden = true; $('panel').hidden = false; };
+$('coopBack').onclick = () => { COOP.op = (COOP.op || 0) + 1; COOP.busy = false; if (!COOP.role) coopQuit(false);   /* 連機修正：「開房中…／連線中…」時按返回 → 取消那次開房／加入（以前房間會在背景偷偷開著） */ $('coopLobby').hidden = true; $('panel').hidden = false; };
 $('coopCls').onclick = e => { const b = e.target.closest('button'); if (!b) return; COOP.cls = b.dataset.c; for (const x of $('coopCls').children) x.classList.toggle('on', x === b); };
 const coopName = () => { const n = ($('coopName').value || '').trim() || ('玩家' + Math.floor(Math.random() * 90 + 10)); try { localStorage.setItem('hhsName', n); } catch (e) {} return n; };
 const coopPathName = p => (p === 'lan' ? '・區網直連' : p === 'p2p' ? '・點對點' : p === 'turn' ? '・TURN 中繼' : p === 'relay' ? '・伺服器轉傳' : '');   // V0.1.25：同網域時資料走區網，不經外部
@@ -8172,44 +8265,72 @@ function coopAddPlayer(id, name, cls, host = false) {
 }
 const coopLobbyMsg = () => ({ t: 'lobby', started: COOP.started, players: [...COOP.players.values()].map(p => ({ id: p.id, name: p.name, cls: p.cls, slot: p.slot, color: p.color, host: p.host, ready: !!p.ready })) });
 $('coopHost').onclick = async () => {
+  if (COOP.busy) return; COOP.busy = true; const op = COOP.op = (COOP.op || 0) + 1;   // 連機修正 #16：開房／加入還在進行中就不接受第二次按（以前「開房中…」再按加入會把開到一半的房間弄壞）；按「返回」會取消（op 換號）
   coopMsg('開房中…');
-  try { const N = await coopNet(); const name = coopName(); const r = await N.hostRoom({ name, maxPlayers: 8 }); COOP.role = 'host'; COOP.code = r.code;
+  try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(); const r = await N.hostRoom({ name, maxPlayers: 8 }); if (op !== COOP.op) return; COOP.role = 'host'; COOP.code = r.code;
     COOP.me = { id: N.state.id || 'host', name }; COOP.players.clear(); coopAddPlayer(COOP.me.id, name, COOP.cls, true);
     coopWire(N); $('coopStep1').hidden = true; $('coopRoom').hidden = false;
     $('coopInfo').innerHTML = `房號 <b style="font-size:26px;letter-spacing:.2em">${r.code}</b><br><span style="font-size:12px;word-break:break-all">${r.link}</span>`;
     N.qrDataURL(r.link, 150).then(u => { $('coopQR').src = u; $('coopQR').hidden = false; }).catch(() => {});
     coopList(); coopMsg('把房號、連結或 QR code 給朋友；大家都進入森林後，房主進入森林就開始第一波。');
-  } catch (e) { coopMsg('開房失敗：' + (e.message || e)); }
+  } catch (e) { if (op === COOP.op) coopMsg('開房失敗：' + (e.message || e)); }   // 已經被取消的那次不顯示「開房失敗：已取消」
+  finally { if (op === COOP.op) COOP.busy = false; }
 };
 $('coopJoin').onclick = async () => {
   const code = ($('coopCode').value || '').replace(/\D/g, ''); if (code.length !== 4) { coopMsg('請輸入 4 位數房號'); return; }
+  if (COOP.busy) return; COOP.busy = true; const op = COOP.op = (COOP.op || 0) + 1;   // 連機修正 #16：同上（進行中不接受第二次按；按「返回」取消）
   coopMsg('連線中…');
-  try { const N = await coopNet(); const name = coopName(); const r = await N.joinRoom(code, { name }); COOP.role = 'client'; COOP.code = code; COOP.me = { id: r.id, name };
+  try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(); const r = await N.joinRoom(code, { name }); if (op !== COOP.op) return; COOP.role = 'client'; COOP.code = code; COOP.me = { id: r.id, name };
     coopWire(N); N.send({ t: 'hello', name, cls: COOP.cls });
     $('coopStep1').hidden = true; $('coopRoom').hidden = false; $('coopQR').hidden = true; $('coopInfo').innerHTML = `房號 <b>${code}</b>（${r.via === 'direct' ? '直連' : '經伺服器轉傳'}）`; coopMsg('等房主開始；可以先進入森林準備。');
-  } catch (e) { coopMsg('加入失敗：' + (e.message || e)); }
+  } catch (e) { if (op === COOP.op) coopMsg('加入失敗：' + (e.message || e)); }
+  finally { if (op === COOP.op) COOP.busy = false; }
 };
 $('coopGo').onclick = () => { $('coopLobby').hidden = true; COOP.on = true; COOP.inForest = false; startCamMode(true, true, true).then(() => { if (mode === 'phone' && MON.vr) coopEnterForest(); else { COOP.on = false; $('coopLobby').hidden = false; } }); };
-$('coopLeave').onclick = () => coopQuit(true);
-function coopQuit(toLobby) {
+$('coopLeave').onclick = () => coopQuit(true, '已離開房間。');
+// 連機修正：連線沒了（房主離開、連不回去）→ 人如果在森林裡，自動結束回主選單並顯示原因（以前留在沒有牆、沒有波次的森林裡）
+function coopKick(msg) { const inGame = COOP.on; if (inGame) { stopCam(); video.hidden = true; toPreview(); } coopQuit(true, msg); toast(msg, 6000); }
+function coopPrune() {   // 連機修正：房主把離開超過 15 秒的人移掉（以前只在森林裡才會做，房主還在大廳時名單一直留著）
+  if (COOP.role !== 'host' || !COOP.net) return; const now = performance.now(); let ch = false;
+  for (const p of [...COOP.players.values()]) if (p.away && now - Math.max(p.away, p.seen || 0) > 15000) { COOP.players.delete(p.id); coopAvatarDrop(p.id); ch = true; }
+  if (ch) { coopList(); COOP.net.send(coopLobbyMsg()); }
+}
+function coopQuit(toLobby, msg = '') {
+  if (toLobby) coopMsg(msg);   // 連機修正：離開後大廳下方不再留著上一場的訊息（例如「等房主開始…」）；有原因就顯示原因
+  // 連機修正 #17：先清掉角色、房號、重連次數再離開——自己離開時 net.js 會回報 closed('left')，以前被當成「房主離開了」；房號沒清，排好的自動重連離開後還會偷偷連回去
+  COOP.role = null; COOP.code = ''; COOP.rejoinN = 0; COOP.sess = (COOP.sess || 0) + 1; clearTimeout(COOP.rejoinT);
   try { COOP.net && COOP.net.leave(); } catch (e) {}
   COOP.on = false; COOP.role = null; COOP.started = false; COOP.inForest = false; COOP.players.clear(); COOP.byNid.clear(); coopClearWorld();
   $('coopWait').hidden = true; if (toLobby) { $('coopRoom').hidden = true; $('coopStep1').hidden = false; }
 }
 // 網路訊息
 function coopWire(N) {
+  if (COOP.wired) return; COOP.wired = true;   // 連機修正 #17：只綁一次（以前每次開房／加入都再綁一次 → 第二次開房起每則訊息處理兩遍，玩家打怪的傷害變兩倍）
   N.onMessage((from, m) => { try { coopOnMsg(from, m); } catch (e) { console.warn('coop msg', e); } });
   N.onPeers((list, info) => {
-    if (COOP.role === 'host') { const ids = new Set(list.map(p => p.id)); for (const q of list) { const pp = COOP.players.get(q.id); if (pp) { pp.via = q.via; pp.path = q.path; } } for (const p of COOP.players.values()) if (p.id !== COOP.me.id && !ids.has(p.id)) p.away = performance.now(); else p.away = 0; coopList(); N.send(coopLobbyMsg()); }   // 心跳逾時：先標記，15 秒都沒資料才真的移除（卡一下會自己回來）
+    if (COOP.role === 'host') { const ids = new Set(list.map(p => p.id)); for (const q of list) { const pp = COOP.players.get(q.id); if (pp) { pp.via = q.via; pp.path = q.path; } } for (const p of COOP.players.values()) if (p.id !== COOP.me.id && !ids.has(p.id)) p.away = performance.now(); else p.away = 0;
+      if (info && info.event === 'leave' && info.reason === 'bye' && info.peer && info.peer.id !== COOP.me.id) { COOP.players.delete(info.peer.id); coopAvatarDrop(info.peer.id); }   // 連機修正：玩家自己按離開（bye）→ 名單、人形馬上移除，不等 15 秒
+      else if (info && info.event === 'leave') setTimeout(coopPrune, 15200);   // 逾時的：15 秒後檢查一次（房主還在大廳時也會移除）
+      coopList(); N.send(coopLobbyMsg()); }   // 心跳逾時：先標記，15 秒都沒資料才真的移除（卡一下會自己回來）
     else if (info && info.event === 'path') coopList();
     else if (info && info.event === 'reconnecting' && COOP.role === 'client') toast('連線不穩，等待中…', 2000);
     else if (info && info.event === 'recovered' && COOP.role === 'client') toast('連線恢復', 1200);
     else if (info && info.event === 'closed' && COOP.role === 'client') {
-      if (info.reason === 'host-left' || info.reason === 'left' || (COOP.rejoinN || 0) >= 3) { coopMsg('房主離開了，房間關閉。'); toast('連線中斷，連機結束', 3000); coopQuit(true); return; }
-      COOP.rejoinN = (COOP.rejoinN || 0) + 1; toast('連線中斷，重新連線中…', 2500);   // 手機切到背景、網路斷一下：自動重新加入（最多 3 次）
-      setTimeout(() => { if (!COOP.on && !COOP.code) return; N.joinRoom(COOP.code, { name: COOP.me.name }).then(r => { COOP.me.id = r.id; COOP.rejoinN = 0; N.send({ t: 'hello', name: COOP.me.name, cls: COOP.cls }); toast('已重新連上', 1500); }).catch(() => { toast('重新連線失敗', 3000); coopQuit(true); }); }, 800);
+      if (info.reason === 'join-failed') return;   // 連機修正 #17：重新加入失敗由 coopRejoin 自己處理（以前這裡又排一次重連，回到大廳後還會偷偷連回房間）
+      if (info.reason === 'host-left' || info.reason === 'left') { coopKick('房主離開了，房間關閉。'); return; }
+      COOP.rejoinN = 0; coopRejoin(N, COOP.sess || 0);   // 手機切到背景、網路斷一下：自動重新加入（最多 3 次）
     }
   });
+}
+// 連機修正 #17：自動重新加入（最多 3 次）。每一步都確認還是同一場（沒離開、沒換房）；離開之後就不再連
+function coopRejoin(N, sess) {
+  const stale = () => (COOP.sess || 0) !== sess || COOP.role !== 'client' || !COOP.code;
+  if (stale()) return;
+  if ((COOP.rejoinN || 0) >= 3) { coopKick('重新連線失敗，已離開房間。'); return; }
+  COOP.rejoinN = (COOP.rejoinN || 0) + 1; toast('連線中斷，重新連線中…', 2500);
+  COOP.rejoinT = setTimeout(() => { if (stale()) return;
+    N.joinRoom(COOP.code, { name: COOP.me.name, id: COOP.me.id /* 連機修正：重連帶原本的 id，房主那邊還是同一個人（以前變成新的人，舊人形 15 秒後才消失） */ }).then(r => { if (stale()) { if (!COOP.role) { try { N.leave(); } catch (e) {} } return; } COOP.me.id = r.id; COOP.rejoinN = 0; N.send({ t: 'hello', name: COOP.me.name, cls: COOP.cls }); toast('已重新連上', 1500); })
+      .catch(() => { if (!stale()) coopRejoin(N, sess); }); }, 800);
 }
 function coopOnMsg(from, m) {
   if (!m || !m.t) return; COOP.rx = COOP.rx || {}; COOP.rx[m.t] = (COOP.rx[m.t] || 0) + 1;   // 收到幾則（測試用）
@@ -8249,6 +8370,7 @@ function coopBuildWall() {
   const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0xb8b0a4, map: wd, normalMap: wn, roughness: 0.92 }), dark = new THREE.MeshStandardMaterial({ color: 0x8a8278, map: wd, normalMap: wn, roughness: 0.95 });
   for (let i = -WALL_W / 2; i < WALL_W / 2; i += 2) for (let r = 0; r < 3; r++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.18, 1), (i + r) % 4 === 0 ? dark : stone); b.position.set(i + 1 + (r % 2) * 0.5, 0.6 + r * 1.2, WALL_Z + 0.5); g.add(b); }
   for (let i = -WALL_W / 2; i < WALL_W / 2; i += 2.4) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 1.1), stone); t.position.set(i + 1, 3.9, WALL_Z + 0.5); g.add(t); }   // 城垛
+  { const back = new THREE.Mesh(new THREE.BoxGeometry(WALL_W + 0.6, 3.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x241f1b, roughness: 1 })); back.position.set(0.25, 1.77, WALL_Z + 0.5); g.add(back); }   // 連機修正：牆心加一層深色襯底（磚塊之間有 5 公分直縫，以前近看透得到牆後面）；只是外觀，不影響牆的血量
   VR.scene.add(g); coopWall = g;
 }
 function coopClearWorld() { if (coopWall) { coopWall.parent && coopWall.parent.remove(coopWall); coopWall = null; } for (const id of [...COOP.avatars.keys()]) coopAvatarDrop(id); for (const f of COOP.flies) f.m.parent && f.m.parent.remove(f.m); COOP.flies.length = 0; }
@@ -8262,7 +8384,7 @@ function coopHands() {
     if (pts.length === 63) out[i] = pts; }
   return out;
 }
-function coopApplySt(p, m) { p.away = 0; p.x = m.x; p.z = m.z; p.yaw = m.yaw; p.pitch = m.pitch; p.hands = m.hands || [null, null]; p.busy = m.busy || 0; p.seen = performance.now(); }
+function coopApplySt(p, m) { p.away = 0; for (const k of ['x', 'z', 'yaw', 'pitch']) if (Number.isFinite(m[k])) p[k] = m[k];   /* 連機修正 #15：玩家送來的狀態缺位置／角度（例如版本不同）就沿用原本的值；以前變成 undefined，房主每次廣播都丟例外 */ p.hands = m.hands || [null, null]; p.busy = m.busy || 0; p.seen = performance.now(); }
 // 每一格（tickFire 裡呼叫）
 function coopTick(dt) {
   if (!COOP.on || !COOP.inForest || !COOP.net) return;
@@ -8277,13 +8399,13 @@ function coopTick(dt) {
     if (COOP.role === 'client') { COOP.net.send({ t: 'st', name: COOP.me.name, cls: COOP.cls, x: +VR.px.toFixed(2), z: +VR.pz.toFixed(2), yaw: +VR.yaw.toFixed(3), pitch: +VR.pitch.toFixed(3), hands, busy, ready: true });
       if (COOP.pend.size && COOP.net.send({ t: 'hit', h: [...COOP.pend.entries()].map(([nid, v]) => [nid, +v.d.toFixed(3), v.el, v.hit ? 1 : 0]) }) !== false) COOP.pend.clear(); } }   // 送不出去（切換連線中）就留著下一次再送
   if (COOP.role === 'host' && (COOP.snapT -= dt) <= 0) { COOP.snapT = 1 / (relay || [...COOP.players.values()].some(p => p.via === 'relay') ? 6 : COOP_SNAP_HZ); COOP.net.send(coopSnap()); }
-  if (COOP.role === 'host') { const now = performance.now(); for (const p of [...COOP.players.values()]) if (p.away && now - Math.max(p.away, p.seen || 0) > 15000) { COOP.players.delete(p.id); coopAvatarDrop(p.id); coopList(); COOP.net.send(coopLobbyMsg()); } }
+  coopPrune();
   coopFlies(dt); coopAvatars(dt);
 }
 function coopSnap() {
   return { t: 'snap', wave: MON.wave, wall: +MON.hp.toFixed(2), wallMax: MON.maxHp, score: MON.score, banner: COOP.banner || '',
-    mons: MON.list.filter(m => m.nid && m.w).map(m => [m.nid, COOP_TYPES.indexOf(m.type), +m.w.x.toFixed(2), +m.w.z.toFixed(2), +m.hp.toFixed(2), +m.maxHp.toFixed(2), m.st ? m.st.el : -1, m.inn ?? -1, m.pk ? 1 : 0]),
-    pl: [...COOP.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), +(p.block || 0).toFixed(2), p.blockMax || 1, p.busy || 0, p.hands || [null, null]]) };
+    mons: MON.list.filter(m => m.nid && m.w).map(m => [m.nid, COOP_TYPES.indexOf(m.type), +m.w.x.toFixed(2), +m.w.z.toFixed(2), +m.hp.toFixed(2), +m.maxHp.toFixed(2), m.st ? m.st.el : -1, m.inn ?? -1, m.pk ? 1 : 0, m.rage ? 1 : 0]),   /* V0.1.28 PM：最後一欄＝殭屍的符掉了沒（暴走） */
+    pl: [...COOP.players.values()].map(p => [p.id, +(+p.x || 0).toFixed(2), +(+p.z || 0).toFixed(2), +(+p.yaw || 0).toFixed(3), +(+p.pitch || 0).toFixed(3) /* 連機修正 #15：不是數字就當 0，廣播不會因為一個玩家的資料壞掉而中斷 */, +(p.block || 0).toFixed(2), p.blockMax || 1, p.busy || 0, p.hands || [null, null]]) };
 }
 function coopApplySnap(s) {
   if (!COOP.inForest) return;
@@ -8291,7 +8413,8 @@ function coopApplySnap(s) {
   $('coopWait').hidden = COOP.started;
   MON.wave = s.wave; MON.hp = s.wall; MON.maxHp = s.wallMax; MON.score = s.score;
   const seen = new Set();
-  for (const [nid, ti, x, z, hp, maxHp, stEl, inn, pk] of s.mons) { seen.add(nid); let m = COOP.byNid.get(nid);
+  for (const [nid, ti, x, z, hp, maxHp, stEl, inn, pk, rage] of s.mons) { seen.add(nid); let m = COOP.byNid.get(nid);
+    if (m && rage && !m.rage && m.type === 'jiangshi') { COOP.visual = true; try { monJsRage(m); } finally { COOP.visual = false; } }   // V0.1.28 PM：房主那邊符掉了 → 這邊也播符紙飄落、換暴走姿勢
     if (!m) { COOP.remoteSpawn = true; const ef = MON.ebForce; if (inn >= 0) MON.ebForce = inn; try { m = monSpawn(COOP_TYPES[ti] || 'slime'); } finally { COOP.remoteSpawn = false; MON.ebForce = ef; } m.nid = nid; m.w.x = x; m.w.z = z; COOP.byNid.set(nid, m); if (pk) m.pk = 1 / VR_PACK; }
     m.nx = x; m.nz = z; m.hp = hp; m.maxHp = maxHp;
     if (stEl >= 0) { if (!m.st || m.st.el !== stEl) m.st = { el: stEl, t: 3 }; else m.st.t = Math.max(m.st.t, 0.5); } else m.st = null; }

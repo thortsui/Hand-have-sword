@@ -191,22 +191,23 @@ function hostDirectConn(conn) {
   conn.on('close', () => { const id = conn._hhsId, p = id && H && H.peers.get(id); if (p && p.conn === conn) p.conn = null; });   // 不馬上踢：等心跳逾時（玩家可能正在改走轉傳）
   conn.on('error', () => { });
 }
-function openHostPeer(code) {
+function openHostPeer(h, code) {
   return new Promise(res => {
     const P = PeerCls(); if (!P) return res('fail');
     let settled = false;
     const peer = new P(PID(code), peerOpts());
-    const fin = r => { if (settled) return; settled = true; clearTimeout(to); if (r !== 'ok') { try { peer.destroy(); } catch (e) { } } else H.peer = peer; res(r); };
+    // 連機修正 #16：開房途中被取消（「開房中…」時又按了加入／離開，H 已經是 null 或換成別場）→ 不可以再寫 H.peer（以前丟例外、開房卡住、房號佔著不放），把這個 peer 收掉
+    const fin = r => { if (settled) return; settled = true; clearTimeout(to); if (r === 'ok' && (h.closed || H !== h)) r = 'fail'; if (r !== 'ok') { try { peer.destroy(); } catch (e) { } } else h.peer = peer; res(r); };
     const to = setTimeout(() => fin('fail'), DIRECT_WAIT);
     peer.on('open', () => fin('ok'));
     peer.on('error', e => { if (!settled) fin(e && e.type === 'unavailable-id' ? 'taken' : 'fail'); else console.warn('[net] PeerJS 錯誤', e && e.type); });
-    peer.on('connection', conn => { if (H && !H.closed) hostDirectConn(conn); });
-    peer.on('disconnected', () => { setTimeout(() => { if (H && !H.closed && H.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) { } } }, 1500); });   // 跟配對伺服器斷了（例如手機切背景）→ 重連；已經連上的玩家不受影響
+    peer.on('connection', conn => { if (H === h && !h.closed) hostDirectConn(conn); });
+    peer.on('disconnected', () => { setTimeout(() => { if (H === h && !h.closed && h.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) { } } }, 1500); });   // 跟配對伺服器斷了（例如手機切背景）→ 重連；已經連上的玩家不受影響
   });
 }
 // 轉傳模式下檢查房號有沒有人用（聽 2.5 秒 down 頻道，房主每 2 秒會送心跳）
-async function relayCodeBusy(code) {
-  const ms = H.mq.filter(m => m.ok); if (!ms.length) return false;
+async function relayCodeBusy(h, code) {   // 連機修正 #16：用這次開房自己的 h（H 可能已經被取消）
+  const ms = h.mq.filter(m => m.ok); if (!ms.length) return false;
   let busy = false; const t = TOP(code) + 'down';
   const fns = ms.map(m => { const f = (topic) => { if (topic === t) busy = true; }; m.c.on('message', f); m.c.subscribe(t); return f; });
   await sleep(2500);
@@ -235,7 +236,7 @@ export async function hostRoom({ name = '房主', maxPlayers = 8, forceRelay = u
   const h = H = { code: null, name: String(name).slice(0, 24), max: Math.max(2, Math.min(8, maxPlayers | 0 || 8)), peer: null, mq: [], peers: new Map(), timer: null, closed: false };
   Object.assign(state, { role: 'host', code: null, id: 'host', name: h.name, via: 'host', peers: [], rtt: null, connected: false, link: null, path: null, route: null });
   // 1. 轉傳：所有 broker 一起連（連不上的在背景繼續重試，之後連上了也會開始聽）
-  const mqP = loadScript(CDN.mqtt).then(() => Promise.all(brokers.map(u => {
+  const mqP = loadScript(CDN.mqtt).then(() => h.closed ? null /* 連機修正 #16：已取消就不再連 broker（不然連線沒人收） */ : Promise.all(brokers.map(u => {
     const m = { url: u, ok: false, c: window.mqtt.connect(u, { clientId: 'hhs_' + rid() + rid(), clean: true, connectTimeout: MQ_WAIT, reconnectPeriod: 3000, keepalive: 20, protocolVersion: 4 }) };
     m.c.on('close', () => { m.ok = false; }); m.c.on('error', () => { });
     h.mq.push(m); hostMqSetup(m);
@@ -246,17 +247,18 @@ export async function hostRoom({ name = '房主', maxPlayers = 8, forceRelay = u
   if (!forceRelay) {
     try {
       await loadScript(CDN.peer);
-      for (let i = 0; i < 10 && !code && !h.closed; i++) { const c = randCode(), r = await openHostPeer(c); if (r === 'ok') code = c; else if (r === 'fail') break; }
+      for (let i = 0; i < 10 && !code && !h.closed; i++) { const c = randCode(), r = await openHostPeer(h, c); if (r === 'ok') code = c; else if (r === 'fail') break; }
     } catch (e) { console.warn('[net] 直連不能用：', e.message); }
   }
   await mqP;
   if (h.closed) throw new Error('已取消');
   const relayOk = h.mq.some(m => m.ok);
   if (!code) {
-    if (!relayOk) { leave(); throw new Error('連不上配對伺服器，也連不上轉傳伺服器（請檢查網路）'); }
-    for (let i = 0; i < 6 && !code; i++) { const c = randCode(); if (!(await relayCodeBusy(c))) code = c; }
-    if (!code) { leave(); throw new Error('找不到空的房號'); }
+    if (!relayOk) { if (H === h) leave(); throw new Error('連不上配對伺服器，也連不上轉傳伺服器（請檢查網路）'); }
+    for (let i = 0; i < 6 && !code && !h.closed; i++) { const c = randCode(); if (!(await relayCodeBusy(h, c))) code = c; }
+    if (!code && !h.closed) { if (H === h) leave(); throw new Error('找不到空的房號'); }
   }
+  if (h.closed || H !== h) throw new Error('已取消');   // 連機修正 #16：找房號的途中被取消 → 不可以再改 state（那已經是別場的狀態）
   h.code = code; state.code = code; state.connected = true;
   h.mq.forEach(m => m.sub());
   state.peers = hostList();
@@ -386,14 +388,14 @@ function clientClose(c, reason) {
 
 /**
  * 加入房間。回傳 { id, via: 'direct' | 'relay' }；失敗會 throw（房號格式錯、房間已滿、找不到房主）
- * 選項：name 名字、forceRelay 只用轉傳、brokers 換 broker 清單
+ * 選項：name 名字、forceRelay 只用轉傳、brokers 換 broker 清單、id 重連時沿用原本的玩家 id
  */
-export async function joinRoom(code, { name = '玩家', forceRelay = urlRelay(), brokers = BROKERS, turn = true } = {}) {
+export async function joinRoom(code, { name = '玩家', forceRelay = urlRelay(), brokers = BROKERS, turn = true, id = null } = {}) {
   useTurn = turn !== false;
   code = String(code || '').trim();
   if (!/^\d{4}$/.test(code)) throw new Error('房號要是 4 位數字');
   if (state.role) leave();
-  const c = C = { code, id: rid(), name: String(name).slice(0, 24), via: null, peer: null, conn: null, mq: null, last: now(), timer: null, wait: null, closed: false, switching: false, forceRelay, brokers, full: false };
+  const c = C = { code, id: typeof id === 'string' && /^[a-z0-9]{6}$/.test(id) ? id : rid() /* 連機修正：重連可以帶原本的 id（房主那邊還是同一個人，不會多一個舊人形） */, name: String(name).slice(0, 24), via: null, peer: null, conn: null, mq: null, last: now(), timer: null, wait: null, closed: false, switching: false, forceRelay, brokers, full: false };
   Object.assign(state, { role: 'client', code, id: c.id, name: c.name, via: null, peers: [], rtt: null, connected: false, link: null, path: null, route: null });
   const why = [];
   let ok = false;
@@ -406,7 +408,8 @@ export async function joinRoom(code, { name = '玩家', forceRelay = urlRelay(),
     catch (e) { why.push('轉傳：' + e.message); }
   }
   if (!ok || c.closed) {
-    const full = c.full; clientClose(c, 'join-failed');
+    const full = c.full; if (c.closed) { dropDirect(c); dropRelay(c); }   // 連機修正：加入途中被取消（c 已關）→ 途中才建好的連線也要收掉
+    clientClose(c, 'join-failed');
     throw new Error(full ? '房間已滿' : '加入失敗（' + why.join('；') + '）');
   }
   c.last = now(); state.via = c.via; state.connected = true;

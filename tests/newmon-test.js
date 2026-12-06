@@ -39,6 +39,21 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
     run('MON.list.length = 0;'); run(`monSpawn('crow')`); out.crow = { n: run('MON.list.length'), hpEach: +run('MON.list[0].hp').toFixed(3) };
     // 生怪組合：第 4 波有新怪物
     run('MON.list.length = 0; MON.wave = 3;'); run('monWaveStart()'); out.wave4 = run('MON.queue.slice()');
+    // V0.1.28 骷髏士兵：一群 3～4 隻、每隻血＝史萊姆 0.6 倍、速度＝史萊姆 1.4 倍（不分攤）
+    run('MON.list.forEach(monFree); MON.list.length = 0; MON.wave = 1;'); run(`monSpawn('skeleton')`);
+    out.skeleton = { n: run('MON.list.length'), types: run('[...new Set(MON.list.map(m => m.type))]'), hpEach: +run('MON.list[0].maxHp').toFixed(2), hpVsSlime: +(run('MON.list[0].maxHp / MT.slime.hp')).toFixed(2), spVsSlime: +(run('MON.list[0].T.sp / MT.slime.sp')).toFixed(2) };
+    run('MON.list.forEach(monFree); MON.list.length = 0;'); spawn('skeleton', 0, -20); const sz0 = run('MON.list[0].w.z'); tick(30); out.skeleton.moved1s = +(run('MON.list[0].w.z') - sz0).toFixed(2);
+    // V0.1.28 中式殭屍：一跳一跳、打 3 下符掉→暴走、火 ×2、第 6 波起才出現
+    run('MON.list.forEach(monFree); MON.list.length = 0;'); spawn('jiangshi', 0, -20); const z0 = run('MON.list[0].w.z'); let maxJy = 0, airF = 0;
+    for (let i = 0; i < 60; i++) { tick(1); const jy = run('MON.list[0].jy || 0'); maxJy = Math.max(maxJy, jy); if (jy > 0.01) airF++; }
+    out.jiangshi = { moved2s: +(run('MON.list[0].w.z') - z0).toFixed(2), maxHopH: +maxJy.toFixed(2), airFrac: +(airF / 60).toFixed(2), hpVsSlime: +(run('MON.list[0].maxHp / MT.slime.hp')).toFixed(2), fuAtStart: run('MON.list[0].fu') };
+    run('monHurt(MON.list[0], 0.01, -1, true); monHurt(MON.list[0], 0.01, -1, true);'); out.jiangshi.rageAfter2 = run('!!MON.list[0].rage');
+    run('monHurt(MON.list[0], 0.01, -1, true);'); out.jiangshi.rageAfter3 = run('!!MON.list[0].rage'); out.jiangshi.fuAfter3 = run('MON.list[0].fu');
+    run('MON.list.forEach(monFree); MON.list.length = 0;'); spawn('jiangshi', 0, -20); const h0 = run('MON.list[0].hp'); run('monHurt(MON.list[0], 1, -1, true)'); const h1 = run('MON.list[0].hp'); run('MON.list[0].st = null; MON.list[0].rcd = 9; monHurt(MON.list[0], 1, 0, true)'); const h2 = run('MON.list[0].hp');
+    out.jiangshi.dmgPlain = +(h0 - h1).toFixed(2); out.jiangshi.dmgFire = +(h1 - h2).toFixed(2);
+    const waveHas = w => { let n = 0; for (let k = 0; k < 30; k++) { run(`MON.list.length = 0; MON.wave = ${w - 1}; monWaveStart();`); if (run(`MON.queue.some(t => t === 'skeleton' || t === 'jiangshi')`)) n++; } return n; };
+    out.newTypesWave = { w5: waveHas(5), w6: waveHas(6), w9: waveHas(9) };   // 30 次裡有幾次出現
+    run('MON.queue = []; MON.breakT = 1e9;');
     return out;
   });
   if (SHOT) { await pg.evaluate(() => { const S = window.__sim; S.dbg(`MON.list.length = 0; MON.queue = []; MON.packing = true; const T = ${JSON.stringify(['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic'])}; T.forEach((t, k) => { const m = monSpawn(t); m.w.x = VR.px - 10.5 + k * 3; m.w.z = VR.pz - 11; m.sp = 0; m.under = false; }); MON.packing = false;`); for (let i = 0; i < 6; i++) { S.monTick(1 / 30); S.dbg('vrTick(1/30)'); } }); await pg.waitForTimeout(300); await pg.screenshot({ timeout: 240000, path: path.join(SHOT, 'newmon.png') }); }

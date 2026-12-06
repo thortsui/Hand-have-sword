@@ -9,7 +9,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js';
 
 const BASE = new URL('../assets/models/', import.meta.url).href;
-export const TYPES = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss'];   // 已經用 Blender 做好的種類（其他種類還是用 monsters1／monsters2）
+export const TYPES = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss', 'skeleton', 'jiangshi'];   // 已經用 Blender 做好的種類（其他種類還是用 monsters1／monsters2）
 const cache = new Map(), loader = new GLTFLoader(), _q = new THREE.Quaternion();
 
 // 黃昏環境貼圖（金屬盔甲、鏡片才有東西可以反射；場景本身沒有 environment）：6 張畫布漸層——上暗藍、地平線橘、下暗褐
@@ -178,6 +178,23 @@ const ANIM = {
     if (P.body) { P.body.rotation.y = Math.sin(t * 6) * (s.moving ? 0.06 : 0) - a * 0.3; P.body.position.y = P.body0.y + Math.abs(w) * 0.02; }
     if (P.head) P.head.rotation.y = Math.sin(t * 0.8) * 0.12;
   },
+  skeleton(P, s, t, dt) {   // V0.1.28 骷髏士兵：骨頭鬆鬆的快步（手腳擺幅大、頭晃）；attack＝右手舉劍砍下
+    const w = s.moving ? Math.sin(t * 9) : 0, a = s.attack || 0;
+    if (P.legL) P.legL.rotation.x = w * 0.6; if (P.legR) P.legR.rotation.x = -w * 0.6;
+    if (P.shinL) P.shinL.rotation.x = -Math.max(0, -w) * 0.7; if (P.shinR) P.shinR.rotation.x = -Math.max(0, w) * 0.7;
+    if (P.armR) P.armR.rotation.x = -w * 0.4 + (a > 0 ? (a < 0.4 ? -2.2 * a / 0.4 : -2.2 + 3.0 * (a - 0.4) / 0.6) : 0);
+    if (P.armL) P.armL.rotation.x = w * 0.4;
+    if (P.body) { P.body.rotation.y = w * 0.1 - a * 0.3; P.body.rotation.z = Math.sin(t * 4.5) * 0.04; P.body.position.y = P.body0.y + Math.abs(w) * 0.025; }
+    if (P.head) { P.head.rotation.y = Math.sin(t * 1.7) * 0.2; P.head.rotation.z = Math.sin(t * 5.3) * 0.06; }
+  },
+  jiangshi(P, s, t, dt) {   // V0.1.28 中式殭屍：雙手平舉不擺；hop（0～1 跳躍相位）＝起跳前蹲、空中伸直；rage（符被打掉）＝符消失、身體發抖、頭亂甩；attack＝雙手往下抓
+    const h = s.hop || 0, a = s.attack || 0, r = s.rage ? 1 : 0, up = Math.sin(h * Math.PI);
+    if (P.talisman) P.talisman.visible = !r;
+    if (P.talisman && !r) P.talisman.rotation.x = -0.1 + up * 0.5 + Math.sin(t * 2.3) * 0.04;   // 跳的時候符紙被風掀起
+    if (P.body) { P.body.position.y = P.body0.y - (h > 0 && h < 0.15 ? 0.04 : 0) + (r ? Math.sin(t * 40) * 0.006 : 0); P.body.rotation.x = -up * 0.08 + a * 0.25; P.body.rotation.z = r ? Math.sin(t * 17) * 0.03 : 0; }
+    if (P.armL) P.armL.rotation.x = -up * 0.15 - Math.sin(a * Math.PI) * 0.7; if (P.armR) P.armR.rotation.x = -up * 0.15 - Math.sin(a * Math.PI) * 0.7;
+    if (P.head) { P.head.rotation.z = r ? Math.sin(t * 9) * 0.18 : Math.sin(t * 0.9) * 0.04; P.head.rotation.x = r ? Math.sin(t * 13) * 0.08 : 0; }
+  },
   bat(P, s, t) {   // 拍翅：內段先動、翼尖晚一拍；往下拍時身體被抬起
     const ph = s.flap != null ? s.flap : t * 14, f = Math.sin(ph), g = Math.sin(ph - 0.7);
     if (P.wingL) P.wingL.rotation.z = -f * 0.75; if (P.wingR) P.wingR.rotation.z = f * 0.75;
@@ -217,7 +234,7 @@ export function createMonster(type, opts = {}) {
   // Blender 物件名稱全域唯一 → 第二隻怪物的 body 會變 body.001（three.js 讀進來變 body001）；去掉結尾 3 位數再比對
   const byName = new Map(); obj.traverse(o => { const k = o.name.replace(/\d{3}$/, ''); if (!byName.has(k)) byName.set(k, o); });
   const find = n => byName.get(n) || null;
-  const P = { orbit: find('orbit'), ring: find('runering'), coreG: type === 'eboss' ? find('core') : null, core: find('core'), crown: find('crown'), eyes: [], wfL: find('wingf_l'), wfR: find('wingf_r'), wbL: find('wingb_l'), wbR: find('wingb_r'), orb: find('orb'), lid: find('lid'), tongue: find('tongue'), mound: find('mound'), tails: [0, 1, 2, 3, 4, 5].map(i => find('tail' + i)).filter(Boolean), neck: find('neck'), jaw: find('jaw'), tail: find('tail'), body: find('body'), head: find('head'), spikes: find('spikes'), leg: [0, 1, 2, 3].map(i => find('leg_' + i)).filter(Boolean), legL: find('leg_l'), legR: find('leg_r'), armL: find('arm_l'), armR: find('arm_r'), shinL: find('shin_l'), shinR: find('shin_r'), wingL: find('wing_l'), wingR: find('wing_r'), tipL: find('wingtip_l'), tipR: find('wingtip_r') };
+  const P = { orbit: find('orbit'), ring: find('runering'), coreG: type === 'eboss' ? find('core') : null, core: find('core'), crown: find('crown'), eyes: [], wfL: find('wingf_l'), wfR: find('wingf_r'), wbL: find('wingb_l'), wbR: find('wingb_r'), orb: find('orb'), lid: find('lid'), tongue: find('tongue'), mound: find('mound'), tails: [0, 1, 2, 3, 4, 5].map(i => find('tail' + i)).filter(Boolean), neck: find('neck'), jaw: find('jaw'), tail: find('tail'), body: find('body'), head: find('head'), spikes: find('spikes'), leg: [0, 1, 2, 3].map(i => find('leg_' + i)).filter(Boolean), legL: find('leg_l'), legR: find('leg_r'), armL: find('arm_l'), armR: find('arm_r'), shinL: find('shin_l'), shinR: find('shin_r'), wingL: find('wing_l'), wingR: find('wing_r'), tipL: find('wingtip_l'), tipR: find('wingtip_r'), talisman: find('talisman') };
   if (P.body) P.body0 = P.body.position.clone(); if (P.head) P.head0 = P.head.position.clone();
   if (type === 'eboss') {   // 水晶、符文圈：依屬性上色、發光（烘焙的是白色）
     const ec = new THREE.Color(opts.col ?? 0xff5a1a);
