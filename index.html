@@ -217,13 +217,13 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.31","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.31","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.31","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.31","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.31","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.31","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.31","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.31","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.31","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.31","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.31","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.31","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.31","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.31","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.31","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.31","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.31"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.32","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.32","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.32","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.32","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.32","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.32","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.32","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.32","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.32","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.32","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.32","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.32","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.32","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.32","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.32","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.32","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.32"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.31 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.32 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -232,6 +232,7 @@ body.monster.ar #ver:not(.new){display:none}
     <button id="camBtn" class="mode"><b>手機鏡頭模式</b><small>手機立在前方，練習手勢與招式</small></button>
     <button id="arBtn" class="mode"><b>AR 對外模式</b><small>後鏡頭拍到的現實裡出現怪物</small></button>
     <button id="vrBtn" class="mode"><b>VR 森林模式</b><small>走進黃昏森林，迎擊林道來的怪物</small></button>
+    <button id="storyBtn" class="mode"><b>劇情模式</b><small>五幕故事：為了門後的她，在同一個黃昏裡老去</small></button>
     <button id="yjBtn" class="mode"><b>御劍模式</b><small>召出飛劍，手一揮就斬向敵人</small></button>
     <button id="coopBtn" class="mode"><b>連機模式</b><small>1～8 人合作守住城牆</small></button>
   </div>
@@ -351,7 +352,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.31';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.32';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -5012,8 +5013,8 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
   if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  const btn = yj ? $('yjBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
-  const all = [camBtn, $('arBtn'), $('vrBtn'), $('yjBtn')]; camStarting = true; for (const b of all) b.disabled = true;
+  const btn = STORY.want ? $('storyBtn') : yj ? $('yjBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
+  const all = [camBtn, $('arBtn'), $('vrBtn'), $('yjBtn'), $('storyBtn')]; camStarting = true; for (const b of all) b.disabled = true;
   const label = btn.innerHTML; btn.textContent = '載入中…';   // V0.1.27 PU：模式卡片有兩行（名稱＋說明），存 innerHTML 才還原得回來
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
@@ -6661,7 +6662,7 @@ function monReset() {
 // 畫面是一片 3D 森林（看不到鏡頭畫面），前鏡頭只用來偵測手；手在畫面裡是 3D 模型（照骨骼一節一節擺）。
 // 左下角搖桿移動、拖曳畫面轉視角（電腦：WASD／方向鍵移動、Q E 轉向、滑鼠拖曳）。怪物從前方的森林深處走過來。
 // 森林用自己的場景和透視鏡頭先畫，手、特效、怪物照原本的方式疊在上面；怪物的位置是森林裡的座標，每格投影回畫面。
-const VR = { scene: null, cam: null, yaw: 0, pitch: -0.05, px: 0, pz: 0, jx: 0, jy: 0, keys: {}, drag: null };
+const VR = { scene: null, cam: null, yaw: 0, pitch: -0.05, px: 0, pz: 0, jx: 0, jy: 0, keys: {}, drag: null, lim: 85 };   // lim：能走多遠（劇情模式的城鎮場景排在 x＝0～250，暫時放寬）
 function vrBuild() {
   if (VR.scene) return;
   let sd = 12345; const rnd0 = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -6953,11 +6954,11 @@ function vrSetup(on) {
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function vrTick(dt) {
-  gyroTick(); vrAreaTick(dt); if (VR.anim) VR.anim(dt);
+  stPre(); gyroTick(); vrAreaTick(dt); if (VR.anim) VR.anim(dt);
   const K = VR.keys, jx = clamp(VR.jx + (K.d ? 1 : 0) - (K.a ? 1 : 0), -1, 1),   /* V0.1.25 使用者：左右方向鍵改成轉向（滑鼠拖曳也可以轉） */ jy = clamp(VR.jy + (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), -1, 1);
-  VR.yaw += ((K.q || K.arrowleft ? 1 : 0) - (K.e || K.arrowright ? 1 : 0)) * 1.6 * dt; if (VR.wheel) { const st = clamp(VR.wheel, -1.5, 1.5); VR.wheel -= st; const sn0 = Math.sin(VR.yaw), cs0 = Math.cos(VR.yaw); VR.px = clamp(VR.px - sn0 * st, -85, 85); VR.pz = clamp(VR.pz - cs0 * st, -85, 85); }   // 滑鼠滾輪：往前／往後走
+  VR.yaw += ((K.q || K.arrowleft ? 1 : 0) - (K.e || K.arrowright ? 1 : 0)) * 1.6 * dt; if (VR.wheel) { const st = clamp(VR.wheel, -1.5, 1.5); VR.wheel -= st; const sn0 = Math.sin(VR.yaw), cs0 = Math.cos(VR.yaw); VR.px = clamp(VR.px - sn0 * st, -VR.lim, VR.lim); VR.pz = clamp(VR.pz - cs0 * st, -VR.lim, VR.lim); }   // 滑鼠滾輪：往前／往後走
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
-  VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -85, 85); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -85, 85);
+  VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -VR.lim, VR.lim); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -VR.lim, VR.lim);
   const c = VR.cam; if (c.aspect !== innerWidth / innerHeight) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
   c.position.set(VR.px, VR_EYE, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭＝玩家的眼睛（身高 170 公分 → 1.58 公尺），預設稍微往下看
   // 手、特效那個場景整個搬進森林：原本「螢幕那一層」放在鏡頭前面 VR_D 公尺、跟鏡頭垂直，大小剛好蓋滿畫面；離開這一層的東西（往前丟的魔法）就有真的遠近
@@ -6967,6 +6968,7 @@ function vrTick(dt) {
     vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); }
   if (SHADOW.on) shadowLights(dt);
   const lp = VR.lamp, want = Math.min(9, litE * 12); lp.intensity += (want - lp.intensity) * Math.min(1, dt * (want > lp.intensity ? 14 : 12)); if (litW > 0) lp.color.setRGB(0.85 + 0.15 * litC.r / litW, 0.85 + 0.15 * litC.g / litW, 0.85 + 0.15 * litC.b / litW);   /* V0.1.27 PC（B4）：技能光對整個森林（天空、地面）的染色只留 15% 元素色（天火隕石以前整片天空變橘）；強度邏輯不變 */   // V0.1.27：上限 9、顏色往白混 50%、約 0.25 秒退掉（雷系以前整片森林染紫） if (litW > 0) lp.position.set(litP.x / litW, Math.max(1.2, litP.y / litW + 0.8), litP.z / litW);
+  storyTick(dt);   // 劇情模式（V0.1.32）：進度、第三人稱鏡頭
 }
 // 怪物：在森林裡朝玩家走（m.w＝森林座標），再投影到畫面上（m.x、m.y、m.r 給原本的命中判定和畫面用）。回傳 { reach, vis, near }
 const VR_D = VR_REACH, VR_HAND_K = 1, vrEye = new V3(), vrW = new V3(); let vrConv = 1;   // VR_HAND_K：手那一層再往外推幾倍（V0.1.8 試過 1.5，V0.1.9 使用者要求復原 → 1）
@@ -7082,11 +7084,337 @@ function newbieTick(dt) {
   else if (S.step === 1) { if (C.some(c => c.st === 'ball')) { S.step = 2; newbieShow(); sfx('tick'); } }
 }
 $('nbSkip').onclick = () => newbieEnd(false);
+// ---------- 劇情模式《符文劍》（V0.1.32，使用者給的五幕劇本）----------
+// 第一幕：白天城鎮，用火／風／土／雷／冰五訣做生活小事＋拔劍 → 第二幕：深夜慘劇＋黑白時鐘第一次回溯（24→27 歲）
+// → 第三幕：鏡前、窗外告別、黃昏城門（第三人稱）、冰訣四重連印封門 → 第四幕：森林限時防守，倒下就回溯（每次 +3 歲，手慢慢變老）
+// → 第五幕：第三人稱看見自己的樣子、火訣劃開冰壁、依回溯次數 A～D 四種結局、深藍夜色的尾聲
+// 劇情的場景在 fx3d/town.js；主角、守衛、NPC 用 fx3d/avatar.js。測試：?sim 之後 __sim.vr(true)、__sim.story('start')、__sim.story({ go: n })、__sim.story({ fake: 'sword' })
+const STORY = { on: false, want: false, i: 0, steps: [], t: 0, hold: 0, done: 0, rew: 0, age: 24, mod: null, avMod: null, town: null, gate: null, me: null, meStage: '', third: null, fake: null, lock: null, bt: 0, LIMIT: 180, ci: 0, clock: null, env: '' };
+const ST_STYLE = document.createElement('style'); ST_STYLE.textContent = `
+#stVig{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#stVig.mem{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,0) 62%,rgba(255,250,235,.35) 85%,rgba(255,252,245,.75) 100%)}
+#stVig.night{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 40%,rgba(60,6,0,.55) 75%,rgba(10,0,0,.92) 100%)}
+#stVig.blue{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(6,14,40,.55) 78%,rgba(2,6,20,.9) 100%)}
+#stVig.dusk{opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(60,20,6,.35) 85%,rgba(20,6,2,.7) 100%)}
+#stSay{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));width:min(92vw,640px);z-index:8;background:rgba(14,10,8,.78);border:1px solid rgba(201,180,138,.55);border-radius:4px;padding:10px 14px 12px;color:#f1e6d0;font:16px/1.6 ${FT_BODY};box-shadow:0 4px 18px rgba(0,0,0,.5);cursor:pointer}
+#stSay b{display:block;color:#d9b56a;font:bold 14px ${FT_TITLE};letter-spacing:.12em;margin-bottom:2px}
+#stSay.nar{background:rgba(10,8,6,.6);font-style:italic;color:#e6dccb}
+#stSay small{display:block;text-align:right;color:rgba(241,230,208,.45);font-size:11px;margin-top:2px}
+#stHint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(44% + env(safe-area-inset-bottom));z-index:8;background:rgba(40,28,10,.82);border:1px solid #d9a441;color:#ffe7b0;border-radius:3px;padding:6px 14px;font:bold 15px ${FT_BODY};text-align:center;max-width:92vw;pointer-events:none}
+#stHint i{font-style:normal;color:#8fdcff}
+#stTitle{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#f3e7cf;font:bold clamp(22px,5vw,40px) ${FT_TITLE};letter-spacing:.2em;text-shadow:0 2px 12px #000,0 0 24px rgba(0,0,0,.8);opacity:0;transition:opacity .8s;text-align:center;padding:0 6vw}
+#stTitle.on{opacity:1}
+#stFade{position:fixed;inset:0;z-index:9;pointer-events:none;background:#fff;opacity:0;transition:opacity .6s}
+#stClock{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#stRewind{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:9}
+#stTimer{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:6;color:#ffd9a0;font:bold 18px ${FT_TITLE};letter-spacing:.1em;text-shadow:0 1px 6px #000;pointer-events:none}
+#stSkip{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;font-size:13px;padding:6px 10px}
+#stEnd{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse,#101a38,#03060f);color:#f1e6d0;text-align:center;padding:24px}
+#stEnd h1{font:bold 54px ${FT_TITLE};letter-spacing:.4em;color:#e9d29a;margin:0}
+#stEnd p{font:16px/1.8 ${FT_BODY};margin:0;max-width:560px}
+#stEnd .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+body.story #monHud,body.story #monBanner{visibility:hidden}
+body.story.stfight #monHud,body.story.stfight #monBanner{visibility:visible}
+body.story #newbie,body.story #tutBtn{display:none}`;
+document.head.appendChild(ST_STYLE);
+const ST_UI = (() => { const mk = (tag, id, html = '') => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; e.hidden = true; document.body.appendChild(e); return e; };
+  const U = { vig: mk('div', 'stVig'), say: mk('div', 'stSay', '<b id="stWho"></b><span id="stTxt"></span><small>點一下繼續</small>'), hint: mk('div', 'stHint'), title: mk('div', 'stTitle'), fade: mk('div', 'stFade'),
+    clock: mk('canvas', 'stClock'), rewind: mk('button', 'stRewind', '發動時間逆轉'), timer: mk('div', 'stTimer'), skip: mk('button', 'stSkip', '跳過對話'), end: mk('div', 'stEnd') };
+  U.vig.hidden = false; U.fade.hidden = false; U.title.hidden = false; U.skip.className = 'sub'; return U; })();
+const ST_ROBE = 0x1b2a55, ST_ROBE_C = 0x2a4a9a;
+// 依回溯次數決定的樣子（A 年輕黑髮、B 鬍渣疲憊、C 兩鬢斑白微駝、D 滿頭白髮佝僂）
+const stStage = n => n <= 0 ? 'A' : n <= 4 ? 'B' : n <= 9 ? 'C' : 'D';
+const ST_LOOK = { A: {}, B: { hair: 0x241c16, beard: 0.55 }, C: { hair: 0x8e8a84, beard: 0.85, age: 0.45 }, D: { hair: 0xe9e5de, beard: 1, age: 1 } };
+const stSay = (w, t) => ({ k: 'say', w, t }), stNar = t => ({ k: 'say', w: '', t });
+function storySteps() {
+  return [
+    { k: 'title', t: '第一幕\n白色光暈的日常回憶' },
+    { k: 'scene', s: 'bakery', env: 'town', time: 'day', grade: 'mem' },
+    stNar('晨光灑在木桌上，日曆用紅筆圈著今晚的「紀念日」。'),
+    stSay('我（心想）', '今晚就是紀念日了……得趕在傍晚前把所有東西都準備好。'),
+    stSay('麵包店老闆', '早啊，法師大人！真不巧，這烤爐的火種怎麼點都點不著，再這樣下去可趕不上早市了……'),
+    stSay('我', '小事一樁，交給我吧。'),
+    { k: 'task', pose: 'sword', el: 0, name: '火訣', how: '食指＋中指併攏', fx: 'oven', snd: 'ignite' },
+    stSay('麵包店老闆', '太感謝您了，法師大人！祝您今晚有個美好的夜晚！'),
+    { k: 'scene', s: 'plaza' },
+    stSay('賣花少女', '哎呀，風把花瓣全吹亂了，連石階都被砸壞一角……'),
+    { k: 'task', pose: 'thumb', el: 3, name: '風訣', how: '比讚', fx: 'leaves', snd: 'whoosh' },
+    stSay('我', '吹散的東西，讓風送回去就好。'),
+    { k: 'task', pose: 'call', el: 4, name: '土訣', how: '拇指＋小指伸直', fx: 'step', snd: 'rumble' },
+    stSay('我', '再把這塊石階補起來——這樣就穩當了。'),
+    stSay('賣花少女', '不愧是我們城裡最強的法師，轉眼間就修好了！'),
+    { k: 'scene', s: 'shop' },
+    stSay('老工匠', '法師大人，您訂製的音樂盒做好了！不過這組精密齒輪需要一絲純淨的雷系魔力火花才能啟動，還得請您親自來。'),
+    { k: 'task', pose: 'rock', el: 2, name: '雷訣', how: '食指＋小指伸直', fx: 'musicbox', snd: 'zap', tune: true },
+    stSay('我', '一點微光就夠了……嗯，這旋律她一定會喜歡。'),
+    { k: 'scene', s: 'lane' },
+    stNar('陽光漸斜。一根粗大的枯樹幹橫擋在小巷中央。'),
+    { k: 'task', pose: 'mr', el: 1, name: '冰訣', how: '中指＋無名指併攏', fx: 'frost', snd: 'frost' },
+    stSay('我', '先把這瓶酒冰鎮好，晚上喝起來才痛快。'),
+    { k: 'draw', fx: 'log' },
+    stSay('我', '擋路的東西，一劍劈開就是了！……好，該回家了。'),
+    { k: 'shatter' },
+    { k: 'title', t: '第二幕\n血色深夜', dark: true },
+    { k: 'scene', s: 'tragedy', env: 'town', time: 'night', grade: 'night' },
+    stNar('整座城鎮陷入火海。佈置好鮮花與燭光的餐桌翻倒在地——她倒在冰冷的血泊之中，手裡還緊握著那只音樂盒。'),
+    stSay('我', '……不、不可能！我才離開幾個小時而已……醒醒！快睜開眼睛看我！'),
+    stSay('我', '這不是我想要的未來……我絕不接受這種結局！哪怕要燃燒我的生命，我也要把時間撥回去！'),
+    { k: 'clock', first: true },
+    { k: 'title', t: '第三幕\n明知未來的早晨' },
+    { k: 'scene', s: 'mirror', env: 'town', time: 'day', grade: '' },
+    stSay('我', '回來了……距離傍晚魔物襲城，還有幾個小時。'),
+    stNar('鏡中的自己依然是那位年輕的黑髮法師——三年的差距，整理儀容後幾乎看不出破綻。'),
+    { k: 'scene', s: 'window' },
+    stNar('她正在屋裡開心地哼著歌、整理餐桌上的花束，完全不知道自己在另一條時間線裡已經死過一次。'),
+    stSay('我', '等我回來……今晚，誰也別想傷害你。'),
+    { k: 'fx', f: 'doorbox' }, stNar('我把音樂盒悄悄放在她的門前，轉身走向城門。'),
+    { k: 'gate' },
+    stSay('守衛', '法師大人？！您是我們城裡最強的法師，怎麼這時候一個人往森林裡去？今晚不是您重要的紀念日嗎？'),
+    stSay('我', '傍晚一到，無數的魔物就會從這片森林裡湧出來。牠們的目標，是這座城裡的所有人……也是這扇門後我最重要的人。'),
+    stSay('守衛', '什麼？！那我馬上去叫人，集結全城的士兵出來迎戰——'),
+    stSay('我', '你們來也打不過的。今晚，我不會讓任何人傷亡！'),
+    { k: 'chain' },
+    stSay('我', '『冰訣・四重連印——永凍神壁』！'),
+    stSay('守衛（冰牆後）', '法師大人？！門被您徹底封死了……這、這是傳說中要連續結印五次才能發動的「神階冰結界」！不愧是我們城裡最強的法師，這下魔物進不來、我們也出不去了……'),
+    { k: 'draw', turn: true },
+    stSay('我', '這樣就沒有後顧之憂了……來吧，不管要重來幾次，今晚誰也別想跨過這道冰壁！'),
+    { k: 'title', t: '第四幕\n黃昏森林的無盡輪迴' },
+    { k: 'battle' },
+    { k: 'title', t: '第五幕\n烈焰劃冰' },
+    { k: 'back' },
+    { k: 'task', pose: 'sword', el: 0, name: '火訣', how: '食指＋中指併攏', fx: 'slice', snd: 'ignite', third: true },
+    { k: 'ending' },
+  ];
+}
+function stEnding(n) {   // 依回溯次數的四種結局（守衛的時間線裡只過了幾分鐘）
+  const S = stStage(n);
+  if (S === 'A') return [stNar('我依然年輕黑髮，深藍金紋法袍連一粒灰塵都沒有沾上。'),
+    stSay('守衛', '法師大人！您還好嗎？有沒有受傷？……等等，這座連魔物大軍都撞不破的神階冰壁，竟然被您一記火訣就隨手劃開了，而且林子裡的怪物全沒了？！您的魔法造詣簡直深不可測！'),
+    stSay('我', '我說過，不會讓任何人傷亡。幫我繼續守好這裡，我得趕回家過紀念日了。'),
+    stSay('守衛', '是！恭喜您平安凱旋，英雄！快回去吧！')];
+  if (S === 'B') return [stNar('臉上多了濃重的鬍渣與疲憊的皺紋，步伐比出城時沉重許多——身上的法袍依舊全新無損。'),
+    stSay('守衛', '這位大哥，您還好嗎？好驚人的火系掌控力，竟然瞬間就把我們法師大人的神階冰壁劃開了！……等等，您這身法袍跟剛剛進去那位年輕法師一模一樣，你兒子還好嗎？'),
+    stSay('我', '……他沒事。森林裡的魔物已經清光了，今晚不會有任何人傷亡。'),
+    stSay('守衛', '原來是法師大人的父親！有你們父子倆這等神乎其技的本事，真是我們這座城的福氣！')];
+  if (S === 'C') return [stNar('兩鬢已經斑白，身形微微佝僂，收起符文劍時胸口劇烈起伏。'),
+    stSay('守衛', '老前輩，您還好嗎？剛才那道劃開神階冰壁的烈焰簡直驚天動地，不愧是宗師級的手段！……對了，剛剛有位年輕法師大人獨自進去擋怪，沒想到最後是您親自出手救了全城，你家那孩子還好嗎？'),
+    stSay('我', '他已經完成了他的任務……今晚沒有任何人傷亡，剩下的就交給你們守衛隊了。'),
+    stSay('守衛', '前輩神威蓋世！請您放心，我們一定誓死守住城門，絕不辜負你們的付出！')];
+  return [stNar('法袍依舊一塵不染、華麗如新，但穿著它的，已是滿頭白髮、背脊佝僂的垂暮老人。'),
+    stSay('守衛', '老、老先生？！您還好嗎？這座連軍隊都攻不破的神階冰壁，竟然被您隨手一記火訣就劃開了，這份造詣簡直駭人聽聞……等等，您身上這件法袍……前面我才看到你孫子拿著劍衝出去擋怪，他還好嗎？他該不會……'),
+    stSay('我', '他已經不在了……不過放心，森林裡的怪物也不會再來了。今晚，不會有任何人傷亡。'),
+    stSay('守衛', '……對不起，老先生，是我們連累了你們祖孫。謝謝您以這般通天徹地的本事替他守住了這座城……今晚，全城的人都能平安回家了。')];
+}
+function stEpilogue(n) {
+  const S = stStage(n);
+  const head = [{ k: 'epi' }, stNar('魔法書緩緩闔上，符文的金光悄然熄滅。'), stNar('夜幕降臨，石板街上的暖黃路燈亮起。百姓們依舊過著平靜幸福的夜晚。')];
+  if (S === 'A') return head.concat([stNar('我推開那扇熟悉的家門。燭光下，她捧著發光的音樂盒回過頭來，笑著說：「你回來啦。」'), stSay('我', '嗯，我回來了。紀念日快樂。'), { k: 'end' }]);
+  return head.concat([stNar('沒有人知道，剛剛有一個人燃燒了一生的時光，替他們擋下了滅頂之災。'),
+    stNar('我沒有敲響家門——那個能與她相愛共度一生的年輕人，已經永遠死在了時間縫隙裡。如今的我，對她而言只是一個陌生人。'),
+    stNar('我靜靜停在遠處的街角陰影中，望著那扇溫暖的窗戶：門口的音樂盒已經被拿進屋裡，柔和的燭光下，她正捧著它，安然無恙地笑著。'),
+    { k: 'leave' }, stNar('我輕輕閉上眼睛，嘴角帶著一抹釋然而溫柔的微笑，轉身消失在深藍色的夜色之中。'), { k: 'end' }]);
+}
+async function stLoad() {
+  if (!STORY.mod) STORY.mod = await import('./fx3d/town.js?v=' + APP_VER);
+  if (!STORY.avMod) STORY.avMod = COOP.avMod || await import('./fx3d/avatar.js?v=' + APP_VER);
+}
+async function storyStart() {
+  if (!MON.vr || !VR.scene) return;
+  NEWBIE.on = false; newbieBox.hidden = true; MON.breakT = 1e9; MON.queue.length = 0; monClear();
+  toast('劇情載入中…', 8000);
+  try { await stLoad(); } catch (e) { toast('劇情場景載入失敗：' + (e.message || e)); return; }
+  if (!MON.vr) return; toast('');
+  storyClear();
+  const ca = STORY.avMod.createAvatar;
+  STORY.town = STORY.mod.buildTown({ mobile: MOBILE, createAvatar: ca }); VR.scene.add(STORY.town.root);
+  STORY.gate = STORY.mod.buildGate({ mobile: MOBILE, createAvatar: ca, z: WALL_Z }); STORY.gate.root.visible = false; VR.scene.add(STORY.gate.root);
+  Object.assign(STORY, { on: true, steps: storySteps(), rew: 0, age: 24, fake: null, third: null, lock: null, clock: null, bt: 0, meStage: '' });
+  document.body.classList.add('story'); ST_UI.skip.hidden = false; stAgeHands(); VR.lim = 400;
+  if (!BOOK.g) bookBuild(); stGo(0);
+}
+function storyClear() {   // 拆掉劇情的東西（不改 STORY.on）
+  const T = STORY.town, Gt = STORY.gate; if (T) T.dispose(); if (Gt) Gt.dispose(); STORY.town = STORY.gate = null;
+  if (STORY.me) { STORY.me.dispose(); STORY.me = null; } if (coopWall && !COOP.on) coopClearWorld();
+}
+function storyStop() {
+  if (!STORY.on) return; STORY.on = false; storyClear(); stEnv('forest'); stGrade(''); scene.visible = true; STORY.third = null;
+  for (const k of ['say', 'hint', 'clock', 'rewind', 'timer', 'skip', 'end']) ST_UI[k].hidden = true; ST_UI.title.classList.remove('on'); ST_UI.fade.style.opacity = 0;
+  document.body.classList.remove('story', 'stfight'); STORY.rew = 0; stAgeHands(); VR.lim = 85; VR.px = clamp(VR.px, -85, 85); VR.pz = clamp(VR.pz, -85, 85);
+  BOOK_PAGES = bookPaginate(bookData()); if (BOOK.g) { BOOK.page = 0; BOOK.flip = null; if (BOOK.on) bookRedraw(); }
+}
+function stGo(i) {
+  STORY.i = i; STORY.t = 0; STORY.hold = 0; STORY.done = 0; const s = STORY.steps[i]; if (!s) { storyStop(); return; }
+  ST_UI.say.hidden = s.k !== 'say'; if (s.k !== 'title') ST_UI.title.classList.remove('on'); if (s.k !== 'task' && s.k !== 'chain' && s.k !== 'draw') ST_UI.hint.hidden = true;
+  const E = STORY.town, K = s.k;
+  if (K === 'say') { $('stWho').textContent = s.w; $('stTxt').textContent = s.t; ST_UI.say.classList.toggle('nar', !s.w); s.dur = clamp(1.6 + s.t.length * 0.11, 2.6, 9); }
+  else if (K === 'title') { ST_UI.title.innerHTML = s.t.replace('\n', '<br><small style="font-size:.6em;letter-spacing:.15em">') + '</small>'; ST_UI.title.classList.add('on'); }
+  else if (K === 'scene') { stFlash(s.grade === 'night' ? '#000' : '#fff'); if (s.env) stEnv(s.env); if (s.time && E) E.setTime(s.time); if ('grade' in s) stGrade(s.grade); stView(E.spots[s.s]); stThird(null); if (BOOK.on) { BOOK.on = false; BOOK.g.visible = false; } stNext(); }
+  else if (K === 'fx') { E && E.fx(s.f); stNext(); }
+  else if (K === 'task') stTaskShow(s);
+  else if (K === 'draw') { if (s.turn) { stView({ x: 0, z: 0, yaw: 0, pitch: -0.12 }); stFlash('#000'); } stBook('符文劍技篇', ['拔劍：', '左手握拳，', '右手劍指從拳心', '向外滑出。'], [{ seq: ['fist', 'sword', 'sword'], el: 0, name: '拔劍' }]); stHint('拔劍：左手握拳，右手<i>劍指</i>從拳心滑出'); }
+  else if (K === 'shatter') { sfx('shatter'); ST_UI.fade.style.background = '#fff'; ST_UI.fade.style.transition = 'none'; ST_UI.fade.style.opacity = 1; stGrade(''); if (BOOK.on) { BOOK.on = false; BOOK.g.visible = false; } }
+  else if (K === 'clock') stClockStart(() => { STORY.age = 27; stNext(); }, true);
+  else if (K === 'gate') { stFlash('#000'); stEnv('forest'); stGrade('dusk'); if (BOOK.on) { BOOK.on = false; BOOK.g.visible = false; } STORY.gate.guard && (STORY.gate.guard.obj.visible = true); stView({ x: 0, z: 0, yaw: 0, pitch: -0.05 }); stMe(); stThird({ pos: [0, 0, 0], yaw: 0, cam: [1.3, 1.85, 2.0], look: [-0.2, 1.3, -3] }); stNext(); }
+  else if (K === 'chain') { stThird(null); stView({ x: 0, z: -2.5, yaw: Math.PI, pitch: 0.05 }); STORY.ci = 0;
+    stBook('高階連印篇', ['冰訣・四重連印', '——永凍神壁', '', '冰訣→4→1→3→4', '→張開雙掌', '五層法陣到「神」階'], [{ seq: ['mr', 'four', 'point', 'three', 'four', 'open'], el: 1, name: '永凍神壁' }]); stChainHint(); }
+  else if (K === 'battle') stBattle();
+  else if (K === 'back') stBack();
+  else if (K === 'ending') { const L = stEnding(STORY.rew).concat(stEpilogue(STORY.rew)); STORY.steps.splice(i + 1, 0, ...L); if (STORY.third) { STORY.third.cam = [1.3, 1.7, 1.2]; STORY.third.look = [0, 1.5, -0.6]; } stNext(); }   // 結局：鏡頭轉到正面，看清他現在的臉
+  else if (K === 'epi') stEpi();
+  else if (K === 'leave') { const me = STORY.me; if (me) { const p = me.obj.position; STORY.leave = { t: 0, x: p.x, z: p.z }; } }
+  else if (K === 'end') stEnd();
+}
+const stNext = () => stGo(STORY.i + 1);
+function stFlash(col) { const f = ST_UI.fade; f.style.transition = 'none'; f.style.background = col; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .9s'; f.style.opacity = 0; }
+function stGrade(g) { $('c').style.filter = { mem: 'brightness(1.06) saturate(.85) sepia(.12)', night: 'contrast(1.15) saturate(1.25)', gray: 'grayscale(1) contrast(1.35)', dusk: 'saturate(1.1)', blue: 'saturate(.9)' }[g] || ''; ST_UI.vig.className = g === 'gray' ? '' : g; }
+function stEnv(e) {
+  STORY.env = e; const T = STORY.town, F = VR.forest, sc = VR.scene; if (!sc) return;
+  if (F) F.root.visible = e !== 'town'; else for (const o of sc.children) if (o !== VR.cam && o !== (T && T.root) && o !== (STORY.gate && STORY.gate.root) && o !== (BOOK.g)) o.visible = e !== 'town' || !!o.isLight;
+  if (T) T.root.visible = e === 'town'; if (STORY.gate) STORY.gate.root.visible = e === 'forest' && STORY.on; if (coopWall) coopWall.visible = e === 'forest';
+  if (e === 'town' && T) { sc.background = T.background; sc.fog = T.fog; } else if (F) { sc.background = F.background; sc.fog = F.fog; }
+  if (e === 'forest' && STORY.on && !coopWall) coopBuildWall();
+}
+function stView(v) { if (!v) return; VR.px = v.x; VR.pz = v.z; VR.yaw = v.yaw; VR.pitch = v.pitch ?? -0.12; STORY.lock = { x: v.x, z: v.z }; GYRO.ly = null; }
+function stBook(title, lines, demos) {
+  if (!BOOK.g) bookBuild(); BOOK_PAGES = bookPaginate([{ title, lines, demos }]); BOOK.on = true; BOOK.g.visible = !STORY.third; BOOK.page = 0; BOOK.flip = null; BOOK.pv.visible = false; BOOK.t = 0;
+  BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); sfx('whoosh');
+}
+function stHint(h) { ST_UI.hint.innerHTML = h; ST_UI.hint.hidden = false; }
+function stTaskShow(s) {
+  if (s.third) { stHint(`比出<i>${s.name}</i>（${s.how}）停一下`); return; }
+  stBook(`${s.name}`, [`${s.name}：${s.how}`, '', '比出手勢，停一下。', '書上的符文會亮起來。'], [{ seq: ['open', s.pose, s.pose], el: s.el, name: s.name }]);
+  stHint(`比出<i>${s.name}</i>（${s.how}）停一下`);
+}
+function stChainHint() { const L = ['冰訣', '4', '1', '3', '4', '張開雙掌']; stHint('連印：' + L.map((p, i) => i < STORY.ci ? `<span style="opacity:.5">${p}✓</span>` : i === STORY.ci ? `<i>${p}</i>` : p).join(' → ')); }
+function stPose(p) { if (STORY.fake === p) return true; for (let i = 0; i < 2; i++) if (G[i] && G[i].ps === p) return true; return false; }
+function stMe() {   // 主角的人形（第三人稱用）：依目前回溯次數決定樣子
+  const sg = stStage(STORY.rew); if (STORY.me && STORY.meStage === sg) return STORY.me;
+  if (STORY.me) STORY.me.dispose();
+  STORY.me = STORY.avMod.createAvatar(Object.assign({ mobile: MOBILE, noTag: true, cls: 'mage', robe: ST_ROBE, color: ST_ROBE_C, hood: false }, ST_LOOK[sg]));
+  STORY.meStage = sg; STORY.me.obj.visible = false; VR.scene.add(STORY.me.obj); return STORY.me;
+}
+// 第三人稱：主角站在 pos、面向 yaw；鏡頭在 cam、看向 look（都是森林／城鎮座標）
+function stThird(o) {
+  STORY.third = o; scene.visible = !o; if (BOOK.g) BOOK.g.visible = BOOK.on && !o;
+  if (o) { const me = stMe(); me.obj.visible = true; me.setPose({ pos: o.pos, yaw: o.yaw, pitch: 0.05, busy: 0, blockHp: 1 }); me.obj.position.set(...o.pos); }
+  else if (STORY.me) STORY.me.obj.visible = false;
+}
+function stAgeHands() {   // 第一人稱的手：回溯越多次越蒼白、越暗（青筋與皺紋的感覺）
+  const k = STORY.on ? clamp(STORY.rew / 10, 0, 1) : 0;
+  for (const H of VRH.pool) if (H && H.mat && H.mat.color) H.mat.color.setRGB(1 - 0.1 * k, 1 - 0.17 * k, 1 - 0.2 * k);
+}
+// 回溯時鐘：畫面抽乾成黑白、巨型時鐘佔滿背景；高舉雙手（兩手張開）→ 指針逆轉三圈、三聲鐘響 → 白光
+function stClockStart(onDone, first) {
+  STORY.clock = { t: 0, ph: 'wait', hold: 0, onDone, first };
+  stGrade('gray'); ST_UI.clock.hidden = false; ST_UI.say.hidden = true; ST_UI.timer.hidden = true;
+  const c = ST_UI.clock; c.width = Math.round(innerWidth * Math.min(2, devicePixelRatio)); c.height = Math.round(innerHeight * Math.min(2, devicePixelRatio));
+  stBook('禁忌時空篇', ['時間逆轉', '', '高舉雙手（兩手張開）', '把時鐘撥回去。', '', '代價：每次 3 年壽命'], [{ seq: ['fist', 'open', 'open'], el: 1, name: '時間逆轉' }]);
+  stHint(first ? '黑色鎖鏈斷裂了——<i>高舉雙手（兩手張開）</i>發動時間逆轉' : '防線失守——<i>高舉雙手（兩手張開）</i>回到城門剛被冰封的那一秒');
+  sfx('fade');
+}
+function stClockTick(dt) {
+  const K = STORY.clock; K.t += dt; const c = ST_UI.clock, x = c.getContext('2d');
+  if (K.ph === 'wait') {
+    const two = stPose('open') && G[0] && G[1] && G[0].ps === 'open' && G[1].ps === 'open', one = stPose('open');
+    K.hold = two ? K.hold + dt : one ? K.hold + dt * 0.3 : Math.max(0, K.hold - dt);
+    if (STORY.fake === 'open') K.hold = 9;
+    if (K.t > 5) ST_UI.rewind.hidden = false;
+    if (K.hold > 0.5 || K.go) { K.ph = 'spin'; K.t = 0; ST_UI.rewind.hidden = true; ST_UI.hint.hidden = true; for (let b = 0; b < 3; b++) STORY.mod.bell(actx, b * 1.1); }
+    STORY.mod.drawClock(x, c.width, c.height, performance.now() / 1000, 0);
+  } else if (K.ph === 'spin') {
+    const u = clamp(K.t / 3.4, 0, 1); STORY.mod.drawClock(x, c.width, c.height, performance.now() / 1000, u);
+    if (K.t > 1.2 && !K.txt) { K.txt = 1; toast('時間逆轉——透支 3 年壽命', 2600); }
+    if (K.t >= 3.4) { stFlash('#fff'); ST_UI.clock.hidden = true; stGrade(''); STORY.clock = null; BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; K.onDone(); }
+  }
+}
+ST_UI.rewind.onclick = () => { if (STORY.clock) STORY.clock.go = true; };
+// 第四幕：森林限時防守。時間錨點＝城門剛被冰封的那一秒；倒下就回溯（+3 歲），撐過 STORY.LIMIT 秒就算贏
+function stBattle() {
+  stThird(null); stView({ x: 0, z: 0, yaw: 0, pitch: -0.12 }); STORY.lock = null; stGrade('dusk');
+  BOOK_PAGES = bookPaginate(bookData()); BOOK.on = true; BOOK.g.visible = true; BOOK.page = 0; BOOK.flip = null; BOOK.pv.visible = false; BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw();   // 森林裡魔法書隨時在旁邊，可以翻頁查連招
+  STORY.gate.ice.set(); if (STORY.gate.guard) STORY.gate.guard.obj.visible = false;
+  monClear(); Object.assign(MON, { hp: MON.maxHp, wave: 0, over: false, breakT: 2.5, kills: 0, score: 0 }); MON.queue.length = 0; $('monOver').hidden = true;
+  STORY.bt = 0; ST_UI.timer.hidden = false; document.body.classList.add('stfight'); monBanner(STORY.rew ? `第 ${STORY.rew} 次回溯` : '撐到黃昏結束！');
+}
+function storyDie() {   // monOver 時呼叫：防線失守 → 回溯
+  MON.breakT = 1e9; MON.queue.length = 0; monClear(); document.body.classList.remove('stfight');
+  stClockStart(() => { STORY.rew++; STORY.age = 27 + 3 * STORY.rew; stAgeHands(); stBattle(); }, false);
+}
+function stBattleTick(dt) {
+  STORY.bt += dt; const left = Math.max(0, STORY.LIMIT - STORY.bt), m = Math.floor(left / 60), s2 = Math.floor(left % 60);
+  ST_UI.timer.textContent = `黃昏　${m}:${String(s2).padStart(2, '0')}`;
+  VR.pz = clamp(VR.pz, -14, 1.2); VR.px = clamp(VR.px, -9, 9);   // 守在城門前（不能走遠、不能穿過冰牆）
+  if (left <= 0) { MON.breakT = 1e9; MON.queue.length = 0; monClear(); sfx('done'); ST_UI.timer.hidden = true; document.body.classList.remove('stfight'); toast('最後一隻魔物化為黑煙。林間歸於死寂。', 3500); stNext(); }
+}
+function stBack() {   // 第五幕：鏡頭拉遠成第三人稱，這時才看清自己現在的樣子；主角走回冰封的城門前
+  stView({ x: 0, z: -3, yaw: Math.PI, pitch: 0 }); STORY.meStage = ''; stMe();
+  stThird({ pos: [0, 0, -5.5], yaw: Math.PI, cam: [-1.9, 1.9, -3.6], look: [0, 1.3, 0.5] }); STORY.walk = { t: 0, z0: -5.5, z1: -0.6 }; stNext();
+}
+function stEpi() {   // 尾聲：深藍夜色的城鎮、窗裡暖黃燭光；主角停在遠處街角
+  stEnv('town'); STORY.town.setTime('blue'); stGrade('blue'); stFlash('#000'); BOOK.on = false; if (BOOK.g) BOOK.g.visible = false;
+  const S = stStage(STORY.rew), A = S === 'A', p = A ? [158.6, 0, -3.2] : [154.8, 0, 1.6];
+  stThird({ pos: p, yaw: A ? 0 : -0.35, cam: A ? [161.5, 1.9, 1.5] : [153.2, 1.8, 4.6], look: A ? [159.5, 1.3, -6] : [159, 1.6, -6] });
+}
+function stEnd() {
+  const e = ST_UI.end, S = stStage(STORY.rew), age = 27 + 3 * STORY.rew;
+  e.innerHTML = `<h1>完</h1><p>${S === 'A' ? '一次通關——你在同一個黃昏裡，沒有失去任何東西。' : `回溯 ${STORY.rew} 次。你在同一個黃昏裡老了 ${3 * STORY.rew} 歲。`}<br>出城時 24 歲，回城時 ${age} 歲。</p>
+    <p style="opacity:.7;font-size:14px">結局 ${S}：${{ A: '紀念日', B: '歲月風霜的父親', C: '兩鬢斑白的老將', D: '滿頭白髮的老人' }[S]}</p><div class="row"><button id="stAgain">再看一次</button><button id="stQuit" class="sub">回主選單</button></div>`;
+  e.hidden = false; ST_UI.skip.hidden = true; ST_UI.say.hidden = true;
+  $('stAgain').onclick = () => { e.hidden = true; storyStart(); }; $('stQuit').onclick = () => { e.hidden = true; $('endBtn').click(); };
+}
+ST_UI.say.onclick = () => { const s = STORY.steps[STORY.i]; if (STORY.on && s && s.k === 'say') stNext(); };
+ST_UI.skip.onclick = () => { let i = STORY.i; while (STORY.steps[i] && (STORY.steps[i].k === 'say' || STORY.steps[i].k === 'title')) i++; if (i !== STORY.i) { ST_UI.title.classList.remove('on'); stGo(i); } };
+// vrTick 開頭：劇情鎖住位置時不讓鍵盤／搖桿走動
+function stPre() { if (!STORY.on) return; if (STORY.lock) { VR.keys = {}; VR.jx = VR.jy = 0; VR.wheel = 0; } }
+// vrTick 結尾：劇情每格的進度、第三人稱鏡頭
+const stV = new V3();
+function storyTick(dt) {
+  if (!STORY.on) return;
+  if (STORY.lock) { VR.px = STORY.lock.x; VR.pz = STORY.lock.z; }
+  if (STORY.town && STORY.town.root.visible) STORY.town.update(dt); if (STORY.gate && STORY.gate.root.visible) STORY.gate.update(dt);
+  if (STORY.me && STORY.me.obj.visible) {
+    if (STORY.walk) { const W = STORY.walk; W.t += dt; const u = clamp(W.t / 3, 0, 1); STORY.me.setPose({ pos: [0, 0, W.z0 + (W.z1 - W.z0) * u] }); if (u >= 1) STORY.walk = null; }
+    if (STORY.leave) { const L = STORY.leave; L.t += dt; STORY.me.setPose({ yaw: -2.2, pos: [L.x - Math.min(6, L.t * 0.8), 0, L.z + Math.min(4, L.t * 0.5)] }); }
+    STORY.me.update(dt);
+  }
+  if (STORY.third) { const T = STORY.third, c = VR.cam; c.position.set(...T.cam); c.lookAt(stV.set(...T.look)); c.updateMatrixWorld(true); scene.visible = false; if (BOOK.g) BOOK.g.visible = false; }
+  if (STORY.clock) { stClockTick(dt); return; }
+  const s = STORY.steps[STORY.i]; if (!s) return; STORY.t += dt;
+  if (s.k === 'say') { if (STORY.t > s.dur) stNext(); }
+  else if (s.k === 'title') { if (STORY.t > 2.6) { ST_UI.title.classList.remove('on'); if (STORY.t > 3.3) stNext(); } }
+  else if (s.k === 'shatter') { if (STORY.t > 1.0) { ST_UI.fade.style.transition = 'opacity .5s'; ST_UI.fade.style.background = '#000'; } if (STORY.t > 1.6) stNext(); }
+  else if (s.k === 'task') {
+    if (!STORY.done) { STORY.hold = stPose(s.pose) ? STORY.hold + dt : Math.max(0, STORY.hold - dt * 2);
+      if (STORY.hold > 0.35) { STORY.done = STORY.t; sfx(s.snd || 'done'); sfx('done'); ST_UI.hint.hidden = true; toast(`✦ ${s.name}`, 1500);
+        if (s.fx === 'slice') { STORY.gate.ice.slice(); } else STORY.town && STORY.town.fx(s.fx);
+        if (s.tune) STORY.mod.musicBoxTune(actx); if (BOOK.on) { BOOK.t = 0; bookRedraw(); } } }
+    else if (STORY.t - STORY.done > (s.fx === 'slice' ? 4.6 : s.tune ? 2.2 : 1.2)) { if (s.fx === 'slice' && STORY.gate.guard) { STORY.gate.guard.obj.visible = true; STORY.gate.guard.setPose({ pos: [-1.2, 0, -2.4], yaw: -0.6 }); } stNext(); }
+  }
+  else if (s.k === 'draw') {
+    if (!STORY.done) { if (st === 'held' || st === 'extending' || STORY.fake === 'draw') { STORY.done = STORY.t; sfx('done'); ST_UI.hint.hidden = true; toast('✦ 符文劍', 1500); } }
+    else { if (s.fx && !s.fxd && STORY.t - STORY.done > 0.5) { s.fxd = 1; sfx('iai'); STORY.town.fx(s.fx); } if (STORY.t - STORY.done > 1.8) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; stNext(); } }
+  }
+  else if (s.k === 'chain') {
+    const SEQ = ['mr', 'four', 'point', 'three', 'four', 'open'];
+    if (STORY.ci < SEQ.length) { const p = SEQ[STORY.ci]; STORY.hold = stPose(p) ? STORY.hold + dt : Math.max(0, STORY.hold - dt * 2);
+      if (STORY.hold > (p === 'open' ? 0.4 : 0.25)) { STORY.hold = 0; STORY.fake = null;
+        if (STORY.ci < 5) { STORY.gate.runes.add(STORY.ci); sfx(STORY.ci === 4 ? 'mega' : 'frost'); toast(['一重', '二重', '三重', '四重', '神階'][STORY.ci], 1200); }
+        else { STORY.gate.runes.clear(); STORY.gate.ice.grow(); sfx('shatter'); sfx('boom'); shake(1.2); STORY.done = STORY.t; ST_UI.hint.hidden = true; }
+        STORY.ci++; if (STORY.ci < SEQ.length) stChainHint(); } }
+    else if (STORY.t - STORY.done > 2.2) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; stNext(); }
+  }
+  else if (s.k === 'battle') stBattleTick(dt);
+  else if (s.k === 'leave') { if (STORY.t > 0.3) stNext(); }
+  else if (s.k === 'epi') { if (STORY.t > 1.2) stNext(); }
+}
+$('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStart(); STORY.want = true; try { await startCamMode(true, true, true); } finally { STORY.want = false; } if (MON.on && MON.vr) storyStart(); };
 function monSetup(on) {
+  if (!on) storyStop();
   MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
   if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim')) newbieStart(); } else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
 }
 function monOver() {
+  if (STORY.on) { storyDie(); return; }   // 劇情模式：倒下＝時間回溯
   if (COOP.on && COOP.inForest && COOP.role === 'host') { coopWallDown(); return; }
   MON.over = true; if (MON.score > MON.best) { MON.best = MON.score; try { localStorage.setItem('runeMonBest', MON.best); } catch (e) {} }
   // V0.1.27 PU：結算標題依模式（鏡頭模式＝畫面失守；森林、AR、御劍＝你倒下了），數字分欄
@@ -7615,6 +7943,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     raw: () => G.map(g => g.raw && g.raw.m ? { trO: g.raw.m.trO, reach: g.raw.m.reach, pips: g.raw.m.pips, ml: g.raw.m.top, thumbX: g.raw.m.thumbX, latT: g.raw.m.latT, tDown: g.raw.m.thumbDown, tU: g.raw.m.tUp } : null),
     stanceCast: (n, hs = [null, null]) => { const x = STANCES.find(q => q.name === n); if (x) x.fn(hs); },
     monAR(on) { MON.ar = !!on; document.body.classList.toggle('ar', !!on); $('monFrame').hidden = !!on; video.classList.toggle('mini', !on); fitOrtho(); },
+    story(c) { if (c === 'start') storyStart(); else if (c === 'die') monOver(); else if (c && typeof c === 'object' && c.go != null) stGo(c.go); else if (c && typeof c === 'object' && 'fake' in c) STORY.fake = c.fake; else if (c && c.rew != null) { STORY.rew = c.rew; stAgeHands(); } else if (c === 'die') monOver(); return { on: STORY.on, i: STORY.i, k: STORY.steps[STORY.i] && STORY.steps[STORY.i].k, n: STORY.steps.length, rew: STORY.rew, clock: !!STORY.clock, third: !!STORY.third, env: STORY.env, bt: +STORY.bt.toFixed(1), ci: STORY.ci, say: $('stTxt').textContent.slice(0, 20), end: !ST_UI.end.hidden, ice: STORY.gate && STORY.gate.ice.state }; },
     vr(on, kk = 0.45) { MON.ar = MON.vr = !!on; this.monster(on, kk); },
     yj(on) { MON.yj = !!on; yjReset(); },   // 測試用：御劍模式
     yjInfo() { return { dmax: +(YJ.dmax || 0).toFixed(2), last: YJ.last, log: yjLog.slice(), st: YJ.map(y => y && y.st), pos: YJ.map(y => (y && y.pos ? y.pos.toArray().map(v => +v.toFixed(2)) : null)) }; },   // 測試用：VR 森林模式

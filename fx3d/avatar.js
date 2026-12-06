@@ -31,7 +31,7 @@ const HIP = { x: 0.092, y: 0.9, z: 0.02 }, L_THIGH = 0.43, L_SHIN = 0.41;
 const NAME_Y = 2.2;                                 // 名字牌的高度
 
 // 顏色（黑暗奇幻：低彩度、偏暗）
-const SKIN = 0xc98d6e, HAIR = 0x1c140f, STEEL = 0x6c7077, STEEL_D = 0x484b51, CHAIN = 0x6e7177, LEATHER = 0x5e3a22, LEATHER_D = 0x33231a, WOOD = 0x4a3020, BRASS = 0x8a6a3a;
+const SKIN = 0xc98d6e, HAIR0 = 0x1c140f, STEEL = 0x6c7077, STEEL_D = 0x484b51, CHAIN = 0x6e7177, LEATHER = 0x5e3a22, LEATHER_D = 0x33231a, WOOD = 0x4a3020, BRASS = 0x8a6a3a;
 const CLS = {
   mage: { label: '法師', arm: 'cloth', leg: 'cloth', boot: 'leather', up: 0x2c2832, fore: 'pc', pants: 0x24212a, rArm: 0.05 },
   warrior: { label: '魔法戰士', arm: 'metal', leg: 'metal', boot: 'metal', up: STEEL, fore: STEEL, pants: STEEL, rArm: 0.054 },
@@ -225,20 +225,25 @@ function sausage(rad, prof, taper, cap) {
 }
 
 // 身體（不會動的部分）
-function buildBody(cls, pc, mob) {
+function buildBody(cls, pc, mob, o = {}) {   // o.robe（劇情模式）：法師長袍換成這個顏色、不破、加金色滾邊，背上不揹法杖
   const B = {}, R = (hi, lo) => mob ? lo : hi, n12 = R(12, 8), n14 = R(14, 9);
   // 軀幹（腰細、胸寬、肩膀往脖子收）＋骨盆
-  part(B, 'cloth', lathe([[0.15, 0.86], [0.145, 0.95], [0.138, 1.03], [0.15, 1.12], [0.172, 1.24], [0.182, 1.33], [0.172, 1.41], [0.115, 1.46], [0.055, 1.48]], n12), CLS[cls].up, { s: [1, 1, 0.62] });
+  part(B, 'cloth', lathe([[0.15, 0.86], [0.145, 0.95], [0.138, 1.03], [0.15, 1.12], [0.172, 1.24], [0.182, 1.33], [0.172, 1.41], [0.115, 1.46], [0.055, 1.48]], n12), o.robe && cls === 'mage' ? o.robe : CLS[cls].up, { s: [1, 1, 0.62] });
   part(B, CLS[cls].leg, lathe([[0.04, 0.8], [0.13, 0.82], [0.158, 0.88], [0.152, 0.96]], n12), CLS[cls].pants, { s: [1, 1, 0.72], p: [0, 0, 0.02] });
   part(B, 'skin', cyl(0.05, 0.057, 0.1, R(9, 6), true), SKIN, { p: [0, 1.49, 0.01] });
   if (cls === 'mage') {   // 破舊長袍（下緣破爛）、玩家色的披肩、繩腰帶＋小皮袋、背上的法杖（頂端寶石）
-    part(B, 'cloth', lathe([[0.168, 1.4], [0.186, 1.3], [0.168, 1.12], [0.158, 1.0], [0.196, 0.8], [0.245, 0.5], [0.285, 0.2], [0.3, 0.07]], n14), 0x2a2630, { s: [1, 1, 0.72], rag: 0.09 });
+    part(B, 'cloth', lathe([[0.168, 1.4], [0.186, 1.3], [0.168, 1.12], [0.158, 1.0], [0.196, 0.8], [0.245, 0.5], [0.285, 0.2], [0.3, 0.07]], n14), o.robe ?? 0x2a2630, { s: [1, 1, 0.72], rag: o.robe ? 0 : 0.09 });
+    if (o.robe) { const GOLD = 0xc9a24a;   // 金色符文滾邊：下襬兩道、前襟一條、腰帶上下、袖口在手臂那邊另外上色
+      part(B, 'metal', lathe([[0.288, 0.2], [0.302, 0.07]], n14), GOLD, { s: [1.012, 1, 0.73] });
+      part(B, 'metal', lathe([[0.262, 0.4], [0.27, 0.34]], n14), GOLD, { s: [1.012, 1, 0.73] });
+      part(B, 'metal', box(0.03, 1.32, 0.012), GOLD, { p: [0, 0.74, -0.205], r: [-0.13, 0, 0] });
+      part(B, 'metal', lathe([[0.12, 1.47], [0.175, 1.43]], n14), GOLD, { s: [1, 1, 0.8] }); }
     part(B, 'cloth', lathe([[0.07, 1.5], [0.15, 1.47], [0.225, 1.41], [0.245, 1.32], [0.24, 1.2]], n14), pc, { s: [1, 1, 0.78], rag: 0.06 });
     part(B, 'leather', cyl(0.164, 0.164, 0.03, n12, true), 0x8a7048, { s: [1, 1, 0.68], p: [0, 1.0, 0.015] });
     part(B, 'leather', box(0.07, 0.09, 0.04), LEATHER, { p: [0.12, 0.93, -0.085], r: [0, 0.5, 0] });
-    part(B, 'leather', cyl(0.015, 0.018, 1.55, R(7, 5)), WOOD, { r: [0, 0, 0.32], p: [0.03, 1.08, 0.165] });
-    part(B, 'metal', cyl(0.028, 0.02, 0.06, R(8, 6)), BRASS, { r: [0, 0, 0.32], p: [-0.2, 1.82, 0.165] });
-    part(B, 'gem', new THREE.OctahedronGeometry(0.04, 0), pc, { s: [1, 1.5, 1], r: [0, 0, 0.32], p: [-0.215, 1.87, 0.165] });
+    if (!o.robe) { part(B, 'leather', cyl(0.015, 0.018, 1.55, R(7, 5)), WOOD, { r: [0, 0, 0.32], p: [0.03, 1.08, 0.165] });
+    part(B, 'metal', cyl(0.028, 0.02, 0.06, R(8, 6)), BRASS, { r: [0, 0, 0.32], p: [-0.2, 1.82, 0.165] }); }
+    if (!o.robe) part(B, 'gem', new THREE.OctahedronGeometry(0.04, 0), pc, { s: [1, 1.5, 1], r: [0, 0, 0.32], p: [-0.215, 1.87, 0.165] });
   } else if (cls === 'warrior') {   // 板甲胸甲、護喉、分層肩甲、鎖子甲裙、腰甲、皮帶（腰＋斜背）、玩家色的短披風和前面的布條
     part(B, 'metal', lathe([[0.158, 0.99], [0.164, 1.08], [0.186, 1.22], [0.198, 1.32], [0.188, 1.4], [0.13, 1.46], [0.07, 1.475]], n12), STEEL, { s: [1, 1, 0.7] });
     part(B, 'metal', box(0.012, 0.36, 0.02), STEEL_D, { p: [0, 1.23, -0.138] });   // 胸前的稜線
@@ -277,8 +282,8 @@ function buildBody(cls, pc, mob) {
   return B;
 }
 // 頭（會跟著 pitch 轉；原點＝脖子上端）
-function buildHead(cls, pc, mob) {
-  const B = {}, R = (hi, lo) => mob ? lo : hi;
+function buildHead(cls, pc, mob, o = {}) {   // o（劇情模式加的，選用）：hair 髮色、hood false＝法師不戴兜帽、hat false＝村民不戴草帽、longHair 長髮、beard 0～1 鬍渣
+  const B = {}, R = (hi, lo) => mob ? lo : hi, HAIR = o.hair ?? HAIR0;
   const face = () => {
     part(B, 'skin', sph(0.11, R(12, 9), R(10, 7)), SKIN, { s: [0.9, 1.08, 1.0], p: [0, 0.105, 0] });
     part(B, 'skin', box(0.022, 0.042, 0.03), mulc(SKIN, 0.95), { r: [-0.35, 0, 0], p: [0, 0.088, -0.107] });       // 鼻子
@@ -290,9 +295,14 @@ function buildHead(cls, pc, mob) {
       part(B, 'skin', sph(0.022, 6, 5), SKIN, { s: [0.45, 1, 0.8], p: [sd * 0.098, 0.1, 0.005] });                  // 耳朵
     }
     part(B, 'skin', box(0.04, 0.007, 0.008), 0x6a3a2e, { p: [0, 0.05, -0.1] });                                     // 嘴
+    if (o.beard > 0) { const bc = mixc(SKIN, HAIR, 0.35 + 0.5 * Math.min(1, o.beard));   // 鬍渣／鬍子：下巴、兩頰一層深色
+      part(B, 'skin', sph(0.1, R(12, 9), R(6, 5), Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.52, Math.PI * 0.36), bc, { s: [0.92, 1.1, 1.04], p: [0, 0.103, -0.002] });
+      if (o.beard > 0.6) part(B, 'cloth', box(0.07, 0.05 + 0.05 * o.beard, 0.03), HAIR, { r: [0.25, 0, 0], p: [0, 0.015, -0.09] }); }
+    if (o.longHair) part(B, 'cloth', box(0.2, 0.3, 0.07), HAIR, { p: [0, -0.02, 0.07], rag: 0.02 });                   // 長髮（垂到肩膀後面）
   };
   const hair = () => part(B, 'cloth', sph(0.117, R(12, 9), R(6, 5), 0, TAU, 0, Math.PI * 0.55), HAIR, { r: [0.28, 0, 0], p: [0, 0.112, 0.004] });
-  if (cls === 'mage') {   // 兜帽（玩家色，前面開口、後面垂下來）
+  if (cls === 'mage' && o.hood === false) { face(); hair(); part(B, 'cloth', sph(0.118, R(12, 9), R(8, 6), 0, TAU, Math.PI * 0.35, Math.PI * 0.45), HAIR, { r: [0.1, 0, 0], p: [0, 0.1, 0.012] }); }   // 不戴兜帽：短髮（後腦也有頭髮）
+  else if (cls === 'mage') {   // 兜帽（玩家色，前面開口、後面垂下來）
     face(); hair();
     part(B, 'cloth', sph(0.142, R(14, 9), R(8, 5), Math.PI * 1.5 + 0.95, TAU - 1.9, 0, Math.PI * 0.68), pc, { s: [1, 1.06, 1.05], p: [0, 0.108, 0.012] });
     part(B, 'cloth', new THREE.ConeGeometry(0.08, 0.16, R(8, 5)), pc, { r: [1.9, 0, 0], p: [0, 0.16, 0.16] });
@@ -308,6 +318,7 @@ function buildHead(cls, pc, mob) {
     part(B, 'cloth', sph(0.045, 8, 6), HAIR, { s: [1, 0.9, 1], p: [0, 0.235, 0.05] });
     part(B, 'cloth', cyl(0.118, 0.118, 0.026, R(14, 9), true), pc, { s: [0.92, 1, 1.02], p: [0, 0.155, 0.002] });
     for (const sd of [-1, 1]) part(B, 'cloth', box(0.028, 0.2, 0.006), pc, { r: [0.3, 0, sd * 0.2], p: [sd * 0.025, 0.06, 0.13], rag: 0.03 });
+  } else if (o.hat === false) { face(); hair(); part(B, 'cloth', sph(0.118, R(12, 9), R(8, 6), 0, TAU, Math.PI * 0.35, Math.PI * 0.45), HAIR, { r: [0.1, 0, 0], p: [0, 0.1, 0.012] });
   } else {   // 村民：草帽（寬帽沿、帽沿邊緣有點破）＋玩家色帽帶
     face(); hair();
     part(B, 'straw', lathe([[0.31, 0.175], [0.22, 0.19], [0.125, 0.205]], R(16, 10)), 0xc9a560, {});
@@ -388,9 +399,10 @@ export function createAvatar(opts = {}) {
 
   const MATS = {}, mat = k => (MATS[k] ||= mkMat(k, mob, col));
   const GEOS = [], meshFrom = (B, par) => { for (const k of Object.keys(B)) { const g = join(B[k]); GEOS.push(g); const m = new THREE.Mesh(g, mat(k)); par.add(m); } };
-  meshFrom(buildBody(cls, pc, mob), obj);
+  meshFrom(buildBody(cls, pc, mob, opts), obj);
   const headPivot = new THREE.Group(); headPivot.position.set(0, NECK_Y, 0.01); obj.add(headPivot);
-  meshFrom(buildHead(cls, pc, mob), headPivot);
+  meshFrom(buildHead(cls, pc, mob, opts), headPivot);
+  const stoop = clamp(opts.age ?? 0, 0, 1); obj.rotation.order = 'YXZ'; obj.rotation.x = -0.16 * stoop; obj.scale.y = 1 - 0.05 * stoop;   // 劇情模式：老了駝背（整個人往前傾、矮一點，頭再往下）
 
   // 會動的部分：手指＋手掌、手臂、腿、靴子
   const fingGeo = sausage(mob ? 4 : 6, 1, 0.82, 0.22); fingGeo.scale(1, 1, 1);
@@ -404,7 +416,7 @@ export function createAvatar(opts = {}) {
   for (const m of [hand, arms, legs, boots]) { m.frustumCulled = false; obj.add(m); }
   for (let i = 0; i < NFH * 2; i++) hand.setColorAt(i, tmpC.set(SKIN));
   const foreC = C.fore === 'pc' ? pc : C.fore, bootC = C.boot === 'metal' ? STEEL_D : LEATHER_D;
-  for (let s = 0; s < 2; s++) { arms.setColorAt(s * 2, tmpC.set(C.up)); arms.setColorAt(s * 2 + 1, tmpC.set(foreC)); legs.setColorAt(s * 2, tmpC.set(C.pants)); legs.setColorAt(s * 2 + 1, tmpC.set(cls === 'warrior' ? STEEL : cls === 'mage' ? LEATHER_D : mulc(C.pants, 0.9))); boots.setColorAt(s, tmpC.set(bootC)); }
+  for (let s = 0; s < 2; s++) { arms.setColorAt(s * 2, tmpC.set(opts.robe && cls === 'mage' ? opts.robe : C.up)); arms.setColorAt(s * 2 + 1, tmpC.set(foreC)); legs.setColorAt(s * 2, tmpC.set(C.pants)); legs.setColorAt(s * 2 + 1, tmpC.set(cls === 'warrior' ? STEEL : cls === 'mage' ? LEATHER_D : mulc(C.pants, 0.9))); boots.setColorAt(s, tmpC.set(bootC)); }
   for (const m of [hand, arms, legs, boots]) m.instanceColor.needsUpdate = true;
 
   // 施法光環（V0.1.27）：腳底刻著符文的法陣圈＋3～4 條繞著身體往上轉的細絲；每樣都先墊一層一般混色的暗色描邊（亮背景也看得到），再疊加法混色的亮線
@@ -420,7 +432,7 @@ export function createAvatar(opts = {}) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
   const tagMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
   const tag = new THREE.Sprite(tagMat); tag.position.set(0, NAME_Y, 0); tag.renderOrder = 50;
-  const TAG_W = 0.72, TAG_H = TAG_W * 92 / 256; tag.scale.set(TAG_W, TAG_H, 1); obj.add(tag);
+  const TAG_W = 0.72, TAG_H = TAG_W * 92 / 256; tag.scale.set(TAG_W, TAG_H, 1); obj.add(tag); if (opts.noTag) tag.visible = false;
   const _wp = new V3(), _cp = new V3();
   tag.onBeforeRender = (r, s, cam) => {   // 名字牌大小跟距離走：近的不會擋臉、遠的不會小到看不見
     tag.getWorldPosition(_wp); cam.getWorldPosition(_cp); const k = Math.max(0.55, Math.pow(_wp.distanceTo(_cp) / 6, 0.85));
@@ -482,7 +494,7 @@ export function createAvatar(opts = {}) {
     st.walk += (clamp(sp / 1.4, 0, 1) - st.walk) * (1 - Math.exp(-dt * 5));
     st.phase += dt * (2 + sp * 4.5);
 
-    obj.rotation.y = st.yaw; headPivot.rotation.x = st.pitch;
+    obj.rotation.y = st.yaw; headPivot.rotation.x = st.pitch - 0.3 * stoop;
 
     for (let i = 0; i < 42; i++) P[i].set(cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]).add(AVATAR_EYE);
     for (let h = 0; h < 2; h++) {
