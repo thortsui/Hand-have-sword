@@ -27,6 +27,7 @@ export function setCamera(cam) { CAM = cam; }
 const VH = { value: 720 };
 export function setViewportHeight(h) { VH.value = h; }
 
+const SPARK_P = [0, 0, 0, 0, 0, 0];
 // 中點位移 3D 鋸齒折線
 function jag(rc, rf, a, b, levels, rough, fine = 2, flat = false, fall = 0.56) {
   let P = [a[0], a[1], a[2], b[0], b[1], b[2]], r = rough;
@@ -134,7 +135,7 @@ class Ribbons {
         pos[v * 3] = P[i * 3]; pos[v * 3 + 1] = P[i * 3 + 1]; pos[v * 3 + 2] = P[i * 3 + 2]; tan[v * 3] = tx; tan[v * 3 + 1] = ty; tan[v * 3 + 2] = tz;
         aw[v * 4] = s ? 1 : -1; aw[v * 4 + 1] = w; aw[v * 4 + 2] = b; aw[v * 4 + 3] = u; v++;
       }
-      if (i < np - 1) { const o = v - 2; idx.set([o, o + 1, o + 2, o + 2, o + 1, o + 3], this.ni); this.ni += 6; }
+      if (i < np - 1) { const o = v - 2, n = this.ni; idx[n] = o; idx[n + 1] = o + 1; idx[n + 2] = o + 2; idx[n + 3] = o + 2; idx[n + 4] = o + 1; idx[n + 5] = o + 3; this.ni = n + 6; }   // 效能：直接寫，不每段配置一個小陣列
     }
     this.n = v;
   }
@@ -149,11 +150,11 @@ class Ribbons {
         tan[v * 3] = P[c * 3] - P[a * 3]; tan[v * 3 + 1] = P[c * 3 + 1] - P[a * 3 + 1]; tan[v * 3 + 2] = P[c * 3 + 2] - P[a * 3 + 2];
         aw[v * 4] = s ? 1 : -1; aw[v * 4 + 1] = W[i]; aw[v * 4 + 2] = B[i]; aw[v * 4 + 3] = i / (np - 1); v++;
       }
-      if (i < np - 1) { const o = v - 2; idx.set([o, o + 1, o + 2, o + 2, o + 1, o + 3], this.ni); this.ni += 6; }
+      if (i < np - 1) { const o = v - 2, n = this.ni; idx[n] = o; idx[n + 1] = o + 1; idx[n + 2] = o + 2; idx[n + 3] = o + 2; idx[n + 4] = o + 1; idx[n + 5] = o + 3; this.ni = n + 6; }   // 效能：直接寫，不每段配置一個小陣列
     }
     this.n = v;
   }
-  spark(x, y, z, vx, vy, vz, len, w, b) { this.line([x, y, z, x - vx * len, y - vy * len, z - vz * len], w, w * 0.5, b, b * 0.2); }
+  spark(x, y, z, vx, vy, vz, len, w, b) { const P = SPARK_P; P[0] = x; P[1] = y; P[2] = z; P[3] = x - vx * len; P[4] = y - vy * len; P[5] = z - vz * len; this.line(P, w, w * 0.5, b, b * 0.2); }   // 效能：共用一個暫存陣列（line 不會留著它）
   end() {
     this.geo.setDrawRange(0, this.ni);
     for (const k of ['position', 'tang', 'aw']) this.geo.attributes[k].needsUpdate = true; this.geo.index.needsUpdate = true;
@@ -1076,7 +1077,7 @@ export function createBlizzard(opts = {}) {
   // 範圍邊緣淡出（水平圓柱＋上下）
   const edge = (x, y, z) => (1 - sstep(R * 0.7, R, Math.hypot(x, z))) * sstep(0, 0.25, y) * (1 - sstep(HH * 0.8, HH, y));
   const edgeH = (x, z) => 1 - sstep(R * 0.65, R, Math.hypot(x, z));
-  const P = [], W = [], B = [];
+  const Pw = new Array(NPW * 3).fill(0), Ww = new Array(NPW).fill(0), Bw = new Array(NPW).fill(0), Pg = new Array(NPG * 3).fill(0), Wg = new Array(NPG).fill(0), Bg = new Array(NPG).fill(0);   // 效能：固定長度、每格重複使用（以前每條帶子 length = 0 再 push，儲存空間每次都重新配置）
   function update(t) {
     mist.begin(t); ground.begin(); wind.begin(); ice.begin(); snow.begin();
     const F = sstep(0, 0.8, t) * (1 - sstep(DUR - 0.9, DUR, t));
@@ -1088,20 +1089,19 @@ export function createBlizzard(opts = {}) {
     for (let i = 0; i < NW; i++) {   // 雪流線：沿著圓周、往內收一點、往上一點（螺旋）
       const r = RNG(seed, i), rr0 = R * (0.25 + 0.7 * r()), y0 = HV * (0.08 + 0.75 * r()), L = (0.9 + 1.1 * r()) * Math.min(rr0, 1.4), th0 = r() * 6.28 + om(rr0) * t, amp = 0.02 + 0.04 * r(), w = (0.012 + 0.02 * r()) * ws, ph = r() * 6.28;
       for (let st = 0; st < NSTR; st++) {
-        const so = (st - 1) * w * 2.2; P.length = W.length = B.length = 0; const bw = st === 1 ? 1 : 0.55;
+        const so = (st - 1) * w * 2.2; const bw = st === 1 ? 1 : 0.55;
         for (let k = 0; k < NPW; k++) {
           const u = k / (NPW - 1), th = th0 + (u - 0.5) * L / rr0, rr = rr0 * (1 + 0.14 * (0.5 - u)) + so, y = y0 + 0.12 * (u - 0.5) + Math.sin(u * 5 + ph + t * 3) * amp;
-          const x = Math.cos(th) * rr, z = Math.sin(th) * rr; P.push(x, y, z); const bell = Math.sin(u * Math.PI);
-          W.push(w * (0.2 + 0.8 * bell)); B.push(0.8 * bw * bell * bell * edgeS(rr, y) * F);
+          const x = Math.cos(th) * rr, z = Math.sin(th) * rr; Pw[k * 3] = x; Pw[k * 3 + 1] = y; Pw[k * 3 + 2] = z; const bell = Math.sin(u * Math.PI);
+          Ww[k] = w * (0.2 + 0.8 * bell); Bw[k] = 0.8 * bw * bell * bell * edgeS(rr, y) * F;
         }
-        wind.curve(P, W, B);
+        wind.curve(Pw, Ww, Bw);
       }
     }
     for (let i = 0; i < NGB; i++) {   // 貼地吹雪：寬一點的淡白雪帶貼著地面繞
       const r = RNG(seed, 500 + i), rr0 = R * (0.35 + 0.6 * r()), L = (1.0 + 1.0 * r()) * Math.min(rr0, 1.4), th0 = r() * 6.28 + om(rr0) * 0.8 * t, y0 = 0.03 + 0.06 * r(), w = (0.05 + 0.06 * r()) * ws;
-      P.length = W.length = B.length = 0;
-      for (let k = 0; k < NPG; k++) { const u = k / (NPG - 1), th = th0 + (u - 0.5) * L / rr0; P.push(Math.cos(th) * rr0, y0, Math.sin(th) * rr0); const bell = Math.sin(u * Math.PI); W.push(w * (0.3 + 0.7 * bell)); B.push(0.5 * bell * edgeH(Math.cos(th) * rr0, Math.sin(th) * rr0) * F); }
-      ground.curve(P, W, B);
+      for (let k = 0; k < NPG; k++) { const u = k / (NPG - 1), th = th0 + (u - 0.5) * L / rr0; Pg[k * 3] = Math.cos(th) * rr0; Pg[k * 3 + 1] = y0; Pg[k * 3 + 2] = Math.sin(th) * rr0; const bell = Math.sin(u * Math.PI); Wg[k] = w * (0.3 + 0.7 * bell); Bg[k] = 0.5 * bell * edgeH(Math.cos(th) * rr0, Math.sin(th) * rr0) * F; }
+      ground.curve(Pg, Wg, Bg);
     }
     for (let i = 0; i < NF; i++) {   // 雪屑：沿切線方向的短線，繞著轉
       const r = RNG(seed, 1000 + i), rr = R * (0.12 + 0.88 * Math.sqrt(r())), th = r() * 6.28 + om(rr) * t, y = HV * r() * (1 - 0.5 * rr / R) + 0.03 * Math.sin(t * 4 + i);

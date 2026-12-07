@@ -3,6 +3,7 @@
 //   model: gr (default), hl, mp-full, mp-lite, tf-full, tf-lite (see tests/hand-rig.html)
 //   第 3 個參數（選填）：傳給遊戲的網址參數，例如 fm=1（打開手指小模型，要先把 finger-model.json 放在遊戲根目錄）、fm=1&fmmix=0.5
 //   環境變數 IMP=0,0.25,0.4（選填）：加測「不完全的姿勢」——伸直的手指往彎的方向偏 25%／40%、握起來的手指只握到 75%／60%、拇指也往中間偏（V0.1.22 使用者要求，在規則邊緣的手勢）
+//   環境變數 BG=clutter（選填）：3D 手後面換成雜亂背景（每一題換一張）
 //   環境變數 SHAPE=0~7（選填）：只跑一種手形；OUTJSON=檔名（選填）：結果寫成 JSON、不寫 md（DGX 上 8 個手形同時跑再合併）
 //   需要 Node 和 Playwright（找不到 playwright 時會用全域安裝的位置）。會開一個本機伺服器，載入 tests/hand-rig.html（3D 手模型 → 真的 MediaPipe → 遊戲 ?sim）。
 // 量的東西（標準答案＝測試用 3D 手模型真正的關節位置，投影到鏡頭畫面上）：
@@ -25,7 +26,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u === '/') u = '/index.html'; fs.readFile(path.join(root, decodeURIComponent(u)), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(u)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port);
 (async () => {
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage({ viewport: { width: 1000, height: 500 } });
-  await pg.goto(`http://localhost:${port}/tests/hand-rig.html?model=${model}${gameQ ? '&game=' + encodeURIComponent(gameQ) : ''}&t=` + Date.now(), { timeout: 120000 });
+  await pg.goto(`http://localhost:${port}/tests/hand-rig.html?model=${model}${process.env.BG ? '&bg=' + process.env.BG : ''}${gameQ ? '&game=' + encodeURIComponent(gameQ) : ''}&t=` + Date.now(), { timeout: 120000 });
   await pg.waitForFunction(() => window.ready && document.getElementById('game').contentWindow.__sim, null, { timeout: 180000 });
   const ver = await pg.evaluate(() => document.getElementById('game').contentWindow.document.getElementById('ver').textContent.replace('⟳', '').trim());
   await pg.evaluate(() => { const S = document.getElementById('game').contentWindow.__sim; S.phoneLike(true); S.monster(true); S.dbg('MON.queue = []; MON.breakT = 1e9;'); });
@@ -52,7 +53,7 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
         t: Object.fromEntries([...new Set([...Object.keys(P.t), ...Object.keys(TMID)])].map(k => [k, (P.t[k] || 0) + ((TMID[k] || 0) - (P.t[k] || 0)) * u])) });
       const POSES_LIB = window.POSES; setHandShape(shape); const S = document.getElementById('game').contentWindow.__sim; const out = { ok: 0, tot: 0, miss: 0, mp: [], game: [], wrong: {}, angle: {}, imp: {}, pose: {} };
       for (const [an, ao] of ANGLES) { const A = out.angle[an] = { ok: 0, tot: 0, miss: 0, game: [] };
-        for (const p of POSES) for (const u of IMP) { resetGame(); let r, m = null; const PP = imp(POSES_LIB[p], u), I = out.imp[u] || (out.imp[u] = { ok: 0, tot: 0, miss: 0 }), Q = out.pose[p + '@' + u] || (out.pose[p + '@' + u] = { ok: 0, tot: 0 });
+        for (const p of POSES) for (const u of IMP) { resetGame(); if (window.clutterBg && /bg=clutter/.test(location.search)) clutterBg(out.tot * 31 + 7); let r, m = null; const PP = imp(POSES_LIB[p], u), I = out.imp[u] || (out.imp[u] = { ok: 0, tot: 0, miss: 0 }), Q = out.pose[p + '@' + u] || (out.pose[p + '@' + u] = { ok: 0, tot: 0 });
           for (let i = 0; i < 12; i++) { applyPose(PP, { y: -0.01, ...ao }); r = await detectA(); S.mpFrame(r, 640 / 480, 1 / 30, true); }
           m = __measure(r); out.tot++; A.tot++; I.tot++; Q.tot++;
           if (!m) { out.miss++; A.miss++; I.miss++; continue; }

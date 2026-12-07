@@ -398,6 +398,7 @@ export function createAvatar(opts = {}) {
   const obj = new THREE.Group(); obj.name = 'avatar';
 
   const MATS = {}, mat = k => (MATS[k] ||= mkMat(k, mob, col));
+  const MATI = {}, matI = k => (MATI[k] ||= mkMat(k, mob, col));   // 效能：InstancedMesh（手、手臂、腿、靴子）用自己的一份材質——跟一般 Mesh 共用同一個材質時，three.js 每畫一次就要重新比對著色器（每格好幾次）；設定完全一樣，畫面不變
   const GEOS = [], meshFrom = (B, par) => { for (const k of Object.keys(B)) { const g = join(B[k]); GEOS.push(g); const m = new THREE.Mesh(g, mat(k)); par.add(m); } };
   meshFrom(buildBody(cls, pc, mob, opts), obj);
   const headPivot = new THREE.Group(); headPivot.position.set(0, NECK_Y, 0.01); obj.add(headPivot);
@@ -411,8 +412,8 @@ export function createAvatar(opts = {}) {
   { const uv = limbGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.0, uv.getY(i) * 1.1); }
   const bootGeo = sph(1, mob ? 7 : 10, mob ? 4 : 5, 0, TAU, 0, Math.PI * 0.5); bootGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bootGeo.attributes.position.count * 3).fill(1), 3));
   GEOS.push(fingGeo, limbGeo, bootGeo);
-  const hand = new THREE.InstancedMesh(fingGeo, mat('skin'), NFH * 2);
-  const arms = new THREE.InstancedMesh(limbGeo, mat(C.arm), 4), legs = new THREE.InstancedMesh(limbGeo, mat(C.leg), 4), boots = new THREE.InstancedMesh(bootGeo, mat(C.boot), 2);
+  const hand = new THREE.InstancedMesh(fingGeo, matI('skin'), NFH * 2);
+  const arms = new THREE.InstancedMesh(limbGeo, matI(C.arm), 4), legs = new THREE.InstancedMesh(limbGeo, matI(C.leg), 4), boots = new THREE.InstancedMesh(bootGeo, matI(C.boot), 2);
   for (const m of [hand, arms, legs, boots]) { m.frustumCulled = false; obj.add(m); }
   for (let i = 0; i < NFH * 2; i++) hand.setColorAt(i, tmpC.set(SKIN));
   const foreC = C.fore === 'pc' ? pc : C.fore, bootC = C.boot === 'metal' ? STEEL_D : LEATHER_D;
@@ -535,11 +536,11 @@ export function createAvatar(opts = {}) {
 
     // 施法發光：布料和手微微發出玩家色的光、法杖寶石變亮、腳底光圈
     const pulse = 0.82 + 0.18 * Math.sin(st.t * 9), bz = st.busy * pulse;
-    for (const k in MATS) { const m = MATS[k]; if (k === 'gem') m.emissiveIntensity = 0.6 + bz * 2.2; else m.emissive.set(col).multiplyScalar(bz * (k === 'skin' ? 0.14 : k === 'cloth' ? 0.035 : 0.025)); }
+    for (const MM of [MATS, MATI]) for (const k in MM) { const m = MM[k]; if (k === 'gem') m.emissiveIntensity = 0.6 + bz * 2.2; else m.emissive.set(col).multiplyScalar(bz * (k === 'skin' ? 0.14 : k === 'cloth' ? 0.035 : 0.025)); }
     ring.visible = st.busy > 0.02; AU.uA.value = st.busy * pulse * (1 - st.dim * 0.6); AU.uT.value = st.t;
     // 擋怪值用完：變暗＋半透明
     const dim = st.dim, op = 1 - 0.45 * dim, shade = 1 - 0.5 * dim, tr = dim > 0.01;
-    for (const k in MATS) { const m = MATS[k]; if (k !== 'gem') m.color.setScalar(shade); m.opacity = op; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } }
+    for (const MM of [MATS, MATI]) for (const k in MM) { const m = MM[k]; if (k !== 'gem') m.color.setScalar(shade); m.opacity = op; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } }
     tagMat.opacity = 1 - 0.35 * dim;
     redrawTag(st.hp);
   }
@@ -549,7 +550,7 @@ export function createAvatar(opts = {}) {
   function dispose() {   // 共用貼圖（布紋、皮革…）不釋放，其他都釋放
     obj.removeFromParent();
     for (const g of GEOS) g.dispose();
-    for (const k in MATS) MATS[k].dispose();
+    for (const k in MATS) MATS[k].dispose(); for (const k in MATI) MATI[k].dispose();
     for (const m of AURA) m.dispose(); tagMat.dispose(); tex.dispose();
     for (const m of [hand, arms, legs, boots]) m.dispose();
   }

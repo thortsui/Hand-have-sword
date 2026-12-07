@@ -319,7 +319,9 @@ export function buildForest(scene, opts = {}) {
   const castAll = [], recv = []; const add = (o, cast) => { root.add(o); if (cast) castAll.push(o); return o; };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qe = new THREE.Euler(), sc = new V3(), pp = new V3(), col = new THREE.Color();
   const mat = (x, y, z, ry, sx, sy = sx, sz = sx, tx = 0, tz = 0) => m4.compose(pp.set(x, y, z), q.setFromEuler(qe.set(tx, ry, tz)), sc.set(sx, sy, sz)).clone();
-  const inst = (geo, material, list, cols, cast) => { const im = new THREE.InstancedMesh(geo, material, Math.max(1, list.length)); list.forEach((m, i) => im.setMatrixAt(i, m)); if (cols) cols.forEach((c, i) => im.setColorAt(i, c)); im.count = list.length; im.computeBoundingSphere(); return add(im, cast); };
+  // 效能：同一個材質不能同時給一般 Mesh 和 InstancedMesh 用（three.js 每畫一次就要在兩種著色器之間重新比對一次，每格好幾次）→ InstancedMesh 用自己的一份（設定完全一樣，畫面不變）
+  const instMat = new Map(), ownMat = m => { if (m !== mFlat) return m; let c = instMat.get(m); if (!c) instMat.set(m, c = m.clone()); return c; };
+  const inst = (geo, material, list, cols, cast) => { const im = new THREE.InstancedMesh(geo, ownMat(material), Math.max(1, list.length)); list.forEach((m, i) => im.setMatrixAt(i, m)); if (cols) cols.forEach((c, i) => im.setColorAt(i, c)); im.count = list.length; im.computeBoundingSphere(); return add(im, cast); };
   const gy = groundY;
   // ---- 地標位置（四個方向）＋不放樹的範圍 ----
   const SWORD = { x: -5.8, z: 13 }, BRZ_B = { x: -3.9, z: 10.4 }, RUIN = { x: -15.5, z: -1 }, BRZ_L = { x: -12.4, z: -1.2 }, TOWER = { x: -15, z: -62 }, DEADBIG = { x: 8, z: 18.5 };

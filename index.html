@@ -217,13 +217,15 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.35","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.35","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.35","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.35","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.35","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.35","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.35","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.35","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.35","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.35","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.35","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.35","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.35","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.35","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.35","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.35","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.35"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.36","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.36","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.36","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.36","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.36","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.36","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.36","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.36","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.36","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.36","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.36","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.36","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.36","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.36","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.36","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.36","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.36"}}</script>
+<!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.35 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.36 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -352,7 +354,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.35';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.36';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -695,17 +697,17 @@ for (let i = 0; i < MAXH; i++) {
 }
 function updateDots(hands) {
   for (let i = 0; i < MAXH; i++) {
-    dots[i].visible = skel[i].visible = handsShown;   // 森林模式也畫骨骼線（V0.1.7 拿掉，V0.1.11 使用者要看骨骼對不對 → 加回來）
     const m = dots[i], h = MON.vr && vis(hands[i]) ? longHand(hands[i]) : hands[i], g = G[i], col = g.fist ? 0xffa531 : g.sword ? 0xfff1c4 : 0xffd27a;
+    // 效能：這個槽沒有手 → 整個藏起來、不更新（以前照樣把 25 個縮成 0 的點和全 0 的骨骼線送去畫，手機 8 個槽＝每格多 16 次空的繪製）；有手時跟以前完全一樣
+    const on = handsShown && vis(h); m.visible = skel[i].visible = on;   // 森林模式也畫骨骼線（V0.1.7 拿掉，V0.1.11 使用者要看骨骼對不對 → 加回來）
+    if (!on) continue;
     m.material.color.set(col); skel[i].material.color.set(col);
-    JOINTS.forEach((n, k) => { const p = vis(h) && h.get(n); M4.compose(p || ZERO, QI, p ? ONE : ZERO); m.setMatrixAt(k, M4); });
+    for (let k = 0; k < JOINTS.length; k++) { const p = h.get(JOINTS[k]); M4.compose(p || ZERO, QI, p ? ONE : ZERO); m.setMatrixAt(k, M4); }
     m.instanceMatrix.needsUpdate = true;
     const a = skel[i].geometry.attributes.position.array; a.fill(0);
-    if (vis(h)) {
-      BONES.forEach(([x, y], k) => { const p = h.get(x), q = h.get(y); if (p && q) a.set([p.x, p.y, p.z, q.x, q.y, q.z], k * 6); });
-      const gp = g.pose;
-      if (g.fist && gp) { const e = gp.center.clone().addScaledVector(gp.axis, 0.07 * (g.scale || 1)); a.set([gp.center.x, gp.center.y, gp.center.z, e.x, e.y, e.z], BONES.length * 6); }
-    }
+    for (let k = 0; k < BONES.length; k++) { const p = h.get(BONES[k][0]), q = h.get(BONES[k][1]); if (p && q) { const o = k * 6; a[o] = p.x; a[o + 1] = p.y; a[o + 2] = p.z; a[o + 3] = q.x; a[o + 4] = q.y; a[o + 5] = q.z; } }
+    const gp = g.pose;
+    if (g.fist && gp) { const e = gp.center.clone().addScaledVector(gp.axis, 0.07 * (g.scale || 1)); a.set([gp.center.x, gp.center.y, gp.center.z, e.x, e.y, e.z], BONES.length * 6); }
     skel[i].geometry.attributes.position.needsUpdate = true;
   }
 }
@@ -782,11 +784,43 @@ function dirFeat(h, mir) {
   return out;
 }
 // 方向小模型（V0.1.20，3D 測試手資料在 DGX 訓練）：估掌心朝哪、食指指哪（含往鏡頭前後），補 MediaPipe 深度不準。網址 ?dm=0 關閉、?dm=1 強制開
+// V0.1.36 骨骼修正模型（使用者：骨骼標不對——整隻手大小、手指太短；用公開真手資料集 FreiHAND 在 DGX 訓練，tests/train-handfix/）：
+//   輸入 MediaPipe 的 21 個關節（畫面位置＋3D 關節），輸出每個關節要移多少才是真正的位置；在 handsFromResult 一開始就換掉，鏡頭骨骼、森林的手、手勢判定都用修正後的位置。
+//   座標框跟 train.py 一樣：原點手腕、y 軸手腕→中指根、長度單位 L＝max(手腕～中指根, 食指根～小指根 × 1.6)、手掌方向反過來就鏡射。網址 ?hf=0 關閉、?hf=1 強制開
+const HF = { w: null, on: !/[?&]hf=0/.test(location.search), force: /[?&]hf=1/.test(location.search), k: 1 };
+function hfFix(lm, wl, asp) {
+  const M = HF.w, P = lm.map(p => [p.x * asp, p.y]), w = P[0], m = P[9];
+  const lm9 = Math.hypot(m[0] - w[0], m[1] - w[1]), L = Math.max(lm9, Math.hypot(P[17][0] - P[5][0], P[17][1] - P[5][1]) * 1.6, 1e-6); if (!(lm9 > 1e-6)) return null;
+  const yx = (m[0] - w[0]) / lm9, yy = (m[1] - w[1]) / lm9, mir = ((P[5][0] - w[0]) * (P[17][1] - w[1]) - (P[5][1] - w[1]) * (P[17][0] - w[0])) < 0, sg = mir ? -1 : 1, xx = yy * sg, xy = -yx * sg;
+  const f = [];
+  for (const q of P) { const dx = q[0] - w[0], dy = q[1] - w[1]; f.push((dx * xx + dy * xy) / L, (dx * yx + dy * yy) / L); }
+  const W0 = wl[0], W9 = wl[9], s = Math.max(Math.hypot(W9.x - W0.x, W9.y - W0.y, W9.z - W0.z), 1e-6);
+  for (const q of wl) f.push((q.x - W0.x) / s * sg, (q.y - W0.y) / s, (q.z - W0.z) / s);
+  let x = f.map((v, i) => (v - M.mean[i]) / M.std[i]);
+  M.layers.forEach((Ly, li) => { const y = Ly.b.slice(); for (let o = 0; o < y.length; o++) { const row = Ly.W[o]; let t = y[o]; for (let i = 0; i < x.length; i++) t += row[i] * x[i]; y[o] = li < M.layers.length - 1 ? Math.max(0, t) : t; } x = y; });
+  const k = HF.k;
+  return lm.map((p, j) => { const lx = f[2 * j] + k * x[2 * j], ly = f[2 * j + 1] + k * x[2 * j + 1];
+    return { x: (w[0] + (lx * xx + ly * yx) * L) / asp, y: w[1] + (lx * xy + ly * yy) * L, z: p.z }; });
+}
+//   V0.1.36 實測：真手骨骼位置變準（平均誤差 12.9 → 10.6 px），但手勢判定的門檻是照 MediaPipe 原本的輸出調的，開了反而少對幾題 → 預設不開、也不下載（省 300 KB），只有 ?hf=1 才載入
+if (HF.force) fetch('./handfix-model.json?v=' + APP_VER).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.layers && (j.use || HF.force)) HF.w = j; }).catch(() => {});
 const DM = { w: null, on: !/[?&]dm=0/.test(location.search), force: /[?&]dm=1/.test(location.search) };
+// 效能（手部辨識流程）：小模型的權重原本是「陣列裡面再放陣列」，每次辨識每隻手還要新做 4 個陣列。第一次用時把權重攤平成一整條連續的數字（Float64Array，數值一位不差、
+//   相加的順序也一樣 → 算出來的結果跟以前完全相同），中間結果的陣列重複用。回傳的是重複使用的暫存陣列，要馬上讀走
+function mlpRun(M, f) {
+  let F = M._flat;
+  if (!F) { F = M._flat = { mean: Float64Array.from(M.mean), std: Float64Array.from(M.std), x0: new Float64Array(M.mean.length),
+    layers: M.layers.map(L => { const n = L.W.length, m = L.W[0].length, W = new Float64Array(n * m); for (let o = 0; o < n; o++) W.set(L.W[o], o * m); return { n, m, W, b: Float64Array.from(L.b), y: new Float64Array(n) }; }) }; }
+  let x = F.x0; const mean = F.mean, std = F.std, NL = F.layers.length;
+  for (let i = 0; i < x.length; i++) x[i] = (f[i] - mean[i]) / std[i];
+  for (let li = 0; li < NL; li++) { const L = F.layers[li], W = L.W, b = L.b, y = L.y, n = L.n, m = L.m, last = li === NL - 1;
+    for (let o = 0, r = 0; o < n; o++, r += m) { let s = b[o]; for (let i = 0; i < m; i++) s += W[r + i] * x[i]; y[o] = last ? s : Math.max(0, s); }
+    x = y; }
+  return x;
+}
 function dmRun(h, chi) {
   if (!DM.w) return null; const mir = chi < 0, f = dirFeat(h, mir); if (!f) return null;
-  const M = DM.w; let x = f.map((v, i) => (v - M.mean[i]) / M.std[i]);
-  M.layers.forEach((L, li) => { const y = L.b.slice(); for (let o = 0; o < y.length; o++) { const row = L.W[o]; let s = y[o]; for (let i = 0; i < x.length; i++) s += row[i] * x[i]; y[o] = li < M.layers.length - 1 ? Math.max(0, s) : s; } x = y; });
+  const x = mlpRun(DM.w, f);
   const v = (a, b, c) => { const r = new V3(mir ? -a : a, b, c); return r.lengthSq() > 1e-8 ? r.normalize() : null; };
   return { palm: v(x[0], x[1], x[2]), idx: v(x[3], x[4], x[5]) };
 }
@@ -984,7 +1018,7 @@ function classify(h, prev = {}) {
   };
   for (const p of Object.keys({ ...pe, ...peR })) if (p !== 'point' && p !== 'gun') { const wF = PURE_FINGER ? 1 : dorsal ? 0.9 : 0.5; pe[p] = wF * (pe[p] || 0) + (1 - wF) * (peR[p] || 0); }
   for (const k in pe) if (!POSE_ON.has(k)) pe[k] = 0;   // 沒有招式用到的手勢不判斷
-  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, m: { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, f5: F5.map(v => +v.toFixed(2)), ff: FM.collect ? ff : undefined, fm: fmP ? fmP.map(p => p.map(v => +v.toFixed(2))) : null, hsr: +(a.fi[0].M.distanceTo(a.fi[3].M) / a.w.distanceTo(a.fi[1].M)).toFixed(3), thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) } };
+  return { pe, fist: fistE >= 0.5, sword: swordE >= 0.5, open: openE >= 0.5, fistE, swordE, openE, get m() { const v = { top, trO: trO.map(v => +v.toFixed(2)), thumbDown, f5: F5.map(v => +v.toFixed(2)), ff: FM.collect ? ff : undefined, fm: fmP ? fmP.map(p => p.map(v => +v.toFixed(2))) : null, hsr: +(a.fi[0].M.distanceTo(a.fi[3].M) / a.w.distanceTo(a.fi[1].M)).toFixed(3), thumbX: tt && im ? +(tt.distanceTo(im) / hsz).toFixed(2) : 0, latT: +latT.toFixed(2), fistE: +fistE.toFixed(2), fistScore: +fistScore.toFixed(2), swordE: +swordE.toFixed(2), tipR: a.tipR.map(v => +v.toFixed(2)), sums: fi.map(x => Math.round(x.sum)), reach: fi.map(x => +x.reach.toFixed(2)), pips: fi.map(x => Math.round(x.pip)), R: +a.R.toFixed(2), thumbD: +a.thumbD.toFixed(2), thumbSide: +a.thumbSide.toFixed(2), par: Math.round(par), gap: +gap.toFixed(2) }; Object.defineProperty(this, 'm', { value: v, enumerable: true, configurable: true, writable: true }); return v; } };   // 效能：m 只有除錯畫面（?debug）和測試在看，裡面 40 幾個數字轉文字（toFixed）以前每隻手每次辨識都做 → 改成有人讀才算（算一次就記住）
 }
 // 手掌座標系：只用手腕＋食指根、中指根、小指根（手掌是硬的，這四點最不會被手指擋住，最穩）
 const MB = new THREE.Matrix4();
@@ -1027,8 +1061,8 @@ function bladeAxis(h, pf) {
   return { ax, thumbW: w };
 }
 // 握劍姿勢：方向來自拇指／指根連線；劍柄位置以手掌座標記錄（拔劍時鎖定），捲起來的手指不再影響劍
-function gripPose(h) {
-  const a = analyze(n => h.get(n)), pf = palmFrame(h);
+function gripPose(h, pf0) {   // pf0：chiTick 剛算過的手掌座標系（同一隻手、同一格），有給就不重算
+  const a = analyze(n => h.get(n)), pf = pf0 !== undefined ? pf0 : palmFrame(h);
   if (!a || !pf) return null;
   const { ax, thumbW } = bladeAxis(h, pf);
   const c = a.center, r = 0.011 * a.hs / HAND_REF;
@@ -1064,12 +1098,17 @@ const EV_TAU = 0.1, EV_ON = 0.6, EV_OFF = 0.3, FIST_ON = 0.5, FIST_OFF = 0.25;  
 // V0.1.22（使用者：「預測用比較能接下一個動作的優先」）：兩個手勢分數差不多時，優先選「能接上目前連招下一步」的那個。
 //   還沒開始連招＝各招的第一步（火、冰、雷、風、土的起手式等）；連招做到一半＝comboHint 列出的下一步。只影響「選哪個」，分數本身還是要過 0.55 才成立
 const NEXT_BONUS = 0.1;
-let START_SET = null;
+let START_SET = null; const NEXT_MEMO = new WeakMap();
+// V0.1.36：下一步加分照招式樹加權——樹上「接得下去」的手勢都加 0.1；已經連續對上 2 步再加 0.03、3 步以上再加 0.06（越深入一招，越確定玩家要比的是樹上的下一步）
+const NEXT_DEEP = 0.03;
 function nextSet(i) {
   const c = C[i]; if (!c) return null;
-  if (!START_SET) START_SET = new Set(SKILLS.map(sk => sk.seq[0]));
+  if (!START_SET) START_SET = new Map([...skTree().fwd.kids.keys()].map(p => [p, NEXT_BONUS]));
   if (!c.seq.length) return START_SET;
-  return c.hint && c.hint.length ? new Set(c.hint.map(x => x.next)) : null;
+  if (!c.hint || !c.hint.length) return null;
+  let s = NEXT_MEMO.get(c.hint);
+  if (!s) { s = new Map(); for (const x of c.hint) { const w = NEXT_BONUS + NEXT_DEEP * Math.min(2, x.k - 1); if (w > (s.get(x.next) || 0)) s.set(x.next, w); } NEXT_MEMO.set(c.hint, s); }
+  return s;
 }
 function updG(g, h, dt, i = -1) {
   g.fistRise = false;
@@ -1093,7 +1132,7 @@ function updG(g, h, dt, i = -1) {
   if (typeof SIM_PATCH !== 'undefined' && SIM_PATCH) g.back = true;   // 測試用   // 手背朝鏡頭（有緩衝，側面時不會一直切換）
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
   let best = 'none', bv = 0, bb = 0; const nx = i >= 0 ? nextSet(i) : null;
-  for (const k2 of POSES) { const v = (g.pe[k2] || 0) + (((c.pe && c.pe[k2]) || 0) - (g.pe[k2] || 0)) * a; g.pe[k2] = v; const vb = v + (nx && nx.has(k2) ? NEXT_BONUS : 0); if (vb > bb) { bb = vb; bv = v; best = k2; } }
+  for (const k2 of POSES) { const v = (g.pe[k2] || 0) + (((c.pe && c.pe[k2]) || 0) - (g.pe[k2] || 0)) * a; g.pe[k2] = v; const vb = v + (nx ? nx.get(k2) || 0 : 0); if (vb > bb) { bb = vb; bv = v; best = k2; } }
   if (!(g.ps !== 'none' && g.pe[g.ps] > 0.35 && !(best !== g.ps && bv > 0.55 && bv > g.pe[g.ps] + 0.1))) g.ps = bv > 0.55 ? best : 'none';
   g.fE += (c.fistE - g.fE) * a; g.sE += (c.swordE - g.sE) * a;
   if (g.fE > FIST_ON) g.fist = true; else if (g.fE < FIST_OFF) g.fist = false;
@@ -1103,7 +1142,7 @@ function updG(g, h, dt, i = -1) {
   if (c.open) { g.openT += dt; g.sinceOpen = 0; } else { if (g.openT > 0) g.lastOpen = g.openT; g.openT = 0; g.sinceOpen += dt; }
   const s = handScale(h); if (s) g.scale = g.scale ? g.scale * 0.9 + s * 0.1 : s;
   const v = h.vs || 1; g.vs = g.vs ? g.vs * 0.85 + v * 0.15 : v;   // 這隻手在畫面上比平均大或小多少（好幾個人：遠的人手小，特效也跟著小）
-  g.pose = gripPose(h);
+  g.pose = gripPose(h, g.pose0);
 }
 
 // 關節平滑（One Euro 濾波）：手不動時濾掉抖動，移動時幾乎不延遲，劍才不會落後飄在手外
@@ -2011,9 +2050,15 @@ const fxPath = n => FX_BASE ? `${FX_BASE}${n}.js` : (FX_CLASSIC && ['fire', 'ice
 const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];   // V0.1.28 PM：骷髏士兵、中式殭屍
 let MON2 = null, MON1 = null, FOREST2 = null, GLBMON = null;
 let GLB_WAIT = FX3D_ON && !FX_OLD;   // V0.1.27（批判者 #3）：Blender 模型還沒載完時先不出怪（等最多 12 秒），不再退回舊模型
-if (FX3D_ON) import('./fx3d/glbmon.js?v=' + APP_VER).then(m => { GLBMON = m; m.preload(m.TYPES, MOBILE).then(() => { GLB_WAIT = false; }); setTimeout(() => { GLB_WAIT = false; }, 12000); }).catch(e => { GLB_WAIT = false; console.warn('glbmon 載入失敗', e); });   // 常見的先載；還沒載到的種類先用舊模型（GLBMON.has 會是 false）   // V0.1.27 Blender 模型（assets/models/*.glb）
+// 載入加速：備用模型（monsters1／monsters2）以前一開網頁就先建好貼圖和模型，主執行緒卡約 3 秒（選單按了沒反應、辨識器也被拖慢）；
+// 但 Blender 模型載到之後根本用不到它們 → 改成只有 Blender 模型載不到（或等了 12 秒還沒到）才做，做的內容跟以前一樣
+let monFbP = [], monFbDid = false;
+function monFbWarm() { if (monFbDid) return; monFbDid = true; Promise.all(monFbP).then(() => {
+  if (MON2) MON2.TYPES.forEach((t, i) => setTimeout(() => { try { MON2.createMonster(t, { mobile: MOBILE, seed: 1 }).dispose(); } catch (e) {} }, 100 + i * 300));
+  try { MON1 && MON1.preload && MON1.preload(MOBILE); } catch (e) {} }); }
+if (FX3D_ON) import('./fx3d/glbmon.js?v=' + APP_VER).then(m => { GLBMON = m; m.preload(m.TYPES, MOBILE).then(ok => { GLB_WAIT = false; if (!ok.every(Boolean)) monFbWarm(); }); setTimeout(() => { if (GLB_WAIT) monFbWarm(); GLB_WAIT = false; }, 12000); }).catch(e => { GLB_WAIT = false; monFbWarm(); console.warn('glbmon 載入失敗', e); });   // 常見的先載；還沒載到的種類先用舊模型（GLBMON.has 會是 false）   // V0.1.27 Blender 模型（assets/models/*.glb）
 import('./fx3d/forest2.js?v=' + APP_VER).then(m => { FOREST2 = m; }).catch(e => console.warn('forest2 載入失敗', e));
-if (FX3D_ON) { import('./fx3d/monsters2.js?v=' + APP_VER).then(m => { MON2 = m; m.TYPES.forEach((t, i) => setTimeout(() => { try { m.createMonster(t, { mobile: MOBILE, seed: 1 }).dispose(); } catch (e) {} }, 1500 + i * 300)); }).catch(e => console.warn('monsters2', e)); import('./fx3d/monsters1.js?v=' + APP_VER).then(m => { MON1 = m; try { m.preload && m.preload(MOBILE); } catch (e) {} }).catch(e => console.warn('monsters1', e)); }
+if (FX3D_ON) { monFbP = [import('./fx3d/monsters2.js?v=' + APP_VER).then(m => { MON2 = m; }).catch(e => console.warn('monsters2', e)), import('./fx3d/monsters1.js?v=' + APP_VER).then(m => { MON1 = m; }).catch(e => console.warn('monsters1', e))]; }
 const fx3dErr = [];   // 3D 特效出過的錯（不讓遊戲當掉；測試時查這裡）
 function fx3dSafe(m, name) {   // 模組的每個 create*：出錯就回傳 null（改用舊特效），update 出錯就讓那個特效結束
   const o = {};
@@ -2328,7 +2373,27 @@ function cleanSeq(seq, now) {
     q = o; }
   return q;
 }
-function matchSkill(seq0, now) {
+// ---- 招式樹（V0.1.36，使用者：只檢測單一動作 → 存入陣列 → 照陣列用樹狀圖找招式，並強化「下一個可能的手勢」）----
+//   每隻手只辨識「現在比的是哪一個手勢」，一步一步存進陣列 c.seq；找招式不再整張表（1800 多招）掃一遍，改成走樹：
+//   fwd（正向樹）：根 → 第 1 步 → 第 2 步 …，節點記「到這裡為止是哪一招」「下面還有哪些招、各自下一步是什麼」→ 給提示和「下一步加分」用
+//   rev（反向樹）：根 → 最後一步 → 倒數第 2 步 …，收尾時從陣列最後一步往回走，走得到的最深節點＝對上的最長招式
+let SK_TREE = null;
+function skTree() {
+  if (SK_TREE && SK_TREE.n === SKILLS.length) return SK_TREE;
+  const mk = d => ({ d, kids: new Map(), sk: null, idx: -1, sks: [], ent: null }), fwd = mk(0), rev = mk(0); let mx = 0;
+  SKILLS.forEach((sk, idx) => { mx = Math.max(mx, sk.seq.length - 1);
+    let n = fwd; for (const p of sk.seq) { let c = n.kids.get(p); if (!c) n.kids.set(p, c = mk(n.d + 1)); n = c; } n.sks.push({ sk, idx }); if (!n.sk) { n.sk = sk; n.idx = idx; }
+    n = rev; for (let k = sk.seq.length - 1; k >= 0; k--) { const p = sk.seq[k]; let c = n.kids.get(p); if (!c) n.kids.set(p, c = mk(n.d + 1)); n = c; } if (!n.sk) { n.sk = sk; n.idx = idx; } });
+  return (SK_TREE = { n: SKILLS.length, fwd, rev, mx, memo: new Map() });
+}
+// 正向樹某個節點底下的所有招式：[{ next: 下一步手勢, sk, k: 已經對上幾步, idx }]（第一次用到才算，之後記住）
+function skEnt(n) {
+  if (n.ent) return n.ent; const out = [];
+  const all = (m, next) => { for (const e of m.sks) out.push({ next, sk: e.sk, k: n.d, idx: e.idx }); for (const c of m.kids.values()) all(c, next); };
+  for (const [p, c] of n.kids) all(c, p);
+  return (n.ent = out);
+}
+function matchSkill(seq0, now, scan) {
   const seq = cleanSeq(seq0, now);
   // 從最後一步往前對招式的手勢：招式中間可以夾著「停不到 0.4 秒」的步驟（換手勢途中閃過、或比著比著被誤判一下），直接跳過；
   // 招式開始之前的步驟不管（張開收尾前比的別的東西）。挑對得上的「最長」招式，一樣長就挑跳過最少的
@@ -2341,19 +2406,36 @@ function matchSkill(seq0, now) {
     }
     return k < 0 ? skip : -1; };
   let best = null, bs = 0;
-  for (const sk of SKILLS) { if (best && sk.seq.length < best.seq.length) break; const f = fit(sk); if (f >= 0 && (!best || f < bs)) { best = sk; bs = f; } }
+  if (scan) { for (const sk of SKILLS) { if (best && sk.seq.length < best.seq.length) break; const f = fit(sk); if (f >= 0 && (!best || f < bs)) { best = sk; bs = f; } } }   // 舊做法（整張表掃一遍），只留給測試對照
+  else {   // V0.1.36：照陣列從最後一步往回走「反向招式樹」（規則跟 fit 一樣：對上就往下一層；停不久的步驟可以跳過，但跳過的那個手勢之後不能再拿來走同一層）
+    let bi = -1; const R = skTree().rev;
+    const walk = (j, n, skip, ban) => {
+      if (n.sk && (!best || n.sk.seq.length > best.seq.length || (n.sk.seq.length === best.seq.length && (skip < bs || (skip === bs && n.idx < bi))))) { best = n.sk; bs = skip; bi = n.idx; }
+      if (j < 0 || !n.kids.size) return; const x = seq[j], c0 = n.kids.get(x.p), c = c0 && !(ban && ban.has(x.p)) ? c0 : null;
+      if (c) walk(j - 1, c, skip, null);
+      if (n !== R && x.d < STEP_STRONG) { let b2 = ban; if (c) { b2 = new Set(ban || []); b2.add(x.p); } walk(j - 1, n, skip + 1, b2); } };
+    walk(seq.length - 1, R, 0, null);
+  }
   // 表裡沒有的長連招（3～5 種屬性、或更多數字）：照規則當場組出來；比表裡對到的還長才用
   const g = parseLong(seq), gs = g && genSkill(g.els, g.digits, g.fist);
   if (gs && (!best || gs.seq.length > best.seq.length)) best = gs;
   return best;
 }
 // 目前做到一半的連招：下一步可以做什麼（給畫面上的提示）
+// 效能（手部辨識流程）：以前每隻手、每次辨識都把整張招式表（1881 招）掃一遍，每招每個長度都切一段新陣列來比（一隻手一次約 0.1～0.5 毫秒、丟掉約 300～500 KB 的垃圾）。
+//   改成先把每一招的每一段開頭做成索引（「手勢,手勢,」→ 哪些招、下一步是什麼），比對時直接查；同一段紀錄的結果記下來重複用。
+//   結果跟以前一模一樣（同樣的招、同樣的順序：對上的步數多的在前、招式短的在前、其餘照招式表的順序）。回傳的陣列和裡面的項目是共用的，只能讀、不要改
 function comboHint(seq) {
-  const out = [];
-  for (const sk of SKILLS) for (let k = Math.min(seq.length, sk.seq.length - 1); k >= 1; k--) {
-    if (sk.seq.slice(0, k).every((p, j) => seq[seq.length - k + j].p === p)) { out.push({ next: sk.seq[k], sk, k }); break; }
-  }
-  return out.sort((x, y) => y.k - x.k || x.sk.seq.length - y.sk.seq.length);
+  const T = skTree(), K = Math.min(seq.length, T.mx); let key = '';
+  for (let k = 1; k <= K; k++) key = seq[seq.length - k].p + ',' + key;
+  const hit = T.memo.get(key); if (hit) return hit;
+  const out = [], seen = new Set();
+  // 陣列的最後 k 步（k 由長到短）從樹根往下走：走得到的節點底下的招式＝還可以接下去的招式；每一招只留對上最多步的那一筆
+  for (let k = K; k >= 1; k--) { let n = T.fwd; for (let j = seq.length - k; j < seq.length && n; j++) n = n.kids.get(seq[j].p);
+    if (n) for (const e of skEnt(n)) if (!seen.has(e.idx)) { seen.add(e.idx); out.push(e); } }
+  out.sort((x, y) => y.k - x.k || x.sk.seq.length - y.sk.seq.length || x.idx - y.idx);
+  if (T.memo.size > 300) T.memo.clear(); T.memo.set(key, out);
+  return out;   // 回傳的陣列會重複使用，只能讀
 }
 function comboStep(c, ps) {
   const now = c.time;
@@ -4346,7 +4428,7 @@ function updateOcc(hands) {
       }
     }
   }
-  occ.count = n; occ.instanceMatrix.needsUpdate = true;
+  occ.count = n; occ.visible = n > 0; if (n) occ.instanceMatrix.needsUpdate = true;   // 效能：沒有東西要遮就不送去畫（count＝0 的 InstancedMesh three.js 還是會跑一次繪製流程）
 }
 
 // ---------- 手背朝鏡頭時，火球在手的後面（模板圖層，不擦除、不重畫鏡頭畫面） ----------
@@ -4392,6 +4474,7 @@ function updatePatch(hands, raw) {   // raw：還沒平滑的關節（跟這一�
     if (H && H.ok && H.sten !== !!vm) { H.sten = !!vm; const hm = H.mat; hm.stencilWrite = !!vm; hm.stencilRef = i + 1; hm.stencilFunc = THREE.AlwaysStencilFunc; hm.stencilFail = hm.stencilZFail = THREE.KeepStencilOp; hm.stencilZPass = vm ? THREE.ReplaceStencilOp : THREE.KeepStencilOp; }
     if (vm) n = 1; else if (m.count || n) { m.count = n; m.instanceMatrix.needsUpdate = true; }
     if (vm && m.count) { m.count = 0; m.instanceMatrix.needsUpdate = true; }
+    m.visible = m.count > 0;   // 效能：沒有圓片的槽不送去畫（以前 8 個槽每格都各跑一次空的繪製）
     ballStencil(i, n ? i + 1 : 0); any += n;
   }
   if (!!any !== !!patchOn) setStencil(fpMat, any ? 1 : 0, any ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc);   // 拖尾粒子：只畫在模板是 0（不是這些手）的地方
@@ -4615,9 +4698,21 @@ let mpProg = 0, detPrep = null, mpLib = null, roiStarted = false;
 async function fetchModel(url) {
   // 下載過的模型存在瀏覽器裡（Cache Storage）：模型網址的快取只有 1 小時，第二次開遊戲不用再下載 8.4 MB
   let cache = null; try { cache = await caches.open('rune-mp-v1'); const hit = await cache.match(url); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); if (b.length > 1e6) { mpProg = 1; return b; } } } catch (e) { cache = null; }
-  const out = await fetchModelNet(url);
+  const out = (await fetchModelGz(url)) || (await fetchModelNet(url));
   if (cache) cache.put(url, new Response(out.slice(), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
   return out;
+}
+// 載入加速：手勢模型是整個載入裡最大的一包，Google 那邊沒有壓縮（8.4 MB）→ 自己放一份 gzip 壓過的（assets/mp/，6.3 MB，內容完全相同），由瀏覽器解壓，少下載 2 MB。
+// 瀏覽器不支援解壓、抓不到、內容不對 → 照舊抓 Google 那份
+const GMODEL_GZ = './assets/mp/gesture_recognizer.task.gz';
+async function fetchModelGz(url) {
+  if (url !== GMODEL || typeof DecompressionStream !== 'function') return null;
+  try {
+    let b = await fetchModelNet(GMODEL_GZ); mpProg = 0.99;
+    if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (b.length > 1e6) { mpProg = 1; return b; }
+  } catch (e) {}
+  mpProg = 0; return null;
 }
 async function fetchModelNet(url) {
   const r = await fetch(url); if (!r.ok) throw new Error('手部辨識模型下載失敗（' + r.status + '）');
@@ -4627,12 +4722,22 @@ async function fetchModelNet(url) {
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; mpProg = Math.min(0.99, n / tot); }
   const out = new Uint8Array(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } mpProg = 1; return out;
 }
+// 載入加速：主程式跑到這裡就先開始下載手勢模型（以前要等主程式跑完、辨識程式也載入後才開始，4G 實測晚約 3 秒）；
+// 辨識程式的 wasm（2 MB）以前等模型下載完才開始抓 → 現在同時抓（瀏覽器 preload，MediaPipe 要用時直接拿到）。測試模式（?sim）不做
+let mpEarly = null;
+if (!new URLSearchParams(location.search).has('sim')) {
+  mpEarly = fetchModel(GMODEL); mpEarly.catch(() => {});
+  let simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) {}   // 跟 MediaPipe 自己的判斷一樣：不支援 SIMD 的瀏覽器用的是另一個檔，不預抓
+  if (simd) for (const [as, f] of [['script', 'vision_wasm_internal.js'], ['fetch', 'vision_wasm_internal.wasm']]) { const l = document.createElement('link'); l.rel = 'preload'; l.as = as; l.crossOrigin = 'anonymous'; l.href = MP + '/wasm/' + f; document.head.appendChild(l); }
+}
 function prepDetector() {
   if (!detPrep) {
     detPrep = (async () => {
       const T = window.__loadT = { start: performance.now() }, mark = n => { T[n] = Math.round(performance.now() - T.start); };   // 載入各階段花了多久（毫秒），方便查哪裡慢
+      const m0 = mpEarly; mpEarly = null;   // 提早下載的那一份只用一次（失敗後重試會重新抓）
+      const bufP = withTimeout(m0 || fetchModel(GMODEL), 90000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試').then(x => (mark('model'), x)).catch(() => null);   // 模型和辨識程式同時下載（以前辨識程式載完才開始抓模型）
       const vision = await withTimeout(import(MP), 30000, '辨識程式下載逾時（cdn.jsdelivr.net），請確認網路後再試'); mark('lib');
-      const [fs, buf] = await Promise.all([vision.FilesetResolver.forVisionTasks(MP + '/wasm').then(x => (mark('wasm'), x)), withTimeout(fetchModel(GMODEL), 90000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試').then(x => (mark('model'), x)).catch(() => null)]);
+      const [fs, buf] = await Promise.all([vision.FilesetResolver.forVisionTasks(MP + '/wasm').then(x => (mark('wasm'), x)), bufP]);
       mpLib = { vision, fs, buf };
       [landmarker, recognizer] = await withTimeout(createDetector(vision, fs, 'VIDEO', buf), 60000, '手部辨識模型載入逾時（storage.googleapis.com），請確認網路後再試'); mark('create');
       // 暖機：第一次辨識要先編譯 GPU 程式（手機上要好幾秒，以前是鏡頭開了之後才卡這一下）→ 背景先拿一張空白圖辨識一次
@@ -4697,9 +4802,15 @@ function wkStart() {
       else if (d.t === 'err') wkFail(d.at + ': ' + d.m);
       else if (d.t === 'roiok') { if (WK.st === 'roi') { WK.st = 'on'; WK.res = null; WK.busy = false; WK.onT = performance.now(); WK.n = 0; fireLog.push('wk:on'); if (roiRec) { try { roiRec.close(); } catch (er) {} roiRec = null; } } }   // Worker 兩個辨識器都好了：換過去，主執行緒的第二個辨識器收掉
       else if (d.t === 'res') { WK.busy = false;
-        if (WK.st === 'on') { WK.res = d.r; WK.n++;
+        if (WK.st === 'on') { const kept = !WK.res; WK.res = d.r; WK.n++;
           if (WK.onT && performance.now() - WK.onT > 4000) { WK.hzW = WK.n / ((performance.now() - WK.onT) / 1000); WK.onT = 0; fireLog.push(`wk:hz ${WK.hzW.toFixed(1)}/${(WK.hzM || 0).toFixed(1)}`);   // 換過去 4 秒後：每秒辨識次數比原本少太多（不到六成、又不到每秒 18 次）就換回主執行緒
-            if (WK.hzM && WK.hzW < 18 && WK.hzW < 0.6 * WK.hzM) { wkFail(`slow ${WK.hzW.toFixed(1)}/s vs ${WK.hzM.toFixed(1)}/s`); return; } } WK.msW += (d.ms - WK.msW) * 0.1; WK.msR = (WK.msR || d.msR) * 0.9 + d.msR * 0.1; WK.rt = (WK.rt || 0) * 0.9 + (performance.now() - WK.sentT) * 0.1; }
+            if (WK.hzM && WK.hzW < 18 && WK.hzW < 0.6 * WK.hzM) { wkFail(`slow ${WK.hzW.toFixed(1)}/s vs ${WK.hzM.toFixed(1)}/s`); return; } } WK.msW += (d.ms - WK.msW) * 0.1; WK.msR = (WK.msR || d.msR) * 0.9 + d.msR * 0.1; WK.rt = (WK.rt || 0) * 0.9 + (performance.now() - WK.sentT) * 0.1;
+          // 效能（排程）：結果一回來，鏡頭有新畫面就馬上送下一張。以前要等到下一次畫面更新（detectPhone）才送，Worker 每一輪白白空等到下一格畫面，
+          //   來回時間一超過一格／兩格畫面，每秒辨識次數就整格整格往下掉（虛擬時鐘模擬，鏡頭每秒 30 張：辨識 36 毫秒時，畫面每秒 60 格 20 → 26.3 次、畫面每秒 30 格 15 → 26.3 次）。
+          //   兩種情況不搶著送、照舊等 detectPhone 送：① 上一份結果遊戲還沒拿走（kept＝false）② 下一份結果會在下一格畫面之前就回來（現在＋來回時間 WK.rt 還不到下一格畫面的時間）——
+          //   那樣這一份還沒被用到就被蓋掉，白做一次辨識、遊戲拿到的次數反而變少
+          const tN = performance.now();
+          if (kept && !WK.busy && mode === 'phone' && tN + WK.rt >= (WK.fT || 0) + (WK.fIv || 16.7) && video.readyState >= 2 && !video.paused && video.currentTime !== lastVT) { lastVT = video.currentTime; wkSend(true); } }
         else if (WK.st === 'check' && WK.cmp) {   // 比對：主執行緒看到的每一隻手，Worker 也要在差不多的位置看到
           const hit = WK.cmp.w.every(a => d.r.landmarks.some(lm => Math.hypot(lm[0].x - a.x, lm[0].y - a.y) < 0.12)); WK.cmp = null;
           if (hit) { WK.ok++; WK.msW += d.ms; } else WK.bad++;
@@ -4908,6 +5019,7 @@ function detectPhone() {
   if (!landmarker || video.readyState < 2) return null;
   let r = null;
   if (WK.st === 'on') {   // 辨識在另一條執行緒：有新的鏡頭畫面就送過去，結果回來了才往下做；畫面不用停下來等
+    const tF = performance.now(); if (WK.fT && tF - WK.fT < 500) WK.fIv = WK.fIv ? WK.fIv * 0.8 + (tF - WK.fT) * 0.2 : tF - WK.fT; WK.fT = tF;   // 畫面多久更新一次（Worker 那邊決定要不要先送下一張用）
     if (WK.busy && performance.now() - WK.sentT > 4000) wkFail('stall');
     else { if (!WK.busy && video.currentTime !== lastVT) { lastVT = video.currentTime; wkSend(true); } if (!WK.res) return null; r = WK.res; WK.res = null; }
   }
@@ -4931,7 +5043,8 @@ function detectPhone() {
 const toMl = cats => (cats && cats.length ? Object.fromEntries(cats.map(c => [c.categoryName, c.score])) : null);
 const VR_FULL = !/[?&]vrfull=0/.test(location.search), AR_FULL = !/[?&]arfull=0/.test(location.search), VR_REACH_K = 1.15;   // V0.1.29：直拿時 1.4（鏡頭畫面約 71% 就碰到螢幕邊；手太靠鏡頭邊緣時手掌出框、模型就認不到，所以手不用伸到鏡頭邊也能碰到螢幕的每個角落）
 function handsFromResult(r, asp, front) {
-  const raw = (r.landmarks || []).map((lm, i) => ({
+  const LMS = (r.landmarks || []).map((lm, i) => (HF.w && lm.length === 21 && (r.worldLandmarks || [])[i] ? hfFix(lm, r.worldLandmarks[i], asp) || lm : lm));   // V0.1.36 骨骼修正模型
+  const raw = LMS.map((lm, i) => ({
     pts: lm.map(p => new V3((front ? 0.5 - p.x : p.x - 0.5) * asp, 0.5 - p.y, 0)),
     wl: ((r.worldLandmarks || [])[i] || []).map(p => new V3(front ? -p.x : p.x, -p.y, -p.z)),
     ml: toMl((r.gestures || [])[i]),
@@ -6280,7 +6393,8 @@ function monLblTick(dt) {
     if (o.s) { o.s.position.y += o.sc * 0.9 * dt; o.s.material.opacity = Math.min(1, (1 - o.age / 0.9) * 2.5); continue; }
     const cam = o.vr ? VR.cam : MON.on ? monCam() : camera; if (!cam) continue; _lv.copy(o.wp).project(cam);
     if (_lv.z > 1 || Math.abs(_lv.x) > 1.3 || Math.abs(_lv.y) > 1.3) { o.el.style.opacity = 0; continue; }
-    const w = o.el.offsetWidth, h = o.el.offsetHeight; let x = (_lv.x + 1) / 2 * W, y = (1 - _lv.y) / 2 * H - (o.rise ?? 34) * o.age;   // y＝字的底邊
+    if (!o.cw || o.cW !== W || o.cH !== H) { o.cw = o.el.offsetWidth; o.ch = o.el.offsetHeight; o.cW = W; o.cH = H; }   // 效能：字的大小只量一次（文字不會變；視窗大小變了才重量）——以前每格每個字都讀 offsetWidth／offsetHeight，前一個字剛改過位置，每讀一次瀏覽器就要重新排版一次
+    const w = o.cw, h = o.ch; let x = (_lv.x + 1) / 2 * W, y = (1 - _lv.y) / 2 * H - (o.rise ?? 34) * o.age;   // y＝字的底邊
     x = clamp(x, w / 2 + 8, W - w / 2 - 8); y = clamp(y, h + 8, H - 8);
     if (o.fm && o.fm.g.parent) { const bY = monBarY(o.fm), q1 = o.fm.g.localToWorld(new V3(0, bY - 0.09, 0)).project(cam), q2 = o.fm.g.localToWorld(new V3(0, bY + 0.09, 0)).project(cam), yb = (1 - q1.y) / 2 * H, yt = (1 - q2.y) / 2 * H;   // 大字（暴走）被畫面上緣擠到血條上 → 改放血條正下方
       if (y - h < yb + 2 && y > yt - 2) y = yb + h + 4; }
@@ -6504,7 +6618,7 @@ function monDebris(par, p, u, kind, col, n, o = {}) {
   const G = debGeo(), geo = G[kind === 'mirror' || kind === 'wood' || kind === 'gold' ? 'plate' : kind === 'glow' ? 'ice' : kind] || G.rock, c = new THREE.Color(col);
   const P = { jelly: { roughness: 0.15, metalness: 0, opacity: 0.88 }, rock: { roughness: 1, metalness: 0 }, plate: { roughness: 0.32, metalness: 0.85 }, mirror: { roughness: 0.08, metalness: 1 }, wood: { roughness: 0.85, metalness: 0 }, ice: { roughness: 0.1, metalness: 0.1, opacity: 0.9, emissive: c.clone().multiplyScalar(0.35) }, feather: { roughness: 0.9, metalness: 0, side: THREE.DoubleSide }, glow: { roughness: 0.3, metalness: 0.2, emissive: c.clone().multiplyScalar(0.8) }, gold: { roughness: 0.28, metalness: 1, emissive: new THREE.Color(0x6a4000) } }[kind] || {};
   const op = P.opacity ?? 1, pk = geo.uuid, pl = DEB_POOL[pk] || (DEB_POOL[pk] = []); n = Math.min(n, 30);   // V0.1.27 PM（效能）：同形狀的碎塊 InstancedMesh（容量 30）＋材質重複使用
-  let im = pl.pop(); if (!im) { im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ flatShading: true, transparent: true }), 30); im.frustumCulled = false; im.renderOrder = 3; }
+  let im = pl.pop(); if (!im) { im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ flatShading: true, transparent: true, forceSinglePass: true }), 30); im.frustumCulled = false; im.renderOrder = 3; }   // forceSinglePass（效能）：羽毛碎片是雙面材質，不設的話 three.js 每格分正反兩次畫、各重新比對一次著色器；碎片有寫深度，一次畫完結果一樣
   const mat = im.material, sd = P.side ?? THREE.FrontSide; if (mat.side !== sd) { mat.side = sd; mat.needsUpdate = true; } mat.color.copy(c); mat.roughness = P.roughness ?? 1; mat.metalness = P.metalness ?? 0; mat.emissive.set(P.emissive || 0x000000); mat.opacity = op; im.count = n;
   const gy = o.ground ?? p.y - u, grav = 14 * u, Q = [], flat = kind === 'plate' || kind === 'wood' || kind === 'mirror' || kind === 'gold';
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = u * (o.sz ?? 1) * (0.09 + Math.random() * 0.12);
@@ -6764,7 +6878,7 @@ function monHudTick() {
     const bf = $('hudBuff'); bf.hidden = !(BUFF.el >= 0); if (BUFF.el >= 0) bf.innerHTML = buffIcon(BUFF.el).replace('margin:0 3px 0 10px', 'margin:0') + `<span>${EL_NAME[BUFF.el]}之力・本波剩 ${MON.list.length + MON.queue.length} 隻</span>`; }
   // Boss 大血條：同時只顯示一隻（血量最多的）
   let bs = null; for (const m of MON.list) if ((m.type === 'boss' || m.inn != null) && m.hp > 0 && (!bs || m.hp > bs.hp)) bs = m;
-  const bb = $('bossBar'); bb.hidden = !bs;
+  const bb = $('bossBar'); if (bb.hidden !== !bs) bb.hidden = !bs;   // 效能：值沒變就不要寫——每格重設 hidden（就算值一樣）都算改了一次屬性，瀏覽器每格都要重算一次樣式
   if (bs) { const bk = (bs.name || bs.T.name) + '|' + (bs.inn ?? ''); if (bk !== HUDS.bossKey) { HUDS.bossKey = bk; $('bossNm').textContent = bs.name || bs.T.name;
       $('bossWk').innerHTML = bs.inn != null ? '弱點' + buffIcon(EB_WEAK[bs.inn]).replace('margin:0 3px 0 10px', 'margin:0').replace(/width="20" height="20"/, 'width="18" height="18"') + EL_NAME[EB_WEAK[bs.inn]] : ''; $('bossCur').dataset.u = ''; }
     hudBarSet($('bossCur'), $('bossLag'), bs.hp / (bs.maxHp || 1)); } else HUDS.bossKey = '';
@@ -7120,16 +7234,22 @@ function vrMon(m, dt, U) {
   return { reach, vis: Math.abs(nx) < 1.6 && Math.abs(ny) < 1.6, near: clamp(1 - zc / 40, 0, 1) };
 }
 // 落點在地上畫的大圈（元素色，慢慢淡掉）
+let VR_RING_G = null;
 function vrRing(x, z, R, el) {
   const col = EL[el] ? EL[el].glow : 0xffffff, g = new THREE.Group();
-  const mk = (geo, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false })); m.userData.op = op; g.add(m); return m; };
-  mk(new THREE.RingGeometry(0.955, 1, 72).rotateX(-Math.PI / 2), 0.95); mk(new THREE.RingGeometry(0.8, 0.82, 72).rotateX(-Math.PI / 2), 0.5); mk(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), 0.13);
+  // 效能：外圈、內圈、淡淡的圓面合成一個模型（三個的不透明度 0.95／0.5／0.13 寫在頂點的 alpha 裡，畫的順序跟以前一樣 → 畫面不變），一個圈從 6 次繪製變 1 次；幾何只做一次、所有圈共用
+  // forceSinglePass：平貼地面的圈，正反兩面分兩次畫沒有差別；不設的話 three.js 每格畫兩次、還各重新比對一次著色器
+  if (!VR_RING_G) { const pos = [], rgba = [], idx = []; let base = 0;
+    for (const [geo, op] of [[new THREE.RingGeometry(0.955, 1, 72), 0.95], [new THREE.RingGeometry(0.8, 0.82, 72), 0.5], [new THREE.CircleGeometry(1, 48), 0.13]]) { geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, ix = geo.index.array;
+      for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); rgba.push(1, 1, 1, op); } for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base); base += p.count; geo.dispose(); }
+    VR_RING_G = new THREE.BufferGeometry(); VR_RING_G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); VR_RING_G.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4)); VR_RING_G.setIndex(idx); }
+  { const m = new THREE.Mesh(VR_RING_G, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false })); m.userData.op = 1; g.add(m); }
   g.position.set(x, 0.05, z); g.scale.setScalar(R * 0.3); VR.scene.add(g); (VR.rings || (VR.rings = [])).push({ g, R, age: 0, life: 3.6 });
 }
 function vrAreaTick(dt) {
   for (let n = (VR.rings || []).length - 1; n >= 0; n--) { const r = VR.rings[n]; r.age += dt; const u = r.age / r.life, e = Math.min(1, r.age / 0.25);
     r.g.scale.setScalar(r.R * (0.3 + 0.7 * (1 - (1 - e) ** 3))); r.g.rotation.y += dt * 0.4; for (const m of r.g.children) m.material.opacity = m.userData.op * Math.min(1, (1 - u) * 2.5);
-    if (u >= 1) { VR.scene.remove(r.g); for (const m of r.g.children) { m.geometry.dispose(); m.material.dispose(); } VR.rings.splice(n, 1); } }
+    if (u >= 1) { VR.scene.remove(r.g); for (const m of r.g.children) m.material.dispose();   /* 幾何是共用的（VR_RING_G），不丟 */ VR.rings.splice(n, 1); } }
   for (let n = ancs.length - 1; n >= 0; n--) { const a = ancs[n]; a.age += dt;   // 落點用完（裡面沒東西、也沒有招式還在用）就收掉
     if (a.age > 1.5 && !a.g.children.length && !lfx.some(f => f.a3 === a) && !shots.some(f => f.a3 === a) && !parts.some(q => q.a3 === a)) { space.remove(a.g); ancs.splice(n, 1); } }
 }
@@ -7617,7 +7737,7 @@ function storyTick(dt) {
   else if (s.k === 'leave') { if (STORY.t > 0.3) stNext(); }
   else if (s.k === 'epi') { if (STORY.t > 1.2) stNext(); }
 }
-$('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStart(); STORY.want = true; try { await startCamMode(true, true, true); } finally { STORY.want = false; } if (MON.on && MON.vr) storyStart(); };
+$('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStart(); stLoad().catch(() => {}); /* 載入加速：劇情場景的程式一按下去就先抓（以前等鏡頭、辨識器都好了才開始抓） */ STORY.want = true; try { await startCamMode(true, true, true); } finally { STORY.want = false; } if (MON.on && MON.vr) storyStart(); };
 function monSetup(on) {
   if (!on) storyStop();
   MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
@@ -8771,7 +8891,12 @@ $('ver').onclick = hardReload;
 async function checkNewVer() {
   try {
     const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
-    const m = (await r.text()).match(/const APP_VER = '([^']+)'/);
+    // 載入加速：版本號在檔案很前面，讀到就停止下載（以前每次檢查都把整頁約 360 KB 抓完：開頁 5 秒一次、之後每 2 分鐘一次，還會跟模型搶頻寬）
+    let m = null; const RE = /const APP_VER = '([^']+)'/;
+    if (r.body && r.body.getReader && typeof TextDecoder === 'function') { const rd = r.body.getReader(), td = new TextDecoder(); let txt = '';
+      for (;;) { const { done, value } = await rd.read(); if (done) break; txt += td.decode(value, { stream: true }); if ((m = txt.match(RE)) || txt.length > 3e5) { rd.cancel().catch(() => {}); break; } }
+      if (!m) m = txt.match(RE); }
+    else m = (await r.text()).match(RE);
     if (m && m[1] !== APP_VER) { $('ver').textContent = `有新版本 ${m[1]} · 點我更新`; $('ver').classList.add('new'); }
   } catch (e) { /* 離線或抓不到就算了 */ }
 }
