@@ -217,13 +217,13 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.34","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.34","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.34","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.34","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.34","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.34","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.34","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.34","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.34","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.34","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.34","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.34","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.34","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.34","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.34","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.34","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.34"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.35","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.35","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.35","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.35","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.35","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.35","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.35","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.35","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.35","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.35","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.35","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.35","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.35","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.35","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.35","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.35","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.35"}}</script>
 </head>
 <body>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.34 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.35 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -324,8 +324,8 @@ body.monster.ar #ver:not(.new){display:none}
     <section><h3>雙手合體</h3>
       <p>兩手各拿一顆球，比三角形：拇指碰拇指、食指碰食指。</p>
       <p>不同元素會融合成一顆，大揮丟出、握拳炸開。同元素放開、或 3 秒後發動。</p></section>
-    <section><h3>光之盾</h3>
-      <p>兩手張開停 0.6 秒，兩隻手掌前各出一面盾。</p></section>
+    <section><h3>時間回溯（劇情模式）</h3>
+      <p>回溯時鐘出現時：比讚，然後逆時針轉半圈（手腕轉或整隻手畫半圈都可以）。</p></section>
     <section><h3>進階</h3>
       <table><tr><td>多重元素</td><td>連比兩個起手式再張開＝融合魔法</td></tr><tr><td>手槍連發</td><td>任何手勢接手槍＝上膛；比一＝開槍</td></tr><tr><td>終焉</td><td>火、冰、雷、風、土訣依序比完，再張開</td></tr></table></section>
     <p class="hint">每一招的示範動畫在「單手技」「雙手技」「劍＋魔法」分頁。</p>
@@ -352,7 +352,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.34';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.35';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -2857,7 +2857,45 @@ function tickFire(dt, hands) {
       }
     }
   }
-  tickStance(dt, hands); tickDuo(dt, hands); tickEnch(dt);
+  tickStance(dt, hands); tickDuo(dt, hands); tickEnch(dt); rewTick(dt, hands);
+}
+// V0.1.35 時間回溯手勢（使用者：比讚然後逆時針轉，3 點到 9 點、6 點到 12 點或其他組合都可以；只有死亡後才觸發；180 度）
+//   只在回溯時鐘等待中（倒下後、第二幕斷鏈）才判斷，平常比讚轉圈不會有事。每隻手各記 3 秒內的軌跡，兩種轉法都算，取大的：
+//   ① 拇指方向（從掌心指向拇指尖）像時鐘指針一樣逆時針轉過 180° 以上（手腕轉）
+//   ② 整隻手在畫面上逆時針畫半圈以上（繞著軌跡中心，半徑要超過 0.35 個手掌、軌跡寬度要超過 1 個手掌）
+//   3 秒內要出現過「讚」；轉的途中被認成倒讚、握拳、比一、手槍或沒認出來都可以，比出其他手勢（張開等）就重來。座標：x 往右、y 往上＝玩家看到的畫面，逆時針＝角度增加
+const REW = { h: [[], []], ang: 0, ok: false, t: 0 };
+const REW_KEEP = new Set(['thumb', 'thumbdown', 'fist', 'none', 'point', 'gun']);
+function rewWrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+function rewTick(dt, hands) {
+  const K = typeof STORY !== 'undefined' && STORY.clock;
+  if (!K || K.ph !== 'wait') { REW.h[0].length = REW.h[1].length = 0; REW.ang = 0; REW.ok = false; return; }
+  const now = (REW.t += dt); let best = 0;
+  for (let i = 0; i < 2; i++) {
+    const H = REW.h[i], h = hands[i], ps = G[i] ? G[i].ps : 'none';
+    while (H.length && now - H[0].t > 3) H.shift();
+    if (!REW_KEEP.has(ps)) { H.length = 0; continue; }
+    const w = vis(h) && h.get('wrist'), m = w && h.get('middle-finger-phalanx-proximal'), tt = w && h.get('thumb-tip');
+    if (!w || !m || !tt) continue;
+    const cx = (w.x + m.x) / 2, cy = (w.y + m.y) / 2, s = Math.max(1e-4, Math.hypot(w.x - m.x, w.y - m.y));
+    H.push({ t: now, x: cx, y: cy, s, ta: Math.atan2(tt.y - cy, tt.x - cx), up: ps === 'thumb' });
+    if (H.length < 6 || !H.some(q => q.up)) continue;
+    let tA = 0; for (let k = 1; k < H.length; k++) tA += rewWrap(H[k].ta - H[k - 1].ta);   // ① 拇指方向累積轉角
+    let mx = 0, my = 0, ms = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const q of H) { mx += q.x; my += q.y; ms += q.s; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    mx /= H.length; my /= H.length; ms /= H.length;
+    // ② 手的軌跡繞中心累積轉角：穿過中心附近的點不算、一次跳超過 90° 的不算（左右來回晃會在 0°／180° 之間跳）；
+    //   而且軌跡（頭尾連起來）圍出的面積要夠大（半圓≈1.57R²，要 > 0.6R²），來回晃的面積接近 0
+    let pA = 0; const R = Math.max(x1 - x0, y1 - y0) / 2;
+    if (R > ms / 2) {
+      let pa = null; for (const q of H) { if (Math.hypot(q.x - mx, q.y - my) < 0.35 * R) continue; const a = Math.atan2(q.y - my, q.x - mx); if (pa != null) { const d = rewWrap(a - pa); if (Math.abs(d) < Math.PI / 2) pA += d; } pa = a; }
+      let ar = 0, sxx = 0, syy = 0, sxy = 0; for (let k = 0; k < H.length; k++) { const p = H[k], q = H[(k + 1) % H.length]; ar += p.x * q.y - q.x * p.y; const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+      const tr = (sxx + syy) / 2, dd = Math.sqrt(Math.max(0, ((sxx - syy) / 2) ** 2 + sxy * sxy)), round = Math.sqrt(Math.max(0, tr - dd) / Math.max(1e-12, tr + dd));
+      if (ar / 2 < 0.6 * R * R || round < 0.3) pA = 0;   // 後者：軌跡的短軸／長軸（半圓≈0.44、圓＝1）；斜著來回晃是很扁的橢圓（≈0.15）不算
+    }
+    best = Math.max(best, tA, pA);
+  }
+  REW.ang = best; REW.ok = best >= Math.PI * 0.95;   // 半圈（容許 9° 的誤差）
 }
 // 每個畫面都更新（球的位置、飛行、粒子），動畫才順
 const tmpV2 = new THREE.Vector2(), fd = new V3();
@@ -5282,7 +5320,7 @@ function magDraw(i, t) {   // 彈匣：手掌周圍轉著的小光點（下一�
 // 不用先做元素球。發動後兩手的連招紀錄清掉，而且這個手勢要先換掉才會再被記錄 → 不會接著變成單手元素招式（例如六＝土的起手式）
 const STANCE_HOLD = 0.45;
 const STANCES = [
-  { key: 'open+open', L: 'open', R: 'open', any: ['open', 'four'], still: true, hold: 0.6, name: '光之盾', desc: '掌前各撐開一面護盾，持續 6 秒。碰到的怪物會被彈開', fn: castShield },
+  // V0.1.35（使用者：光之盾取消）：拿掉「兩手張開停住＝光之盾」；castShield 等程式留著不用
   { key: 'six7', motion: true, name: '六七', hidden: true, desc: '隱藏彩蛋：兩手攤開、一上一下輪流搖（像網路上的 6 7 迷因）', fn: castSixSeven },
 ];
 const stance = { key: '', t: 0, cd: 0, lock: '', hist: [], now: 0 };
@@ -7251,6 +7289,10 @@ const ST_STYLE = document.createElement('style'); ST_STYLE.textContent = `
 #stTitle{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#f3e7cf;font:bold clamp(22px,5vw,40px) ${FT_TITLE};letter-spacing:.2em;text-shadow:0 2px 12px #000,0 0 24px rgba(0,0,0,.8);opacity:0;transition:opacity .8s;text-align:center;padding:0 6vw}
 #stTitle.on{opacity:1}
 #stFade{position:fixed;inset:0;z-index:9;pointer-events:none;background:#fff;opacity:0;transition:opacity .6s}
+#stLook{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;background:rgba(20,14,6,.85);border:1px solid #d9a441;color:#ffe7b0;border-radius:4px;padding:10px 18px;font:bold 17px/1.6 ${FT_BODY};text-align:center;max-width:88vw;pointer-events:none;animation:stLookB 1.2s ease-in-out infinite}
+#stLook b{display:block;font-size:26px;color:#8fdcff;line-height:1}
+#stLook small{display:block;font-size:14px;color:#e8d6a8;font-weight:normal}
+@keyframes stLookB{0%,100%{margin-top:0}50%{margin-top:8px}}
 #stClock{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
 #stRewind{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:9}
 #stTimer{position:fixed;left:50%;transform:translateX(-50%);top:calc(36px + env(safe-area-inset-top));z-index:6;color:#ffd9a0;font:bold 18px ${FT_TITLE};letter-spacing:.1em;text-shadow:0 1px 6px #000;pointer-events:none}
@@ -7265,7 +7307,7 @@ body.story #newbie,body.story #tutBtn{display:none}`;
 document.head.appendChild(ST_STYLE);
 const ST_UI = (() => { const mk = (tag, id, html = '') => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; e.hidden = true; document.body.appendChild(e); return e; };
   const U = { vig: mk('div', 'stVig'), say: mk('div', 'stSay', '<b id="stWho"></b><span id="stTxt"></span><small>▼</small>'), hint: mk('div', 'stHint'), title: mk('div', 'stTitle'), fade: mk('div', 'stFade'),
-    clock: mk('canvas', 'stClock'), rewind: mk('button', 'stRewind', '發動時間逆轉'), timer: mk('div', 'stTimer'), skip: mk('button', 'stSkip', '跳過這段'), end: mk('div', 'stEnd') };
+    clock: mk('canvas', 'stClock'), rewind: mk('button', 'stRewind', '發動時間逆轉'), timer: mk('div', 'stTimer'), look: mk('div', 'stLook', '往下看魔法書，教學在書上<b>↓</b><small>書可以翻頁：手在書上從右滑到左＝下一頁</small>'), skip: mk('button', 'stSkip', '跳過這段'), end: mk('div', 'stEnd') };
   U.vig.hidden = false; U.fade.hidden = false; U.title.hidden = false; U.skip.className = 'sub'; return U; })();
 const ST_ROBE = 0x1b2a55, ST_ROBE_C = 0x2a4a9a;
 // 依回溯次數決定的樣子（A 年輕黑髮、B 鬍渣疲憊、C 兩鬢斑白微駝、D 滿頭白髮佝僂）
@@ -7384,7 +7426,7 @@ function storyClear() {   // 拆掉劇情的東西（不改 STORY.on）
 }
 function storyStop() {
   if (!STORY.on) return; STORY.on = false; storyClear(); stEnv('forest'); stGrade(''); scene.visible = true; STORY.third = null;
-  for (const k of ['say', 'hint', 'clock', 'rewind', 'timer', 'skip', 'end']) ST_UI[k].hidden = true; ST_UI.title.classList.remove('on'); ST_UI.fade.style.opacity = 0;
+  for (const k of ['say', 'hint', 'clock', 'rewind', 'timer', 'skip', 'end', 'look']) ST_UI[k].hidden = true; ST_UI.title.classList.remove('on'); ST_UI.fade.style.opacity = 0;
   document.body.classList.remove('story', 'stfight'); STORY.rew = 0; stAgeHands(); VR.lim = 85; VR.px = clamp(VR.px, -85, 85); VR.pz = clamp(VR.pz, -85, 85);
   BOOK_PAGES = bookPaginate(bookData()); if (BOOK.g) { BOOK.page = 0; BOOK.flip = null; if (BOOK.on) bookRedraw(); }
 }
@@ -7449,21 +7491,20 @@ function stAgeHands() {   // 第一人稱的手：回溯越多次越蒼白、越
   const k = STORY.on ? clamp(STORY.rew / 10, 0, 1) : 0;
   for (const H of VRH.pool) if (H && H.mat && H.mat.color) H.mat.color.setRGB(1 - 0.1 * k, 1 - 0.17 * k, 1 - 0.2 * k);
 }
-// 回溯時鐘：畫面抽乾成黑白、巨型時鐘佔滿背景；高舉雙手（兩手張開）→ 指針逆轉三圈、三聲鐘響 → 白光
+// 回溯時鐘：畫面抽乾成黑白、巨型時鐘佔滿背景；比讚逆時針轉半圈（V0.1.35，見 rewTick）→ 指針逆轉三圈、三聲鐘響 → 白光
 function stClockStart(onDone, first) {
   STORY.clock = { t: 0, ph: 'wait', hold: 0, onDone, first };
   stGrade('gray'); ST_UI.clock.hidden = false; ST_UI.say.hidden = true; ST_UI.timer.hidden = true;
   const c = ST_UI.clock; c.width = Math.round(innerWidth * Math.min(2, devicePixelRatio)); c.height = Math.round(innerHeight * Math.min(2, devicePixelRatio));
-  stBook('禁忌時空篇', ['時間逆轉', '', '高舉雙手（兩手張開）', '把時鐘撥回去。', '', '代價：每次 3 年壽命'], [{ seq: ['fist', 'open', 'open'], el: 1, name: '時間逆轉' }]);
-  stHint(first ? '黑色鎖鏈斷裂了——<i>高舉雙手（兩手張開）</i>發動時間逆轉' : '防線失守——<i>高舉雙手（兩手張開）</i>回到城門剛被冰封的那一秒');
+  stBook('禁忌時空篇', ['時間逆轉', '', '比讚，然後像撥時鐘一樣', '逆時針轉半圈', '（3 點→9 點、6 點→12 點都可以）', '', '代價：每次 3 年壽命'], [{ seq: ['thumb'], el: 1, name: '時間逆轉' }]);
+  stHint(first ? '黑色鎖鏈斷裂了——<i>比讚，然後逆時針轉半圈</i>發動時間逆轉' : '防線失守——<i>比讚，然後逆時針轉半圈</i>回到城門剛被冰封的那一秒');
   sfx('fade');
 }
 function stClockTick(dt) {
   const K = STORY.clock; K.t += dt; const c = ST_UI.clock, x = c.getContext('2d');
   if (K.ph === 'wait') {
-    const two = G[0] && G[1] && G[0].ps === 'open' && G[1].ps === 'open';   // V0.1.33 使用者：回溯一定要真的比出動作（雙手張開）才算，拿掉按鈕和單手慢慢累積
-    K.hold = two ? K.hold + dt : Math.max(0, K.hold - dt);
-    if (STORY.fake === 'open') K.hold = 9;
+    // V0.1.33：一定要真的比出動作才算（沒有按鈕）。V0.1.35 使用者：改成「比讚，然後逆時針轉 180°」（判斷在 rewTick）
+    if (REW.ok || STORY.fake === 'rew') K.hold = 9;
     if (K.hold > 0.5) { K.ph = 'spin'; K.t = 0; ST_UI.rewind.hidden = true; ST_UI.hint.hidden = true; for (let b = 0; b < 3; b++) STORY.mod.bell(actx, b * 1.1); }
     STORY.mod.drawClock(x, c.width, c.height, performance.now() / 1000, 0);
   } else if (K.ph === 'spin') {
@@ -7509,7 +7550,7 @@ function stEnd() {
 function stBlip() { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = 'square'; o.frequency.value = 880; g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.04); }
 function stClick() {
   if (!STORY.on || !ST_UI.end.hidden) return; const s = STORY.steps[STORY.i]; if (!s) return;
-  if (STORY.clock) { if (STORY.clock.ph === 'spin') STORY.clock.t = 99; return; }   // 回溯：雙手張開一定要比到才算（不能點掉）；指針逆轉的動畫可以點掉
+  if (STORY.clock) { if (STORY.clock.ph === 'spin') STORY.clock.t = 99; return; }   // 回溯：比讚逆時針轉一定要比到才算（不能點掉）；指針逆轉的動畫可以點掉
   const K = s.k;
   if (K === 'say') { if (s.n < s.full.length) { s.n = s.full.length; $('stTxt').textContent = s.full; ST_UI.say.classList.add('done'); } else { sfx('tick'); stNext(); } }
   else if (K === 'title') STORY.t = 99;
@@ -7524,6 +7565,18 @@ ST_UI.skip.onclick = () => { let i = STORY.i; while (STORY.steps[i] && (STORY.st
 function stPre() { if (!STORY.on) return; if (STORY.lock) { VR.keys = {}; VR.jx = VR.jy = 0; VR.wheel = 0; } }
 // vrTick 結尾：劇情每格的進度、第三人稱鏡頭
 const stV = new V3();
+// V0.1.35（使用者：劇情模式都要在畫面中間提醒玩家往下看，不然看不到教學；也要說魔法書可以翻）：
+//   魔法書打開、但書不在畫面裡（書中心投影到畫面下緣以下或畫面外）→ 畫面中間顯示「往下看魔法書 ↓（可以翻頁）」；低頭看到書就收起來，抬頭又出現。
+//   第三人稱（書藏起來）、回溯時鐘（整個畫面被時鐘蓋住）、結局畫面時不顯示
+const stLookV = new V3();
+function stLookTick() {
+  const B = BOOK.g; let want = false;
+  if (BOOK.on && B && B.visible && !STORY.third && !STORY.clock && ST_UI.end.hidden && VR.cam) {
+    B.updateMatrixWorld(true); B.getWorldPosition(stLookV); stLookV.project(VR.cam);
+    want = !(stLookV.z < 1 && stLookV.y > -0.85 && stLookV.y < 1.1 && Math.abs(stLookV.x) < 1.1);
+  }
+  if (ST_UI.look.hidden === want) ST_UI.look.hidden = !want;
+}
 function storyTick(dt) {
   if (!STORY.on) return;
   if (STORY.lock) { VR.px = STORY.lock.x; VR.pz = STORY.lock.z; }
@@ -7534,6 +7587,7 @@ function storyTick(dt) {
     STORY.me.update(dt);
   }
   if (STORY.third) { const T = STORY.third, c = VR.cam; c.position.set(...T.cam); c.lookAt(stV.set(...T.look)); c.updateMatrixWorld(true); scene.visible = false; if (BOOK.g) BOOK.g.visible = false; }
+  stLookTick();
   if (STORY.clock) { stClockTick(dt); return; }
   const s = STORY.steps[STORY.i]; if (!s) return; STORY.t += dt;
   if (s.k === 'say') { if (s.n < s.full.length) { const n = Math.min(s.full.length, Math.floor(STORY.t * 28)); if (n > s.n) { if (Math.floor(n / 2) > Math.floor(s.n / 2)) stBlip(); s.n = n; $('stTxt').textContent = s.full.slice(0, n); if (n >= s.full.length) ST_UI.say.classList.add('done'); } } }   // 逐字打出（每秒 28 字），打完出現閃爍的 ▼，點一下才往下
@@ -8407,7 +8461,7 @@ function skRender() {
     add('同元素', [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]].map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${{ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
     const pairs = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) pairs.push([a, b]);
     add('融合｜兩手不同元素', pairs.map(([a, b]) => [`${EL_NAME[a]}＋${EL_NAME[b]}＝${FUSE[a + ',' + b].name}`, () => duoItem(a, b)]));
-    add('雙手架式｜不用元素球', STANCES.filter(x => !x.hidden).map(x => [`兩手張開停住＝${x.name}`, () => stanceItem(x)]));
+    const vs = STANCES.filter(x => !x.hidden); if (vs.length) add('雙手架式｜不用元素球', vs.map(x => [x.name, () => stanceItem(x)]));   // V0.1.35：光之盾拿掉後沒有公開的架式 → 不顯示這一段
   } else add('劍＋魔法｜一手握劍，另一手做出元素球', [0, 1, 2, 3, 4].map(el => [`${EL_NAME[el]}之劍`, () => swordItem(el)]));
   const first = box.querySelector('button'); if (first) first.click();
 }
