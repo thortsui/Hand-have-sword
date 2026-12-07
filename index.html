@@ -217,7 +217,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.36","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.36","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.36","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.36","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.36","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.36","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.36","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.36","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.36","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.36","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.36","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.36","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.36","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.36","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.36","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.36","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.36"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.37","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.37","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.37","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.37","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.37","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.37","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.37","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.37","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.37","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.37","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.37","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.37","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.37","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.37","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.37","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.37","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.37"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
 </head>
@@ -225,7 +225,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.36 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.37 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -354,7 +354,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.36';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.37';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3117,7 +3117,8 @@ function animFire(dt, t) {
       else f.vel.addScaledVector(tv.set(0, -1, 0).applyQuaternion(tq.copy(scene.quaternion).invert()), 4.9 * vrConv * dt);   // 重力（一半，魔法飛得比石頭飄）→ 拋物線
       f.pos.addScaledVector(f.vel, dt); f.dir.copy(f.vel).normalize(); fd.copy(f.dir);
       const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * Math.min(2.4, 1 + f.age / 0.25 * 1.4);   // 離手後 0.25 秒內長到 2.4 倍，之後大小固定（真的變遠才變小，不是把圖縮小）
-      space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 62) end = true;   /* V0.1.23 怪物從 45～55 公尺出現：球要飛得到（原本 48） */
+      space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 62) end = true;
+      if (STORY.on && STORY.tgt && !STORY.done && vrW.distanceTo(STORY.tgt) < 0.6) { end = true; f.stHit = true; }   // V0.1.37 劇情教學：丟中要丟的東西   /* V0.1.23 怪物從 45～55 公尺出現：球要飛得到（原本 48） */
       if (f.sh) { const hgt = Math.max(0, vrW.y), sr = D / vrConv * 0.7 * (1 + hgt * 0.12); f.sh.position.set(vrW.x, 0.04, vrW.z); f.sh.scale.setScalar(sr); f.sh.material.opacity = 0.42 / (1 + hgt * 0.45); f.sh.visible = true; }   // 地上的影子：跟著球跑，球越高影子越大越淡
     } else if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
       f.cp.addScaledVector(f.dir, f.speed * dt);
@@ -3142,7 +3143,7 @@ function animFire(dt, t) {
     if (f.imb != null) trail(f.em2 || (f.em2 = {}), f.pos, D * 0.75, f.imb, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);   // 附加的元素也拖出自己的尾巴
     if (f.fuse) { const e2 = (FUSE_ELS[f.fuse] || [])[1]; if (e2 != null) trail(f.em3 || (f.em3 = {}), f.pos, D * 0.75, e2, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); }
     if (end) {
-      f.m.userData.kill(); shots.splice(n, 1);
+      f.m.userData.kill(); shots.splice(n, 1); if (f.v3 && STORY.on) stShot(f);
       if (f.fuse) { const nm = f.fuse; withBoost(DUO_BOOST, () => { const S2 = fxS() * 1.6; fuseInstant(nm, keepIn(f.pos.clone(), 0.35 * S2), S2); }); fireLog.push('fuse:' + nm); }
       else if (hitCam) { if (f.imb != null) react(f.el, f.imb, f.pos.clone()); else boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
       else if (f.imb != null) react(f.el, f.imb, f.pos.clone());
@@ -4168,8 +4169,11 @@ function vrShot3(f) {
   const lat = new V3(f.dir.x, f.dir.y, 0); if (lat.length() > 1) lat.normalize();
   const c = VR.cam, hw = space.localToWorld(f.pos.clone()), bx = hw.x - c.position.x, bz = hw.z - c.position.z, bl = Math.hypot(bx, bz), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
   const b = bl > 1e-4 ? new V3(bx / bl, 0, bz / bl) : new V3(-sn, 0, -cs); b.x += cs * lat.x * 0.35; b.z += -sn * lat.x * 0.35; b.normalize();
-  const far = 22 * (1 + 0.4 * lat.y), SP = 16, T = far / SP;   // 瞄準前方 22 公尺的地面；先算好會掉多少，出手時往上抬一點（拋物線落在那裡）
-  f.dir = new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far).sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = SP * vrConv; f.vel = f.dir.clone().multiplyScalar(f.speed); f.life = f.age + 4; fireLog.push('fly3d');
+  let far = 22 * (1 + 0.4 * lat.y), SP = 16, T = far / SP;   // 瞄準前方 22 公尺的地面；先算好會掉多少，出手時往上抬一點（拋物線落在那裡）
+  let aim = new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far);
+  const tg = STORY.on && STORY.tgt && !STORY.done ? STORY.tgt : null;   // V0.1.37 劇情教學：大致朝目標丟（左右 40° 內）就飛向目標
+  if (tg) { const tx = tg.x - hw.x, tz = tg.z - hw.z, tl = Math.hypot(tx, tz) || 1; if ((tx * b.x + tz * b.z) / tl > Math.cos(0.7)) { SP = 9; T = tl / SP; aim = new V3(tg.x, tg.y + 0.5 * 4.9 * T * T, tg.z); f.stAim = true; } }
+  f.dir = aim.sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = SP * vrConv; f.vel = f.dir.clone().multiplyScalar(f.speed); f.life = f.age + 4; fireLog.push('fly3d');
   f.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.sh.visible = false; VR.scene.add(f.sh);
   const kill0 = f.m.userData.kill; f.m.userData.kill = () => { if (f.sh) { VR.scene.remove(f.sh); f.sh.material.dispose(); f.sh = null; } kill0(); };
   if (COOP.on) { const wd = new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far).sub(hw).normalize().multiplyScalar(SP); coopFx({ k: 'orb', p: hw.toArray().map(v => +v.toFixed(2)), v: wd.toArray().map(v => +v.toFixed(2)), el: f.el, big: f.big || 1 }); }   // 連機：別人看到這顆球飛出去
@@ -7551,7 +7555,7 @@ function storyStop() {
   BOOK_PAGES = bookPaginate(bookData()); if (BOOK.g) { BOOK.page = 0; BOOK.flip = null; if (BOOK.on) bookRedraw(); }
 }
 function stGo(i) {
-  STORY.i = i; STORY.t = 0; STORY.hold = 0; STORY.done = 0; const s = STORY.steps[i]; if (!s) { storyStop(); return; }
+  STORY.i = i; STORY.t = 0; STORY.hold = 0; STORY.done = 0; STORY.tgt = null; STORY.yawTo = null; const s = STORY.steps[i]; if (!s) { storyStop(); return; }
   ST_UI.say.hidden = s.k !== 'say'; if (s.k !== 'title') ST_UI.title.classList.remove('on'); if (s.k !== 'task' && s.k !== 'chain' && s.k !== 'draw') ST_UI.hint.hidden = true;
   const E = STORY.town, K = s.k;
   if (K === 'say') { $('stWho').textContent = s.w; s.full = s.w ? '「' + s.t + '」' : s.t; $('stTxt').textContent = ''; s.n = 0; ST_UI.say.classList.toggle('nar', !s.w); ST_UI.say.classList.remove('done'); }
@@ -7588,10 +7592,24 @@ function stBook(title, lines, demos) {
   BOOK.pL.material.map = BOOK.tex[BOOK.cur]; BOOK.pR.material.map = BOOK.tex[BOOK.cur + 1]; bookFit(); bookRedraw(); sfx('whoosh');
 }
 function stHint(h) { ST_UI.hint.innerHTML = h; ST_UI.hint.hidden = false; }
+// V0.1.37（使用者：一開始的教學要把對應的屬性球丟過去，照故事線，例如點麵包爐）：第一幕的任務改成「做出那個屬性的球 → 丟中那個東西」才算完成
+const ST_BALL = ['火球', '冰球', '雷球', '風球', '土球'], ST_TGT = { oven: '烤爐', leaves: '落葉', step: '破掉的石階', musicbox: '音樂盒', frost: '酒瓶' };
 function stTaskShow(s) {
+  STORY.tgt = null; STORY.hitOk = false; STORY.missT = 0;
   if (s.third) { stHint(`比出<i>${s.name}</i>（${s.how}）停一下`); return; }
-  stBook(`${s.name}`, [`${s.name}：${s.how}`, '', '比出手勢，停一下。', '書上的符文會亮起來。'], [{ seq: ['open', s.pose, s.pose], el: s.el, name: s.name }]);
-  stHint(`比出<i>${s.name}</i>（${s.how}）停一下`);
+  const T = STORY.town && STORY.town.targets && STORY.town.targets[s.fx];
+  if (T) { STORY.tgt = STORY.town.root.localToWorld(T.clone()); STORY.yawTo = Math.atan2(-(STORY.tgt.x - VR.px), -(STORY.tgt.z - VR.pz)); }   // 鏡頭轉向要丟的東西（前方＝(-sin, -cos)）
+  const tn = ST_TGT[s.fx] || '目標', bn = ST_BALL[s.el];
+  stBook(`${s.name}`, [`${s.name}：${s.how}`, '', `比出手勢停一下，再張開手＝${bn}。`, `把${bn}往${tn}丟過去。`], [{ seq: [s.pose, 'open'], el: s.el, name: bn }]);
+  stHint(`比出<i>${s.name}</i>（${s.how}）停一下再張開＝${bn}，往<i>${tn}</i>丟過去`);
+}
+function stShot(f) {   // 劇情任務中丟出去的球落地／命中時呼叫：丟中、屬性對 → 完成；屬性不對或沒丟中 → 提示
+  const s = STORY.steps[STORY.i]; if (!s || s.k !== 'task' || s.third || STORY.done || !STORY.tgt) return;
+  const tn = ST_TGT[s.fx] || '目標', bn = ST_BALL[s.el];
+  if (f.stHit && f.el === s.el) { STORY.hitOk = true; return; }
+  const now = performance.now(); if (now - STORY.missT < 800) return; STORY.missT = now;   // 多顆球同時落地只提示一次
+  if (f.el !== s.el) { stHint(`這是${ST_BALL[f.el] || '別的招式'}——${tn}要用<i>${bn}</i>（${s.name}：${s.how}，停一下再張開）`); toast(`要用${bn}`, 1400); }
+  else { stHint(`差一點！把<i>${bn}</i>往<i>${tn}</i>丟過去`); toast('沒丟中，再一次', 1200); }
 }
 function stChainHint() { const L = ['冰訣', '4', '1', '3', '4', '張開雙掌']; stHint('連印：' + L.map((p, i) => i < STORY.ci ? `<span style="opacity:.5">${p}✓</span>` : i === STORY.ci ? `<i>${p}</i>` : p).join(' → ')); }
 function stPose(p) { if (STORY.fake === p) return true; for (let i = 0; i < 2; i++) if (G[i] && G[i].ps === p) return true; return false; }
@@ -7714,8 +7732,9 @@ function storyTick(dt) {
   else if (s.k === 'title') { if (STORY.t > 2.6) { ST_UI.title.classList.remove('on'); if (STORY.t > 3.3) stNext(); } }   // 點一下＝t 設成 99 → 直接下一步
   else if (s.k === 'shatter') { if (STORY.t > 1.0) { ST_UI.fade.style.transition = 'opacity .5s'; ST_UI.fade.style.background = '#000'; } if (STORY.t > 1.6) stNext(); }
   else if (s.k === 'task') {
-    if (!STORY.done) { STORY.hold = stPose(s.pose) ? STORY.hold + dt : Math.max(0, STORY.hold - dt * 2);
-      if (STORY.hold > 0.35) { STORY.done = STORY.t; sfx(s.snd || 'done'); sfx('done'); ST_UI.hint.hidden = true; toast(`✦ ${s.name}`, 1500);
+    if (!STORY.done && STORY.tgt && STORY.yawTo != null) { let dy = STORY.yawTo - VR.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 0.01) STORY.yawTo = null; else VR.yaw += dy * Math.min(1, 3 * dt); }   // 慢慢轉向要丟的東西
+    if (!STORY.done) { STORY.hold = s.third ? (stPose(s.pose) ? STORY.hold + dt : Math.max(0, STORY.hold - dt * 2)) : (STORY.hitOk || STORY.fake === s.pose || !STORY.tgt && stPose(s.pose)) ? 1 : 0;   // 第一幕：丟中才算（測試的 fake 照舊直接過；找不到目標就退回比手勢）
+      if (STORY.hold > 0.35) { STORY.tgt = null; STORY.yawTo = null; STORY.done = STORY.t; sfx(s.snd || 'done'); sfx('done'); ST_UI.hint.hidden = true; toast(`✦ ${s.name}`, 1500);
         if (s.fx === 'slice') { STORY.gate.ice.slice(); } else STORY.town && STORY.town.fx(s.fx);
         if (s.tune) STORY.mod.musicBoxTune(actx); if (BOOK.on) { BOOK.t = 0; bookRedraw(); } } }
     else if (STORY.t - STORY.done > (s.fx === 'slice' ? 4.6 : s.tune ? 2.2 : 1.2)) { if (s.fx === 'slice' && STORY.gate.guard) { STORY.gate.guard.obj.visible = true; STORY.gate.guard.setPose({ pos: [-1.2, 0, -2.4], yaw: -0.6 }); } stNext(); }

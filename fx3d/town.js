@@ -275,7 +275,9 @@ export function buildTown({ mobile = false, createAvatar } = {}) {
     if (mirrorMe) mirrorMe.update(dt);
   }
   function dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const a of Object.values(npc)) a && a.dispose && a.dispose(); mirrorMe && mirrorMe.dispose(); root.removeFromParent(); }
-  return { root, background, fog, spots, fx, setTime, update, npc, mirrorMe, dispose };
+  // V0.1.37（使用者：第一幕的教學要把對應的屬性球丟過去）：每個任務要丟中的東西（城鎮座標，root 在原點）
+  const targets = { oven: new V3(0.9, 0.95, -3.0), leaves: new V3(40.6, 0.35, -3.0), step: new V3(43.4, 0.25, -2.85), musicbox: new V3(80, 1.08, -1.45), frost: new V3(118.9, 0.8, -1.5) };
+  return { root, background, fog, spots, targets, fx, setTime, update, npc, mirrorMe, dispose };
 }
 
 // ================= 城門＋萬年玄冰＋連印法陣（放在森林裡，玩家背後）=================
