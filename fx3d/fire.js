@@ -19,6 +19,9 @@ void main(){
 
 const COMMON = /* glsl */`
 uniform vec3 uC; uniform vec3 uH; uniform float uT; uniform float uFade; uniform float uSeed; uniform float uFrame;
+uniform float uQ,uQG;   // 效能：步進數倍率（1＝全品質；每格由 globalThis.__fxq 與特效佔畫面的大小算出來，不用 define → 不會重編著色器）
+// 這一格實際的步進數：全品質＝s；降品質時變少（步長跟著變大 → 亮度、濃度一樣，只是較粗），最少 9 步（手機版本來就只有 6～10 步 → 幾乎不再往下降）
+int stepN(int s){ return max(min(s,9),int(float(s)*uQ+.5)); }
 varying vec3 vPos; varying vec3 vRo; varying vec3 vFwd; varying float vOrtho;
 uniform vec2 uNear; uniform float uWS,uNearOn,uCov,uHB;
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -87,7 +90,7 @@ void main(){
   if(t1<=t0) discard;
   vec4 acc=vec4(0.);
   effect(ro,rd,t0,t1,acc);
-  acc*=uFade*uCov;
+  acc*=uFade*uCov*uQG; acc.a=min(acc.a,1.);   // uQG：步數變少時整體會略暗 → 補一點亮度（全品質＝1，完全不變）
   if(uCov<.999) acc.rgb=mix(acc.rgb,vec3(dot(acc.rgb,vec3(.3,.55,.15)))*vec3(1.,.93,.88),(1.-uCov)*1.2);   // V0.1.27 PX1：直式被壓淡時降飽和（焦黑灰，不要一片橘褐）
   if(acc.a<.002 && dot(acc.rgb,vec3(1.))<.006) discard;
   gl_FragColor=acc;
@@ -159,12 +162,19 @@ function viewHook(mesh, u) {
       const cap = COVER_CAP; if (frac > cap) cov = Math.max(.45, Math.sqrt(cap / frac));
     }
     u.uCov.value = cov;
+    // 效能：品質係數（主程式每格寫在 globalThis.__fxq，1＝全品質、慢的時候降到約 0.4）→ 步進數；特效外框佔掉大半個畫面時再降一點（分三級 1／0.85／0.7 倍、進出留緩衝，顆粒才不會跟著鏡頭距離閃；佔約 7 成以下不動）
+    const pe = cam.projectionMatrix.elements; let frac = 0;
+    if (pe[15] === 0) { _cv.copy(u.uC.value).applyMatrix4(mesh.matrixWorld); const R = u.uH.value.length() * ws * .8, d = _cv.distanceTo(_cs.setFromMatrixPosition(cam.matrixWorld)), rr = d > R ? R * pe[5] / d : 9; frac = Math.PI * rr * rr * pe[0] / (4 * pe[5]); }
+    const q0 = globalThis.__fxq, q = typeof q0 === 'number' && q0 > 0 ? Math.min(1, q0) : 1; u.uQG.value = 1 + (u._qg || 0) * Math.min(1, (1 - q) / .6); 
+    const nk = u._nk || 1; u._nk = nk === 1 ? (frac > 1.38 ? .7 : frac > .69 ? .85 : 1) : nk === .85 ? (frac > 1.38 ? .7 : frac < .51 ? 1 : .85) : (frac < 1.02 ? (frac < .51 ? 1 : .85) : .7);
+    u.uQ.value = q * u._nk;
   };
 }
 const _q4 = new THREE.Quaternion();
 function volMesh(body, { defines = {}, uniforms = {}, order = 10, near = [0, 0], hb = 1 } = {}) {
   const u = Object.assign({ uC: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3(1, 1, 1) }, uT: { value: 0 }, uFade: { value: 1 }, uSeed: { value: 0 }, uFrame: { value: 0 },
-    uNear: { value: new THREE.Vector2(...near) }, uWS: { value: 1 }, uNearOn: { value: 0 }, uCov: { value: 1 }, uHB: { value: hb } }, uniforms);
+    uNear: { value: new THREE.Vector2(...near) }, uWS: { value: 1 }, uNearOn: { value: 0 }, uCov: { value: 1 }, uHB: { value: hb }, uQ: { value: 1 }, uQG: { value: 1 } }, uniforms);
+  u._qg = defines.STEPS > 10 ? .22 : 0;   // 效能：步數降到最低時補多少亮度（手機版步數本來就在下限 → 不補）
   const mat = new THREE.ShaderMaterial({
     uniforms: u, defines, vertexShader: VS, fragmentShader: COMMON + CORE + body + MAIN,
     transparent: true, depthWrite: false, side: THREE.BackSide,
@@ -373,8 +383,8 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   if(!done) a1=min(a1,tc);   // V0.1.27 PX1：核心是不透明的面，只算前面的火
   celInit();
   if(a1>a0){
-    float dt=(a1-a0)/float(STEPS); float t=a0+dt*ign(gl_FragCoord.xy);
-    for(int i=0;i<STEPS;i++){
+    int ns=stepN(STEPS); float dt=(a1-a0)/float(ns); float t=a0+dt*ign(gl_FragCoord.xy);
+    for(int i=0;i<ns;i++){
       vec3 pp=ro+rd*t; float ht,sm; float d=flame(pp,ht,sm);
       float fc=max(dot(normalize(pp),-rd),0.); d*=mix(1.,uFront,fc*fc);
       celAdd(t,d*1.6,ht,sm*1.4,.5+.5*dot(normalize(pp),uWup));
@@ -451,8 +461,8 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   // V0.1.27 PX1：拿掉柔的熱氣絲和周圍暖光（B4 不准光暈）；只留偶爾往上竄的小火舌（平面色帶）
   celInit();
   if(a1>a0&&uFly<.98){
-    float dt=(a1-a0)/float(STEPS); float t=a0+dt*ign(gl_FragCoord.xy);
-    for(int i=0;i<STEPS;i++){
+    int ns=stepN(STEPS); float dt=(a1-a0)/float(ns); float t=a0+dt*ign(gl_FragCoord.xy);
+    for(int i=0;i<ns;i++){
       float d,fl,fh; field(ro+rd*t,d,fl,fh);
       celAdd(t,fl*1.4,fh,0.,0.);
       t+=dt;
@@ -625,8 +635,7 @@ vec4 seg(vec3 ro,vec3 rd,float a,float b,int n,int kind){
   if(b<=a) return vec4(0.);
   celInit();
   float dt=(b-a)/float(n); float t=a+dt*ign(gl_FragCoord.xy);
-  for(int i=0;i<64;i++){
-    if(i>=n) break;
+  for(int i=0;i<n;i++){   // 效能：以前是寫死 64 圈再跳出，改成直接跑 n 圈
     float d,ht,sm; vec3 p=ro+rd*t;
 #ifdef NOVA
     if(kind==1) ringF(p,d,ht,sm); else
@@ -641,7 +650,7 @@ vec4 seg(vec3 ro,vec3 rd,float a,float b,int n,int kind){
 void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   float Ro=uR+uW*2.6+uR*.25;
   vec2 o=sphHit(ro,rd,uCtr,Ro);
-  int n=STEPS/2;
+  int n=stepN(STEPS)/2;
 #ifdef NOVA
   // 地面火環分成火球前、後兩段
   float hm=uRH*1.7; float dz=dot(rd,uUp); float s0=(-.05-dot(ro,uUp))/dz, s1=(hm-dot(ro,uUp))/dz;
@@ -703,8 +712,8 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   // V0.1.27 PX1：平面色帶火球＋兩階焦黑煙；鏡頭在爆炸裡（森林眼前）由 nearK 淡掉；拿掉周圍暖光
   celInit();
   if(a1>a0){
-    float dt=(a1-a0)/float(STEPS); float t=a0+dt*ign(gl_FragCoord.xy);
-    for(int i=0;i<STEPS;i++){
+    int ns=stepN(STEPS); float dt=(a1-a0)/float(ns); float t=a0+dt*ign(gl_FragCoord.xy);
+    for(int i=0;i<ns;i++){
       vec3 p=ro+rd*t; float f,ht,sm,lt; boomF(p,f,ht,sm,lt);
       celAdd(t,f,ht,sm*1.3,.5+.5*dot(normalize(p-uCtr),uUp));
       t+=dt;
@@ -823,9 +832,9 @@ void field(vec3 p,out float d,out float heat,out float sm){
 }
 void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   // V0.1.27 PX1：平面色帶火柱＋頂端兩階黑煙；拿掉地面暖光
-  float dt=(t1-t0)/float(STEPS); float t=t0+dt*ign(gl_FragCoord.xy);
+  int ns=stepN(STEPS); float dt=(t1-t0)/float(ns); float t=t0+dt*ign(gl_FragCoord.xy);
   celInit();
-  for(int i=0;i<STEPS;i++){
+  for(int i=0;i<ns;i++){
     vec3 p=ro+rd*t; float d,ht,sm; field(p,d,ht,sm);
     celAdd(t,d*1.3,ht,sm*1.6,vn(p*2.3+uSeed));
     t+=dt;
@@ -893,9 +902,9 @@ void field(vec3 p,out float d,out float heat,out float sm){
 }
 void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   // V0.1.27 PX1：平面色帶龍捲＋頂端兩階黑煙；拿掉中心柔光
-  float dt=(t1-t0)/float(STEPS); float t=t0+dt*ign(gl_FragCoord.xy);
+  int ns=stepN(STEPS); float dt=(t1-t0)/float(ns); float t=t0+dt*ign(gl_FragCoord.xy);
   celInit();
-  for(int i=0;i<STEPS;i++){
+  for(int i=0;i<ns;i++){
     vec3 p=ro+rd*t; float d,ht,sm; field(p,d,ht,sm);
     celAdd(t,d*1.3,ht,sm*1.6,vn(p*2.3+uSeed));
     t+=dt;

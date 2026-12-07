@@ -28,39 +28,43 @@ const VH = { value: 720 };
 export function setViewportHeight(h) { VH.value = h; }
 
 const SPARK_P = [0, 0, 0, 0, 0, 0];
-// 中點位移 3D 鋸齒折線
-function jag(rc, rf, a, b, levels, rough, fine = 2, flat = false, fall = 0.56) {
-  let P = [a[0], a[1], a[2], b[0], b[1], b[2]], r = rough;
+// 中點位移 3D 鋸齒折線。效能：寫進預先配置好的暫存陣列（每個 slot 兩塊，輪流當來源／目的），不再每道閃電、每一層都配置新陣列；
+//   亂數取用的順序、算式都跟以前一樣 → 形狀完全一樣。回傳暫存陣列（下次用同一個 slot 會被蓋掉），點數在 jagN
+const JAG = []; let jagN = 0;
+function jagS(slot, rc, rf, ax, ay, az, bx, by, bz, levels, rough, fine = 2, flat = false, fall = 0.56) {
+  const need = ((1 << levels) + 1) * 3; let S = JAG[slot];
+  if (!S || S[0].length < need) S = JAG[slot] = [new Float64Array(need), new Float64Array(need)];
+  let P = S[0], Q = S[1], n = 2, r = rough; P[0] = ax; P[1] = ay; P[2] = az; P[3] = bx; P[4] = by; P[5] = bz;
   for (let L = 0; L < levels; L++) {
-    const rng = L >= levels - fine ? rf : rc, Q = [], n = P.length / 3;
+    const rng = L >= levels - fine ? rf : rc; let o = 0;
     for (let i = 0; i < n - 1; i++) {
       const x0 = P[i * 3], y0 = P[i * 3 + 1], z0 = P[i * 3 + 2], x1 = P[i * 3 + 3], y1 = P[i * 3 + 4], z1 = P[i * 3 + 5];
       let dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; const len = Math.hypot(dx, dy, dz) || 1e-6; dx /= len; dy /= len; dz /= len;
       let rx = rng() * 2 - 1, ry = flat ? 0 : rng() * 2 - 1, rz = rng() * 2 - 1; if (flat) rng();
       const d = rx * dx + ry * dy + rz * dz; rx -= d * dx; ry -= d * dy; rz -= d * dz;
-      const s = len * r; Q.push(x0, y0, z0, (x0 + x1) / 2 + rx * s, (y0 + y1) / 2 + ry * s, (z0 + z1) / 2 + rz * s);
+      const s = len * r; Q[o] = x0; Q[o + 1] = y0; Q[o + 2] = z0; Q[o + 3] = (x0 + x1) / 2 + rx * s; Q[o + 4] = (y0 + y1) / 2 + ry * s; Q[o + 5] = (z0 + z1) / 2 + rz * s; o += 6;
     }
-    Q.push(P[P.length - 3], P[P.length - 2], P[P.length - 1]); P = Q; r *= fall;
+    Q[o] = P[n * 3 - 3]; Q[o + 1] = P[n * 3 - 2]; Q[o + 2] = P[n * 3 - 1]; n = n * 2 - 1; const T = P; P = Q; Q = T; r *= fall;
   }
-  return P;
+  jagN = n; return P;
 }
 // 會分岔的閃電。o: lv ro fi w0 w1 b0 b1 br sp bl grow
-function strike(rib, rc, rf, a, b, o, depth) {
-  const P = jag(rc, rf, a, b, o.lv, o.ro, o.fi ?? 2, o.flat, o.fa ?? 0.56);
-  const n = P.length / 3; const g = o.grow ?? 1; const cut = g >= 1 ? n : Math.floor((n - 1) * g) + 1;
-  if (cut >= 2) { const f = (cut - 1) / (n - 1); rib.line(cut < n ? P.slice(0, cut * 3) : P, o.w0, lerp(o.w0, o.w1, f), o.b0, lerp(o.b0, o.b1, f)); }
-  if (depth > 0 && o.br > 0) {
-    const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const nb = o.br * 0.5, nbr = Math.floor(nb) + (rc() < nb % 1 ? 1 : 0);   // 分支減半（以前太多分岔，像一團麵條）
+function strike(rib, rc, rf, a, b, o, depth) { strikeS(rib, rc, rf, a[0], a[1], a[2], b[0], b[1], b[2], o.lv, o.ro, o.fi ?? 2, !!o.flat, o.fa ?? 0.56, o.w0, o.w1, o.b0, o.b1, o.br, o.sp, o.bl, o.grow ?? 1, depth); }
+// 效能：參數直接傳數字（以前每條分岔都複製一份設定物件、好幾個小陣列）；折線放暫存陣列（每一層分岔用自己的 slot：主幹的點在分岔算完之後還要用）
+function strikeS(rib, rc, rf, ax, ay, az, bx, by, bz, lv, ro, fi, flat, fa, w0, w1, b0, b1, br, sp, bl, g, depth) {
+  const P = jagS(depth, rc, rf, ax, ay, az, bx, by, bz, lv, ro, fi, flat, fa), n = jagN; const cut = g >= 1 ? n : Math.floor((n - 1) * g) + 1;
+  if (cut >= 2) { const f = (cut - 1) / (n - 1); rib.line(P, w0, lerp(w0, w1, f), b0, lerp(b0, b1, f), cut < n ? cut : n); }
+  if (depth > 0 && br > 0) {
+    let dx = bx - ax, dy = by - ay, dz = bz - az; const L = Math.hypot(dx, dy, dz), l0 = L || 1e-6; dx /= l0; dy /= l0; dz /= l0;
+    const nb = br * 0.5, nbr = Math.floor(nb) + (rc() < nb % 1 ? 1 : 0);   // 分支減半（以前太多分岔，像一團麵條）
     for (let k = 0; k < nbr; k++) {
-      const f = 0.12 + 0.68 * rc(), i = Math.floor(f * (n - 1)); const r = unit(rc);
-      const bd = norm([d[0] + r[0] * o.sp, d[1] + r[1] * o.sp, d[2] + r[2] * o.sp]); const bl = L * o.bl * (0.5 + 0.7 * rc());
-      const s = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; const e = [s[0] + bd[0] * bl, s[1] + bd[1] * bl, s[2] + bd[2] * bl];
-      const u = i / (n - 1);
-      strike(rib, rc, rf, s, e, { ...o, lv: Math.max(2, o.lv - 1), ro: Math.max(o.ro, 0.28), fa: 0.6, w0: lerp(o.w0, o.w1, u) * 0.62, w1: o.w1 * 0.5, b0: lerp(o.b0, o.b1, u) * 0.85, b1: o.b1 * 0.4, br: Math.max(1, o.br - 1), grow: g >= 1 ? 1 : clamp((g - f) / Math.max(0.05, 1 - f) * 1.3, 0, 1) }, depth - 1);
+      const f = 0.12 + 0.68 * rc(), i = Math.floor(f * (n - 1)); const z = rc() * 2 - 1, an = rc() * 6.2832, q = Math.sqrt(1 - z * z);
+      let ex = dx + Math.cos(an) * q * sp, ey = dy + z * sp, ez = dz + Math.sin(an) * q * sp; const el = Math.hypot(ex, ey, ez) || 1e-6; ex /= el; ey /= el; ez /= el;
+      const len = L * bl * (0.5 + 0.7 * rc());
+      const sx = P[i * 3], sy = P[i * 3 + 1], sz = P[i * 3 + 2], u = i / (n - 1);
+      strikeS(rib, rc, rf, sx, sy, sz, sx + ex * len, sy + ey * len, sz + ez * len, Math.max(2, lv - 1), Math.max(ro, 0.28), fi, flat, 0.6, lerp(w0, w1, u) * 0.62, w1 * 0.5, lerp(b0, b1, u) * 0.85, b1 * 0.4, Math.max(1, br - 1), sp, bl, g >= 1 ? 1 : clamp((g - f) / Math.max(0.05, 1 - f) * 1.3, 0, 1), depth - 1);
     }
   }
-  return P;
 }
 
 // ---------------- 共用：材質 ----------------
@@ -71,6 +75,47 @@ float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }`;
 
+// ── 效能：品質係數。主程式每格把目前的品質寫在 globalThis.__fxq（1＝全品質，慢的時候往下降到約 0.4；沒設定＝1）──
+//   雲團、火焰外殼的雜訊層數本來就是 uniform（uOct）；再加一個全模組共用的權重 uQw（1＝全算；品質 0.8 → 0.45 時後面的層慢慢淡成平均值，最後只剩 1 層），
+//   雲團的假法線細節也跟著淡掉；uQw2＝火焰細絲「扭曲」的權重（品質 0.6 → 0.4 才淡掉）。每個特效 update 時改數值，不用 define → 不會重編著色器
+const fxq = () => { const q = globalThis.__fxq; return typeof q === 'number' && q > 0 ? Math.min(1, q) : 1; };
+const QF = { uQw: { value: 1, _q: true }, uQw2: { value: 1, _q: true } }; let _q0 = 1;
+function syncQ() { const q = fxq(); if (q === _q0) return; _q0 = q; QF.uQw.value = clamp((q - 0.45) / 0.35, 0, 1); QF.uQw2.value = clamp((q - 0.4) / 0.2, 0, 1); }
+// ── 效能：物件池。每個零件（閃電帶、光暈、雲團、實體、單一網格）播完不釋放，收進池子；下次要同一種（同大小、同模式）直接拿出來，
+//   把所有 uniform、renderOrder、位置、模板設定、數量都重設成新的值再用 → 施放那一格不用重新配置大陣列、建材質、上傳頂點
+//   · 著色器被主程式改過的（怪物招式的 enemyTone）不回收；每種最多留 POOL_MAX 個
+//   · 池子滿了要丟掉的：只釋放它專屬的幾何，材質不呼叫 dispose()（用過的材質身上掛著好幾種場景狀態的著色器，一釋放就全部被刪、下次會重編）
+//   · 「這一格沒東西 → 整個不畫」只用在重用的零件：新建的那一次（first）照舊每格都畫，跟以前一樣第一格就把著色器用過一遍
+const POOL = new Map(), POOL_MAX = 8; let MADE = [];
+function poolTake(key) { const a = POOL.get(key); return a && a.length ? a.pop() : null; }
+function poolFree(c) {
+  if (c._in) return; c._in = true; c.mesh.removeFromParent();
+  let a = POOL.get(c.key); if (!a) POOL.set(c.key, a = []);
+  if (a.length < POOL_MAX && c.mat.fragmentShader === c._fs && !(c.mat.userData && c.mat.userData.enT)) a.push(c); else c.kill();
+}
+// 從池子拿出來：網格物件（Mesh）換一個新的（幾何、材質、陣列照用）。three 在 renderOrder、深度都一樣時照物件的建立順序畫 →
+//   用新的網格，同一個特效裡各零件的先後順序才會跟「每次新建」時一樣（以前的位置、renderOrder、看不看得見也就不用重設）；材質的模板設定重設（手上的球會被主程式設模板）
+function reuse(c) {
+  const t = c.mat, old = c.mesh; c._in = false; c.first = false;
+  if (old.isInstancedMesh) { c.mesh = new THREE.InstancedMesh(old.geometry, t, 0); c.mesh.instanceMatrix = old.instanceMatrix; c.mesh.count = 0; } else c.mesh = new THREE.Mesh(old.geometry, t);
+  c.mesh.frustumCulled = old.frustumCulled;
+  t.stencilWrite = false; t.stencilRef = 0; t.stencilFunc = THREE.AlwaysStencilFunc; t.stencilFail = t.stencilZFail = t.stencilZPass = THREE.KeepStencilOp;
+}
+// 共用幾何：內容固定的網格整個模組只建一份（標 userData.shared → 任何特效的 dispose 都不會釋放它）
+const GEOS = new Map();
+function geoOf(key, make) { let g = GEOS.get(key); if (g) return g; g = make(); if (GEOS.size < 48) { g.userData.shared = true; GEOS.set(key, g); } return g; }
+// 單一網格的零件（火焰外殼、熔岩柱、雪牆）：材質進池子，重用時 uniform 重設回預設值。幾何不是共用的（快取滿了）就不進池子，照舊由 dispose 釋放
+function meshPart(key, geo, order, makeMat) {
+  let c = geo.userData.shared ? poolTake(key) : null;
+  if (c) { reuse(c); c.mesh.geometry = geo; const d = c.def, u = c.mat.uniforms; for (const k in d) { if (typeof d[k] === 'number') u[k].value = d[k]; else u[k].value.copy(d[k]); } }
+  else {
+    const mat = makeMat(), mesh = new THREE.Mesh(geo, mat), def = {}; for (const k in mat.uniforms) { const x = mat.uniforms[k]; if (!x._q) def[k] = typeof x.value === 'number' ? x.value : x.value.clone(); }
+    c = { key, mesh, mat, def, _fs: mat.fragmentShader, _in: false, first: true, kill() { }, free() { poolFree(c); } };
+    if (!geo.userData.shared) { mesh.renderOrder = order; return c; }
+  }
+  c.mesh.renderOrder = order; MADE.push(c); return c;
+}
+const SPH_ALL = {};
 // 帶狀閃電／火花（3D 路徑，寬度朝鏡頭展開）
 // uWK＝寬度倍率、uMinPx＝最細幾像素（半寬）、uNear＝離鏡頭這段距離內淡出（公尺，y=0 關）、uFace＝只畫朝向鏡頭那半邊（貼在球面上的裂紋用）
 const RIB_VS = `attribute vec3 tang; attribute vec4 aw; uniform float uVH; uniform float uWK; uniform float uMinPx; uniform vec2 uNear; uniform float uFace;
@@ -113,20 +158,31 @@ void main(){ float d=abs(vS); float b=clamp(vB,0.,4.); vec3 c; float a;
  gl_FragColor=vec4(c,a); }`;
 class Ribbons {
   // o.mode：0 一般、1 閃電（bolt）、2 風雪帶（soft）；o.wk 寬度倍率；o.minPx 最細半寬像素；o.near [淡出起點, 終點]（公尺）；o.face 只畫朝鏡頭那面；o.streak 沿長度細絲紋密度
-  constructor(maxV, o = {}) {
-    this.maxV = maxV; const g = this.geo = new THREE.BufferGeometry();
+  static get(maxV, o = {}) { const mode = o.mode ?? 0, key = 'R' + mode + '|' + maxV; let c = poolTake(key); if (c) reuse(c); else { c = new Ribbons(maxV, mode); c.key = key; } c.init(o); MADE.push(c); return c; }
+  constructor(maxV, mode) {
+    this.maxV = maxV; this.mode = mode; const g = this.geo = new THREE.BufferGeometry();
     this.pos = new Float32Array(maxV * 3); this.tan = new Float32Array(maxV * 3); this.aw = new Float32Array(maxV * 4); this.idx = new Uint16Array(maxV * 3);
-    const D = THREE.DynamicDrawUsage, mode = o.mode ?? 0;
+    const D = THREE.DynamicDrawUsage;
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(D)); g.setAttribute('tang', new THREE.BufferAttribute(this.tan, 3).setUsage(D));
     g.setAttribute('aw', new THREE.BufferAttribute(this.aw, 4).setUsage(D)); g.setIndex(new THREE.BufferAttribute(this.idx, 1).setUsage(D));
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uCore: { value: new THREE.Color(o.core ?? 0xfbf6ff) }, uHalo: { value: new THREE.Color(o.halo ?? 0x9a5cff) }, uCoreW: { value: o.coreW ?? 0.3 }, uInk: { value: new THREE.Color(o.ink ?? 0x45159e) }, uInkA: { value: o.inkA ?? 0.42 }, uHaloA: { value: o.haloA ?? 0.55 }, uVH: VH,
-      uWK: { value: o.wk ?? (mode === 1 ? 1.15 : 1.6) }, uMinPx: { value: o.minPx ?? (mode === 1 ? 2.2 : 3) }, uNear: { value: new THREE.Vector2(...(o.near ?? [0, 0])) }, uFace: { value: o.face ? 1 : 0 }, uStreak: { value: o.streak ?? 0 } },
-      defines: { MODE: mode }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PM, depthTest: o.depthTest ?? false, side: THREE.DoubleSide });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 3; this.n = 0; this.ni = 0;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uCore: { value: new THREE.Color() }, uHalo: { value: new THREE.Color() }, uCoreW: { value: 0 }, uInk: { value: new THREE.Color() }, uInkA: { value: 0 }, uHaloA: { value: 0 }, uVH: VH,
+      uWK: { value: 1 }, uMinPx: { value: 1 }, uNear: { value: new THREE.Vector2() }, uFace: { value: 0 }, uStreak: { value: 0 } },
+      defines: { MODE: mode }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PM, depthTest: false, side: THREE.DoubleSide });
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this._fs = this.mat.fragmentShader; this._in = false; this.first = true;
   }
+  // 每次使用（新建或從池子拿出來）都把所有設定重設一遍
+  init(o) {
+    const u = this.mat.uniforms, mode = this.mode, nr = o.near ?? [0, 0];
+    u.uCore.value.set(o.core ?? 0xfbf6ff); u.uHalo.value.set(o.halo ?? 0x9a5cff); u.uCoreW.value = o.coreW ?? 0.3; u.uInk.value.set(o.ink ?? 0x45159e); u.uInkA.value = o.inkA ?? 0.42; u.uHaloA.value = o.haloA ?? 0.55;
+    u.uWK.value = o.wk ?? (mode === 1 ? 1.15 : 1.6); u.uMinPx.value = o.minPx ?? (mode === 1 ? 2.2 : 3); u.uNear.value.set(nr[0], nr[1]); u.uFace.value = o.face ? 1 : 0; u.uStreak.value = o.streak ?? 0;
+    this.mat.depthTest = o.depthTest ?? false; this.mesh.renderOrder = o.order ?? 3; this.n = 0; this.ni = 0; this.geo.setDrawRange(0, 0);
+  }
+  free() { poolFree(this); }
+  kill() { this.geo.dispose(); }
   begin() { this.n = 0; this.ni = 0; }
-  line(P, w0, w1, b0, b1) {
-    const np = P.length / 3; if (np < 2 || this.n + np * 2 > this.maxV) return;
+  // np：只用 P 的前 np 個點（不給＝全部）
+  line(P, w0, w1, b0, b1, np = P.length / 3) {
+    if (np < 2 || this.n + np * 2 > this.maxV) return;
     const { pos, tan, aw, idx } = this; let v = this.n;
     for (let i = 0; i < np; i++) {
       const u = i / (np - 1), a = Math.max(0, i - 1), c = Math.min(np - 1, i + 1);
@@ -155,9 +211,11 @@ class Ribbons {
     this.n = v;
   }
   spark(x, y, z, vx, vy, vz, len, w, b) { const P = SPARK_P; P[0] = x; P[1] = y; P[2] = z; P[3] = x - vx * len; P[4] = y - vy * len; P[5] = z - vz * len; this.line(P, w, w * 0.5, b, b * 0.2); }   // 效能：共用一個暫存陣列（line 不會留著它）
+  // 效能：只上傳這一格真的有寫的那一段（以前每格整塊頂點＋索引都重傳，電漿爆的兩條帶子一格就傳將近 1 MB）；這一格沒東西就整個不畫
   end() {
-    this.geo.setDrawRange(0, this.ni);
-    for (const k of ['position', 'tang', 'aw']) this.geo.attributes[k].needsUpdate = true; this.geo.index.needsUpdate = true;
+    const g = this.geo, A = g.attributes, n = this.n, ni = this.ni; g.setDrawRange(0, ni); this.mesh.visible = ni > 0 || this.first; if (!ni) return;
+    A.position.clearUpdateRanges(); A.position.addUpdateRange(0, n * 3); A.position.needsUpdate = true; A.tang.clearUpdateRanges(); A.tang.addUpdateRange(0, n * 3); A.tang.needsUpdate = true;
+    A.aw.clearUpdateRanges(); A.aw.addUpdateRange(0, n * 4); A.aw.needsUpdate = true; g.index.clearUpdateRanges(); g.index.addUpdateRange(0, ni); g.index.needsUpdate = true;
   }
 }
 
@@ -171,22 +229,28 @@ void main(){ float r2=dot(vUv,vUv); if(r2>1.) discard; float g=(exp(-r2*3.2)-.04
  float a=clamp(g*vC.a+k*.9,0.,1.); gl_FragColor=vec4(c,a); }`;
 // 立體球的細分：桌機 3 層（320 面）；手機 1 層（80 面，三角形數跟 lowpoly 的平面貼片差不多）
 const SPH_DET = (typeof location !== 'undefined' && /[?&]mobile(&|$)/.test(location.search)) || (typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) ? 1 : 3;
+// 效能：光暈／雲團用的球只細分一次，每個零件複製它的頂點（以前每建一個零件就重新細分一顆 320 面的球）；零件的幾何會被釋放，所以用複製的、不共用
+function sphBase() { return SPH_ALL.g || (SPH_ALL.g = new THREE.IcosahedronGeometry(1, SPH_DET)); }
 class Glows {
-  constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, SPH_DET);   /* V0.1.28 classic：立體（320 面球，朝鏡頭那一半畫出來、有前後深度），不是平面貼片 */
-    g.index = q.index; g.setAttribute('position', q.attributes.position);
+  static get(max, o = {}) { const key = 'G' + max; let c = poolTake(key); if (c) reuse(c); else { c = new Glows(max); c.key = key; } c.init(o); MADE.push(c); return c; }
+  constructor(max) {
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = sphBase();   /* V0.1.28 classic：立體（320 面球，朝鏡頭那一半畫出來、有前後深度），不是平面貼片 */
+    g.index = q.index ? q.index.clone() : null; g.setAttribute('position', q.attributes.position.clone());
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.s = new Float32Array(max * 2); this.max = max;
     const D = THREE.DynamicDrawUsage;
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(this.p, 3).setUsage(D)); g.setAttribute('iCol', new THREE.InstancedBufferAttribute(this.c, 4).setUsage(D)); g.setAttribute('iSK', new THREE.InstancedBufferAttribute(this.s, 2).setUsage(D));
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uHot: { value: new THREE.Color(o.hot ?? 0xfffaf2) } }, vertexShader: GL_VS, fragmentShader: GL_FS, ...PM, depthTest: false });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 4; this.n = 0;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uHot: { value: new THREE.Color() } }, vertexShader: GL_VS, fragmentShader: GL_FS, ...PM, depthTest: false });
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this._fs = this.mat.fragmentShader; this._in = false; this.first = true;
   }
+  init(o) { this.mat.uniforms.uHot.value.set(o.hot ?? 0xfffaf2); this.mesh.renderOrder = o.order ?? 4; this.n = 0; this.geo.instanceCount = 0; }
+  free() { poolFree(this); }
+  kill() { this.geo.dispose(); }
   begin() { this.n = 0; }
   add(x, y, z, size, r, g, b, a, core = 0) {
     if (this.n >= this.max || size <= 0 || a <= 0.002 && core <= 0.002) return; const i = this.n++;
     this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z; this.c[i * 4] = r; this.c[i * 4 + 1] = g; this.c[i * 4 + 2] = b; this.c[i * 4 + 3] = a; this.s[i * 2] = size; this.s[i * 2 + 1] = core;
   }
-  end() { this.geo.instanceCount = this.n; for (const k of ['iPos', 'iCol', 'iSK']) this.geo.attributes[k].needsUpdate = true; }
+  end() { const A = this.geo.attributes; this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 || this.first; A.iPos.needsUpdate = true; A.iCol.needsUpdate = true; A.iSK.needsUpdate = true; }   // 效能：這一格一顆都沒有就整個不畫
 }
 
 // 體積雲團（蒸氣、塵土、煙）：3D 空間裡的一團團軟雲，每團程序雜訊邊緣＋假體積打光（光從世界上方來，任何角度都對），
@@ -196,14 +260,16 @@ varying vec2 vUv; varying vec4 vC; varying vec4 vE; varying vec4 vS; varying vec
 void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.); float sc=length(modelViewMatrix[0].xyz);
  float c=cos(iS.z), s=sin(iS.z); mv.xy+=mat2(c,s,-s,c)*position.xy*iS.x*sc; vec4 m3=mv; m3.z+=position.z*iS.x*sc; gl_Position=projectionMatrix*m3;
  vUv=position.xy; vC=iCol; if(uNear.y>0.&&projectionMatrix[2][3]!=0.) vC.a*=smoothstep(uNear.x,uNear.y,-mv.z); vE=iEm; vS=iS; vec3 l=normalize((viewMatrix*vec4(uLight,0.)).xyz); l.xy=mat2(c,-s,s,c)*l.xy; vL=l; }`;
-const PF_FS = `uniform float uOct; uniform float uT; uniform vec3 uShade; uniform float uSoft; uniform float uPost; varying vec2 vUv; varying vec4 vC; varying vec4 vE; varying vec4 vS; varying vec3 vL; ${NOISE}
-void main(){ vec2 u=vUv; float r=length(u); if(r>1.) discard;
- vec2 q=u*1.25+vS.y*17.3; float n=0.,a=.5,tot=0.;
- for(int i=0;i<4;i++){ if(float(i)>=uOct) break; n+=a*n2(q+vec2(uT*.12*float(i+1),-uT*.07)); tot+=a; q=q*2.07+vec2(3.1,1.7); a*=.52; } n/=tot;
+const PF_FS = `uniform float uOct; uniform float uQw; uniform float uT; uniform vec3 uShade; uniform float uSoft; uniform float uPost; varying vec2 vUv; varying vec4 vC; varying vec4 vE; varying vec4 vS; varying vec3 vL; ${NOISE}
+void main(){ vec2 u=vUv; float r=length(u); if(r>1.||vC.a<=0.) discard;   // 效能：不透明度是 0（近鏡頭淡出）→ 不算雜訊（結果一樣）
+ vec2 q=u*1.25+vS.y*17.3; float n=0.,a=.5,tot=0.; float act=1.+(uOct-1.)*uQw;   // 效能：實際算幾層（全品質＝uOct，跟原本完全一樣；降品質時最後一層的比重慢慢降到 0 再整層不算。除以總比重 → 平均濃度不變，只是較粗）
+ for(int i=0;i<4;i++){ if(float(i)>=act) break; float wk=min(act-float(i),1.); n+=a*wk*n2(q+vec2(uT*.12*float(i+1),-uT*.07)); tot+=a*wk; q=q*2.07+vec2(3.1,1.7); a*=.52; } n/=tot;
  float rr=r+(n-.5)*1.1*vS.w;
  float d=mix(smoothstep(1.,uSoft,rr)*smoothstep(1.,.72,r), smoothstep(1.,.87,rr)*smoothstep(1.,.93,r), uPost);   // V0.1.27（B §1-S6）：低多邊形雲團＝邊緣切硬（不是高斯圓斑）
- vec2 qq=u*2.6+vS.y*5.+vec2(0.,-uT*.1); float c0=n2(qq), cx=n2(qq+vec2(.2,0.)), cy=n2(qq+vec2(0.,.2));
- vec2 g=vec2(cx-c0,cy-c0)*5.;
+ if(d<=0.) discard;   // 效能：雲團邊緣外面（濃度 0 → 顏色、自發光都是 0）→ 不算下面的假法線（結果一樣）
+ vec2 g=vec2(0.);
+ if(uQw>0.){ vec2 qq=u*2.6+vS.y*5.+vec2(0.,-uT*.1); float c0=n2(qq), cx=n2(qq+vec2(.2,0.)), cy=n2(qq+vec2(0.,.2));
+  g=vec2(cx-c0,cy-c0)*5.; if(uQw<1.) g*=uQw; }   // 效能：品質降低時假法線的細節淡掉（變成單純的球面打光）
  vec3 N=normalize(vec3(u*1.1-g*.45, sqrt(max(0.,1.-r*r))+.1));
  float L=clamp(dot(N,vL)*.72+.36,0.,1.); L=mix(L,floor(L*2.999)/2.,uPost);   // 2～3 階明暗（上亮下暗）
  float dens=d*mix(.55+.75*n,.82+.2*n,uPost);
@@ -212,17 +278,25 @@ void main(){ vec2 u=vUv; float r=length(u); if(r>1.) discard;
  vec3 em=vE.rgb*vE.a*d*(.4+.9*n);
  gl_FragColor=vec4(col*al+em*vC.a*(1.-.5*d), al); }`;
 class Puffs {
-  constructor(max, o = {}) {
-    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = new THREE.IcosahedronGeometry(1, SPH_DET);   /* V0.1.28 classic：立體（320 面球，朝鏡頭那一半畫出來、有前後深度），不是平面貼片 */
-    g.index = q.index; g.setAttribute('position', q.attributes.position); this.max = max;
+  static get(max, o = {}) { const key = 'P' + max; let c = poolTake(key); if (c) reuse(c); else { c = new Puffs(max); c.key = key; } c.init(o); MADE.push(c); return c; }
+  constructor(max) {
+    const g = this.geo = new THREE.InstancedBufferGeometry(); const q = sphBase();   /* V0.1.28 classic：立體（320 面球，朝鏡頭那一半畫出來、有前後深度），不是平面貼片 */
+    g.index = q.index ? q.index.clone() : null; g.setAttribute('position', q.attributes.position.clone()); this.max = max;
     this.buf = new Float32Array(max * 16); this.ord = new Uint16Array(max); this.dk = new Float32Array(max);
     this.p = new Float32Array(max * 3); this.c = new Float32Array(max * 4); this.e = new Float32Array(max * 4); this.s = new Float32Array(max * 4);
     const D = THREE.DynamicDrawUsage;
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(this.p, 3).setUsage(D)); g.setAttribute('iCol', new THREE.InstancedBufferAttribute(this.c, 4).setUsage(D));
     g.setAttribute('iEm', new THREE.InstancedBufferAttribute(this.e, 4).setUsage(D)); g.setAttribute('iS', new THREE.InstancedBufferAttribute(this.s, 4).setUsage(D));
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uOct: { value: o.oct ?? 3 }, uT: { value: 0 }, uShade: { value: new THREE.Vector3(...(o.shade ?? [0.6, 0.64, 0.72])) }, uSoft: { value: o.soft ?? 0.3 }, uPost: { value: o.post ?? 0 },   /* V0.1.28 classic：預設柔邊寫實雲（lowpoly 版是切硬邊） */ uLight: { value: new THREE.Vector3(0.35, 1, 0.25).normalize() }, uNear: { value: new THREE.Vector2(...(o.near ?? [0, 0])) } }, vertexShader: PF_VS, fragmentShader: PF_FS, ...PM, depthTest: false });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 2; this.n = 0;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uOct: { value: 3 }, uQw: QF.uQw, uT: { value: 0 }, uShade: { value: new THREE.Vector3() }, uSoft: { value: 0.3 }, uPost: { value: 0 }, uLight: { value: new THREE.Vector3(0.35, 1, 0.25).normalize() }, uNear: { value: new THREE.Vector2() } }, vertexShader: PF_VS, fragmentShader: PF_FS, ...PM, depthTest: false });
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this._fs = this.mat.fragmentShader; this._in = false; this.first = true;
   }
+  init(o) {
+    const u = this.mat.uniforms, sh = o.shade ?? [0.6, 0.64, 0.72], nr = o.near ?? [0, 0];
+    u.uOct.value = o.oct ?? 3; u.uT.value = 0; u.uShade.value.set(sh[0], sh[1], sh[2]); u.uSoft.value = o.soft ?? 0.3; u.uPost.value = o.post ?? 0;   /* V0.1.28 classic：預設柔邊寫實雲（lowpoly 版是切硬邊） */
+    u.uNear.value.set(nr[0], nr[1]); this.mesh.renderOrder = o.order ?? 2; this.n = 0; this.geo.instanceCount = 0;
+  }
+  free() { poolFree(this); }
+  kill() { this.geo.dispose(); }
   begin(t = 0) { this.n = 0; this.mat.uniforms.uT.value = t; }
   // 位置、大小、顏色 rgb、不透明度、自發光 rgb、自發光強度、種子、粗糙度
   add(x, y, z, size, r, g, b, a, er = 0, eg = 0, eb = 0, ek = 0, seed = 0, rough = 1) {
@@ -234,16 +308,16 @@ class Puffs {
     const n = this.n, B = this.buf, ord = this.ord, dk = this.dk;
     let cx = 0, cy = 0, cz = 1e4;
     if (CAM) { this.mesh.updateWorldMatrix(true, false); _m4.copy(this.mesh.matrixWorld).invert(); CAM.updateMatrixWorld(); _v1.setFromMatrixPosition(CAM.matrixWorld).applyMatrix4(_m4); cx = _v1.x; cy = _v1.y; cz = _v1.z; }
-    for (let i = 0; i < n; i++) { ord[i] = i; const o = i * 16; dk[i] = (B[o] - cx) ** 2 + (B[o + 1] - cy) ** 2 + (B[o + 2] - cz) ** 2; }
-    const idx = Array.from(ord.subarray(0, n)).sort((a, b) => dk[b] - dk[a]);
+    // 效能：排序不配置陣列（以前每格每組雲團都複製一份再排）。從編號順序開始做插入排序：距離一樣的照編號，跟原本的穩定排序結果完全一樣
+    for (let i = 0; i < n; i++) { const o = i * 16; dk[i] = (B[o] - cx) ** 2 + (B[o + 1] - cy) ** 2 + (B[o + 2] - cz) ** 2; const d = dk[i]; let j = i - 1; while (j >= 0 && dk[ord[j]] < d) { ord[j + 1] = ord[j]; j--; } ord[j + 1] = i; }
     for (let j = 0; j < n; j++) {
-      const o = idx[j] * 16;
+      const o = ord[j] * 16;
       this.p[j * 3] = B[o]; this.p[j * 3 + 1] = B[o + 1]; this.p[j * 3 + 2] = B[o + 2];
       this.c[j * 4] = B[o + 3]; this.c[j * 4 + 1] = B[o + 4]; this.c[j * 4 + 2] = B[o + 5]; this.c[j * 4 + 3] = B[o + 6];
       this.e[j * 4] = B[o + 7]; this.e[j * 4 + 1] = B[o + 8]; this.e[j * 4 + 2] = B[o + 9]; this.e[j * 4 + 3] = B[o + 10];
       this.s[j * 4] = B[o + 11]; this.s[j * 4 + 1] = B[o + 12]; this.s[j * 4 + 2] = B[o + 13]; this.s[j * 4 + 3] = B[o + 14];
     }
-    this.geo.instanceCount = n; for (const k of ['iPos', 'iCol', 'iEm', 'iS']) this.geo.attributes[k].needsUpdate = true;
+    const A = this.geo.attributes; this.geo.instanceCount = n; this.mesh.visible = n > 0 || this.first; A.iPos.needsUpdate = true; A.iCol.needsUpdate = true; A.iEm.needsUpdate = true; A.iS.needsUpdate = true;   // 效能：這一格一團都沒有就整個不畫
   }
 }
 const _m4 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s1 = new THREE.Vector3(), _e1 = new THREE.Euler();
@@ -292,18 +366,26 @@ void main(){ vec3 E=viewDir(); vec3 LW=normalize(vec3(.35,1.,.3));
  c+=uFlash*vB.w;
  gl_FragColor=vec4(c*a,a); }`;
 class Solids {
-  constructor(geo, max, kind, o = {}) {
+  static get(geo, max, kind, o = {}) { const key = 'S' + (geo.userData.gk || geo.uuid) + '|' + max + '|' + kind; let c = poolTake(key); if (c) reuse(c); else { c = new Solids(geo, max, kind); c.key = key; } c.init(o); MADE.push(c); return c; }
+  constructor(geo, max, kind) {
     const g = this.geo = geo.clone(); this.max = max;
     this.a = new Float32Array(max * 4); this.b = new Float32Array(max * 4);
     const D = THREE.DynamicDrawUsage;
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(this.a, 4).setUsage(D)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(this.b, 4).setUsage(D));
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uKind: { value: kind }, uCrF: { value: o.crf ?? 1 }, uSmooth: { value: o.smooth ? 1 : 0 }, uHotA: { value: new THREE.Color(o.hotA ?? 0xe0300a) }, uHotB: { value: new THREE.Color(o.hotB ?? 0xffd070) }, uFlash: { value: new THREE.Color(o.flash ?? 0x9a70ff) }, uNear: { value: new THREE.Vector2(...(o.near ?? [0, 0])) } },
+      uniforms: { uKind: { value: kind }, uCrF: { value: 1 }, uSmooth: { value: 0 }, uHotA: { value: new THREE.Color() }, uHotB: { value: new THREE.Color() }, uFlash: { value: new THREE.Color() }, uNear: { value: new THREE.Vector2() } },
       vertexShader: SD_VS, fragmentShader: SD_FS, ...PM, depthTest: true, depthWrite: kind < 0.5, side: kind > 0.5 && kind < 1.5 ? THREE.DoubleSide : THREE.FrontSide
     });
-    this.mesh = new THREE.InstancedMesh(g, this.mat, max); this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order ?? 3; this.mesh.count = 0; this.n = 0;
-    this.mesh.instanceMatrix.setUsage(D);
+    this.mesh = new THREE.InstancedMesh(g, this.mat, max); this.mesh.frustumCulled = false; this.mesh.count = 0; this.n = 0;
+    this.mesh.instanceMatrix.setUsage(D); this._fs = this.mat.fragmentShader; this._in = false; this.first = true;
   }
+  init(o) {
+    const u = this.mat.uniforms, nr = o.near ?? [0, 0];
+    u.uCrF.value = o.crf ?? 1; u.uSmooth.value = o.smooth ? 1 : 0; u.uHotA.value.set(o.hotA ?? 0xe0300a); u.uHotB.value.set(o.hotB ?? 0xffd070); u.uFlash.value.set(o.flash ?? 0x9a70ff); u.uNear.value.set(nr[0], nr[1]);
+    this.mesh.renderOrder = o.order ?? 3; this.mesh.count = 0; this.n = 0;
+  }
+  free() { poolFree(this); }
+  kill() { this.geo.dispose(); this.mesh.dispose(); }
   begin() { this.n = 0; }
   // q: THREE.Quaternion；sx,sy,sz 縮放
   add(x, y, z, q, sx, sy, sz, r, g, b, a, heat = 0, seed = 0, frost = 0, flash = 0) {
@@ -311,7 +393,7 @@ class Solids {
     _m4.compose(_v1.set(x, y, z), q, _s1.set(sx, sy, sz)); this.mesh.setMatrixAt(i, _m4);
     this.a[i * 4] = r; this.a[i * 4 + 1] = g; this.a[i * 4 + 2] = b; this.a[i * 4 + 3] = a; this.b[i * 4] = heat; this.b[i * 4 + 1] = seed % 31; this.b[i * 4 + 2] = frost; this.b[i * 4 + 3] = flash;
   }
-  end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.geo.attributes.iA.needsUpdate = true; this.geo.attributes.iB.needsUpdate = true; }
+  end() { this.mesh.count = this.n; this.mesh.visible = this.n > 0 || this.first; this.mesh.instanceMatrix.needsUpdate = true; this.geo.attributes.iA.needsUpdate = true; this.geo.attributes.iB.needsUpdate = true; }   // 效能：這一格一顆都沒有就整個不畫
 }
 // 依種子與時間的翻滾姿態
 function tumble(q, rs, t, spin = 1) { const ax = unit(rs); _v2.set(ax[0], ax[1], ax[2]); q.setFromAxisAngle(_v2, rs() * 6.28 + t * spin * (1 + 3 * rs())); return q; }
@@ -352,11 +434,18 @@ function GEO() {
       g.computeVertexNormals(); return g;
     })(),
   };
+  for (const k in _G) _G[k].userData.gk = k;   // 實體零件的池子用這個名字分種類
   return _G;
 }
 
-function disposeAll(o) { o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
-function api(obj, update, extra) { return { obj, update, dispose() { obj.removeFromParent(); disposeAll(obj); if (extra) extra(); } }; }
+function disposeAll(o) { o.traverse(m => { if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
+// 效能：dispose 時先把這次用到的零件收回池子、再讓借來的其他模組特效（extra）自己收（它們有自己的池子；以前這裡先把它們的材質、共用幾何整個釋放掉，
+//   它們的池子拿回去還要重新初始化），最後才釋放剩下沒進池子的東西。dispose 可能被呼叫兩次 → 第二次不做事；dispose 之後 update 不再動（零件可能已經被別的特效拿去用）
+function api(obj, update, extra) {
+  const comps = MADE; MADE = []; let dead = false;
+  return { obj, update(t, dt, st) { if (dead) return false; syncQ(); return update(t, dt, st); },
+    dispose() { if (dead) return; dead = true; obj.removeFromParent(); for (const c of comps) c.free(); if (extra) extra(); disposeAll(obj); } };
+}
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 function localDir(obj, d) { obj.updateWorldMatrix(true, false); obj.getWorldQuaternion(_q).invert(); return _v.copy(d).applyQuaternion(_q).normalize(); }
 
@@ -366,13 +455,13 @@ export function createSteamBurst(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 11, DUR = 2.8;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const G = GEO();
-  const back = new Glows(6, { order: 0 }); obj.add(back.mesh);
-  const pf = new Puffs(mob ? 48 : 110, { order: 2, oct: mob ? 2 : 3, shade: [0.5, 0.56, 0.66], soft: 0.25 }); obj.add(pf.mesh);
-  const cores = new Puffs(mob ? 8 : 16, { order: 3, oct: mob ? 2 : 3, shade: [0.5, 0.5, 0.5], soft: 0.2 }); obj.add(cores.mesh);
-  const drops = new Solids(mob ? G.dropLo : G.drop, mob ? 22 : 46, 2, { order: 3 }); obj.add(drops.mesh);
-  const chips = new Solids(G.shard, mob ? 8 : 18, 1, { order: 3 }); obj.add(chips.mesh);
-  const sp = new Ribbons(mob ? 500 : 1100, { order: 4, core: 0xfff0c0, halo: 0xff6a12, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
-  const gl = new Glows(12, { order: 5 }); obj.add(gl.mesh);
+  const back = Glows.get(6, { order: 0 }); obj.add(back.mesh);
+  const pf = Puffs.get(mob ? 48 : 110, { order: 2, oct: mob ? 2 : 3, shade: [0.5, 0.56, 0.66], soft: 0.25 }); obj.add(pf.mesh);
+  const cores = Puffs.get(mob ? 8 : 16, { order: 3, oct: mob ? 2 : 3, shade: [0.5, 0.5, 0.5], soft: 0.2 }); obj.add(cores.mesh);
+  const drops = Solids.get(mob ? G.dropLo : G.drop, mob ? 22 : 46, 2, { order: 3 }); obj.add(drops.mesh);
+  const chips = Solids.get(G.shard, mob ? 8 : 18, 1, { order: 3 }); obj.add(chips.mesh);
+  const sp = Ribbons.get(mob ? 500 : 1100, { order: 4, core: 0xfff0c0, halo: 0xff6a12, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
+  const gl = Glows.get(12, { order: 5 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion();
   const NB = mob ? 30 : 72, NC = mob ? 14 : 34;
   function update(t) {
@@ -507,14 +596,14 @@ function ghostTint(root) {
 export function createPlasmaBurst(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 23, DUR = 1.8, TC = 0.55, TD = 0.7;   // V0.1.27 PC（B §8.1）：0.55 秒漲大 → 0.15 秒塌縮到 70% → 炸開，1 秒內收掉
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
-  const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
+  const back = Glows.get(4, { order: 0 }); obj.add(back.mesh);
   const NW = mob ? 2 : 5, wisps = [];   // 手機：小鬼火 3 → 2 團（每團都是一塊要逐點計算的立體火焰，量到整招是舊版的 6.7 倍）
   const mk = (sd, st) => { const h = FIRE.createOrb({ mobile: mob, seed: sd, stepsM: st }); ghostTint(h.obj); obj.add(h.obj); return h; };   // V0.1.28 classic：換回 V0.1.26 的藍紫鬼火
   const main = mk(seed, 6);
   for (let k = 0; k < NW; k++) wisps.push({ h: mk(seed + 3 + k, 4), st: { flying: true, dir: new THREE.Vector3(1, 0, 0), heat: 0.6 }, p: new THREE.Vector3(), q: new THREE.Vector3() });
-  const ribP = new Ribbons(mob ? 5000 : 10000, { order: 30, mode: 1, core: 0xfdfbff, halo: 0x6a3cff, haloA: 0.55 }); obj.add(ribP.mesh);
-  const ribB = new Ribbons(mob ? 4000 : 8000, { order: 30, mode: 1, core: 0xf6fcff, halo: 0x2a6cff, ink: 0x14247e, haloA: 0.55 }); obj.add(ribB.mesh);
-  const gl = new Glows(12, { order: 31 }); obj.add(gl.mesh);
+  const ribP = Ribbons.get(mob ? 5000 : 10000, { order: 30, mode: 1, core: 0xfdfbff, halo: 0x6a3cff, haloA: 0.55 }); obj.add(ribP.mesh);
+  const ribB = Ribbons.get(mob ? 4000 : 8000, { order: 30, mode: 1, core: 0xf6fcff, halo: 0x2a6cff, ink: 0x14247e, haloA: 0.55 }); obj.add(ribB.mesh);
+  const gl = Glows.get(12, { order: 31 }); obj.add(gl.mesh);
   const mainSt = { flying: false, heat: 1 }; let boom = null, last = 0;
   function update(t) {
     const dt = Math.max(0, Math.min(0.05, t - last)); last = t;
@@ -570,12 +659,12 @@ export function createPlasmaBurst(opts = {}) {
 export function createIceStorm(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 31, DUR = 3.0, TS = 2.25, RR = 0.72, N = 6, NI = mob ? 4 : 7, NSD = mob ? 1 : 2, NDUST = mob ? 18 : 40;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
-  const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
-  const mist = new Puffs(mob ? 16 : 34, { order: 1, oct: 2, shade: [0.46, 0.54, 0.7], soft: 0.15 }); obj.add(mist.mesh);
-  const cry = new Solids(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: 0xb8a8ff }); obj.add(cry.mesh);
-  const shards = new Solids(G.shard, (mob ? 36 : 60) + NDUST, 1, { order: 2, flash: 0xb8a8ff }); obj.add(shards.mesh);
-  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x6a5cff, haloA: 0.6 }); obj.add(rib.mesh);
-  const gl = new Glows(28, { order: 4 }); obj.add(gl.mesh);
+  const back = Glows.get(4, { order: 0 }); obj.add(back.mesh);
+  const mist = Puffs.get(mob ? 16 : 34, { order: 1, oct: 2, shade: [0.46, 0.54, 0.7], soft: 0.15 }); obj.add(mist.mesh);
+  const cry = Solids.get(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: 0xb8a8ff }); obj.add(cry.mesh);
+  const shards = Solids.get(G.shard, (mob ? 36 : 60) + NDUST, 1, { order: 2, flash: 0xb8a8ff }); obj.add(shards.mesh);
+  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x6a5cff, haloA: 0.6 }); obj.add(rib.mesh);
+  const gl = Glows.get(28, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   const pos = [], tips = [], inner = [];
   const spin = t => 0.5 * t + 0.55 * t * t;
@@ -695,12 +784,12 @@ export function createIceStorm(opts = {}) {
 export function createMagnetRocks(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 41, DUR = 3.0, TP = 2.2, TX = 2.45, NR = mob ? 5 : 7, NP = mob ? 6 : 14;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
-  const back = new Glows(4, { order: 0 }); obj.add(back.mesh);
-  const dust = new Puffs(mob ? 14 : 30, { order: 1, oct: mob ? 2 : 3, shade: [0.55, 0.52, 0.5], soft: 0.25 }); obj.add(dust.mesh);
-  const rocksA = new Solids(G.rockA, NR, 0, { order: 2 }); obj.add(rocksA.mesh);
-  const peb = new Solids(G.pebble, NP + (mob ? 26 : 56), 0, { order: 2 }); obj.add(peb.mesh);
-  const rib = new Ribbons(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x7a48ff }); obj.add(rib.mesh);
-  const gl = new Glows(20, { order: 4 }); obj.add(gl.mesh);
+  const back = Glows.get(4, { order: 0 }); obj.add(back.mesh);
+  const dust = Puffs.get(mob ? 14 : 30, { order: 1, oct: mob ? 2 : 3, shade: [0.55, 0.52, 0.5], soft: 0.25 }); obj.add(dust.mesh);
+  const rocksA = Solids.get(G.rockA, NR, 0, { order: 2 }); obj.add(rocksA.mesh);
+  const peb = Solids.get(G.pebble, NP + (mob ? 26 : 56), 0, { order: 2 }); obj.add(peb.mesh);
+  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x7a48ff }); obj.add(rib.mesh);
+  const gl = Glows.get(20, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(); const P = [];
   const orb = Array.from({ length: NR + NP }, (_, i) => {
     const r = RNG(seed, i), big = i < NR;
@@ -836,17 +925,19 @@ export function createLavaBurst(opts = {}) {
   const mob = !!opts.mobile, seed = opts.seed ?? 51, DUR = 4.0, NB = mob ? 16 : 34, NK = mob ? 5 : 9;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
   const cracks = crackMesh(0, { rm: 1.45, f: 3.0, w: 0.04, seed: 5, order: 0 }); obj.add(cracks);
-  const smoke = new Puffs(mob ? 12 : 26, { order: 1, oct: mob ? 2 : 3, shade: [0.45, 0.43, 0.44], soft: 0.22 }); obj.add(smoke.mesh);
-  const back = new Glows(6, { order: 1 }); obj.add(back.mesh);
-  const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.22, 1, mob ? 10 : 16, mob ? 4 : 8, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 1 } }, vertexShader: JET_VS, fragmentShader: JET_FS, ...PM, depthTest: false, side: THREE.DoubleSide }));
-  jet.renderOrder = 2; obj.add(jet);
-  const trail = new Ribbons(mob ? 500 : 1200, { order: 2, core: 0xffd890, halo: 0xff4a08, coreW: 0.25, haloA: 0.7 }); obj.add(trail.mesh);
-  const blobs = new Solids(G.drop, NB, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffd27a, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
-  const chunks = new Solids(G.rockA, NK, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffc060, crf: 0.6 }); obj.add(chunks.mesh);
-  const sp = new Ribbons(mob ? 400 : 900, { order: 4, core: 0xfff0c0, halo: 0xff5a10, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
-  const gl = new Glows(8, { order: 5 }); obj.add(gl.mesh);
+  const smoke = Puffs.get(mob ? 12 : 26, { order: 1, oct: mob ? 2 : 3, shade: [0.45, 0.43, 0.44], soft: 0.22 }); obj.add(smoke.mesh);
+  const back = Glows.get(6, { order: 1 }); obj.add(back.mesh);
+  // 效能：熔岩柱的網格共用一份、材質進池子
+  const jet = meshPart('J', geoOf('jet' + (mob ? 1 : 0), () => new THREE.CylinderGeometry(0.1, 0.22, 1, mob ? 10 : 16, mob ? 4 : 8, true).translate(0, 0.5, 0)), 2,
+    () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 1 } }, vertexShader: JET_VS, fragmentShader: JET_FS, ...PM, depthTest: false, side: THREE.DoubleSide })).mesh;
+  obj.add(jet);
+  const trail = Ribbons.get(mob ? 500 : 1200, { order: 2, core: 0xffd890, halo: 0xff4a08, coreW: 0.25, haloA: 0.7 }); obj.add(trail.mesh);
+  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffd27a, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
+  const chunks = Solids.get(G.rockA, NK, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffc060, crf: 0.6 }); obj.add(chunks.mesh);
+  const sp = Ribbons.get(mob ? 400 : 900, { order: 4, core: 0xfff0c0, halo: 0xff5a10, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
+  const gl = Glows.get(8, { order: 5 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion();
-  const GR = 6.0;
+  const GR = 6.0, TRP = new Array(18).fill(0), TRW = new Array(6).fill(0), TRB = new Array(6).fill(0);
   const fade = t => 1 - sstep(3.4, DUR, t);
   // 拋物線：起點（噴口附近）、速度
   function blob(i) { const r = RNG(seed, i); const a = r() * 6.28, h = 0.35 + 1.0 * r(); return { t0: 0.12 + (i / NB) * 2.9 + 0.08 * r(), vx: Math.cos(a) * h, vz: Math.sin(a) * h, vy: 3.0 + 1.7 * r(), sz: 0.035 + 0.04 * r(), r }; }
@@ -878,8 +969,8 @@ export function createLavaBurst(opts = {}) {
         q.setFromUnitVectors(_v.set(0, 1, 0), _v2.set(b.vx / vl, vy / vl, b.vz / vl));
         blobs.add(x, y, z, q, b.sz, b.sz * (1 + 0.12 * vl), b.sz, 0.25, 0.1, 0.06, a * F, cool, i);
         // 拖尾：沿拋物線往回取幾個點
-        const P = [], W = [], Bv = []; const NS = 6;
-        for (let k = 0; k < NS; k++) { const tk = Math.max(0, te - k * 0.035); P.push(b.vx * tk, Math.max(0, b.vy * tk - 0.5 * GR * tk * tk), b.vz * tk); W.push(b.sz * 0.8 * (1 - k / NS)); Bv.push(1.2 * (1 - k / NS) * F); }
+        const P = TRP, W = TRW, Bv = TRB; const NS = 6;   // 效能：固定長度的暫存陣列
+        for (let k = 0; k < NS; k++) { const tk = Math.max(0, te - k * 0.035); P[k * 3] = b.vx * tk; P[k * 3 + 1] = Math.max(0, b.vy * tk - 0.5 * GR * tk * tk); P[k * 3 + 2] = b.vz * tk; W[k] = b.sz * 0.8 * (1 - k / NS); Bv[k] = 1.2 * (1 - k / NS) * F; }
         trail.curve(P, W, Bv);
       } else {
         q.identity(); const sp2 = 1 + 0.6 * sstep(0, 0.12, after);
@@ -928,11 +1019,11 @@ export function createGlacier(opts = {}) {
   for (let i = 0; i < N1; i++) SPOTS.push([0.55, i / N1 * 6.2832 + 0.3, 1]);
   for (let i = 0; i < N2; i++) SPOTS.push([1.1, i / N2 * 6.2832 + 0.05, 2]);
   const NC = SPOTS.length;
-  const dust = new Puffs(mob ? 26 : 56, { order: 1, oct: mob ? 2 : 3, shade: [0.52, 0.56, 0.64], soft: 0.25 }); obj.add(dust.mesh);
-  const rocks = new Solids(G.pebble, mob ? 22 : 44, 0, { order: 2 }); obj.add(rocks.mesh);
-  const spikes = new Solids(G.spike, NC * 4, 1, { order: 3, flash: 0xffffff }); obj.add(spikes.mesh);
-  const shards = new Solids(G.shard, mob ? 60 : 130, 1, { order: 3, flash: 0xffffff }); obj.add(shards.mesh);
-  const gl = new Glows(NC + 4, { order: 4, hot: 0xf4fbff }); obj.add(gl.mesh);
+  const dust = Puffs.get(mob ? 26 : 56, { order: 1, oct: mob ? 2 : 3, shade: [0.52, 0.56, 0.64], soft: 0.25 }); obj.add(dust.mesh);
+  const rocks = Solids.get(G.pebble, mob ? 22 : 44, 0, { order: 2 }); obj.add(rocks.mesh);
+  const spikes = Solids.get(G.spike, NC * 4, 1, { order: 3, flash: 0xffffff }); obj.add(spikes.mesh);
+  const shards = Solids.get(G.shard, mob ? 60 : 130, 1, { order: 3, flash: 0xffffff }); obj.add(shards.mesh);
+  const gl = Glows.get(NC + 4, { order: 4, hot: 0xf4fbff }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   // 每一叢：主冰柱（往外傾）＋1~3 根斜的小冰柱
   const CL = SPOTS.map(([rr, an, ring], c) => {
@@ -1019,10 +1110,10 @@ export function createQuake(opts = {}) {
   let rockMesh = null; rock.obj.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.uCrack) { u.uCrack.value = 0; rockMesh = rockMesh || o; } });
   const BB = new THREE.Box3(); if (rockMesh) { rockMesh.geometry.computeBoundingBox(); BB.copy(rockMesh.geometry.boundingBox); } else BB.set(_v.set(-0.38, -0.36, -0.36), _v2.set(0.38, 0.36, 0.36));
   const crkG = new THREE.Group(); rock.obj.add(crkG);
-  const crk = new Ribbons(mob ? 700 : 1600, { order: 35, mode: 1, core: 0xfff2d0, halo: 0xff6410, ink: 0x3a1404, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
-  const dust = new Puffs(mob ? 22 : 48, { order: 36, oct: mob ? 2 : 3, shade: [0.42, 0.39, 0.36], soft: 0.25 }); obj.add(dust.mesh);
-  const peb = new Solids(G.pebble, mob ? 18 : 40, 0, { order: 34 }); obj.add(peb.mesh);
-  const gl = new Glows(6, { order: 41, hot: 0xfff0d8 }); obj.add(gl.mesh);
+  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: 0xfff2d0, halo: 0xff6410, ink: 0x3a1404, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
+  const dust = Puffs.get(mob ? 22 : 48, { order: 36, oct: mob ? 2 : 3, shade: [0.42, 0.39, 0.36], soft: 0.25 }); obj.add(dust.mesh);
+  const peb = Solids.get(G.pebble, mob ? 18 : 40, 0, { order: 34 }); obj.add(peb.mesh);
+  const gl = Glows.get(6, { order: 41, hot: 0xfff0d8 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion();
   // 裂紋：從幾個點沿球面走出去的鋸齒折線（開口、不閉合），各帶 1～2 條短分岔
   const walk = (r, p0, d0, n, stp) => {
@@ -1098,31 +1189,33 @@ export function createQuake(opts = {}) {
 // ================== 8. 暴風雪（冰＋風，8 秒；原點＝地面中心，opts.radius 控制範圍） ==================
 // 強風斜斜往 +x、往下掃過：很多條細的風雪絲帶（橫向柔和漸淡、沿長度有細絲紋，沒有硬邊）＋大量很小的雪屑短線＋細冰屑
 // ＋翻滾的冰晶＋雪霧＋貼地吹過的吹雪帶。離鏡頭 2 公尺內的東西都會淡掉（站在暴風雪裡不會被大白片糊住）
-export function createBlizzard(opts = {}) {
-  const mob = !!opts.mobile, seed = opts.seed ?? 81, DUR = opts.dur ?? 8, R = opts.radius ?? 2.5, HH = Math.max(1.6, R * 0.8);
-  const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
-  const NF = mob ? 160 : 320, NW = mob ? 10 : 18, NI = 6, NG = mob ? 12 : 24, NM = mob ? 8 : 14, NGB = mob ? 5 : 9, NSTR = 3, NPW = 22, NPG = 18;   // V0.1.27：雪屑 ≤ 400（B §5）
-  const NEAR = [0.5, 2.0];
-  const mist = new Puffs(NM, { order: 1, oct: 2, shade: [0.66, 0.72, 0.84], soft: 0.02, near: [0.8, 2.6] }); obj.add(mist.mesh);
-  const ground = new Ribbons(NGB * NPG * 2 + 8, { order: 1, mode: 2, core: 0xffffff, halo: 0xa8bcd4, coreW: 0, haloA: 0.7, ink: 0x1e4a6a, inkA: 0.45, streak: 4, near: NEAR }); obj.add(ground.mesh);
-  const wind = new Ribbons(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: 0xffffff, halo: 0xb8cde4, coreW: 0.07, haloA: 0.75, ink: 0x1e4a6a, inkA: 0.55, streak: 5, minPx: 1.2, near: NEAR }); obj.add(wind.mesh);   // V0.1.28 classic：雪帶加深藍暗邊、更不透明（森林／亮背景都看得到實體）（修正：上一版這行的 obj.add 被註解吃掉，雪帶根本沒畫）
-  // V0.1.28 classic：暴風雪主體＝貼地、寬扁、會轉的「雪牆」（三段弧形帶，舊風格柔邊；中心不透明度約 0.8、深藍暗邊、雪粒沿牆面流動）
-  const WALL_H = Math.min(HH, R * 0.33) * 0.95, WALL_R = R * 0.55;
-  const wallU = { uT: { value: 0 }, uA: { value: 0 } };
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(WALL_R, WALL_R * 1.12, WALL_H, mob ? 40 : 72, 1, true).translate(0, WALL_H / 2, 0), new THREE.ShaderMaterial({ uniforms: wallU, ...PM, depthWrite: false, side: THREE.DoubleSide,
-    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `uniform float uT; uniform float uA; varying vec2 vUv; varying vec3 vN; varying vec3 vV; ${NOISE}
+const WALL_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
+const WALL_FS = `uniform float uT; uniform float uA; varying vec2 vUv; varying vec3 vN; varying vec3 vV; ${NOISE}
 void main(){ float a=fract(vUv.x*3.+uT*.05); float arc=smoothstep(0.,.12,a)*smoothstep(.82,.62,a); float h=vUv.y;
+ if(arc<=0.||uA<=0.) discard;   // 效能：三段弧之間的空隙（不透明度 0）→ 不算雜訊（結果一樣）
  float n=n2(vec2(vUv.x*46.-uT*2.2,h*5.+uT*.3)), n2b=n2(vec2(vUv.x*120.-uT*4.,h*14.));
  float top=smoothstep(1.,.45,h+(n-.5)*.35), bot=smoothstep(0.,.08,h); float body=arc*top*bot;
  float fr=abs(dot(normalize(vN),vV)); float rim=1.-smoothstep(.15,.55,fr);
  float edgeA=1.-smoothstep(.1,.35,min(min(a,.82-a)*4.,1.-h));
  vec3 snowC=mix(vec3(.62,.72,.84),vec3(.9,.94,.98),smoothstep(.2,.9,n*.7+h*.5))*(.85+.25*n2b);
  vec3 c=mix(snowC,vec3(.118,.29,.416),clamp(edgeA*.7+rim*.55,0.,.85));
- float al=body*(.78+.18*n)*uA; if(al<.004) discard; gl_FragColor=vec4(c*al,al); }` }));
-  wall.renderOrder = 2; wall.frustumCulled = false; obj.add(wall);
-  const ice = new Solids(G.shard, NI + NG, 1, { order: 3, near: [0.4, 1.4] }); obj.add(ice.mesh);
-  const snow = new Ribbons(NF * 4 + 8, { order: 4, mode: 2, core: 0xffffff, halo: 0x6f86a8, coreW: 0, haloA: 0.75, minPx: 0.7, near: [0.4, 1.6] }); obj.add(snow.mesh);
+ float al=body*(.78+.18*n)*uA; if(al<.004) discard; gl_FragColor=vec4(c*al,al); }`;
+export function createBlizzard(opts = {}) {
+  const mob = !!opts.mobile, seed = opts.seed ?? 81, DUR = opts.dur ?? 8, R = opts.radius ?? 2.5, HH = Math.max(1.6, R * 0.8);
+  const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
+  const NF = mob ? 160 : 320, NW = mob ? 10 : 18, NI = 6, NG = mob ? 12 : 24, NM = mob ? 8 : 14, NGB = mob ? 5 : 9, NSTR = 3, NPW = 22, NPG = 18;   // V0.1.27：雪屑 ≤ 400（B §5）
+  const NEAR = [0.5, 2.0];
+  const mist = Puffs.get(NM, { order: 1, oct: 2, shade: [0.66, 0.72, 0.84], soft: 0.02, near: [0.8, 2.6] }); obj.add(mist.mesh);
+  const ground = Ribbons.get(NGB * NPG * 2 + 8, { order: 1, mode: 2, core: 0xffffff, halo: 0xa8bcd4, coreW: 0, haloA: 0.7, ink: 0x1e4a6a, inkA: 0.45, streak: 4, near: NEAR }); obj.add(ground.mesh);
+  const wind = Ribbons.get(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: 0xffffff, halo: 0xb8cde4, coreW: 0.07, haloA: 0.75, ink: 0x1e4a6a, inkA: 0.55, streak: 5, minPx: 1.2, near: NEAR }); obj.add(wind.mesh);   // V0.1.28 classic：雪帶加深藍暗邊、更不透明（森林／亮背景都看得到實體）（修正：上一版這行的 obj.add 被註解吃掉，雪帶根本沒畫）
+  // V0.1.28 classic：暴風雪主體＝貼地、寬扁、會轉的「雪牆」（三段弧形帶，舊風格柔邊；中心不透明度約 0.8、深藍暗邊、雪粒沿牆面流動）
+  const WALL_H = Math.min(HH, R * 0.33) * 0.95, WALL_R = R * 0.55;
+  // 效能：雪牆的網格（同半徑）共用一份、材質進池子
+  const wallP = meshPart('W', geoOf('wl' + WALL_R + '|' + WALL_H + '|' + (mob ? 1 : 0), () => new THREE.CylinderGeometry(WALL_R, WALL_R * 1.12, WALL_H, mob ? 40 : 72, 1, true).translate(0, WALL_H / 2, 0)), 2, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 0 } }, ...PM, depthWrite: false, side: THREE.DoubleSide, vertexShader: WALL_VS, fragmentShader: WALL_FS }));
+  const wall = wallP.mesh, wallU = wallP.mat.uniforms;
+  wall.frustumCulled = false; obj.add(wall);
+  const ice = Solids.get(G.shard, NI + NG, 1, { order: 3, near: [0.4, 1.4] }); obj.add(ice.mesh);
+  const snow = Ribbons.get(NF * 4 + 8, { order: 4, mode: 2, core: 0xffffff, halo: 0x6f86a8, coreW: 0, haloA: 0.75, minPx: 0.7, near: [0.4, 1.6] }); obj.add(snow.mesh);
   const q = new THREE.Quaternion();
   const WD = norm([1, -0.38, 0.22]), WG = norm([1, 0, 0.22]);
   const wrap = (v, a, b) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
@@ -1185,13 +1278,20 @@ void main(){ float h=max(0.,dot(normal,uUp)); float n=vn(position*2.6-uUp*uT*2.+
  float s=pow(h,1.6)*uLen*(.45+.9*n)+h*.12*n2;
  vec3 p=position*(1.+.1*(n-.5))+uUp*s; vH=clamp(s/uLen,0.,1.4); vP=position;
  vN=normalMatrix*normal; vec4 mv=modelViewMatrix*vec4(p,1.); vE=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=projectionMatrix*mv; }`;
-const FL_FS = `uniform vec3 uUp; uniform float uT; uniform float uOct; uniform float uA; varying vec3 vN; varying vec3 vE; varying vec3 vP; varying float vH; ${NOISE}
-float wisps(vec3 q){ vec3 w=q+.7*vec3(vn(q*1.4+uT*.3),vn(q*1.4+5.2-uT*.3),vn(q*1.4+9.1)); float s=0.,a=.6;
- for(int i=0;i<4;i++){ if(float(i)>=uOct) break; float n=vn(w); s+=a*pow(1.-abs(n*2.-1.),6.); w=w*2.15+vec3(1.3,7.1,4.2); a*=.7; } return s; }
-void main(){ vec3 N=normalize(vN),E=normalize(vE); float ndv=abs(dot(N,E)); float rim=pow(1.-ndv,1.4);
- vec3 q=vP*3.-uUp*uT*2.4; float w=wisps(q); float body=smoothstep(.3,.8,vn(vP*2.2-uUp*uT*1.7)+.3*(1.-vH));
+const FL_FS = `uniform vec3 uUp; uniform float uT; uniform float uOct; uniform float uA; uniform float uQw; uniform float uQw2; varying vec3 vN; varying vec3 vE; varying vec3 vP; varying float vH; ${NOISE}
+// 效能：實際算幾層由 uQw 決定（全品質＝uOct 層，跟原本完全一樣；降品質時後面的層淡成平均值 0.266，最後只剩 1 層）；uQw2＝扭曲的權重
+float wisps(vec3 q){ vec3 w=q; float s=0.,a=.6; float act=1.+(uOct-1.)*uQw;
+ if(uQw2>=1.) w+=.7*vec3(vn(q*1.4+uT*.3),vn(q*1.4+5.2-uT*.3),vn(q*1.4+9.1));
+ else if(uQw2>0.) w+=.7*mix(vec3(.5),vec3(vn(q*1.4+uT*.3),vn(q*1.4+5.2-uT*.3),vn(q*1.4+9.1)),uQw2); else w+=.35;
+ for(int i=0;i<4;i++){ if(float(i)>=uOct) break; float k=act-float(i);
+  if(k>=1.){ float n=vn(w); s+=a*pow(1.-abs(n*2.-1.),6.); } else if(k>0.){ float n=vn(w); s+=a*mix(.266,pow(1.-abs(n*2.-1.),6.),k); } else s+=a*.266;
+  w=w*2.15+vec3(1.3,7.1,4.2); a*=.7; } return s; }
+void main(){ if(uA<=0.||vH>=1.25) discard;   // 效能：火舌尖端已經淡到 0 → 不算雜訊（結果一樣）
+ vec3 N=normalize(vN),E=normalize(vE); float ndv=abs(dot(N,E)); float rim=pow(1.-ndv,1.4);
+ vec3 q=vP*3.-uUp*uT*2.4; float w=wisps(q);
+ float sil=smoothstep(.0,.5,ndv+w*.7-.14); if(sil<=0.) discard;   // 效能：輪廓外（不透明度 0）→ 不算火焰本體那層雜訊（結果一樣）
+ float body=smoothstep(.3,.8,vn(vP*2.2-uUp*uT*1.7)+.3*(1.-vH));
  float up=dot(normalize(vP),uUp)*.5+.5;
- float sil=smoothstep(.0,.5,ndv+w*.7-.14);
  float a=clamp((body*.32+w*1.)*(.06+1.05*rim)*sil*(.35+.65*up)*(1.-smoothstep(.35,1.25,vH)),0.,1.)*uA;
  vec3 c=mix(vec3(1.,.86,.5),vec3(.95,.32,.05),clamp(vH*1.1+(1.-w)*.35,0.,1.));
  gl_FragColor=vec4(c*a*1.35,a*.85); }`;
@@ -1199,6 +1299,7 @@ void main(){ vec3 N=normalize(vN),E=normalize(vE); float ndv=abs(dot(N,E)); floa
 // a、b：0 火 1 冰 2 雷 3 風 4 土。實體感較強的元素當「核心」（土＞冰＞雷＞火＞風，用各元素自己的 createOrb），
 // 另一個元素變成纏繞在核心外面的「外殼／氣場」（火舌、冰晶環、電弧、風環、浮石），合成一顆。
 const ELEM_MOD = () => [FIRE, ICE, THUNDER, WIND, EARTH];
+const T8P = new Array(24).fill(0), T8W = new Array(8).fill(0), T8B = new Array(8).fill(0), T16P = new Array(48).fill(0), T16W = new Array(16).fill(0), T16B = new Array(16).fill(0), CAT = new Float64Array(33 * 3);
 const PRIO = [1, 3, 2, 0, 4];
 export function createFusedOrb(a, b, opts = {}) {
   const mob = !!opts.mobile; a = clamp(a | 0, 0, 4); b = clamp(b | 0, 0, 4);
@@ -1210,12 +1311,14 @@ export function createFusedOrb(a, b, opts = {}) {
   const CR = 0.36 * (CS / 0.74);
   let parts = [], upd;
   if (aura === 0) {          // 火：核心外面一層往上竄的火焰（發光雲團＝火的體積）＋細火舌＋火星
-    const shellM = new THREE.ShaderMaterial({ uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uT: { value: 0 }, uLen: { value: 0.3 }, uOct: { value: mob ? 2 : 3 }, uA: { value: 1 } }, vertexShader: FL_VS, fragmentShader: FL_FS, ...PM, depthTest: false, side: THREE.DoubleSide });
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, mob ? 22 : 34, mob ? 14 : 22), shellM); shell.scale.setScalar(CR * 1.12); shell.renderOrder = 5;
+    // 效能：外殼的球網格共用一份、材質進池子
+    const shP = meshPart('F' + (mob ? 1 : 0), geoOf('fl' + (mob ? 1 : 0), () => new THREE.SphereGeometry(1, mob ? 22 : 34, mob ? 14 : 22)), 5,
+      () => new THREE.ShaderMaterial({ uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uT: { value: 0 }, uLen: { value: 0.3 }, uOct: { value: mob ? 2 : 3 }, uA: { value: 1 }, uQw: QF.uQw, uQw2: QF.uQw2 }, vertexShader: FL_VS, fragmentShader: FL_FS, ...PM, depthTest: false, side: THREE.DoubleSide }));
+    const shellM = shP.mat, shell = shP.mesh; shell.scale.setScalar(CR * 1.12);
     const flame = { mesh: shell, begin() { }, end() { } };
-    const tongues = new Ribbons(mob ? 500 : 1100, { order: 6, core: 0xffeeb8, halo: 0xff6a12, coreW: 0.2, haloA: 0.6 });
-    const sp = new Ribbons(mob ? 200 : 420, { order: 6, core: 0xfff0c0, halo: 0xff6a10, coreW: 0.4, haloA: 0.6 });
-    const gl = new Glows(4, { order: 0 }); parts = [gl, flame, tongues, sp];
+    const tongues = Ribbons.get(mob ? 500 : 1100, { order: 6, core: 0xffeeb8, halo: 0xff6a12, coreW: 0.2, haloA: 0.6 });
+    const sp = Ribbons.get(mob ? 200 : 420, { order: 6, core: 0xfff0c0, halo: 0xff6a10, coreW: 0.4, haloA: 0.6 });
+    const gl = Glows.get(4, { order: 0 }); parts = [gl, flame, tongues, sp];
     upd = (t, fly, dl) => {
       const up = fly ? [-dl.x, -dl.y, -dl.z] : [0, 1, 0];
       shellM.uniforms.uUp.value.set(up[0], up[1], up[2]); shellM.uniforms.uT.value = t; shellM.uniforms.uLen.value = fly ? 1.5 : 0.6;
@@ -1226,11 +1329,11 @@ export function createFusedOrb(a, b, opts = {}) {
         const d = unit(rk); if (!fly) d[1] = Math.abs(d[1]) * 0.8 - 0.1;
         const base = [d[0] * CR * 0.98, d[1] * CR * 0.98, d[2] * CR * 0.98];
         const L = (0.16 + 0.18 * rk()) * (fly ? 2 : 1) * (0.4 + 0.6 * Math.sin(Math.min(1, ph * 1.5) * 1.57));
-        const P = [], W = [], B = []; const NP = 8, sw = rk() * 6.28;
+        const P = T8P, W = T8W, B = T8B; const NP = 8, sw = rk() * 6.28;   // 效能：固定長度的暫存陣列（這顆球一直拿在手上，以前每格每條火舌都配置三個新陣列）
         for (let j = 0; j < NP; j++) {
           const u = j / (NP - 1), wob = Math.sin(u * 5 + t * 10 + sw) * 0.025 * u;
-          P.push(base[0] + d[0] * 0.05 * u + up[0] * L * u + wob, base[1] + d[1] * 0.05 * u + up[1] * L * u, base[2] + d[2] * 0.05 * u + up[2] * L * u + wob * 0.7);
-          W.push(0.03 * Math.pow(1 - u, 0.8)); B.push(1.1 * (1 - u) * (1 - ph * 0.7));
+          P[j * 3] = base[0] + d[0] * 0.05 * u + up[0] * L * u + wob; P[j * 3 + 1] = base[1] + d[1] * 0.05 * u + up[1] * L * u; P[j * 3 + 2] = base[2] + d[2] * 0.05 * u + up[2] * L * u + wob * 0.7;
+          W[j] = 0.03 * Math.pow(1 - u, 0.8); B[j] = 1.1 * (1 - u) * (1 - ph * 0.7);
         }
         tongues.curve(P, W, B);
       }
@@ -1242,9 +1345,9 @@ export function createFusedOrb(a, b, opts = {}) {
       gl.add(0, 0, 0, 1.1, 0.35 * 0.3, 0.12 * 0.3, 0.02 * 0.3, 0.3, 0);
     };
   } else if (aura === 1) {   // 冰：一圈繞著轉的冰晶＋寒氣
-    const cry = new Solids(G.crystal, 8, 1, { order: 5 });
-    const mist = new Puffs(mob ? 6 : 12, { order: 4, oct: 2, shade: [0.6, 0.68, 0.8], soft: 0.15 });
-    const gl = new Glows(10, { order: 6, hot: 0xeaf6ff }); parts = [mist, cry, gl];
+    const cry = Solids.get(G.crystal, 8, 1, { order: 5 });
+    const mist = Puffs.get(mob ? 6 : 12, { order: 4, oct: 2, shade: [0.6, 0.68, 0.8], soft: 0.15 });
+    const gl = Glows.get(10, { order: 6, hot: 0xeaf6ff }); parts = [mist, cry, gl];
     upd = (t, fly, dl) => {
       const NI = mob ? 5 : 8;
       for (let i = 0; i < NI; i++) {
@@ -1262,8 +1365,8 @@ export function createFusedOrb(a, b, opts = {}) {
       }
     };
   } else if (aura === 2) {   // 雷：在核心外面亂竄、偶爾往外劈的電弧
-    const rib = new Ribbons(mob ? 1600 : 3600, { order: 6, mode: 1, core: 0xfdfbff, halo: 0x7a50ff });
-    const gl = new Glows(10, { order: 0 }); parts = [gl, rib];
+    const rib = Ribbons.get(mob ? 1600 : 3600, { order: 6, mode: 1, core: 0xfdfbff, halo: 0x7a50ff });
+    const gl = Glows.get(10, { order: 0 }); parts = [gl, rib];
     upd = (t, fly, dl) => {
       const NA = mob ? 4 : 7, kj = Math.floor(t * 20);
       for (let i = 0; i < NA; i++) {
@@ -1272,7 +1375,9 @@ export function createFusedOrb(a, b, opts = {}) {
         const r1 = CR * 1.05, rm = CR * 1.3;
         const A = [u[0] * r1, u[1] * r1, u[2] * r1], M = [m[0] * rm, m[1] * rm, m[2] * rm], B = [v[0] * r1, v[1] * r1, v[2] * r1];
         if (fly) { const l = 0.25; for (const p of [M, B]) { p[0] -= dl.x * l; p[1] -= dl.y * l; p[2] -= dl.z * l; } }
-        rib.line(jag(rc, rf, A, M, 4, 0.3).concat(jag(rc, rf, M, B, 4, 0.3).slice(3)), 0.02, 0.012, 1.4, 1.1);
+        let n = 0; const s1 = jagS(0, rc, rf, A[0], A[1], A[2], M[0], M[1], M[2], 4, 0.3); for (let j = 0; j < jagN * 3; j++) CAT[n++] = s1[j];   // 效能：兩段折線接在暫存陣列裡
+        const s2 = jagS(0, rc, rf, M[0], M[1], M[2], B[0], B[1], B[2], 4, 0.3); for (let j = 3; j < jagN * 3; j++) CAT[n++] = s2[j];
+        rib.line(CAT, 0.02, 0.012, 1.4, 1.1, n / 3);
       }
       for (let i = 0; i < (mob ? 2 : 3); i++) {
         const P0 = 0.3 + 0.2 * i, ph0 = t / P0 + i * 0.3, k = Math.floor(ph0), ph = ph0 - k; if (ph > 0.3) continue;
@@ -1283,26 +1388,26 @@ export function createFusedOrb(a, b, opts = {}) {
       gl.add(0, 0, 0, 1.0, 0.55 * 0.2, 0.3 * 0.2, 1 * 0.2, 0.22, 0);
     };
   } else if (aura === 3) {   // 風：好幾圈不同傾角、轉得很快的白色風環
-    const rib = new Ribbons(mob ? 900 : 2200, { order: 6, core: 0xffffff, halo: 0xbfd4ee, coreW: 0.16, haloA: 0.5 }); parts = [rib];
+    const rib = Ribbons.get(mob ? 900 : 2200, { order: 6, core: 0xffffff, halo: 0xbfd4ee, coreW: 0.16, haloA: 0.5 }); parts = [rib];
     upd = (t, fly, dl) => {
       const NR = mob ? 4 : 7;
       for (let i = 0; i < NR; i++) {
         const r = RNG(86, i), inc = (r() - 0.5) * 2.2, node = r() * 6.28, rr = CR + 0.06 + 0.1 * r(), sp = 5 + 3 * r(), arc = 2.2 + 1.5 * r();
         for (let st = 0; st < 2; st++) {
-          const P = [], W = [], B = []; const NP = 16, ro = rr + st * 0.025;
+          const P = T16P, W = T16W, B = T16B; const NP = 16, ro = rr + st * 0.025;   // 效能：固定長度的暫存陣列
           for (let k = 0; k < NP; k++) {
             const u = k / (NP - 1), an = t * sp + i * 1.3 - u * arc * (st ? 0.7 : 1);
             let x = Math.cos(an) * ro, y = 0, z = Math.sin(an) * ro; [y, z] = [-z * Math.sin(inc), z * Math.cos(inc)]; [x, z] = [x * Math.cos(node) - z * Math.sin(node), x * Math.sin(node) + z * Math.cos(node)];
             if (fly) { const l = u * 0.35 + 0.05; x -= dl.x * l; y -= dl.y * l; z -= dl.z * l; }
-            P.push(x, y, z); W.push((st ? 0.012 : 0.03) * (1 - u * 0.8)); B.push((st ? 1.1 : 0.7) * Math.pow(1 - u, 1.5));
+            P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z; W[k] = (st ? 0.012 : 0.03) * (1 - u * 0.8); B[k] = (st ? 1.1 : 0.7) * Math.pow(1 - u, 1.5);
           }
           rib.curve(P, W, B);
         }
       }
     };
   } else {                   // 土：繞著核心轉的浮石＋細沙
-    const rk = new Solids(G.pebble, mob ? 6 : 10, 0, { order: 5 });
-    const dust = new Puffs(mob ? 4 : 8, { order: 4, oct: 2, shade: [0.6, 0.55, 0.5], soft: 0.2 }); parts = [dust, rk];
+    const rk = Solids.get(G.pebble, mob ? 6 : 10, 0, { order: 5 });
+    const dust = Puffs.get(mob ? 4 : 8, { order: 4, oct: 2, shade: [0.6, 0.55, 0.5], soft: 0.2 }); parts = [dust, rk];
     upd = (t, fly, dl) => {
       const NI = mob ? 6 : 10;
       for (let i = 0; i < NI; i++) {

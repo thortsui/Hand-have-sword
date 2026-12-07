@@ -14,6 +14,25 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const fract = x => x - Math.floor(x);
 const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
 const TAU = Math.PI * 2;
+// ── 效能：品質係數。主程式每格把目前的品質寫在 globalThis.__fxq（1＝全品質，慢的時候往下降到約 0.4；沒設定＝1）──
+//   只有「背景雜訊類」的層跟著降（火舌的第二層雜訊、舊版靈氣環的 fbm 層數），都是 uniform → 不會重編著色器；符字、線條、描邊完全不動
+const fxq = () => { const q = globalThis.__fxq; return typeof q === 'number' && q > 0 ? Math.min(1, q) : 1; };
+const fxOc = () => clamp((fxq() - 0.45) / 0.35, 0, 1);   // 品質 0.8 以上第二層雜訊照算；0.45 以下不算（中間漸變，不會突然跳一下）
+// ── 效能：整組回收。法印／結界播完時不把材質、幾何丟掉，整組（群組＋網格＋材質）收進池子；下次同一種（同元素、同手機版…）直接拿出來，
+//   把每個物件的位置／旋轉／縮放／可見／renderOrder 和每個數字 uniform 還原成剛建好時的值再用 → 施放那一格不必重建材質、幾何、上傳頂點
+//   每種最多留 SPOOL_MAX 組，超過的照舊釋放；回傳給主程式的是一次性的「租約」（dispose 兩次、或舊的租約之後還被 update 都不會動到下一位使用者）
+const SPOOL = new Map(), SPOOL_MAX = 4;
+const PLANE1 = new THREE.PlaneGeometry(1, 1);   // 效能：所有光片共用一個方片（模組層級，永遠不釋放）
+function snapB(B, ord) {   // 記下剛建好時的狀態（renderOrder 記成相對於 order 的值：主程式的 fx3dOrder 會整組加一個基數）
+  B.snap = []; B.obj.traverse(o => { const u = [], U = o.material && o.material.uniforms; if (U) for (const k in U) if (typeof U[k].value === 'number') u.push(k, U[k].value);
+    B.snap.push({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible, ro: o === B.obj ? 0 : o.renderOrder - ord, u }); });
+}
+function restoreB(B, ord) {
+  for (const e of B.snap) { const o = e.o, U = o.material && o.material.uniforms; o.position.copy(e.p); o.quaternion.copy(e.q); o.scale.copy(e.s); o.visible = e.v; o.renderOrder = o === B.obj ? 0 : ord + e.ro;
+    for (let i = 0; i < e.u.length; i += 2) U[e.u[i]].value = e.u[i + 1]; }
+}
+function takeB(key, ord, build) { const a = SPOOL.get(key); let B = a && a.pop(); if (B) restoreB(B, ord); else { B = build(); B.key = key; snapB(B, ord); } return B; }
+function giveB(B) { B.obj.removeFromParent(); let a = SPOOL.get(B.key); if (!a) SPOOL.set(B.key, a = []); if (a.length < SPOOL_MAX) a.push(B); else B.kill(); }
 
 // 元素顏色（主色）與中心字
 // V0.1.27：元素色改 B §4 色票（唯一來源）；金（光之盾／玩家）＝舊金 #C8A860（A §1.4，不是亮黃）
@@ -171,13 +190,17 @@ void main(){
 const NOISE = `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < OCT; i++) { s += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s / (1.0 - pow(0.5, float(OCT))); }
+// 效能：層數改成 uniform（uOct＝原本的層數、uOd＝正規化的分母 1-0.5^層數、uOq＝依品質係數實際要算到第幾層；以前是 define）。
+//   uOq＝uOct 時跟原本完全一樣；品質降低時後面的層慢慢淡成平均值 0.5（亮度不變、只是較粗），整層淡完就不算
+float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { float fi = float(i); if (fi >= uOct) break; float w = uOq - fi;
+  if (w >= 1.0) s += a * n2(p); else if (w > 0.0) s += a * mix(0.5, n2(p), w); else s += a * 0.5; p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s / uOd; }
 // x 方向有週期（繞圓一圈接得起來）的雜訊
 float n2p(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 j = vec2(mod(i.x + 1.0, per), i.y); i.x = mod(i.x, per);
   return mix(mix(h21(i), h21(vec2(j.x, i.y)), f.x), mix(h21(i + vec2(0, 1)), h21(vec2(j.x, i.y + 1.0)), f.x), f.y); }
-float fbmP(vec2 p, float per){ float s = 0.0, a = 0.5; for (int i = 0; i < OCT; i++) { s += a * n2p(p, per); p = p * 2.0 + vec2(0.0, 7.3); per *= 2.0; a *= 0.5; } return s / (1.0 - pow(0.5, float(OCT))); }`;
+float fbmP(vec2 p, float per){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { float fi = float(i); if (fi >= uOct) break; float w = uOq - fi;
+  if (w >= 1.0) s += a * n2p(p, per); else if (w > 0.0) s += a * mix(0.5, n2p(p, per), w); else s += a * 0.5; p = p * 2.0 + vec2(0.0, 7.3); per *= 2.0; a *= 0.5; } return s / uOd; }`;
 const AURA_VS = `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const AURA_FS = `uniform float uT, uOp, uRev, uMode; uniform vec3 uCol; varying vec2 vP;` + NOISE + `
+const AURA_FS = `uniform float uT, uOp, uRev, uMode, uOct, uOd, uOq; uniform vec3 uCol; varying vec2 vP;` + NOISE + `
 void main(){
   float r = length(vP), ang = atan(vP.y, vP.x); vec2 dir = vP / max(r, 1e-4);
   float d = (r - 0.5) / 0.2;
@@ -282,7 +305,7 @@ void main(){
 }`;
 const QUAD = (() => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('corner', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; })();
 function makeParticles(mode, n, size, col, seedBase, U) {
-  const g = new THREE.InstancedBufferGeometry(); g.index = QUAD.index; g.setAttribute('corner', QUAD.attributes.corner);
+  const g = new THREE.InstancedBufferGeometry(); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('corner', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));   // 效能／安全：每組自己一份方片頂點（以前跟別組共用同一個 attribute，其中一組釋放時會把共用的 GL buffer 一起刪掉）
   const s = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) s[i] = hash(seedBase + i * 1.618); g.setAttribute('seed', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uOp: U.uOp, uRev: U.uRev, uMode: { value: mode }, uSize: { value: size }, uCol: { value: new THREE.Color(col) } }, vertexShader: PART_VS, fragmentShader: PART_FS, ...PREMUL, side: THREE.DoubleSide });
   const me = new THREE.Mesh(g, m); me.frustumCulled = false; return me;
@@ -334,7 +357,7 @@ export function createPalmSealFancy(opts = {}) {   // 舊版（複雜的大法�
   const kind = KIND[opts.kind] ? opts.kind : 'orb', mobile = !!opts.mobile, S = opts.scale ?? 1, ord = opts.order ?? 40;
   const N = mobile ? 512 : 1024, ult = kind === 'ult', fuseDbl = kind === 'fuse' || el2 != null;
   const obj = new THREE.Group(), mats = [], geos = [];
-  const U = { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 0 } };
+  const OCT = mobile ? 2 : 4, U = { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 0 }, uOq: { value: OCT } };   // 效能：uOq＝靈氣環 fbm 實際算的層數（每格依品質係數更新）
   const cA = new THREE.Color(ult ? COL[5] : COL[el]), cB = new THREE.Color(el2 != null ? COL[el2] : (ult ? COL[5] : COL[el]));
   const five = FIVE.map(h => new THREE.Color(h));
   const seedBase = (instSeed++ % 7) * 31.7 + el * 3.1;
@@ -361,8 +384,8 @@ export function createPalmSealFancy(opts = {}) {   // 舊版（複雜的大法�
   const auras = [], parts = [], ribbons = [], arcSets = [];
   const AURA_GEO = new THREE.RingGeometry(0.36, 0.8, mobile ? 64 : 128, 1); geos.push(AURA_GEO);
   for (const e of els) {
-    const am = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uOp: { value: 0 }, uRev: U.uRev, uMode: { value: e }, uCol: { value: new THREE.Color(COL[e]) } },
-      defines: { OCT: mobile ? 2 : 4 }, vertexShader: AURA_VS, fragmentShader: AURA_FS, side: THREE.DoubleSide, ...PREMUL });
+    const am = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uOp: { value: 0 }, uRev: U.uRev, uMode: { value: e }, uCol: { value: new THREE.Color(COL[e]) }, uOct: { value: OCT }, uOd: { value: 1 - Math.pow(0.5, OCT) }, uOq: U.uOq },
+      vertexShader: AURA_VS, fragmentShader: AURA_FS, side: THREE.DoubleSide, ...PREMUL });
     const a = new THREE.Mesh(AURA_GEO, am); a.position.z = -0.045; a.renderOrder = ord; a.frustumCulled = false; a.userData.z = -0.045; obj.add(a); mats.push(am); auras.push(a);
     const pmode = [1, 2, 6, 3, 4, 5][e], pn = [44, 26, 22, 34, 40, 30][e], psz = [0.014, 0.034, 0.012, 0.011, 0.016, 0.028][e];
     const p = makeParticles(pmode, mk(pn), psz, COL[e], seedBase + e * 101, U); p.renderOrder = ord + 9; obj.add(p); mats.push(p.material); geos.push(p.geometry); parts.push(p);
@@ -384,7 +407,7 @@ export function createPalmSealFancy(opts = {}) {   // 舊版（複雜的大法�
   }
   // 通用光點＋光柱
   const motes = makeParticles(0, mobile ? 10 : 22, 0.012, el2 != null ? COL[el2] : (ult ? COL[5] : COL[el]), seedBase + 7, U); motes.renderOrder = ord + 8; obj.add(motes); mats.push(motes.material); geos.push(motes.geometry);
-  const sg = new THREE.InstancedBufferGeometry(); sg.index = STREAK_GEO.index; sg.setAttribute('corner', STREAK_GEO.attributes.corner);
+  const sg = new THREE.InstancedBufferGeometry(); sg.index = STREAK_GEO.index.clone(); sg.setAttribute('corner', STREAK_GEO.attributes.corner.clone());
   const nS = mobile ? 8 : 18, ss = new Float32Array(nS * 4); for (let i = 0; i < nS * 4; i++) ss[i] = hash(seedBase + 500 + i * 2.3); sg.setAttribute('seed', new THREE.InstancedBufferAttribute(ss, 4)); sg.instanceCount = nS; geos.push(sg);
   const smat = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uOp: U.uOp, uRev: U.uRev, uCol: { value: cA.clone() } }, vertexShader: STREAK_VS, fragmentShader: STREAK_FS, side: THREE.DoubleSide, ...PREMUL });
   const streaks = new THREE.Mesh(sg, smat); streaks.frustumCulled = false; streaks.renderOrder = ord + 8; obj.add(streaks); mats.push(smat);
@@ -413,7 +436,7 @@ export function createPalmSealFancy(opts = {}) {   // 舊版（複雜的大法�
       age += dt; const fade = clamp(state.fade ?? 1, 0, 1); if (fade > 0.01) seen = true;
       const e = clamp(age / 0.25, 0, 1), eo = 1 - Math.pow(1 - e, 3);
       const rev = e < 1 ? 0.03 + 0.55 * eo : 2.0;
-      U.uT.value = t; U.uRev.value = rev; U.uOp.value = fade * eo;
+      U.uT.value = t; U.uRev.value = rev; U.uOp.value = fade * eo; U.uOq.value = 1 + (OCT - 1) * clamp((fxq() - 0.4) / 0.4, 0, 1);   // 效能：品質 0.8 以上全部層數；0.4 只剩第一層
       obj.scale.setScalar(S * (0.72 + 0.28 * eo) * (0.5 + 0.5 * Math.sqrt(fade)));
       const zf = 0.35 + 0.65 * eo, spin = (1 - eo) * 1.6;
       for (const ch of obj.children) if (ch.userData.z !== undefined) ch.position.z = ch.userData.z * zf;
@@ -487,11 +510,12 @@ const SL_FS = `uniform sampler2D map; uniform vec3 uCol; uniform float uOp, uDar
 varying vec2 vUv;
 void main(){
   vec3 tx = texture2D(map, vUv).rgb; float line = tx.r, outl = tx.g, glow = tx.b;
+  float a = clamp(max(outl * uDark, line * 0.9), 0.0, 1.0);
+  if (uOp * (a + glow) < 0.003) discard;   // 效能：貼圖上這一點是空的（或整層已經淡到看不見）→ 後面一定也會被丟掉（k ≤ uOp），先丟、不算下面的角度／流光（結果完全一樣；光片大部分面積是空的）
   vec2 p = vUv - 0.5; float ang = fract(atan(p.x, p.y) / 6.2831853 + 1.0);
   float show = 1.0 - smoothstep(uRev - 0.015, uRev, ang), tip = exp(-pow((ang - uRev) / 0.02, 2.0)) * step(uRev, 1.0);
   float sw = 1.0 + uSw * (0.25 * sin(atan(p.y, p.x) * 3.0 - uT * 2.4));           // 光沿著線一圈圈流動
   vec3 rgb = uCol * glow * 0.7 * sw * (1.0 - 0.8 * outl * (1.0 - line)) + mix(uCol, vec3(1.0), 0.4) * line * uBright * sw + mix(uCol, vec3(1.0), 0.4) * tip * (line + glow * 0.5) * 1.2;
-  float a = clamp(max(outl * uDark, line * 0.9), 0.0, 1.0);
   float k = max(show, tip * 0.8) * uOp; if (k * (a + glow) < 0.003) discard;
   gl_FragColor = vec4(rgb * k, a * k);
 }`;
@@ -534,7 +558,7 @@ const PST_FS = `uniform vec3 uCol; varying vec2 vUV; varying float vA;
 void main(){ float m = pow(sin(vUV.x * 3.1416), 1.3) * (1.0 - vUV.y * vUV.y) * (0.4 + 0.6 * vUV.x); float a = m * vA; if (a < 0.003) discard;
   gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.15 + 0.25 * vUV.x) * a * 1.4, a * 0.45); }`;
 function makeStreaks(n, col, seedBase, o) {
-  const sg = new THREE.InstancedBufferGeometry(); sg.index = STREAK_GEO.index; sg.setAttribute('corner', STREAK_GEO.attributes.corner);
+  const sg = new THREE.InstancedBufferGeometry(); sg.index = STREAK_GEO.index.clone(); sg.setAttribute('corner', STREAK_GEO.attributes.corner.clone());   // 每組自己一份頂點（理由同 makeParticles）
   const ss = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) ss[i] = hash(seedBase + 500 + i * 2.3); sg.setAttribute('seed', new THREE.InstancedBufferAttribute(ss, 4)); sg.instanceCount = n;
   const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: o.r }, uH: { value: o.h }, uW: { value: o.w }, uSpd: { value: o.spd ?? 0.6 }, uCol: { value: new THREE.Color(col) } },
     vertexShader: PST_VS, fragmentShader: PST_FS, side: THREE.DoubleSide, ...PREMUL });
@@ -542,10 +566,15 @@ function makeStreaks(n, col, seedBase, o) {
 }
 
 export function createPalmSeal(opts = {}) {
-  const el = typeof opts.el === 'number' ? opts.el : 5, el2 = typeof opts.el2 === 'number' ? opts.el2 : el;
-  const eA = Math.max(0, Math.min(5, el | 0)), eB = Math.max(0, Math.min(5, el2 | 0)), mobile = !!opts.mobile, ord = opts.order ?? 0;
+  const el = typeof opts.el === 'number' ? opts.el : 5, el2 = typeof opts.el2 === 'number' ? opts.el2 : el, mobile = !!opts.mobile, ord = opts.order ?? 0;
+  // 效能：同一種法印（同元素組合、同手機版）整組回收重用；回傳一次性的租約
+  const B = takeB(`P|${el}|${el2}|${mobile}`, ord, () => buildPalmSeal(el, el2, mobile, ord)); let dead = false;
+  return { obj: B.obj, update(t, dt, s) { return dead ? false : B.update(t, dt, s); }, dispose() { if (dead) return; dead = true; giveB(B); } };
+}
+function buildPalmSeal(el, el2, mobile, ord) {
+  const eA = Math.max(0, Math.min(5, el | 0)), eB = Math.max(0, Math.min(5, el2 | 0));
   const cA = COL[eA], cB = COL[eB];
-  const obj = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), mats = [], geos = [geo];
+  const obj = new THREE.Group(), geo = PLANE1, mats = [], geos = [];
   const Z = 0.03;   // 層距＝0.03×直徑
   const lay = (part, col, z, ro, o) => { const m = slMat(palmTex(part, eA, mobile), col, o); const me = new THREE.Mesh(geo, m); me.position.z = z; me.renderOrder = ord + ro; me.frustumCulled = false; obj.add(me); mats.push(m); return me; };
   const outer = lay('A', cA, -Z, 0, { sw: 0.6 }), star = lay('B', cA, 0, 1, { sw: 0.4 }), inner = lay('C', cB, Z, 2, { sw: 0.3 });
@@ -554,23 +583,23 @@ export function createPalmSeal(opts = {}) {
   const U = { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 } };
   const pmode = [1, 2, 6, 3, 4, 5][eB], psz = [0.022, 0.05, 0.02, 0.018, 0.024, 0.04][eB];
   const pt = makeParticles(pmode, mobile ? 8 : 16, psz, cB, el * 13.3 + 9, U); pt.renderOrder = ord + 4; obj.add(pt); mats.push(pt.material); geos.push(pt.geometry);
-  const DARK_OP = 0.8;
+  const DARK_OP = 0.8, LAY = [outer, star, inner];   // 效能：每格不再臨時建陣列
   return {
     obj,
     update(t, dt, s = {}) {
       const f = s.fade ?? 1, grow = Math.min(1, t / 0.18), eg = 1 - Math.pow(1 - grow, 3);   // 0.18 秒展開
-      const sc = 0.6 + 0.4 * eg; for (const m of [outer, star, inner]) m.scale.setScalar(sc);
+      const sc = 0.6 + 0.4 * eg; for (const m of LAY) m.scale.setScalar(sc);
       outer.position.z = -Z * eg; inner.position.z = Z * eg;
       outer.rotation.z = -t * 2.1;                       // 外圈順時針，約 3 秒一圈
       star.rotation.z = t * 1.6;                         // 符籙方印反方向轉
       inner.rotation.z = -t * 0.55;                      // 前層小符文環慢慢反轉
       const op = f * grow * (0.92 + 0.08 * Math.sin(t * 9));
-      for (const m of [outer, star, inner]) { const u = m.material.uniforms; u.uOp.value = op; u.uDark.value = DARK_OP; u.uT.value = t; }
+      for (const m of LAY) { const u = m.material.uniforms; u.uOp.value = op; u.uDark.value = DARK_OP; u.uT.value = t; }
       st.material.uniforms.uT.value = t; st.material.uniforms.uOp.value = op * eg;
       U.uT.value = t; U.uOp.value = op * eg;
       return f > 0 || t < 0.2;
     },
-    dispose() { for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); obj.removeFromParent(); },
+    kill() { for (const g of geos) g.dispose(); obj.removeFromParent(); },   // 池子滿了：只釋放專屬的幾何，材質不 dispose（重用過的材質身上掛著好幾種場景狀態的 program，一釋放會全部被刪、下次重編），放掉讓 GC 收
   };
 }
 
@@ -636,11 +665,12 @@ void main(){ float a = position.x, v = position.y, u = position.z;
   if (aD.z < 0.5) p.xy += tg * u * wd; else p.z += u * wd;
   if (uUp > 0.0) { p = vec3(rd * (uR + v * L * 0.18) + tg * sway * 0.5, v * L * uUp); if (aD.z < 0.5) p.xy += tg * u * wd; else p.xy += rd * u * wd; }   // 地面結界：火舌往上竄（+Z＝上）
   vUV = vec2(u, v); vS = aD.w; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-const TONG_FS = `uniform float uT, uOp; varying vec2 vUV; varying float vS;
+const TONG_FS = `uniform float uT, uOp, uOc; varying vec2 vUV; varying float vS;
 float th(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float tn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th(i), th(i + vec2(1, 0)), f.x), mix(th(i + vec2(0, 1)), th(i + vec2(1, 1)), f.x), f.y); }
 void main(){ float v = vUV.y, u = abs(vUV.x);
-  float n = tn(vec2(vUV.x * 2.5 + vS * 17.0, v * 4.0 - uT * 5.0)) * 0.65 + tn(vec2(vUV.x * 6.0, v * 9.0 - uT * 8.0)) * 0.35;
+  float n2 = 0.5; if (uOc > 0.0) { n2 = tn(vec2(vUV.x * 6.0, v * 9.0 - uT * 8.0)); if (uOc < 1.0) n2 = mix(0.5, n2, uOc); }   // 效能：品質降低時第二層細雜訊淡成平均值（uOc＝1 時跟原本完全一樣；0 時不算）
+  float n = tn(vec2(vUV.x * 2.5 + vS * 17.0, v * 4.0 - uT * 5.0)) * 0.65 + n2 * 0.35;
   float m = smoothstep(1.0, 0.45, u + (n - 0.5) * 0.6) * smoothstep(1.0, 0.55, v + (n - 0.5) * 0.45);
   float hot = smoothstep(0.5, 0.0, u) * (1.0 - v) * m;
   vec3 c = mix(vec3(0.55, 0.06, 0.01), vec3(1.0, 0.42, 0.06), smoothstep(0.1, 0.7, m)); c = mix(c, vec3(1.0, 0.78, 0.48), hot * 0.6);
@@ -664,16 +694,17 @@ function makeArcs(nA, seg, col, r0, bul, zj, wBase, seedBase, z0 = 0, aSpan = 0)
   const m = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(col) }, uOp: { value: 0 } }, vertexShader: ARC_VS,
     fragmentShader: ARC2_FS, side: THREE.DoubleSide, ...PREMUL });
   const me = new THREE.Mesh(g, m); me.frustumCulled = false; let ep = -1;
+  const pts = new Float64Array((seg + 1) * 4);   // 效能：換形狀時重用同一塊暫存（以前每條電弧每次都配一串小陣列）
   function upd(t) {
     const e = Math.floor(t * 16); if (e === ep) return; ep = e;
     for (let i = 0; i < nA; i++) {
       const h = n => hash(e * 13.7 + i * 71.3 + n * 5.1 + seedBase);
-      const span = 0.35 + h(2) * 0.7, on = h(0) < 0.8, a0 = aSpan ? 0.1 + h(1) * Math.max(0, aSpan - span - 0.2) : h(1) * TAU, b = bul * (0.4 + h(3)), pts = [];
+      const span = 0.35 + h(2) * 0.7, on = h(0) < 0.8, a0 = aSpan ? 0.1 + h(1) * Math.max(0, aSpan - span - 0.2) : h(1) * TAU, b = bul * (0.4 + h(3));
       for (let s = 0; s <= seg; s++) { const u = s / seg, env = Math.sin(u * Math.PI), a = a0 + span * u;
         const r = on ? r0 + b * env + (h(10 + s) - 0.5) * bul * 0.9 * env : 0, z = on ? z0 + (h(40 + s) - 0.5) * zj * env : 0;
-        pts.push([Math.cos(a) * r, Math.sin(a) * r, z, a]); }
+        pts[s * 4] = Math.cos(a) * r; pts[s * 4 + 1] = Math.sin(a) * r; pts[s * 4 + 2] = z; pts[s * 4 + 3] = a; }
       for (let pl = 0; pl < 2; pl++) for (let s = 0; s <= seg; s++) {
-        const [px, py, pz, a] = pts[s], w = on ? wBase * (0.45 + Math.sin(s / seg * Math.PI)) : 0, k = ((i * 2 + pl) * (seg + 1) + s) * 2 * 3;
+        const px = pts[s * 4], py = pts[s * 4 + 1], pz = pts[s * 4 + 2], a = pts[s * 4 + 3], w = on ? wBase * (0.45 + Math.sin(s / seg * Math.PI)) : 0, k = ((i * 2 + pl) * (seg + 1) + s) * 2 * 3;
         const sx = pl ? 0 : Math.cos(a) * w, sy = pl ? 0 : Math.sin(a) * w, sz = pl ? w : 0;
         pos[k] = px - sx; pos[k + 1] = py - sy; pos[k + 2] = pz - sz; pos[k + 3] = px + sx; pos[k + 4] = py + sy; pos[k + 5] = pz + sz;
       }
@@ -704,8 +735,14 @@ export function createWardSeal(opts = {}) {
   const el = Math.max(0, Math.min(5, (opts.el ?? 5) | 0)), mobile = !!opts.mobile, ord = opts.order ?? 33, ground = !!opts.ground && el < 5;
   const sigLo = opts.sigLo ?? (el === 5 ? 1 : ground ? 0.05 : 0.15);   // 最終審核 S3：符紋只在起手 0.4 秒內，之後 0.2 秒內幾乎淡掉（只留一點點範圍感）
   // opts.arc（V0.1.27，結界擋怪距離維持 1 m）：只做本地 +Y 那半圈（遠半圈）當「矮牆」，高度 ×1.25；近半圈、往上的光絲、光點都不畫
-  const arc = ground && !!opts.arc, SP = arc ? Math.PI : TAU, HK = arc ? 1.25 : 1;
-  const col = COL[el], obj = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), mats = [], geos = [geo];
+  const arc = ground && !!opts.arc;
+  // 效能：同一種結界（同元素、同手機版、同地面／矮牆）整組回收重用；回傳一次性的租約（ring／star／inner 還是同一組物件）
+  const B = takeB(`W|${el}|${mobile}|${ground}|${arc}`, ord, () => buildWardSeal(el, mobile, ord, ground, arc)); let dead = false;
+  return { obj: B.obj, ring: B.ring, star: B.star, inner: B.inner, update(t, age, fade, dt) { if (!dead) B.update(t, age, fade, dt, sigLo); }, dispose() { if (dead) return; dead = true; giveB(B); } };
+}
+function buildWardSeal(el, mobile, ord, ground, arc) {
+  const SP = arc ? Math.PI : TAU, HK = arc ? 1.25 : 1;
+  const col = COL[el], obj = new THREE.Group(), geo = PLANE1, mats = [], geos = [];
   const ZS = 0.03;   // 層距（半徑 0.6 公尺的結界 ≈ 3.6 公分）
   const lay = (part, z, ro, o) => { const m = slMat(wardTex(part, el, mobile), col, o); const me = new THREE.Mesh(geo, m); me.position.z = z; me.renderOrder = ord + ro; me.frustumCulled = false; obj.add(me); mats.push(m); return me; };
   const ring = lay('A', -ZS, 0, { dark: 0.78, bright: 1.25, sw: 0.5 }), star = lay('B', 0, 3, { dark: 0.75, bright: 1.3, sw: 0.4 }), inner = lay('C', ZS, 4, { dark: 0.8, bright: 1.3, sw: 0.3 });
@@ -716,7 +753,7 @@ export function createWardSeal(opts = {}) {
   if (ground) {
     const nn = (a, b) => mobile ? a : b;
     if (el === 0) {
-      tong = add(new THREE.Mesh(tongueGeo(arc ? nn(12, 20) : nn(20, 34), 7.7, SP), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: 0.48 }, uGrow: { value: 0 }, uUp: { value: 2.0 * HK } }, vertexShader: TONG_VS, fragmentShader: TONG_FS, side: THREE.DoubleSide, ...PREMUL })), 3);
+      tong = add(new THREE.Mesh(tongueGeo(arc ? nn(12, 20) : nn(20, 34), 7.7, SP), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: 0.48 }, uGrow: { value: 0 }, uUp: { value: 2.0 * HK }, uOc: { value: 1 } }, vertexShader: TONG_VS, fragmentShader: TONG_FS, side: THREE.DoubleSide, ...PREMUL })), 3);
       sols.push(add(solRing(nn(10, 16), flatGeo(new THREE.IcosahedronGeometry(1, 0)), solMat(0x2a1610, 0xff6a1a, 1), 3.1, (i, a, h1, h2) => [0.5 + (h1 - 0.5) * 0.03, 0.04 + 0.03 * h2, 0.03 + 0.015 * h1, 0.03, h1 * 2], SP), 2));   // 焦黑石
     } else if (el === 1) {
       const g = new THREE.OctahedronGeometry(1, 0); g.scale(1, 1, 0.45);
@@ -738,7 +775,7 @@ export function createWardSeal(opts = {}) {
     }
   } else if (el === 0) {
     const g = tongueGeo(mobile ? 18 : 32, 7.7);
-    tong = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: 0.47 }, uGrow: { value: 0 }, uUp: { value: 0 } }, vertexShader: TONG_VS, fragmentShader: TONG_FS, side: THREE.DoubleSide, ...PREMUL })), 2);
+    tong = add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uR: { value: 0.47 }, uGrow: { value: 0 }, uUp: { value: 0 }, uOc: { value: 1 } }, vertexShader: TONG_VS, fragmentShader: TONG_FS, side: THREE.DoubleSide, ...PREMUL })), 2);
   } else if (el === 1 || el === 4) {
     const n = el === 1 ? (mobile ? 18 : 30) : (mobile ? 10 : 18);
     let sg;
@@ -773,26 +810,27 @@ export function createWardSeal(opts = {}) {
   const U = { uT: { value: 0 }, uOp: { value: 0 }, uRev: { value: 2 } };
   const pmode = [1, 2, 6, 3, 4, 5][el], psz = [0.01, 0.022, 0.009, 0.008, 0.012, 0.018][el];
   const pt = makeParticles(pmode, mobile ? 14 : 28, psz, col, el * 17.7 + 5, U); add(pt, 7);
+  const LAY = [ring, star, inner], rv = [0, 0, 0];   // 效能：每格不再臨時建陣列／函式
   return {
     obj, ring, star, inner,
-    // t：時間（秒）；age：出現多久（筆畫動畫）；fade：0～1
-    update(t, age, fade, dt) {
+    // t：時間（秒）；age：出現多久（筆畫動畫）；fade：0～1；sigLo：符紋淡到多少（每次租用可以不同）
+    update(t, age, fade, dt, sigLo) {
       const op = fade * (0.92 + 0.08 * Math.sin(t * 4)), sk = age < 0.4 ? 1 : Math.max(sigLo, 1 - (age - 0.4) / 0.2 * (1 - sigLo)), sop = op * sk;   // 符紋只在起手亮
       ring.rotation.z = t * 0.3; star.rotation.z = -t * 0.5; inner.rotation.z = t * 0.2;
-      const rv = [Math.min(1.05, age / 0.5), Math.min(1.05, Math.max(0, age - 0.12) / 0.5), Math.min(1.05, Math.max(0, age - 0.22) / 0.4)];
-      [ring, star, inner].forEach((m, i) => { const u = m.material.uniforms; u.uOp.value = sop; u.uRev.value = rv[i] >= 1.05 ? 2 : rv[i]; u.uT.value = t; });
+      rv[0] = Math.min(1.05, age / 0.5); rv[1] = Math.min(1.05, Math.max(0, age - 0.12) / 0.5); rv[2] = Math.min(1.05, Math.max(0, age - 0.22) / 0.4);
+      for (let i = 0; i < 3; i++) { const u = LAY[i].material.uniforms; u.uOp.value = sop; u.uRev.value = rv[i] >= 1.05 ? 2 : rv[i]; u.uT.value = t; }
       const sp = Math.min(1, Math.max(0, age / 0.35)); ring.position.z = -ZS * sp; inner.position.z = ZS * sp;   // 層慢慢分開
       const rk = op * Math.min(1, Math.max(0, (age - 0.3) / 0.3)), grow = 1 - Math.pow(1 - Math.min(1, Math.max(0, (age - 0.3) / 0.35)), 3);
       rim.rotation.z = ground ? 0 : el === 4 ? t * 0.25 : el === 1 ? -t * 0.12 : 0;
       for (const m of sols) { m.material.uniforms.uOp.value = rk; m.scale.set(1, 1, 0.05 + 0.95 * grow); m.visible = rk > 0.003; if (el === 3 && !arc) m.rotation.z = t * 1.4; }   // 地面：從地上長出來
-      if (tong) { const u = tong.material.uniforms; u.uT.value = t; u.uOp.value = rk; u.uGrow.value = grow; }
+      if (tong) { const u = tong.material.uniforms; u.uT.value = t; u.uOp.value = rk; u.uGrow.value = grow; u.uOc.value = fxOc(); tong.visible = rk >= 0.003; }   // 效能：火舌還沒長出來（透明度 0，本來每個像素都會被丟掉）就不畫
       if (sol) { sol.material.uniforms.uOp.value = rk; sol.scale.setScalar(0.6 + 0.4 * grow); sol.visible = rk > 0.003; }
       if (arcs) { arcs.upd(t); arcs.mat.uniforms.uOp.value = rk * (0.75 + 0.25 * Math.sin(t * 40)); }
       if (arcs2) { arcs2.upd(t + 0.37); arcs2.mat.uniforms.uOp.value = rk * (0.75 + 0.25 * Math.sin(t * 33)); }
       for (const r of ribs) { r.material.uniforms.uT.value = t; r.material.uniforms.uOp.value = rk; }
-      st.material.uniforms.uT.value = t; st.material.uniforms.uOp.value = rk; st.visible = !arc;
-      U.uT.value = t; U.uOp.value = rk; pt.visible = !arc;
+      st.material.uniforms.uT.value = t; st.material.uniforms.uOp.value = rk; st.visible = !arc && rk >= 0.003;   // 效能：透明度 0（每個像素都會被丟掉）時不畫
+      U.uT.value = t; U.uOp.value = rk; pt.visible = !arc && rk > 0;
     },
-    dispose() { for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); obj.removeFromParent(); },
+    kill() { for (const g of geos) g.dispose(); for (const m of sols) m.dispose(); if (sol) sol.dispose(); obj.removeFromParent(); },   // 池子滿了：只釋放專屬的幾何，材質不 dispose（重用過的材質身上掛著好幾種場景狀態的 program，一釋放會全部被刪、下次重編），放掉讓 GC 收
   };
 }

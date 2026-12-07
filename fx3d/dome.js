@@ -8,7 +8,12 @@
 //       另墊一層暗色（一般混色）描邊，亮背景上也看得出範圍
 // V0.1.27：依元素在地上留下痕跡（火：焦黑＋餘燼；冰：放射狀霜花；雷：放電裂紋；風：螺旋刮痕＋揚塵；土：龜裂＋小石塊跳起），
 //          殼上的經線有光沿著往上流，撐開那一刻從底部射出 0.2 秒的元素細絲
-// 內部 renderOrder：地面痕跡（一般混色）0 → 暗環 0 → 暗殼 1 → 亮殼 2 → 地面痕跡發光 2 → 亮環 3 → 細絲 4；整體先後請由主程式設 obj.renderOrder（Group 排序）
+// 內部 renderOrder：地面痕跡（一般混色）0 → 暗環 0 → 殼正面（暗＋亮一次畫）1 → 殼背面（亮）2 → 地面痕跡發光 2 → 亮環 3 → 細絲 4；整體先後請由主程式設 obj.renderOrder（Group 排序）
+// 效能（全品質下畫面不變）：
+//   ① 殼以前正面每個像素要算兩次同樣的圖樣（暗殼一次、亮殼一次）→ 正面的暗＋亮合成一次畫（premultiplied，算式相同），背面另外一片；draw call 數不變、正面少算一層
+//   ② 地面環／地面痕跡：一定沒有東西的地方（環的外圍、痕跡還沒擴散到的地方、已經熄掉的層）提前丟掉，不算角度、雜訊、Voronoi
+//   ③ 幾何（半球、圓盤、細絲、石塊）模組層級共用；材質整組回收重用（見 createDome）→ 施放那一格不必重建
+//   這個模組沒有 fbm；唯一的迴圈是土的 Voronoi（3×3，少算會讓裂縫斷掉 → 不跟品質係數走，只做上面的「沒東西就不算」）
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 const COL = [0xff7a26, 0x7cc8ff, 0x9a6cff, 0x3ef0b4, 0xe8a24e, 0xffc850];   // 火、冰、雷、風、土、金
@@ -92,20 +97,24 @@ void main(){
   float scan=band(el-uScan,.006,fe)*uScanA;                                // 往上掃的掃描線
   float silh=smoothstep(.86,.98,rim);                                      // 輪廓硬邊
   // 由上往下溶解（淡出用），溶解前緣一條亮線
-  float dn=(1.-el)*.85+vn(vec3(az*60.,el*3.,1.))*.15, edge=0.;
-  if(uDiss>0.){ float k=dn-uDiss*1.02; if(k<0.) discard; edge=1.-smoothstep(0.,.035,k); }
-#ifdef DARK
-  float a=.14+smoothstep(.7,.97,rim)*.85+pat*.45+base*.6+mer*.35;   // .14：整片淡淡壓暗，亮背景上像有色玻璃罩
-  if(!gl_FrontFacing) a=0.;
-  gl_FragColor=vec4(vec3(.03,.02,.06),clamp(a,0.,1.)*uOp);
-#else
+  float edge=0.;
+  if(uDiss>0.){ float dn=(1.-el)*.85+vn(vec3(az*60.,el*3.,1.))*.15;   // 效能：溶解用的雜訊只在淡出時才算（以前每格每個像素都算）
+    float k=dn-uDiss*1.02; if(k<0.) discard; edge=1.-smoothstep(0.,.035,k); }
   float a=pow(rim,4.)*.6+silh*.45+pat*(.3+.5*rim)+base*.9+scan+mer+edge*1.4;
-  a*=gl_FrontFacing?1.:.3;   // 背面（看進去的另一側）淡一點，地上的痕跡才看得到
+#ifdef BACKF
+  a*=.3;   // 背面（看進去的另一側）淡一點，地上的痕跡才看得到
+#endif
   a*=1.+uFlash;
   vec3 c=mix(uCol,vec3(1.),clamp(pat*.3+base*.45+scan*.6+edge*.7+uFlash*.25,0.,.8));
-  gl_FragColor=vec4(c*a,uOp);
-#endif
+#ifdef BACKF
+  gl_FragColor=vec4(c*a,uOp);   // 加法混色（SrcAlpha, One）
   #include <colorspace_fragment>
+#else
+  // 效能：正面的暗殼（一般混色）＋亮殼（加法）合成一次畫：輸出 暗色×ad＋亮色×uOp、alpha＝ad，用 (One, OneMinusSrcAlpha) 混色 → 跟分兩次畫的算式一樣
+  float ad=clamp(.14+smoothstep(.7,.97,rim)*.85+pat*.45+base*.6+mer*.35,0.,1.)*uOp;   // .14：整片淡淡壓暗，亮背景上像有色玻璃罩
+  //   （亮色先夾到 1 再乘 uOp：分兩次畫時亮殼的輸出也是先被夾到 1 才乘透明度）
+  gl_FragColor=vec4(linearToOutputTexel(vec4(vec3(.03,.02,.06),1.)).rgb*ad+clamp(linearToOutputTexel(vec4(c*a,1.)).rgb,0.,1.)*uOp,ad);
+#endif
 }`;
 
 // ───────────────────────── 地面範圍環 ─────────────────────────
@@ -114,10 +123,11 @@ varying vec3 vP;
 void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 
 const RING_FS = /* glsl */`
-uniform float uShockR; uniform float uShockA; uniform float uSpoke; uniform float uTicks; uniform float uPulse;
+uniform float uShockR; uniform float uShockA; uniform float uSpoke; uniform float uTicks; uniform float uPulse; uniform float uRMax;
 varying vec3 vP;
 void main(){
   float r=length(vP.xz), fr=fwidth(r), iR=uInvR;
+  if(r>uRMax+1.7*fr) discard;   // 效能：比邊界線、邊光、衝擊環都還外面的地方一定是空的（圓盤半徑 1.7，衝擊環跑完之後外圈一大片都用不到）→ 不算角度與各條線
   float a=atan(vP.z,vP.x)/6.2831853+.5, fa=min(fwidth(a),fwidth(fract(a+.5)));
   float rIn=1.-.22*iR;                                                     // 內圈：邊界往內 22 公分
   float inside=1.-smoothstep(1.-fr,1.,r);
@@ -156,7 +166,9 @@ vec2 vor(vec2 p){ vec2 i=floor(p),f=fract(p); float d1=8.,d2=8.; vec2 id=vec2(0.
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 b=vec2(float(x),float(y)), o=h22(i+b), r=b+o-f; float d=dot(r,r); if(d<d1){d2=d1;d1=d;id=i+b;} else if(d<d2) d2=d; }
   return vec2(sqrt(d2)-sqrt(d1), h3(vec3(id,3.1))); }
 void main(){
-  vec2 p=vP.xz; float r=length(p), fr=fwidth(r)+1e-4; float an=atan(p.y,p.x); float T=uT;
+  vec2 p=vP.xz; float r=length(p), fr=fwidth(r)+1e-4;
+  if(r>uRev+.06) discard;   // 效能：痕跡還沒擴散到這裡（下面的 rev 一定是 0，而每一項都乘 rev）→ 不算雜訊（結果一樣）
+  float an=atan(p.y,p.x); float T=uT;
   float rev=smoothstep(uRev+.02,uRev-.12,r+.08*(vn(vec3(p*3.,1.))-.5));
   float edgeN=r+.22*(vn(vec3(p*2.4,4.))-.5);
   vec3 c=vec3(0.); float a=0.;
@@ -164,6 +176,7 @@ void main(){
   // 火：焦黑燒痕（不規則邊）＋閃爍的餘燼點＋細細的熱裂紋
   float sc=smoothstep(1.02,.62,edgeN)*rev;
   #ifdef BASE
+  if(sc<=0.) discard;   // 效能：燒痕範圍外（透明度 0）不算
   float n=vn(vec3(p*9.,2.)); c=mix(vec3(.04,.025,.015),vec3(.16,.09,.05),n*n); a=sc*(.68+.27*n);
   #else
   vec2 g=p*13.; vec2 gi=floor(g), gf=fract(g)-.5; float hh=h3(vec3(gi,5.)); vec2 o=(h22(gi)-.5)*.6;
@@ -221,9 +234,15 @@ void main(){
   #endif
 #elif EL==4
   // 土：龜裂（Voronoi 裂縫＋放射長裂縫），裂開的地塊邊緣亮一點
+  float reach=smoothstep(1.02,.8,edgeN)*rev;
+  // 效能：龜裂範圍外每一項都是 0；發光那層只有中心 0.55 以內、前 0.8 秒有東西 → 這些地方不算 Voronoi（3×3 格）和它的扭曲雜訊（結果一樣）
+  #ifdef BASE
+  if(reach<=0.) discard;
+  #else
+  if(reach<=0.||r>=.55||T>=.8) discard;
+  #endif
   vec2 v=vor(p*4.2+vec2(vn(vec3(p*3.,1.)),vn(vec3(p*3.,5.)))*.5);
   float K=7.; float ja=an+.3*(vn(vec3(r*4.,1.,7.))-.5); float acr=(fract(ja/6.2831853*K+.5)-.5)*6.2831853/K*r;
-  float reach=smoothstep(1.02,.8,edgeN)*rev;
   float cw=.035*(1.2-r);
   float crk=max(smoothstep(cw,cw*.3,v.x/4.2),band(acr,.01*(1.3-r),fr)*smoothstep(.05,.15,r))*reach;
   float lip=smoothstep(cw*3.5,cw,v.x/4.2)*(1.-crk)*reach;
@@ -262,49 +281,19 @@ void main(){ float tail=.5; float on=smoothstep(uHead-tail,uHead,vU)*(1.-smooths
   #include <colorspace_fragment>
 }`;
 
-export function createDome(opts = {}) {
-  const el = clamp(Math.round(typeof opts.el === 'number' ? opts.el : 5), 0, 5);
-  const R = Math.max(0.2, +opts.radius || 2.5), L = clamp(opts.linger ?? 0.8, 0.5, 1), mobile = !!opts.mobile;
-  const TOTAL = T_GROW + L + T_FADE;
-  const col = new THREE.Color(COL[el]);
-  const defines = { EL: el };
-
-  // 共用 uniforms（殼和環各一份透明度）
-  const base = { uCol: { value: col }, uT: { value: 0 }, uInvR: { value: 1 / R } };
-  const US = { ...base, uOp: { value: 0 }, uFlash: { value: 0 }, uDiss: { value: 0 }, uScan: { value: 0 }, uScanA: { value: 0 } };
-  const UR = { ...base, uOp: { value: 0 }, uShockR: { value: 1 }, uShockA: { value: 0 }, uSpoke: { value: 0 },
-    uTicks: { value: Math.max(24, Math.round(2 * Math.PI * R / 0.22)) }, uPulse: { value: 0 } };
-
-  const obj = new THREE.Group();
-  const shellGeo = new THREE.SphereGeometry(1, mobile ? 32 : 56, mobile ? 10 : 18, 0, Math.PI * 2, 0, Math.PI / 2);
-  const ringGeo = new THREE.CircleGeometry(1.7, mobile ? 48 : 96); ringGeo.rotateX(-Math.PI / 2);   // 1.7：容得下往外跑的衝擊環
-
-  const mats = [];
-  const mk = (geo, vs, fs, U, dark, side, order, lift) => {
-    const mat = new THREE.ShaderMaterial({
-      uniforms: U, vertexShader: vs, fragmentShader: COMMON + fs, defines: dark ? { ...defines, DARK: 1 } : defines,
-      transparent: true, depthWrite: false, depthTest: true, side,
-      blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending,
-    });
-    mats.push(mat);
-    const m = new THREE.Mesh(geo, mat); m.renderOrder = order; m.frustumCulled = false; m.position.y = lift; obj.add(m); return m;
-  };
-  const lift = RING_LIFT / R;   // obj 會整體縮放 R 倍，所以抬高量要先除回來
-  mk(ringGeo, RING_VS, RING_FS, UR, true, THREE.DoubleSide, 0, lift);
-  mk(shellGeo, SHELL_VS, SHELL_FS, US, true, THREE.FrontSide, 1, 0);
-  mk(shellGeo, SHELL_VS, SHELL_FS, US, false, THREE.DoubleSide, 2, 0);
-  mk(ringGeo, RING_VS, RING_FS, UR, false, THREE.DoubleSide, 3, lift);
-
-  // 地面痕跡：一般混色（焦黑／霜／刮痕／龜裂）＋加法發光（餘燼／電光／霜的亮點）
-  const UD = { ...base, uOp: { value: 0 }, uRev: { value: 0 } };
-  const decalGeo = new THREE.CircleGeometry(1.3, mobile ? 40 : 72); decalGeo.rotateX(-Math.PI / 2);
-  for (const [isBase, order] of [[true, 0], [false, 2]]) {
-    const mat = new THREE.ShaderMaterial({ uniforms: UD, vertexShader: RING_VS, fragmentShader: COMMON + DECAL_FS, defines: isBase ? { ...defines, BASE: 1 } : defines,
-      transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: isBase ? THREE.NormalBlending : THREE.AdditiveBlending });
-    mats.push(mat); const m = new THREE.Mesh(decalGeo, mat); m.renderOrder = order; m.frustumCulled = false; m.position.y = lift * 0.5; obj.add(m);
-  }
-
-  // 撐開瞬間從底部射出的元素細絲（十字交叉的細帶，任何角度都看得到）
+// ── 效能：幾何模組層級快取（同參數只建一次、所有半球共用、永遠不釋放）──
+const GEOS = {};
+function domeGeos(mobile) {
+  const k = mobile ? 1 : 0; if (GEOS[k]) return GEOS[k];
+  const shell = new THREE.SphereGeometry(1, mobile ? 32 : 56, mobile ? 10 : 18, 0, Math.PI * 2, 0, Math.PI / 2);
+  const ring = new THREE.CircleGeometry(1.7, mobile ? 48 : 96); ring.rotateX(-Math.PI / 2);   // 1.7：容得下往外跑的衝擊環
+  const decal = new THREE.CircleGeometry(1.3, mobile ? 40 : 72); decal.rotateX(-Math.PI / 2);
+  return GEOS[k] = { shell, ring, decal };
+}
+// 撐開瞬間的元素細絲幾何＋（土）小石塊的亂數：只跟元素、手機版有關 → 各算一次
+const FILS = {}; let ROCK_GEO = null;
+function filData(el, mobile) {
+  const key = el * 2 + (mobile ? 1 : 0); if (FILS[key]) return FILS[key];
   const rnd = (() => { let a = 977 + el * 131; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
   const NFIL = mobile ? 14 : 28, NPF = el === 2 ? 12 : 10;
   const fP = [], fU = [], fS = [], fI = [];
@@ -327,25 +316,78 @@ export function createDome(opts = {}) {
       if (k < NPF - 1) fI.push(v0, v0 + 1, v0 + 4, v0 + 4, v0 + 1, v0 + 5, v0 + 2, v0 + 3, v0 + 6, v0 + 6, v0 + 3, v0 + 7);
     }
   }
-  const filGeo = new THREE.BufferGeometry(); filGeo.setAttribute('position', new THREE.Float32BufferAttribute(fP, 3));
-  filGeo.setAttribute('aU', new THREE.Float32BufferAttribute(fU, 1)); filGeo.setAttribute('aS', new THREE.Float32BufferAttribute(fS, 1)); filGeo.setIndex(fI);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(fP, 3));
+  geo.setAttribute('aU', new THREE.Float32BufferAttribute(fU, 1)); geo.setAttribute('aS', new THREE.Float32BufferAttribute(fS, 1)); geo.setIndex(fI);
+  const RK = [];   // 土：範圍裡的小石塊（亂數接在細絲後面，順序跟以前一樣）
+  if (el === 4) { const NR = mobile ? 8 : 18;
+    for (let i = 0; i < NR; i++) { const a = rnd() * Math.PI * 2, r = 0.15 + 0.75 * Math.sqrt(rnd()); RK.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, vy: 1.1 + 0.9 * rnd(), d: 0.02 + 0.12 * rnd(), s: 0.022 + 0.03 * rnd(), ax: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), sp: 4 + 8 * rnd() }); } }
+  return FILS[key] = { geo, RK };
+}
+
+// 建一組半球（跟半徑無關的部分）；init(R, L) 再設定跟這次施放有關的值
+function buildDome(el, mobile) {
+  const col = new THREE.Color(COL[el]);
+  const defines = { EL: el };
+  // 共用 uniforms（殼和環各一份透明度）
+  const base = { uCol: { value: col }, uT: { value: 0 }, uInvR: { value: 1 } };
+  const US = { ...base, uOp: { value: 0 }, uFlash: { value: 0 }, uDiss: { value: 0 }, uScan: { value: 0 }, uScanA: { value: 0 } };
+  const UR = { ...base, uOp: { value: 0 }, uShockR: { value: 1 }, uShockA: { value: 0 }, uSpoke: { value: 0 }, uTicks: { value: 24 }, uPulse: { value: 0 }, uRMax: { value: 1.7 } };
+
+  const obj = new THREE.Group();
+  const { shell: shellGeo, ring: ringGeo, decal: decalGeo } = domeGeos(mobile);
+
+  const mats = [], meshes = [];
+  const add = (geo, mat, order) => { mats.push(mat); const m = new THREE.Mesh(geo, mat); m.renderOrder = order; m.userData.ro = order; m.frustumCulled = false; obj.add(m); meshes.push(m); return m; };
+  const mkRing = (dark, order) => add(ringGeo, new THREE.ShaderMaterial({
+    uniforms: UR, vertexShader: RING_VS, fragmentShader: COMMON + RING_FS, defines: dark ? { ...defines, DARK: 1 } : defines,
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending }), order);
+  const ringD = mkRing(true, 0);
+  // 殼正面：暗＋亮一次畫（premultiplied）；殼背面：只有亮的（加法）。背面排在正面後面畫（加法混色，先後不影響結果）
+  add(shellGeo, new THREE.ShaderMaterial({ uniforms: US, vertexShader: SHELL_VS, fragmentShader: COMMON + SHELL_FS, defines,
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.FrontSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }), 1);
+  add(shellGeo, new THREE.ShaderMaterial({ uniforms: US, vertexShader: SHELL_VS, fragmentShader: COMMON + SHELL_FS, defines: { ...defines, BACKF: 1 },
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.BackSide, blending: THREE.AdditiveBlending }), 2);
+  const ringB = mkRing(false, 3);
+
+  // 地面痕跡：一般混色（焦黑／霜／刮痕／龜裂）＋加法發光（餘燼／電光／霜的亮點）
+  const UD = { ...base, uOp: { value: 0 }, uRev: { value: 0 } };
+  const decals = [];
+  for (const [isBase, order] of [[true, 0], [false, 2]]) {
+    decals.push(add(decalGeo, new THREE.ShaderMaterial({ uniforms: UD, vertexShader: RING_VS, fragmentShader: COMMON + DECAL_FS, defines: isBase ? { ...defines, BASE: 1 } : defines,
+      transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: isBase ? THREE.NormalBlending : THREE.AdditiveBlending }), order));
+  }
+
+  // 撐開瞬間從底部射出的元素細絲（十字交叉的細帶，任何角度都看得到）
+  const FD = filData(el, mobile);
   const UF = { uCol: base.uCol, uHead: { value: 0 }, uOp: { value: 0 } };
-  const filMat = new THREE.ShaderMaterial({ uniforms: UF, vertexShader: FIL_VS, fragmentShader: FIL_FS, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-  mats.push(filMat); const fil = new THREE.Mesh(filGeo, filMat); fil.renderOrder = 4; fil.frustumCulled = false; obj.add(fil);
+  const fil = add(FD.geo, new THREE.ShaderMaterial({ uniforms: UF, vertexShader: FIL_VS, fragmentShader: FIL_FS, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 4);
 
   // 土：範圍裡的小石塊被震得跳起來、落地
-  let rocks = null, rockGeo = null; const RK = [];
+  let rocks = null; const RK = FD.RK;
   if (el === 4) {
-    const NR = mobile ? 8 : 18; rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    if (!ROCK_GEO) ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
     const rm = new THREE.MeshLambertMaterial({ color: 0x6e5a45, emissive: 0x231a10, flatShading: true }); mats.push(rm);
-    rocks = new THREE.InstancedMesh(rockGeo, rm, NR); rocks.frustumCulled = false; rocks.renderOrder = 1; obj.add(rocks);
-    for (let i = 0; i < NR; i++) { const a = rnd() * Math.PI * 2, r = 0.15 + 0.75 * Math.sqrt(rnd()); RK.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, vy: 1.1 + 0.9 * rnd(), d: 0.02 + 0.12 * rnd(), s: 0.022 + 0.03 * rnd(), ax: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), sp: 4 + 8 * rnd() }); }
+    rocks = new THREE.InstancedMesh(ROCK_GEO, rm, RK.length); rocks.frustumCulled = false; rocks.renderOrder = 1; rocks.userData.ro = 1; obj.add(rocks); meshes.push(rocks);
   }
-  obj.scale.setScalar(R * 0.15);
 
-  let age = 0;
+  let age = 0, R = 1, L = 0.8, TOTAL = 1;
   return {
     obj,
+    // 每次施放（新建或從池子拿出來）都呼叫：把所有會變的狀態設回一開始的值
+    init(R1, L1) {
+      R = R1; L = L1; TOTAL = T_GROW + L + T_FADE; age = 0;
+      base.uT.value = 0; base.uInvR.value = 1 / R;
+      US.uOp.value = 0; US.uFlash.value = 0; US.uDiss.value = 0; US.uScan.value = 0; US.uScanA.value = 0;
+      UR.uOp.value = 0; UR.uShockR.value = 1; UR.uShockA.value = 0; UR.uSpoke.value = 0; UR.uPulse.value = 0; UR.uRMax.value = 1.7;
+      UR.uTicks.value = Math.max(24, Math.round(2 * Math.PI * R / 0.22));
+      UD.uOp.value = 0; UD.uRev.value = 0; UF.uHead.value = 0; UF.uOp.value = 0;
+      const lift = RING_LIFT / R;   // obj 會整體縮放 R 倍，所以抬高量要先除回來
+      for (const m of meshes) { m.renderOrder = m.userData.ro; m.visible = true; }
+      ringD.position.y = lift; ringB.position.y = lift; decals[0].position.y = lift * 0.5; decals[1].position.y = lift * 0.5;
+      if (rocks) { rocks.instanceMatrix.array.fill(0); rocks.instanceMatrix.needsUpdate = true; }
+      obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.setScalar(R * 0.15); obj.visible = true; obj.renderOrder = 0;
+    },
     update(t, dt) {
       age += Math.max(0, dt || 0);
       US.uT.value = t;
@@ -363,10 +405,13 @@ export function createDome(opts = {}) {
       UR.uOp.value = clamp(age / 0.03, 0, 1) * (1 - tf);
       const sk = clamp(age / 0.35, 0, 1);
       UR.uShockR.value = 1 + 0.55 * Math.sqrt(sk); UR.uShockA.value = (1 - sk) * (1 - sk) * 1.4;
+      // 效能：地面環最外面有東西的半徑（邊光往外 0.6/R 以後小到看不見；衝擊環還在跑就要包到它）→ 更外面的像素在著色器裡直接丟掉
+      UR.uRMax.value = Math.max(1 + 0.6 / R, UR.uShockA.value > 0 ? UR.uShockR.value + 0.05 / R : 0);
       UR.uSpoke.value = 1.2 * Math.exp(-age / 0.09);
       UR.uPulse.value = age > T_GROW ? ((age - T_GROW) / 0.55) % 1 : 0;
       UD.uOp.value = clamp(age / 0.03, 0, 1) * (1 - tf);
       UD.uRev.value = 1.15 * (1 - Math.pow(1 - clamp(age / 0.28, 0, 1), 3));
+      if (el === 4) decals[1].visible = t < 0.8;   // 效能：土的發光痕跡 0.8 秒後整層是 0 → 不畫
       UF.uHead.value = age / 0.2 * 1.5; UF.uOp.value = 1 - clamp((age - 0.17) / 0.1, 0, 1); fil.visible = UF.uOp.value > 0;
       if (rocks) {
         for (let i = 0; i < RK.length; i++) {
@@ -377,7 +422,21 @@ export function createDome(opts = {}) {
       }
       return age < TOTAL;
     },
-    dispose() { obj.removeFromParent(); for (const m of mats) m.dispose(); shellGeo.dispose(); ringGeo.dispose(); decalGeo.dispose(); filGeo.dispose(); if (rockGeo) rockGeo.dispose(); if (rocks) rocks.dispose(); },
+    kill() { obj.removeFromParent(); if (rocks) rocks.dispose(); },   // 池子滿了：只釋放專屬的幾何，材質不 dispose（重用過的材質身上掛著好幾種場景狀態的 program，一釋放會全部被刪、下次重編），放掉讓 GC 收（幾何是共用的，也不釋放）
+  };
+}
+// ── 效能：整組回收。半球播完時不把材質丟掉，整組（群組＋網格＋材質）收進池子；下次同元素（同手機版）直接拿出來、init() 把所有狀態設回一開始再用 ──
+//   施放那一格不必重建材質、上傳頂點；每種最多留 POOL_MAX 組，超過的照舊釋放。回傳一次性的租約：dispose 兩次、或舊租約之後還被 update 都不會動到下一位使用者
+const POOL = new Map(), POOL_MAX = 8;
+export function createDome(opts = {}) {
+  const el = clamp(Math.round(typeof opts.el === 'number' ? opts.el : 5), 0, 5);
+  const R = Math.max(0.2, +opts.radius || 2.5), L = clamp(opts.linger ?? 0.8, 0.5, 1), mobile = !!opts.mobile;
+  const key = el * 2 + (mobile ? 1 : 0), a = POOL.get(key), B = (a && a.pop()) || buildDome(el, mobile);
+  B.init(R, L); let dead = false;
+  return {
+    obj: B.obj,
+    update(t, dt) { return dead ? false : B.update(t, dt); },
+    dispose() { if (dead) return; dead = true; B.obj.removeFromParent(); let p = POOL.get(key); if (!p) POOL.set(key, p = []); if (p.length < POOL_MAX) p.push(B); else B.kill(); },
   };
 }
 export const DOME_TIMING = { grow: T_GROW, fade: T_FADE };

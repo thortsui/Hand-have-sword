@@ -21,7 +21,18 @@ void main(){
 const COMMON = /* glsl */`
 uniform vec3 uC; uniform vec3 uH; uniform float uT; uniform float uFade; uniform float uSeed;
 uniform vec2 uNear; uniform float uWS,uNearOn,uCov,uHB,uDS;   // V0.1.28 PX1：近鏡頭淡出、直式佔比、亮度倍率
+uniform float uQ,uOc,uQG;   // 效能：uQ＝步進數倍率、uOc＝第二層雜訊的權重（都是 1＝全品質；每格由 globalThis.__fxq 與特效佔畫面的大小算出來，不用 define → 不會重編著色器）
 varying vec3 vPos; varying vec3 vRo; varying vec3 vFwd; varying float vOrtho;
+// 這一格實際的步進數：全品質＝s；降品質時變少（步長跟著變大 → 亮度、濃度一樣，只是較粗），最少 9 步（手機版本來就只有 6～9 步 → 不再往下降）
+int stepN(int s){ return max(min(s,9),int(float(s)*uQ+.5)); }
+// 雜訊的最大值（用來先估「這一點最多能有多少火」，一定沒有就不算雜訊）
+#if OCT_F>1
+#define LICK_MAX 1.18
+#define RFBM_MAX .92
+#else
+#define LICK_MAX .93
+#define RFBM_MAX .625
+#endif
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -33,10 +44,15 @@ float wisps(vec3 q,float T){ vec3 w=q+.7*vec3(vn(q*1.6+T*.25),vn(q*1.6+5.2-T*.25
 // 稜線 fbm：火舌
 float lick(vec3 p){ float s=.8*rdg(vn(p),3.);
 #if OCT_F>1
-  s+=.22*rdg(vn(p*2.13+vec3(4.1,1.3,7.7)),2.);
+  // 效能：品質降低時第二層慢慢淡成它的平均值（uOc＝1 時跟原本完全一樣；0 時整層不算）
+  if(uOc>0.) s+=.22*mix(.53,rdg(vn(p*2.13+vec3(4.1,1.3,7.7)),2.),uOc); else s+=.22*.53;
 #endif
   return s; }
-float rfbm(vec3 p){ float s=0.,a=.62; for(int i=0;i<OCT_F;i++){ s+=a*rdg(vn(p),2.2); p=p*2.13+vec3(4.1,1.3,7.7); a*=.48; } return s; }
+float rfbm(vec3 p){ float s=.62*rdg(vn(p),2.2);
+#if OCT_F>1
+  if(uOc>0.) s+=(.62*.48)*mix(.5,rdg(vn(p*2.13+vec3(4.1,1.3,7.7)),2.2),uOc); else s+=(.62*.48)*.5;
+#endif
+  return s; }
 float fbm(vec3 p){ float s=0.,a=.55; for(int i=0;i<OCT_F;i++){ s+=a*vn(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return s; }
 vec3 ramp(float h){ h=clamp(h*uHB,0.,1.4);
   vec3 c=mix(vec3(.42,.05,.01),vec3(.93,.3,.04),smoothstep(.0,.42,h));
@@ -68,7 +84,7 @@ void main(){
   if(t1<=t0) discard;
   vec4 acc=vec4(0.);
   effect(ro,rd,t0,t1,acc);
-  acc*=uFade*uCov;
+  acc*=uFade*uCov*uQG; acc.a=min(acc.a,1.);   // uQG：步數變少時細火絲容易被跳過、整體會略暗 → 補一點亮度（全品質＝1，完全不變）
   float ds=clamp((1.-uCov)*1.2+uDS,0.,1.);   // 直式：整體稍降飽和（uDS），被壓淡時再多降
   if(ds>.001) acc.rgb=mix(acc.rgb,vec3(dot(acc.rgb,vec3(.3,.55,.15)))*vec3(1.,.93,.88),ds);   // V0.1.28 PX1：直式被壓淡時降飽和
   if(acc.a<.002 && dot(acc.rgb,vec3(1.))<.006) discard;
@@ -82,7 +98,7 @@ vec4 fireCore(vec3 ph,vec3 c,float rc,vec3 rd,mat3 rot,float T,float hot,float s
   vec3 sp=rot*n;
   float fil=wisps(sp*3.2*sc+vec3(0.,-T*.6,0.),T);
 #ifdef CORE2
-  float fil2=wisps(sp*6.5*sc+vec3(3.,-T*1.1,1.),T);
+  float fil2=fil*fil*.5; if(uOc>0.) fil2=mix(fil2,wisps(sp*6.5*sc+vec3(3.,-T*1.1,1.),T),uOc);   // 效能：品質降低時第二層火絲淡成手機版的簡化算法
 #else
   float fil2=fil*fil*.5;
 #endif
@@ -110,7 +126,7 @@ vec4 rockCore(vec3 ph,vec3 c,float rc,vec3 rd,mat3 rot,float T){
 function rng(seed) { let a = (seed * 2654435761) >>> 0 || 1; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const BOX = new THREE.BoxGeometry(2, 2, 2);
 const _m3 = new THREE.Matrix3();
-const WUP = new THREE.Vector3(0, 1, 0);
+const WUP = new THREE.Vector3(0, 1, 0), XYZ = ['x', 'y', 'z'];
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const easeOut = x => 1 - Math.pow(1 - clamp01(x), 3);
@@ -130,24 +146,64 @@ function nearState(r, cam, u) {
   else if (persp) { const D = Math.abs(cam.position.z); u.uNearOn.value = D > 0 ? 1 : 0; u.uNear.value.set(D * .35, D * .7); }
   else u.uNearOn.value = 0;
 }
+// ── 效能：品質係數。主程式每格把目前的品質寫在 globalThis.__fxq（1＝全品質，慢的時候往下降到約 0.4；沒設定＝1）──
+//   體積火焰每個像素要跑「步進數 × 雜訊」：步進數、第二層雜訊都改成 uniform（uQ／uOc），品質降低只改數值、不換著色器（不會重編）
+//   另外：特效離鏡頭很近、外框佔掉大半個畫面時（要算的像素變很多倍），步進數自動再降一點（分三級：1／0.85／0.7 倍；外框佔畫面約 7 成以下不動）
+//   分級＋進出留緩衝：步數不會跟著鏡頭距離一步一步變（那樣顆粒會閃）
+const fxq = () => { const q = globalThis.__fxq; return typeof q === 'number' && q > 0 ? Math.min(1, q) : 1; };
+function nearLevel(cur, frac) {
+  if (cur === 1) return frac > 1.38 ? .7 : frac > .69 ? .85 : 1;
+  if (cur === .85) return frac > 1.38 ? .7 : frac < .51 ? 1 : .85;
+  return frac < 1.02 ? (frac < .51 ? 1 : .85) : .7;
+}
 function viewHook(mesh, u) {
   mesh.onBeforeRender = (r, sc, cam) => {
     mesh.matrixWorld.decompose(_cv, _q4, _cs); const ws = Math.max(_cs.x, _cs.y, _cs.z); u.uWS.value = ws;
     nearState(r, cam, u);
-    let cov = 1;
-    if (!u._noCov && cam.isPerspectiveCamera && !(r.xr && r.xr.isPresenting) && cam.aspect < 1) {   // _noCov：自己用縮小控制佔比的招（爆炎）不壓淡
-      _cv.copy(u.uC.value).applyMatrix4(mesh.matrixWorld); const R = u.uH.value.length() * ws * .8, d = _cv.distanceTo(cam.position);
-      const th = Math.tan(cam.fov * Math.PI / 360), rr = d > R ? R / (d * th) : 9, frac = Math.PI * rr * rr / (4 * cam.aspect);
-      if (frac > COVER_CAP) cov = Math.max(.45, Math.sqrt(COVER_CAP / frac));
+    let cov = 1, frac = 0; const pe = cam.projectionMatrix.elements, flat = cam.isPerspectiveCamera && !(r.xr && r.xr.isPresenting);
+    _cv.copy(u.uC.value).applyMatrix4(mesh.matrixWorld); const R = u.uH.value.length() * ws * .8;
+    if (!u._noCov && flat && cam.aspect < 1) {   // _noCov：自己用縮小控制佔比的招（爆炎）不壓淡
+      const d = _cv.distanceTo(cam.position);
+      const th = Math.tan(cam.fov * Math.PI / 360), rr = d > R ? R / (d * th) : 9, fr = Math.PI * rr * rr / (4 * cam.aspect);
+      if (fr > COVER_CAP) cov = Math.max(.45, Math.sqrt(COVER_CAP / fr));
     }
-    u.uCov.value = cov; u.uDS.value = (cam.isPerspectiveCamera && !(r.xr && r.xr.isPresenting) && cam.aspect < 1) ? (u._ds ?? .3) : 0;
+    u.uCov.value = cov; u.uDS.value = (flat && cam.aspect < 1) ? (u._ds ?? .3) : 0;
+    if (pe[15] === 0) {   // 透視鏡頭（含 WebXR 的左右眼）：特效外框大約佔畫面多少（用鏡頭的世界位置與投影矩陣算）
+      const d = _cv.distanceTo(_cs.setFromMatrixPosition(cam.matrixWorld)), rr = d > R ? R * pe[5] / d : 9; frac = Math.PI * rr * rr * pe[0] / (4 * pe[5]);
+    }
+    const q = fxq();
+    u.uQ.value = q * (u._nk = nearLevel(u._nk || 1, frac));
+    u.uQG.value = 1 + (u._qg || 0) * clamp01((1 - q) / .6);
+    u.uOc.value = clamp01((q - .45) / .35);   // 品質 0.8 以上兩層雜訊都算；0.45 以下只算第一層（中間漸變，不會突然跳一下）
   };
 }
 function nearOnHook(mesh, u) { mesh.onBeforeRender = (r, sc, cam) => { nearState(r, cam, u); }; }
 const setNear = (list, near) => { for (const x of list) x.u.uNear.value.set(near[0], near[1]); };
-function volMesh(body, { defines = {}, uniforms = {}, order = 10, near = [0, 0], hb = 1 } = {}) {
+// ── 效能：物件池。特效播完時不把材質／幾何丟掉，收進池子；下次同一種（同著色器、同 define）直接拿出來、把所有 uniform 重設成新的值再用 ──
+//   施放那一格就不必重新建材質、建幾何、上傳頂點（那些是施放瞬間卡頓的來源）；每種最多留 POOL_MAX 個，超過的照舊釋放
+//   被主程式改過著色器的（怪物火球的 enemyTone 會改 fragmentShader）不回收，照舊釋放
+const POOL = new Map(), POOL_MAX = 12, FS_ID = new Map();
+function poolGet(key) { const a = POOL.get(key); if (!a || !a.length) return null; const it = a.pop(); it._in = false; return it; }
+function poolPut(key, it, kill) {
+  if (it._in) return; it.mesh.removeFromParent();
+  let a = POOL.get(key); if (!a) POOL.set(key, a = []);
+  if (a.length < POOL_MAX && it.mat.fragmentShader === it._fs && !(it.mat.userData && it.mat.userData.enT)) { it._in = true; a.push(it); } else { it._in = true; kill(it); }
+}
+// 把新的一組 uniform 值抄進池子裡那個材質原本的 uniform 物件（向量、矩陣用 copy，數字直接設）；順便清掉掛在上面的旗標
+function resetU(dst, src) {
+  for (const k in src) { const d = dst[k], v = src[k].value; if (!d) { dst[k] = src[k]; continue; } if (v && v.copy && d.value && d.value.copy) d.value.copy(v); else d.value = v; }
+  delete dst._nb; delete dst._noCov; delete dst._ds; delete dst._nk;
+}
+function resetMesh(mesh, order) { mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.scale.set(1, 1, 1); mesh.visible = true; mesh.renderOrder = order; }
+function volMesh(body, { defines = {}, uniforms = {}, order = 10, near = [0, 0], hb = 1, qg = 0 } = {}) {
   const u = Object.assign({ uC: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3(1, 1, 1) }, uT: { value: 0 }, uFade: { value: 1 }, uSeed: { value: 0 },
-    uNear: { value: new THREE.Vector2(...near) }, uWS: { value: 1 }, uNearOn: { value: 0 }, uCov: { value: 1 }, uHB: { value: hb }, uDS: { value: 0 } }, uniforms);
+    uNear: { value: new THREE.Vector2(...near) }, uWS: { value: 1 }, uNearOn: { value: 0 }, uCov: { value: 1 }, uHB: { value: hb }, uDS: { value: 0 }, uQ: { value: 1 }, uOc: { value: 1 }, uQG: { value: 1 } }, uniforms);
+  let id = FS_ID.get(body); if (!id) FS_ID.set(body, id = FS_ID.size + 1);
+  const key = 'V' + id + JSON.stringify(defines);
+  if (!(defines.STEPS > 9)) qg = 0;   // 手機版步數本來就在下限、不會再降 → 不必補亮度
+  let v = poolGet(key);
+  if (v) { resetU(v.u, u); v.u._qg = qg; resetMesh(v.mesh, order); return v; }
+  u._qg = qg;   // 品質最低時補多少亮度（各特效在 DGX 量出來的：步數降到 0.4 倍時變暗的比例）
   const mat = new THREE.ShaderMaterial({
     uniforms: u, defines, vertexShader: VS, fragmentShader: COMMON + CORE + body + MAIN,
     transparent: true, depthWrite: false, side: THREE.BackSide,
@@ -155,7 +211,10 @@ function volMesh(body, { defines = {}, uniforms = {}, order = 10, near = [0, 0],
   });
   const mesh = new THREE.Mesh(BOX, mat); mesh.frustumCulled = false; mesh.renderOrder = order; viewHook(mesh, u);
   const setBox = (min, max) => { u.uC.value.addVectors(min, max).multiplyScalar(.5); u.uH.value.subVectors(max, min).multiplyScalar(.5); };
-  return { mesh, mat, u, setBox };
+  v = { mesh, mat, u, setBox, _fs: mat.fragmentShader, _in: false };
+  v.free = () => poolPut(key, v, () => {});   // 用完收回池子（取代以前的 mat.dispose()）；池子滿了就直接丟掉、不呼叫 mat.dispose()：
+  //   重用過的材質身上掛著好幾種場景狀態（燈數不同）的著色器，一釋放那些著色器會跟著被刪 → 下次要重編（DGX 實測雷火流星雨每放一次多 3 個著色器）。材質本身沒有 GPU 資源，丟給 GC 即可
+  return v;
 }
 function qDefs(mobile, steps, stepsM, extra = {}) { return Object.assign({ JIT: '0.35', STEPS: mobile ? stepsM : steps, OCT_W: mobile ? 3 : 4, OCT_F: mobile ? 1 : 2 }, mobile ? {} : { CORE2: 1 }, extra); }
 
@@ -226,16 +285,26 @@ void main(){
   c=mix(c,vec3(1.,1.,.92),exp(-d*12.)*vHeat*.4);   // V0.1.28 PX1：白芯收斂（森林 L>80 ≤ 5%）
   gl_FragColor=vec4(c*a*1.15,a*.85);
 }`;
+// 效能：火星／碎屑的基本形狀（二十面體、八面體）只算一次，每組粒子從這裡複製頂點（以前每次施放都重新細分一顆二十面體）
+const BASE_GEO = {};
+function baseGeo(kind) { return BASE_GEO[kind] || (BASE_GEO[kind] = kind === 'oct' ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(0.5, kind === 'ico0' ? 0 : 1)); }
+// 每顆粒子的亂數（依種子）：重用池子裡的幾何時只重填這兩個陣列再上傳
+function fillRand(g, R, count) { const a = g.attributes.aR, s = g.attributes.aS, aR = a.array, aS = s.array; for (let i = 0; i < count * 4; i++) { aR[i] = R(); aS[i] = R(); } a.needsUpdate = true; s.needsUpdate = true; }
 function makeSparks({ mob = false, count, mode, seed = 1, order = 12, size = .012, stretch = .03, spd = 1, life = 1, grav = 0, rad = .3, len = .5, delay = 0, maxL = 9 }) {
-  const g = new THREE.InstancedBufferGeometry(); if (mob) count = Math.max(2, Math.ceil(count / 2)); const pl = new THREE.IcosahedronGeometry(0.5, mob ? 0 : 1);   // V0.1.28 PX1：手機數量減半、最簡二十面體（20 面）   /* 立體：每顆火花是一顆橢球，不是平面方片 */
-  g.index = pl.index; g.setAttribute('position', pl.attributes.position);
-  const R = rng(seed * 97 + mode * 13 + 5); const aR = new Float32Array(count * 4), aS = new Float32Array(count * 4);
-  for (let i = 0; i < count * 4; i++) { aR[i] = R(); aS[i] = R(); }
-  g.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 4)); g.instanceCount = count;
+  if (mob) count = Math.max(2, Math.ceil(count / 2));   // V0.1.28 PX1：手機數量減半、最簡二十面體（20 面）   /* 立體：每顆火花是一顆橢球，不是平面方片 */
   const u = { uT: { value: 0 }, uLife: { value: life }, uSize: { value: size }, uStretch: { value: stretch }, uSpd: { value: spd }, uGrav: { value: grav }, uRad: { value: rad }, uLen: { value: len }, uDelay: { value: delay }, uSc: { value: 1 }, uMaxL: { value: maxL }, uFloor: { value: -99 }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uNear: { value: new THREE.Vector2(0, 0) }, uNearOn: { value: 0 } };
+  const key = 'S' + (mob ? 1 : 0) + '|' + mode + '|' + count, R = rng(seed * 97 + mode * 13 + 5);
+  let s = poolGet(key);
+  if (s) { fillRand(s.mesh.geometry, R, count); resetU(s.u, u); resetMesh(s.mesh, order); return s; }
+  const g = new THREE.InstancedBufferGeometry(), pl = baseGeo(mob ? 'ico0' : 'ico1');
+  g.index = pl.index ? pl.index.clone() : null; g.setAttribute('position', pl.attributes.position.clone());
+  g.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)); g.instanceCount = count;
+  fillRand(g, R, count);
   const mat = new THREE.ShaderMaterial({ uniforms: u, defines: { MODE: mode }, vertexShader: SPARK_VS, fragmentShader: SPARK_FS, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = order; nearOnHook(mesh, u);
-  return { mesh, u, dispose() { g.dispose(); pl.dispose(); mat.dispose(); } };
+  s = { mesh, mat, u, _fs: mat.fragmentShader, _in: false };
+  s.dispose = () => poolPut(key, s, () => g.dispose());   // 收回池子（池子滿了只釋放幾何；材質不 dispose，理由見 volMesh）
+  return s;
 }
 
 // 立體發亮碎屑（八面體，會翻滾、受重力）
@@ -268,15 +337,20 @@ void main(){
   gl_FragColor=vec4(col*a,a);
 }`;
 function makeDebris({ mob = false, count, seed = 1, order = 13, size = .03, spd = 1.5, life = .6, grav = 2, rad = .1 }) {
-  if (mob) count = Math.max(2, Math.ceil(count / 2)); const base = new THREE.OctahedronGeometry(1, 0);
-  const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal);
-  const R = rng(seed * 31 + 7); const aR = new Float32Array(count * 4), aS = new Float32Array(count * 4);
-  for (let i = 0; i < count * 4; i++) { aR[i] = R(); aS[i] = R(); }
-  g.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 4)); g.instanceCount = count;
+  if (mob) count = Math.max(2, Math.ceil(count / 2));
   const u = { uT: { value: 0 }, uLife: { value: life }, uSpd: { value: spd }, uGrav: { value: grav }, uRad: { value: rad }, uSize: { value: size }, uFloor: { value: -99 }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uNear: { value: new THREE.Vector2(0, 0) }, uNearOn: { value: 0 } };
+  const key = 'D' + count, R = rng(seed * 31 + 7);
+  let s = poolGet(key);
+  if (s) { fillRand(s.mesh.geometry, R, count); resetU(s.u, u); resetMesh(s.mesh, order); return s; }
+  const base = baseGeo('oct');
+  const g = new THREE.InstancedBufferGeometry(); g.index = base.index ? base.index.clone() : null; g.setAttribute('position', base.attributes.position.clone()); g.setAttribute('normal', base.attributes.normal.clone());
+  g.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)); g.instanceCount = count;
+  fillRand(g, R, count);
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: DEB_VS, fragmentShader: DEB_FS, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = order; nearOnHook(mesh, u);
-  return { mesh, u, dispose() { g.dispose(); base.dispose(); mat.dispose(); } };
+  s = { mesh, mat, u, _fs: mat.fragmentShader, _in: false };
+  s.dispose = () => poolPut(key, s, () => g.dispose());   // 收回池子（池子滿了只釋放幾何；材質不 dispose，理由見 volMesh）
+  return s;
 }
 
 // ───────────────────────── 火球（元素球／子彈／隕石共用） ─────────────────────────
@@ -289,19 +363,23 @@ float flame(vec3 p,out float heat,out float smk){
   float R0=uRc+uShell;
   float hs=h>0.?h*R0/(R0+uReach):h;
   float upn=h/max(length(p),1e-4);
+  float tap=1.+max(h,0.)/(R0+uReach)*uTaper;
+  float dg=length(lat*tap+u*hs), ls=uLift*smoothstep(-.25,1.,upn), fw=uShell*(.62+.38*smoothstep(-1.,.4,upn));
+  smk=0.; heat=0.;
+#ifdef SMOKE
+#define FCUT -.9
+#else
+#define FCUT -.1
+#endif
+  // 效能：先用雜訊的最大值估這一點「最多」能有多少火，一定沒有就不算雜訊（結果跟原本完全一樣；火舌只往上竄，旁邊、下面大部分取樣點都在這裡結束）
+  if(1.-(dg-(LICK_MAX-.45)*uShell*.7-ls*(.25+LICK_MAX)-uRc)/fw<=FCUT) return 0.;
   vec3 a=perpA(u); vec3 b=cross(u,a);
   vec3 q=vec3(dot(p,a)*uNs,dot(p,b)*uNs,h*uNa-uT*uSpd)+uSeed;
   float n=lick(q)*1.15;
-  float lift=uLift*smoothstep(-.25,1.,upn)*(.25+n);
-  float tap=1.+max(h,0.)/(R0+uReach)*uTaper;
-  float d=length(lat*tap+u*hs)-(n-.45)*uShell*.7-lift;
-  float f=1.-(d-uRc)/(uShell*(.62+.38*smoothstep(-1.,.4,upn)));
-  smk=0.;
-#ifdef SMOKE
-  if(f<=-.9){ heat=0.; return 0.; }
-#else
-  if(f<=-.1){ heat=0.; return 0.; }
-#endif
+  float lift=ls*(.25+n);
+  float d=dg-(n-.45)*uShell*.7-lift;
+  float f=1.-(d-uRc)/fw;
+  if(f<=FCUT) return 0.;
   float v=f*uFv+(n-.64)*1.5-.04;
   heat=clamp(f*.6+n*.5,0.,1.3)*uHot;
 #ifdef SMOKE
@@ -325,8 +403,9 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   float tc=cs.x; bool done=!(cs.y>0.&&cs.x>0.&&cs.x<1e8);
   if(!done){ float zc=(cs.y-cs.x)/(2.*uRc); a1=min(a1,tc+(cs.y-tc)*mix(1.,.2,smoothstep(.45,.8,zc))); }   // 核心後面幾乎看不到：步進集中在前面
   if(a1>a0){
-    float dt=(a1-a0)/float(STEPS); float t=a0+dt*ign(gl_FragCoord.xy);
-    for(int i=0;i<STEPS;i++){ gNK=nearK(t);
+    int ns=stepN(STEPS);
+    float dt=(a1-a0)/float(ns); float t=a0+dt*ign(gl_FragCoord.xy);
+    for(int i=0;i<ns;i++){ gNK=nearK(t);
       if(!done&&t>tc){
 #ifdef ROCK
         gNK=nearK(tc); addP(acc,rockCore(ro+rd*tc,vec3(0.),uRc,rd,uRot,uT));
@@ -358,7 +437,7 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
 }`;
 function makeFlameball(P, mobile, seed, extraDefs = {}, order = 10) {
   const v = volMesh(FLAMEBALL, {
-    order, near: P.near || [0, 0], hb: P.hb ?? 1, defines: qDefs(mobile, P.steps || 14, P.stepsM || 8, extraDefs),
+    order, near: P.near || [0, 0], hb: P.hb ?? 1, qg: .05, defines: qDefs(mobile, P.steps || 14, P.stepsM || 8, extraDefs),
     uniforms: {
       uRc: { value: P.rc }, uShell: { value: P.shell }, uReach: { value: P.reach }, uNs: { value: P.ns }, uNa: { value: P.na }, uSpd: { value: P.spd },
       uDen: { value: P.den }, uHot: { value: 1 }, uGlow: { value: P.glow }, uGlowR: { value: P.glowR }, uCsc: { value: P.csc || 1 }, uSmoke: { value: P.smoke || 0 }, uFv: { value: P.fv || .95 }, uFront: { value: P.front ?? .18 }, uLift: { value: P.lift || 0 }, uTaper: { value: P.taper ?? 1.4 },
@@ -372,7 +451,7 @@ function makeFlameball(P, mobile, seed, extraDefs = {}, order = 10) {
     const u = v.u.uUp.value, rc = v.u.uRc.value, L = v.u.uLift.value, R0 = (rc + v.u.uShell.value) * smokeK + v.u.uShell.value * padK + L * .85, re = v.u.uReach.value;   // 火舌只往上竄：兩側留 0.85、上面 1.25、下面 0.25 倍（以前四面八方都留 1.25，要算的範圍多出快一倍）
     const ra = R0 + re * .5, rl = R0 * ra / Math.sqrt(Math.max(ra * ra - re * re * .25, 1e-4)); ctr.copy(u).multiplyScalar(re * .5);
     const G = rc + v.u.uGlowR.value + .01;
-    for (const k of ['x', 'y', 'z']) {
+    for (const k of XYZ) {
       const e = Math.sqrt(ra * ra * u[k] * u[k] + rl * rl * (1 - u[k] * u[k])) + .01;
       const up = Math.max(0, u[k]), dn = Math.max(0, -u[k]);
       mn[k] = Math.min(ctr[k] - e - L * .4 * dn + L * .6 * up, -G); mx[k] = Math.max(ctr[k] + e + L * .4 * up - L * .6 * dn, G);
@@ -396,8 +475,8 @@ void field(vec3 p,out float d,out float fl,out float flh){
   vec2 l2=vec2(dot(lat,a),dot(lat,b));
   l2+=vec2(sin(h*3.1-uT*1.4),cos(h*2.7-uT*1.2))*.07*h;
   vec3 q=vec3(l2*4.5,h*1.3-uT*.9)+uSeed;
-  float n=rdg(vn(q),6.)*(.55+.45*vn(q*2.1+3.));
   float env=smoothstep(uRc*.75,uRc*1.25,h)*smoothstep(1.55,.75,h)*smoothstep(.3+.2*h,.05,rl);
+  float n=env>0.?rdg(vn(q),6.)*(.55+.45*vn(q*2.1+3.)):0.;   // 效能：熱氣範圍外不算雜訊（結果一樣）
   d=n*env*(1.-uFly);
   // 偶爾一小團往上竄的火苗
   fl=0.; flh=0.;
@@ -407,6 +486,7 @@ void field(vec3 p,out float d,out float fl,out float flh){
     vec3 c=uUp*(uRc+.04+ph*.8)+(a*(hh1(id*3.1)-.5)+b*(hh1(id*5.7)-.5))*uRc*.9;
     float rr=.1*(1.-ph*.6)*(.7+.6*hh1(id*9.3));
     vec3 dp=p-c; float up=dot(dp,uUp); float dd=length(dp-uUp*up*(up>0.?.72:.3))/rr*(1.+max(up,0.)/rr*.12);   // 往上拉長、上端變尖的火苗
+    if(on<.5||dd>=1.4) continue;   // 效能：這顆火苗沒出現、或這一點離它太遠（雜訊最多只能補 0.4）→ 不算雜訊（結果一樣）
     float v=on*(1.-ph*ph)*smoothstep(1.,.2,dd+(vn(p*18.-uUp*uT*5.)-.5)*.8);
     if(v>fl){ fl=v; flh=.45+.6*(1.-dd)*(1.-ph); }
   }
@@ -415,8 +495,9 @@ void field(vec3 p,out float d,out float fl,out float flh){
 void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   vec2 sb=boxHit(ro,rd,uB0,uB1); float a0=max(sb.x,t0), a1=min(sb.y,t1);
   if(a1>a0&&uFly<.98){
-    float dt=(a1-a0)/float(STEPS); float t=a0+dt*ign(gl_FragCoord.xy);
-    for(int i=0;i<STEPS;i++){ gNK=nearK(t);
+    int ns=stepN(STEPS);
+    float dt=(a1-a0)/float(ns); float t=a0+dt*ign(gl_FragCoord.xy);
+    for(int i=0;i<ns;i++){ gNK=nearK(t);
       float d,fl,fh; field(ro+rd*t,d,fl,fh);
       if(fl>.003) addS(acc,ramp(fh)*1.05,1.-exp(-fl*dt*28.));
       if(d>.003) addS(acc,vec3(1.,.74,.45)*(.85+.4*d),1.-exp(-d*dt*5.5));
@@ -433,7 +514,7 @@ function makeHeatEnv(mobile, seed) {
   v.u.uSeed.value = seed * 1.7 % 20;
   v.setBox(new THREE.Vector3(-1.25, -1.25, -1.25), new THREE.Vector3(1.25, 1.6, 1.25));
   const b0 = v.u.uB0.value, b1 = v.u.uB1.value;
-  v.fitSub = (u) => { for (const k of ['x', 'y', 'z']) { const p0 = u[k] * .2, p1 = u[k] * 1.55, r = .5 * Math.sqrt(Math.max(0, 1 - u[k] * u[k])) + .02; b0[k] = Math.min(p0, p1) - r; b1[k] = Math.max(p0, p1) + r; } };
+  v.fitSub = (u) => { for (const k of XYZ) { const p0 = u[k] * .2, p1 = u[k] * 1.55, r = .5 * Math.sqrt(Math.max(0, 1 - u[k] * u[k])) + .02; b0[k] = Math.min(p0, p1) - r; b1[k] = Math.max(p0, p1) + r; } };
   v.fitSub(v.u.uUp.value);
   return v;
 }
@@ -468,7 +549,7 @@ export function createOrb(opts = {}) {
       const eu = env.u; eu.uT.value = age; eu.uUp.value.copy(upL); eu.uFly.value = fly; eu.uGlowA.value = (.85 + .3 * pulse + heat * .3) * (1 - .4 * fly); env.fitSub(upL);
       return true;
     },
-    dispose() { fb.mat.dispose(); em.dispose(); env.mat.dispose(); },
+    dispose() { fb.free(); em.dispose(); env.free(); },
   };
 }
 
@@ -494,7 +575,7 @@ export function createBolt(opts = {}) {
       sp.u.uT.value = age; sp.u.uDir.value.copy(dirL); sp.u.uUp.value.copy(upL);
       return true;
     },
-    dispose() { fb.mat.dispose(); sp.dispose(); },
+    dispose() { fb.free(); sp.dispose(); },
   };
 }
 
@@ -510,7 +591,7 @@ export function createMeteor(opts = {}) {
   const sp = makeSparks({ mob: mobile, count: mobile ? 18 : 46, mode: 4, seed, order: 11, size: .016, stretch: .02, spd: .9, rad: .28, len: 2.4, grav: .25 });
   head.add(sp.mesh);
   const deb = makeSparks({ mob: mobile, count: mobile ? 6 : 14, mode: 4, seed: seed + 3, order: 11, size: .03, stretch: .004, spd: .6, rad: .3, len: 1.6, grav: .4 });
-  head.add(deb.mesh); setNear([sp, deb], fb.u.uNear.value.toArray()); if (mobile) deb.mesh.visible = false;   // V0.1.28 PX1：手機省一個 draw call
+  head.add(deb.mesh); const parts = [sp, deb]; setNear(parts, fb.u.uNear.value.toArray()); if (mobile) deb.mesh.visible = false;   // V0.1.28 PX1：手機省一個 draw call
   let age = 0; const dirL = new THREE.Vector3(), upL = new THREE.Vector3(), wd = new THREE.Vector3(.55, -1, .25).normalize();
   if (opts.dir) wd.copy(opts.dir).normalize(); else if (moving && from.lengthSq() > 1e-6) wd.copy(from).negate().normalize();
   return {
@@ -524,10 +605,10 @@ export function createMeteor(opts = {}) {
       u.uReach.value = P.reach * (.3 + .7 * easeOut(age / .35));
       u.uHot.value = 1.18; spinMat(u.uRot.value, age * 2, 1.2, .6); fb.fit();
       u.uWup.value.copy(upL);
-      for (const s of [sp, deb]) { s.u.uT.value = age; s.u.uDir.value.copy(dirL); s.u.uUp.value.copy(upL); }
+      for (const s of parts) { s.u.uT.value = age; s.u.uDir.value.copy(dirL); s.u.uUp.value.copy(upL); }
       return true;
     },
-    dispose() { fb.mat.dispose(); sp.dispose(); deb.dispose(); },
+    dispose() { fb.free(); sp.dispose(); deb.dispose(); },
   };
 }
 
@@ -541,6 +622,15 @@ uniform float uRR,uRW,uRH,uRK;
 // 球殼火環：上半部較厚、火舌往上
 void shellF(vec3 p0,out float d,out float heat,out float sm){
   vec3 p=p0-uCtr; float r=length(p); vec3 n=p/max(r,1e-4); float upn=dot(n,uUp);
+  d=0.; heat=0.; sm=0.;
+  float se=smoothstep(.0,.8,1.-abs((r-uR*1.12)/(uW*1.6+uR*.18)))*uSmoke;
+  // 效能：先用雜訊的最大值估這一點「最多」能有多少火／煙，一定沒有就不算雜訊（結果跟原本完全一樣）
+  { float rr=r-uR, lo=-.7*uW, hi=(RFBM_MAX-.5)*1.4*uW;
+    float om=max(max(lo-rr,rr-hi),0.)/(uW*(1.+1.3*max(upn,0.)*RFBM_MAX));
+    if(1.-om+(RFBM_MAX-.55)*1.3-uK*.5<=0.&&se<=.001) return; }
+#ifdef NOVA
+  float gcl=smoothstep(-.02,.08,dot(p0,uUp)); if(gcl<=0.) return;
+#endif
   const mat3 RM=mat3(.8,.6,0.,-.48,.64,.6,.36,-.48,.8);
   vec3 q=RM*(p*uNs/uRm-uUp*uT*2.4)+uSeed;
   float nn=rfbm(q);
@@ -549,38 +639,41 @@ void shellF(vec3 p0,out float d,out float heat,out float sm){
   float sh=1.-abs(off);
   float v=sh+(nn-.55)*1.3-uK*.5;
   d=smoothstep(0.,.7,v);
-  float fil=rdg(vn(q*1.5+7.),5.);
-  heat=clamp(.22+sh*.45+nn*.55+fil*.4*sh-uK*.7,0.,1.35);
-  float se=smoothstep(.0,.8,1.-abs((r-uR*1.12)/(uW*1.6+uR*.18)))*uSmoke;
+  if(d>0.){ float fil=rdg(vn(q*1.5+7.),5.);   // 效能：沒有火的地方用不到溫度 → 不算這層火絲
+    heat=clamp(.22+sh*.45+nn*.55+fil*.4*sh-uK*.7,0.,1.35); }
   sm=se>.001?se*smoothstep(.45,.75,fbm(q*.5+3.))*(.5+.5*max(upn,0.)):0.;
 #ifdef NOVA
-  float gcl=smoothstep(-.02,.08,dot(p0,uUp)); d*=gcl; sm*=gcl;
+  d*=gcl; sm*=gcl;
 #endif
 }
 #ifdef NOVA
 // 地面火環：水平環＋往上竄的火舌＋往內的放射火絲＋中間的煙
 void ringF(vec3 p,out float d,out float heat,out float sm){
   float h=dot(p,uUp); vec3 lat=p-uUp*h; float rl=length(lat);
+  d=0.; heat=0.; sm=0.;
+  float dr=(rl-uRR)/uRW;
+  float sk=smoothstep(uRR*1.02,uRR*.3,rl)*smoothstep(uRR*.08,uRR*.3,rl)*smoothstep(.06,0.,abs(h-.015));   // 放射火絲出現的範圍
+  float se=smoothstep(uRR*.85,uRR*.1,rl)*smoothstep(.3,0.,abs(h-.12))*uSmoke;
+  // 效能：火環、放射火絲、煙三樣在這一點都一定沒有 → 不算雜訊（結果跟原本完全一樣）
+  if(1.-length(vec2(dr,max(h,0.)/(uRH*(.25+RFBM_MAX*1.5))+max(-h,0.)/.04))+(RFBM_MAX-.5)*.8<=0.&&sk<=0.&&se<=.001) return;
   vec3 q=vec3(lat*uNs/uRm*1.3)+uUp*(h*uNs/uRm*.6-uT*2.6)+uSeed;
   float nn=rfbm(q);
   float tall=uRH*(.25+nn*1.5);
-  float dr=(rl-uRR)/uRW; float dh=max(h,0.)/tall+max(-h,0.)/.04;
+  float dh=max(h,0.)/tall+max(-h,0.)/.04;
   float ring=1.-length(vec2(dr,dh))+(nn-.5)*.8;
   d=smoothstep(0.,.45,ring);
   vec3 dn=lat/max(rl,1e-4);
-  float st=1.4*smoothstep(.3,.8,rdg(vn(dn*13.+uSeed+11.),8.))*smoothstep(uRR*1.02,uRR*.3,rl)*smoothstep(uRR*.08,uRR*.3,rl)*smoothstep(.06,0.,abs(h-.015))*(.4+.6*nn);
+  float st=sk>0.?1.4*smoothstep(.3,.8,rdg(vn(dn*13.+uSeed+11.),8.))*sk*(.4+.6*nn):0.;
   heat=clamp(.24+ring*.5+nn*.45,0.,1.3);
   if(st*.9>d) heat=max(heat,.75+st*.3);
   d=max(d,min(st,1.)*.9)*uRK; heat*=mix(.6,1.,uRK);
-  float se=smoothstep(uRR*.85,uRR*.1,rl)*smoothstep(.3,0.,abs(h-.12))*uSmoke;
   sm=se>.001?se*smoothstep(.42,.72,fbm(q*.7+5.))*1.4:0.;
 }
 #endif
 void seg(vec3 ro,vec3 rd,float a,float b,int n,int kind,inout vec4 acc){
   if(b<=a||acc.a>.985) return;
   float dt=(b-a)/float(n); float t=a+dt*ign(gl_FragCoord.xy);
-  for(int i=0;i<64;i++){ gNK=nearK(t);
-    if(i>=n) break;
+  for(int i=0;i<n;i++){ gNK=nearK(t);   // 效能：以前是寫死 64 圈再跳出，改成直接跑 n 圈
     float d,ht,sm; vec3 p=ro+rd*t;
 #ifdef NOVA
     if(kind==1) ringF(p,d,ht,sm); else
@@ -596,7 +689,7 @@ void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
   // 只在球殼的兩段（前、後）步進：細節夠、顆粒少
   float Ro=uR+uW*2.6+uR*.25, Ri=max(uR-uW*1.4,0.);
   vec2 o=sphHit(ro,rd,uCtr,Ro), ii=sphHit(ro,rd,uCtr,Ri);
-  int n=STEPS/2;
+  int n=stepN(STEPS)/2;
   vec4 front=vec4(0.);
   // 中心白熱球（解析式，不用步進）
   vec2 cc=sphHit(ro,rd,uCtr,uR*.7); float ch=max(cc.y-max(cc.x,0.),0.)/(uR*1.4);
@@ -633,7 +726,7 @@ function makeBurst(mobile, seed, nova, order, near = [0, 0], hb = 1) {
   const defs = qDefs(mobile, nova ? 18 : 16, nova ? 8 : 7, nova ? { NOVA: 1 } : {});
   if (mobile) defs.MOBILE = 1;
   const v = volMesh(BURST, {
-    order, near, hb, defines: defs,
+    order, near, hb, qg: nova ? .11 : .05, defines: defs,
     uniforms: { uK: { value: 0 }, uR: { value: .2 }, uW: { value: .1 }, uNs: { value: 5 }, uRm: { value: .6 }, uCore: { value: 1 }, uInner: { value: 1 }, uCtr: { value: new THREE.Vector3() }, uSmoke: { value: 0 }, uDen: { value: 3.2 }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uRR: { value: .2 }, uRW: { value: .1 }, uRH: { value: .3 }, uRK: { value: 1 } },
   });
   v.u.uSeed.value = (seed * 5.7) % 40;
@@ -652,7 +745,7 @@ export function createExplosion(opts = {}) {
   const sp = makeSparks({ mob: mobile, count: mobile ? 22 : 56, mode: 1, seed, order: 12, size: .012, stretch: .05, spd: 2.6, life: .62, grav: 1.2, rad: .1, delay: .05 });
   const db = makeDebris({ mob: mobile, count: mobile ? 7 : 16, seed, size: .028, spd: 1.9, life: .75, grav: 2.2, rad: .08 });
   const sk = makeSparks({ mob: mobile, count: mobile ? 14 : 34, mode: 1, seed: seed + 5, order: 12, size: .022, stretch: .16, spd: 4.2, life: .3, grav: 0, rad: .04, maxL: 22 });
-  inner.add(sp.mesh, db.mesh, sk.mesh); setNear([sp, db, sk], b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;   // V0.1.28 PX1：手機省放射長火星的 draw call
+  inner.add(sp.mesh, db.mesh, sk.mesh); const parts = [sp, db, sk]; setNear(parts, b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;   // V0.1.28 PX1：手機省放射長火星的 draw call
   let age = 0; const upL = new THREE.Vector3(), wp = new THREE.Vector3(), wsc = new THREE.Vector3();
   // V0.1.28 PX1：手機直式（森林／鏡頭模式）整團爆炸估計佔畫面 > 20% 就整團縮小（最小 0.3 倍）
   // V0.1.28 PX1：森林／MR（公尺）裡世界縮放上限 1.2（火團半徑約 1.1 公尺）：主程式給天火隕石落地爆炸 ×9.4 → 半徑 9 公尺把鏡頭整個包住、畫面一片橘
@@ -680,11 +773,11 @@ export function createExplosion(opts = {}) {
       u.uCore.value = Math.pow(1 - sstep(0, .3, age), 1.5) * 1.1;
       u.uSmoke.value = sstep(.12, .3, age) * (1 - sstep(.4, .55, age)) * .6;
       u.uFade.value = 1 - sstep(.4, .56, age);
-      for (const s of [sp, db, sk]) { s.u.uT.value = age; s.u.uUp.value.copy(upL); }
+      for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); }
       b.mesh.visible = age < .58;
       return age < .8;
     },
-    dispose() { b.mat.dispose(); sp.dispose(); db.dispose(); sk.dispose(); },
+    dispose() { b.free(); sp.dispose(); db.dispose(); sk.dispose(); },
   };
 }
 
@@ -710,7 +803,7 @@ export function createNova(opts = {}) {
   const sp = makeSparks({ mob: mobile, count: mobile ? 30 : 80, mode: 1, seed, order: 12, size: .018, stretch: .05, spd: 3.6, life: 1, grav: 1.4, rad: .2, delay: .1 });
   const db = makeDebris({ mob: mobile, count: mobile ? 8 : 20, seed, size: .045, spd: 2.8, life: 1.05, grav: 2.4, rad: .15 });
   const sk = makeSparks({ mob: mobile, count: mobile ? 16 : 40, mode: 1, seed: seed + 5, order: 12, size: .035, stretch: .16, spd: 7, life: .4, grav: 0, rad: .06, maxL: 24 });
-  inner.add(sp.mesh, db.mesh, sk.mesh); setNear([sp, db, sk], b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;   // V0.1.28 PX1：手機省放射長火星的 draw call
+  inner.add(sp.mesh, db.mesh, sk.mesh); const parts = [sp, db, sk]; setNear(parts, b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;   // V0.1.28 PX1：手機省放射長火星的 draw call
   let age = 0; const upL = new THREE.Vector3();
   return {
     obj,
@@ -727,11 +820,11 @@ export function createNova(opts = {}) {
       u.uRK.value = 1 - sstep(.7, 1, age);
       u.uSmoke.value = sstep(.15, .45, age) * (1 - sstep(.75, 1, age)) * .9;
       u.uFade.value = 1 - sstep(.85, 1.02, age);
-      for (const s of [sp, db, sk]) { s.u.uT.value = age; s.u.uUp.value.copy(upL); s.u.uFloor.value = -.35; s.mesh.position.copy(upL).multiplyScalar(.35); }
+      for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); s.u.uFloor.value = -.35; s.mesh.position.copy(upL).multiplyScalar(.35); }
       b.mesh.visible = age < 1.05;
       return age < 1.15;
     },
-    dispose() { b.mat.dispose(); sp.dispose(); db.dispose(); sk.dispose(); },
+    dispose() { b.free(); sp.dispose(); db.dispose(); sk.dispose(); },
   };
 }
 
@@ -741,10 +834,14 @@ uniform float uHt,uTop,uRad,uNs,uEnd,uDen,uSmoke; uniform vec3 uUp;
 void field(vec3 p,out float d,out float heat,out float sm){
   float h=dot(p,uUp); vec3 lat=p-uUp*h; float rr=length(lat);
   float top=uTop*uHt; d=0.; heat=0.; sm=0.;
-  vec3 a=perpA(uUp), b=cross(uUp,a);
   float y=clamp(h/max(top,.01),0.,1.);
   // 半徑：底部外擴、中段略收、頂端張開
   float rad=uRad*(.72+1.1*exp(-max(h,0.)*4.)+.55*smoothstep(.55,1.,y)+.08*sin(h*4.-uT*5.));
+  float ty=h-top;
+  float se=smoothstep(-.1,.4,ty)*smoothstep(1.,.0,ty)*smoothstep(rad*1.6,rad*.3,rr)*uSmoke;
+  // 效能：先用雜訊的最大值估這一點「最多」能有多少火／煙，一定沒有就不算雜訊（結果跟原本完全一樣；外框裡柱身以外的取樣點都在這裡結束）
+  if(((1.-rr/(rad*(1.+.5*RFBM_MAX)))*1.3+(RFBM_MAX-.5)*1.7-.25-uEnd*(.55+.8*(1.-y))<=0.||h<=-.06||h>=top+uRad*.9*(.4+RFBM_MAX))&&se<=.001) return;
+  vec3 a=perpA(uUp), b=cross(uUp,a);
   vec3 q=vec3(dot(p,a)*uNs,dot(p,b)*uNs,h*1.15-uT*4.8)+uSeed;
   float n=rfbm(q);
   // 柱身：往上流的火絲；外圍火舌靠雜訊撕開
@@ -757,13 +854,12 @@ void field(vec3 p,out float d,out float heat,out float sm){
   d*=.55+.45*smoothstep(.0,.55,rr/rad);
   heat=clamp(.28+body*.75+n*.45-y*.15+exp(-max(h,0.)*3.)*.2,0.,1.35);
   // 頂端翻滾 + 煙
-  float ty=h-top;
-  float se=smoothstep(-.1,.4,ty)*smoothstep(1.,.0,ty)*smoothstep(rad*1.6,rad*.3,rr)*uSmoke;
   sm=se>.001?se*smoothstep(.5,.75,fbm(q*.55+vec3(0.,0.,uT*.6)))*.55:0.;
 }
 void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
-  float dt=(t1-t0)/float(STEPS); float t=t0+dt*ign(gl_FragCoord.xy);
-  for(int i=0;i<STEPS;i++){ gNK=nearK(t);
+  int ns=stepN(STEPS);
+  float dt=(t1-t0)/float(ns); float t=t0+dt*ign(gl_FragCoord.xy);
+  for(int i=0;i<ns;i++){ gNK=nearK(t);
     float d,ht,sm; field(ro+rd*t,d,ht,sm);
     if(d>.002) addS(acc,ramp(ht)*1.08,1.-exp(-d*dt*uDen));
     if(sm>.002) addS(acc,vec3(.06,.05,.045),1.-exp(-sm*dt*uDen*.3));
@@ -779,7 +875,7 @@ export function createPillar(opts = {}) {
   const { mobile = false, seed = 5, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const H = 3, Rd = .36;
-  const v = volMesh(PILLAR, { order: 10, near: nearOpt(opts, [.8, 2]), hb: opts.hb ?? 1, defines: qDefs(mobile, 22, 8), uniforms: { uHt: { value: H }, uTop: { value: 0 }, uRad: { value: Rd }, uNs: { value: 5.5 }, uEnd: { value: 0 }, uDen: { value: 5 }, uSmoke: { value: 1 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
+  const v = volMesh(PILLAR, { order: 10, near: nearOpt(opts, [.8, 2]), hb: opts.hb ?? 1, qg: .13, defines: qDefs(mobile, 22, 8), uniforms: { uHt: { value: H }, uTop: { value: 0 }, uRad: { value: Rd }, uNs: { value: 5.5 }, uEnd: { value: 0 }, uDen: { value: 5 }, uSmoke: { value: 1 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
   v.u.uSeed.value = seed * 3.3 % 30;
   obj.add(v.mesh);
   const em = makeSparks({ mob: mobile, count: mobile ? 24 : 60, mode: 2, seed, order: 11, size: .016, stretch: .02, spd: .45, rad: Rd * 1.1, len: H * 1.15, life: H * 1.2 });
@@ -794,13 +890,13 @@ export function createPillar(opts = {}) {
       const u = v.u; u.uT.value = age + seed; u.uTop.value = top; u.uEnd.value = end; u.uUp.value.copy(upL);
       u.uSmoke.value = sstep(.2, .6, age) * (1 - end);
       const L = H * top + .9, R = Rd * 2.1;
-      for (const k of ['x', 'y', 'z']) { const c = upL[k] * L * .5, e = Math.abs(upL[k]) * L * .5 + R * Math.sqrt(Math.max(0, 1 - upL[k] * upL[k])) + .02; mn[k] = c - e - .06 * Math.abs(upL[k]); mx[k] = c + e; }
+      for (const k of XYZ) { const c = upL[k] * L * .5, e = Math.abs(upL[k]) * L * .5 + R * Math.sqrt(Math.max(0, 1 - upL[k] * upL[k])) + .02; mn[k] = c - e - .06 * Math.abs(upL[k]); mx[k] = c + e; }
       v.setBox(mn, mx);
       em.u.uT.value = age; em.u.uUp.value.copy(upL); em.u.uLife.value = H * top * 1.2;
       em.mesh.visible = age < 2;
       return age < 2.05;
     },
-    dispose() { v.mat.dispose(); em.dispose(); },
+    dispose() { v.free(); em.dispose(); },
   };
 }
 
@@ -815,28 +911,36 @@ void field(vec3 p,out float d,out float heat,out float sm){
   vec3 a=perpA(uUp), b=cross(uUp,a);
   float x=dot(lat,a), z=dot(lat,b); float rl=length(lat);
   float fr=(uR0+(uR1-uR0)*pow(clamp(y,0.,1.),1.25))*uS;   // 漏斗半徑：下窄上寬
+  float wall=1.-abs(rl-fr)/(fr*.3+.05*uS);
+  float fill=smoothstep(fr*.9,0.,rl)*.25;
+  float wf=rl<fr?max(wall,fill):wall;
+  float th=atan(z,x);
+  float sa=3.*th-y*11.-uT*6.;
+  float cd=length(p-uUp*uHt*uS*.45)/(.06+.22*uCore);
+  float co=smoothstep(1.,0.,cd)*uCore;
+  float se=smoothstep(.85,1.15,y)*smoothstep(fr*1.4,fr*.3,rl)*uSmoke;
+  // 效能：先用雜訊的最大值估這一點「最多」能有多少火／煙，一定沒有就不算雜訊（結果跟原本完全一樣）
+  //   螺旋項的相位最多被雜訊推 ±1 → 這個範圍裡 cos 的最大值可以直接算
+  { float sm0=mod(sa+1.,6.2831853); float cm=sm0<2.?1.:max(cos(sa-1.),cos(sa+1.)); cm=.5+.5*cm;
+    if((wf+(RFBM_MAX-.5)*.75+(cm*cm*cm-.4)*2.1-.25<=-.01||y<=-.03||y>=1.26)&&co<=0.&&se<=.001) return; }
   // 差速旋轉（內圈快）→ 雜訊自然被扯成螺旋火絲
   float om=uT*(2.2+1.6/(rl/uS+.25))+y*2.2;
   float c=cos(om),s=sin(om); vec2 xr=vec2(c*x-s*z,s*x+c*z);
-  float th=atan(z,x);
-  float spir=pow(.5+.5*cos(3.*th-y*11.-uT*6.+(vn(p*2.5/uS+uSeed)-.5)*2.),3.);
+  float spir=pow(.5+.5*cos(sa+(vn(p*2.5/uS+uSeed)-.5)*2.),3.);
   vec3 q=vec3(xr*uNs/uS,h*1.6/uS-uT*1.5)+uSeed;
   float n=rfbm(q);
-  float wall=1.-abs(rl-fr)/(fr*.3+.05*uS);
-  float fill=smoothstep(fr*.9,0.,rl)*.25;
-  float v=(rl<fr?max(wall,fill):wall)+(n-.5)*.75+(spir-.4)*2.1-.25;
+  float v=wf+(n-.5)*.75+(spir-.4)*2.1-.25;
   float env=smoothstep(-.03,.06,y)*smoothstep(1.08,.8,y+(n-.5)*.35);
   d=smoothstep(0.,.35,v)*env;
   heat=clamp(wall*.25+n*.3+spir*.5*smoothstep(.0,.6,wall+.3)+uK*.2+(1.-y)*.08,0.,1.35);
   // 收縮時中心越來越亮
-  float cd=length(p-uUp*uHt*uS*.45)/(.06+.22*uCore);
-  float co=smoothstep(1.,0.,cd)*uCore; d=max(d,co); heat=max(heat,co*1.4);
-  float se=smoothstep(.85,1.15,y)*smoothstep(fr*1.4,fr*.3,rl)*uSmoke;
+  d=max(d,co); heat=max(heat,co*1.4);
   sm=se>.001?se*smoothstep(.4,.7,fbm(q*.5+2.)):0.;
 }
 void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
-  float dt=(t1-t0)/float(STEPS); float t=t0+dt*ign(gl_FragCoord.xy);
-  for(int i=0;i<STEPS;i++){ gNK=nearK(t);
+  int ns=stepN(STEPS);
+  float dt=(t1-t0)/float(ns); float t=t0+dt*ign(gl_FragCoord.xy);
+  for(int i=0;i<ns;i++){ gNK=nearK(t);
     float d,ht,sm; field(ro+rd*t,d,ht,sm);
     if(d>.002) addS(acc,ramp(ht)*1.08,1.-exp(-d*dt*uDen));
     if(sm>.002) addS(acc,vec3(.06,.05,.045),1.-exp(-sm*dt*uDen*.3));
@@ -870,7 +974,7 @@ export function createVortex(opts = {}) {
       u.uFade.value = 1 - sstep(TC, TC + .1, age);
       const L = H * S * 1.1, R = (R1 * S + .1) * 1.25 + .3 * u.uCore.value;
       const off = H * .45 * (1 - S);
-      for (const k of ['x', 'y', 'z']) { const c = upL[k] * (L * .5 + off), e = Math.abs(upL[k]) * L * .5 + R; mn[k] = c - e; mx[k] = c + e; }
+      for (const k of XYZ) { const c = upL[k] * (L * .5 + off), e = Math.abs(upL[k]) * L * .5 + R; mn[k] = c - e; mx[k] = c + e; }
       v.setBox(mn, mx);
       v.mesh.visible = age < TC + .12; em.mesh.position.copy(upL).multiplyScalar(off);
       em.u.uT.value = age; em.u.uUp.value.copy(upL); em.u.uRad.value = R1 * 1.2 * S; em.u.uLen.value = H * S;
@@ -879,7 +983,7 @@ export function createVortex(opts = {}) {
       if (boom) { boom.obj.position.copy(upL).multiplyScalar(H * .45); if (!boom.update(t, dt)) { boom.obj.visible = false; } }
       return age < TC + .82;
     },
-    dispose() { v.mat.dispose(); em.dispose(); if (boom) boom.dispose(); },
+    dispose() { v.free(); em.dispose(); if (boom) boom.dispose(); },
   };
 }
 

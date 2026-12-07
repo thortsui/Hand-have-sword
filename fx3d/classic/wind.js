@@ -17,7 +17,15 @@ vec3 rotAx(vec3 v,vec3 k,float a){ float c=cos(a),s=sin(a); return v*c+cross(k,v
 vec3 knee(vec3 c){ float m=max(c.r,max(c.g,c.b)); return m>.6 ? c*(.6+(m-.6)*.3)/m : c; }   // V0.1.28：只壓最亮的白（森林 L>80）
 const vec3 WCOL=vec3(.62,.82,1.);   // 淡藍
 const vec3 WDEEP=vec3(.30,.42,.55); // 亮背景上的遮擋色調
+// 效能：uOc＝第二層（較細的）氣流紋的權重（1＝全品質，跟原本完全一樣；0＝整層不算，用它的平均值 c 代替 → 亮度一致、只是紋路較粗）
+uniform float uOc;
+float qmix(float c,float x){ return uOc>=1.?x:mix(c,x,uOc); }
 `;
+// ── 效能：品質係數。主程式每格把目前的品質寫在 globalThis.__fxq（1＝全品質，慢的時候往下降到約 0.4；沒設定＝1）──
+//   每個像素要算的雜訊層數改成 uniform（uOc）控制：品質降低只改數值、不換著色器（不會重編）；所有材質共用同一個 OC，每格由 update 寫入
+const fxq = () => { const q = globalThis.__fxq; return typeof q === 'number' && q > 0 ? Math.min(1, q) : 1; };
+const OC = { value: 1 };
+const ocNow = () => Math.min(1, Math.max(0, (fxq() - .45) / .35));   // 品質 0.8 以上兩層都算；0.45 以下只算第一層（中間漸變，不會突然跳一下）
 // 前後半切：uHalf=+1 只畫比物件中心近的、-1 只畫遠的、0 全畫（沒有深度時靠 renderOrder 疊出前後）
 const HALF_F = `uniform float uHalf; varying float vZ; varying float vZc;`;
 const HALF_T = `if(uHalf*(vZ-vZc)<0.) discard;`;
@@ -29,7 +37,9 @@ void main(){ vP=position; vec4 mv=modelViewMatrix*vec4(position,1.); vZ=mv.z; vZ
 const PREMUL = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 function mat(vs, fs, uniforms, o = {}) {
-  return new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms, transparent: true, depthWrite: false }, PREMUL, o));
+  uniforms.uOc = OC;   // 效能：品質用的 uniform（所有材質共用同一個）
+  const m = new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms, transparent: true, depthWrite: false }, PREMUL, o));
+  m.userData.fs0 = fs; return m;   // 記下原本的著色器：被主程式改過（enemyTone）的不回收
 }
 function mesh(geo, material, ro, parent) { const m = new THREE.Mesh(geo, material); m.renderOrder = ro; m.frustumCulled = false; if (parent) parent.add(m); return m; }
 // 同一個網格做前後兩份（後半先畫、前半後畫）
@@ -74,6 +84,7 @@ void main(){ float w,a,w2,a2; float s=aC.z;
 const RIB_F = /* glsl */`${NZ} ${HALF_F}
 uniform float uT; uniform vec3 uCol; uniform float uBright; uniform float uOcc; uniform float uLen; uniform float uFlow; varying vec4 vR; varying vec3 vNv; varying vec3 vVd;
 void main(){ ${HALF_T}
+  if(vR.w<=0.) discard;   // 效能：這一段氣流絲是全透明的（輸出本來就是 0）→ 不算雜訊
   float nd=abs(dot(normalize(vNv),normalize(vVd))); float x=sqrt(max(1.-nd*nd,0.)); float core=pow(max(1.-x,0.),2.2); float hot=pow(max(1.-x,0.),7.);
   float br=.25+.75*smoothstep(.22,.72,vn(vec3(vR.x*uLen-uT*uFlow,vR.z*31.7,1.7)));
   float a=clamp(vR.w,0.,1.)*br;
@@ -92,7 +103,7 @@ function ribbons(parent, { n, seg = 20, seed = 1, curve, uniforms = {}, col = [0
 const ICO = new THREE.IcosahedronGeometry(1, 0);
 function rocks(parent, { n, seed = 7, glsl, uniforms = {}, ro = 5, split = false, roFront = 9 }) {
   const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute('position', ICO.getAttribute('position')); g.setAttribute('normal', ICO.getAttribute('normal'));
+  g.setAttribute('position', ICO.getAttribute('position').clone()); g.setAttribute('normal', ICO.getAttribute('normal').clone());   // 效能：複製一份（不跟別組共用緩衝；這組被釋放時不會連別組的一起刪）
   const R = rng(seed), ar = new Float32Array(n * 4), id = new Float32Array(n);
   for (let i = 0; i < n; i++) { ar.set([R(), R(), R(), R()], i * 4); id[i] = i; }
   g.setAttribute('aR', new THREE.InstancedBufferAttribute(ar, 4)); g.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 1));
@@ -120,7 +131,7 @@ void main(){ ${HALF_T} if(vA<.01) discard; vec3 n=normalize(vN); float l=clamp(d
 const QUAD = new THREE.IcosahedronGeometry(0.5, 1), QUADM = new THREE.OctahedronGeometry(0.5, 0);   // 手機：8 面   /* 立體：每團塵煙是一顆球，不是平面方片 */
 function puffs(parent, { n, seed = 3, glsl, uniforms = {}, ro = 4, mode = 0, col = [0.62, 0.58, 0.52], em = 0.5, occ = 0.55, split = false, roFront = 8 }) {
   const g = new THREE.InstancedBufferGeometry();
-  const QG = CUR_MOB ? QUADM : QUAD; g.index = QG.index; g.setAttribute('position', QG.getAttribute('position'));
+  const QG = CUR_MOB ? QUADM : QUAD; g.index = QG.index ? QG.index.clone() : null; g.setAttribute('position', QG.getAttribute('position').clone());   // 效能：複製一份（理由同碎屑）
   const R = rng(seed), ar = new Float32Array(n * 4), id = new Float32Array(n);
   for (let i = 0; i < n; i++) { ar.set([R(), R(), R(), R()], i * 4); id[i] = i; }
   g.setAttribute('aR', new THREE.InstancedBufferAttribute(ar, 4)); g.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 1));
@@ -149,7 +160,7 @@ void main(){ ${HALF_T} if(vA<.004) discard; float d=length(vUv); float m=smooths
   : mode === 0 ? /* glsl */`${NZ} ${HALF_F}
 uniform float uT; uniform vec3 uCol; uniform float uEm; uniform float uOcc; varying vec2 vUv; varying float vA; varying float vSd;
 void main(){ ${HALF_T} if(vA<.004) discard; float d=length(vUv);
-  float n=vn(vec3(vUv*2.3+vSd*13.,uT*.35+vSd*5.)); float n2=vn(vec3(vUv*5.5+vSd*7.,uT*.5));
+  float n=vn(vec3(vUv*2.3+vSd*13.,uT*.35+vSd*5.)); float n2=.5; if(uOc>0.) n2=qmix(.5,vn(vec3(vUv*5.5+vSd*7.,uT*.5)));   // 效能：品質降低時細的那層雜訊淡成平均值
   float m=smoothstep(1.,0.,d+(n-.5)*.45+(n2-.5)*.2); m*=m*(.75+.25*n2);
   vec3 c=uCol*(.85+.2*vUv.y+.1*n2); gl_FragColor=vec4(c*m*vA*uEm,m*vA*uOcc); }`
     : /* glsl */`${HALF_F}
@@ -161,7 +172,8 @@ void main(){ ${HALF_T} if(vA<.004) discard; float d=length(vUv); float m=exp(-d*
   return { u: base, meshes, geo: g };
 }
 
-function disposeAll(obj) { obj.traverse((o) => { if (o.material) o.material.dispose(); if (o.geometry && o.geometry !== ICO && o.geometry !== QUAD && o.geometry !== QUADM) o.geometry.dispose(); }); }
+// keepMat＝這組被重用過：材質不呼叫 dispose（重用過的材質身上掛著好幾種場景狀態的 program，一釋放會全部被刪、下次重編），只釋放幾何，材質直接放掉讓 GC 收
+function disposeAll(obj, keepMat = false) { obj.traverse((o) => { if (o.material && !keepMat) o.material.dispose(); if (o.geometry && o.geometry !== ICO && o.geometry !== QUAD && o.geometry !== QUADM) o.geometry.dispose(); }); }
 // 畫面高度（像素）：細管最細寬度用；遊戲的 fx3dVH() 會呼叫 setViewportHeight（V0.1.28 補上這個匯出）
 const VH = { value: 720 };
 export function setViewportHeight(h) { VH.value = h; }
@@ -176,6 +188,50 @@ function setT(list, t) { for (const x of list) x.u.uT.value = t; }
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 // 世界方向 → obj 的區域方向
 function toLocal(obj, dirW, out) { obj.updateWorldMatrix(true, false); obj.getWorldQuaternion(_q).invert(); return out.copy(dirW).applyQuaternion(_q).normalize(); }
+const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Zp = new THREE.Vector3(0, 0, 1);
+
+// ── 效能：整組特效的物件池 ──
+//   風系的形狀、材質只跟「哪一招、是不是手機版」有關（沒有用到種子），所以整組（幾何＋材質＋網格）播完不丟掉，收進池子；
+//   下次同一招直接拿出來，把每個物件的位置／旋轉／縮放／顯示／renderOrder 和每個 uniform 還原成剛建好時的值再用
+//   → 施放那一格不用重新組著色器字串、建材質、建幾何、上傳頂點。每招最多留 FXPOOL_MAX 組，超過的照舊釋放。
+//   每次施放回傳的 obj 是新的空群組（池子裡的那組掛在它下面）：主程式對 obj 做的事（位置、縮放、之後重複 remove／dispose）不會動到已經被下一次施放拿去用的那組
+//   被主程式改過著色器的（怪物招式的 enemyTone 會改 fragmentShader）不回收，照舊釋放
+const FXPOOL = new Map(), FXPOOL_MAX = 8;
+function fxSnap(inner) {   // 記下剛建好時的狀態（VH、OC 是全模組共用的，不記）
+  const objs = [], us = [], seen = new Set();
+  inner.traverse((o) => {
+    objs.push({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible, r: o.renderOrder });
+    const m = o.material; if (!m || !m.uniforms) return;
+    for (const k in m.uniforms) { const h = m.uniforms[k]; if (!h || typeof h !== 'object' || h === VH || h === OC || seen.has(h)) continue; seen.add(h); const v = h.value;
+      us.push({ h, v: Array.isArray(v) ? v.map((x) => x.clone()) : v && v.clone ? v.clone() : v, a: Array.isArray(v) }); }
+  });
+  return { objs, us };
+}
+function fxRestore(sn) {
+  for (const e of sn.objs) { const o = e.o; o.position.copy(e.p); o.quaternion.copy(e.q); o.scale.copy(e.s); o.visible = e.v; o.renderOrder = e.r; }   // renderOrder：主程式的 fx3dOrder 會整組加一個基數，要還原
+  for (const e of sn.us) { if (e.a) { for (let i = 0; i < e.v.length; i++) e.h.value[i].copy(e.v[i]); } else if (e.v && e.v.copy) e.h.value.copy(e.v); else e.h.value = e.v; }
+}
+function fxFree(it) {
+  it.inner.removeFromParent();
+  let ok = true; it.inner.traverse((o) => { const m = o.material; if (m && (m.userData.enT || m.fragmentShader !== m.userData.fs0)) ok = false; });
+  let a = FXPOOL.get(it.key); if (!a) FXPOOL.set(it.key, a = []);
+  if (ok && a.length < FXPOOL_MAX) a.push(it); else disposeAll(it.inner, !!it.reused);   // 池子滿了／被改過著色器：照舊釋放（重用過的那組只釋放幾何）
+}
+// build(mob) 回傳 { inner, init(obj, opts, h), update(t, dt, state), end()? }：init 把跟這次施放有關的東西（縮放、方向、時間長度…）設好
+function fxMake(kind, opts, build) {
+  const mob = !!opts.mobile, key = kind + (mob ? 'M' : 'D'), a = FXPOOL.get(key);
+  let it = a && a.length ? a.pop() : null;
+  if (it) { fxRestore(it.snap); it.reused = true; } else { CUR_MOB = mob; it = build(mob); it.key = key; it.snap = fxSnap(it.inner); }
+  const obj = new THREE.Group(); obj.add(it.inner);
+  let dead = false;
+  const h = {
+    obj,
+    update(t, dt, state) { if (dead) return false; OC.value = ocNow(); return it.update(t, dt, state); },
+    dispose() { if (dead) return; dead = true; if (it.end) it.end(); fxFree(it); },   // 主程式可能呼叫兩次：第二次不做事
+  };
+  it.init(obj, opts, h);
+  return h;
+}
 
 // ================================================================ 1. 元素物件：壓縮風球
 // 分析式多層氣流殼（光線與球殼求交，前後各一次）＋軸向傾斜的半透明風環＋往外甩的氣流絲＋繞球的小碎屑＋飛行螺旋尾流
@@ -192,7 +248,10 @@ vec2 sph(vec3 ro,vec3 rd,float R){ float b=dot(ro,rd); float c=dot(ro,ro)-R*R; f
 vec2 streak(vec3 b,float sd,float k){
   vec3 g=vec3(b.x*.75,(b.y+.3*b.x+.1*b.z)*k,b.z*.75)+sd;
   float r=rid(vn(g)); float e=pow(r,18.); float o=pow(r,4.);
-  g=g*vec3(1.6,2.2,1.6)+vec3(3.1,1.7,5.3); r=rid(vn(g)); e+=.55*pow(r,20.); o+=.35*pow(r,5.);
+  // 效能：品質降低時第二層（細紋）淡成它的平均值（uOc＝1 跟原本完全一樣；0 時整層不算）
+  //   代替值＝這一層的平均值（亮度一致）
+  float e1=.0948,o1=.3051;
+  if(uOc>0.){ g=g*vec3(1.6,2.2,1.6)+vec3(3.1,1.7,5.3); r=rid(vn(g)); e+=.55*qmix(e1,pow(r,20.)); o+=.35*qmix(o1,pow(r,5.)); } else { e+=.55*e1; o+=.35*o1; }
   float br=smoothstep(.2,.7,vn(b*vec3(1.4,2.6,1.4)+sd+20.+vec3(0.,0.,uT*.25)));
   return vec2(e,o)*(.08+.92*br); }
 void layer(inout vec4 acc,vec3 p,vec3 rd,float R,mat3 M,float sd,float k,float wt){
@@ -228,7 +287,8 @@ varying vec3 vP; varying vec3 vN; varying vec3 vV;
 void main(){ ${HALF_T}
   float r=length(vP.xy); float a=atan(vP.y,vP.x)-uT*uW; float u=(r-uR.x)/(uR.y-uR.x);
   vec3 g=vec3(cos(a)*1.1,sin(a)*1.1,u*7.+uSd); float rr=rid(vn(g)); float e=pow(rr,14.); float o=pow(rr,4.);
-  g=g*vec3(1.7,1.7,2.3)+5.2; rr=rid(vn(g)); e+=.6*pow(rr,16.); o+=.35*pow(rr,4.);
+  float e1=.1164,o1=.3561;
+  if(uOc>0.){ g=g*vec3(1.7,1.7,2.3)+5.2; rr=rid(vn(g)); e+=.6*qmix(e1,pow(rr,16.)); o+=.35*qmix(o1,pow(rr,4.)); } else { e+=.6*e1; o+=.35*o1; }   // 效能：第二層細紋跟著品質淡出
   float br=smoothstep(.2,.75,vn(vec3(cos(a)*1.4,sin(a)*1.4,u*2.+uSd+9.)));
   float env=smoothstep(0.,.25,u)*smoothstep(1.,.55,u)*(1.2-.5*u);
   float sweep=.45+.55*pow(.5+.5*sin(a*2.+1.3),2.);
@@ -237,10 +297,10 @@ void main(){ ${HALF_T}
   vec3 c=mix(WCOL,vec3(1.),clamp(e,0.,1.))*e*k*1.6+WCOL*.05*k;
   gl_FragColor=vec4(knee(c),clamp((o*.3+.05)*k,0.,.7)); }`;
 
-export function createOrb(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1;
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
-  const body = new THREE.Group(); obj.add(body);           // 呼吸縮放
+export function createOrb(opts = {}) { return fxMake('orb', opts, buildOrb); }
+function buildOrb(mob) {
+  const inner = new THREE.Group(); let obj = inner, opts = {};   // obj＝這次施放的外層群組（init 時換掉）
+  const body = new THREE.Group(); inner.add(body);           // 呼吸縮放
   const shells = mob ? 2 : 3;
   const uM = [new THREE.Matrix3(), new THREE.Matrix3(), new THREE.Matrix3()];
   const ou = { uT: U(0), uHeat: U(0), uGlow: U(1), uFade: U(1), uM: U(uM), uRad: U(new THREE.Vector3(0.27, 0.22, 0.17)) };   // 球殼縮小（使用者：不要明顯的球體）
@@ -274,7 +334,7 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
   float th=r.x*6.283+uT*(3.+2.*r.y); float rad=.55+.32*r.z; pos=vec3(cos(th)*rad,sin(th)*rad,(r.w-.5)*.35);
   sz=.008+.014*r.y*r.y; a=1.; }` });
   // 飛行尾流（往 -dir 的螺旋氣流）
-  const trail = ribbons(obj, { n: mob ? 5 : 9, seg: mob ? 14 : 18, seed: 21, split: true, ro: 2, roFront: 9, bright: 1.4, occ: 0.6, len: 8, flow: 10,
+  const trail = ribbons(inner, { n: mob ? 5 : 9, seg: mob ? 14 : 18, seed: 21, split: true, ro: 2, roFront: 9, bright: 1.4, occ: 0.6, len: 8, flow: 10,
     uniforms: { uBack: U(new THREE.Vector3(-1, 0, 0)), uFly: U(0) },
     curve: /* glsl */`uniform vec3 uBack; uniform float uFly;
 vec3 curve(float s,float id,float sd,out float w,out float a){
@@ -285,18 +345,18 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
   w=(.016*(1.-s*.75)+.003); a=uFly*smoothstep(0.,.06,s)*pow(1.-s,1.1)*1.6; return p; }` });
   // ---- 環境特效：被捲進來繞球轉的細沙與碎葉片、一條條被吸進球裡的細氣流絲、下方被吹起的淡塵圈
   const EU = { uEnv: U(1) };
-  const sand = puffs(obj, { n: mob ? 30 : 70, seed: 13, ro: 1, mode: 2, col: SAND, em: 0.95, occ: 0.7, split: true, roFront: 10, uniforms: EU,
+  const sand = puffs(inner, { n: mob ? 30 : 70, seed: 13, ro: 1, mode: 2, col: SAND, em: 0.95, occ: 0.7, split: true, roFront: 10, uniforms: EU,
     glsl: /* glsl */`uniform float uEnv;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float ph=fract(uT*(.18+.12*r.w)+r.x); float rad=mix(1.15,.5,ph); float th=r.y*6.283+uT*(1.2+.9/rad);
   float y=(r.z-.5)*.55*rad+sin(th*2.+r.x*9.)*.05; pos=vec3(cos(th)*rad,y,sin(th)*rad);
   sz=.007+.01*r.w; a=uEnv*smoothstep(0.,.25,ph)*smoothstep(1.,.85,ph); }` });
-  const leaves = puffs(obj, { n: mob ? 4 : 9, seed: 17, ro: 1, mode: 3, col: [0.62, 0.66, 0.42], em: 0.7, occ: 0.9, split: true, roFront: 10, uniforms: EU,
+  const leaves = puffs(inner, { n: mob ? 4 : 9, seed: 17, ro: 1, mode: 3, col: [0.62, 0.66, 0.42], em: 0.7, occ: 0.9, split: true, roFront: 10, uniforms: EU,
     glsl: /* glsl */`uniform float uEnv;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float ph=fract(uT*(.1+.06*r.w)+r.x); float rad=mix(1.05,.55,ph); float th=r.y*6.283+uT*(1.+.7/rad);
   pos=vec3(cos(th)*rad,(r.z-.5)*.5*rad,sin(th)*rad); sz=(.03+.025*r.w)*(.6+.4*abs(sin(uT*5.+r.x*20.))); a=uEnv*smoothstep(0.,.2,ph)*smoothstep(1.,.8,ph); }` });
-  const suck = ribbons(obj, { n: mob ? 6 : 12, seg: mob ? 12 : 16, seed: 15, split: true, ro: 2, roFront: 9, bright: 0.85, occ: 0.35, len: 6, flow: -7, uniforms: EU,
+  const suck = ribbons(inner, { n: mob ? 6 : 12, seg: mob ? 12 : 16, seed: 15, split: true, ro: 2, roFront: 9, bright: 0.85, occ: 0.35, len: 6, flow: -7, uniforms: EU,
     curve: /* glsl */`uniform float uEnv;
 vec3 curve(float s,float id,float sd,out float w,out float a){
   float ph=fract(uT*(.3+.2*h1(sd*3.))+sd*5.); float r0=mix(1.1,.7,ph); float r=mix(r0,.44,s*s);
@@ -304,7 +364,7 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
   vec3 d0=normalize(cross(k,vec3(.31,.83,.47))); float th=sd*6.283+uT*.9+s*(.7+.5*h1(sd*7.));
   w=(.004+.003*h1(sd*11.))*(.4+.6*(1.-s)); a=uEnv*smoothstep(0.,.3,s)*smoothstep(1.,.8,s)*sin(3.1416*ph)*.8;
   return rotAx(d0,k,th)*r; }` });
-  const ground = puffs(obj, { n: mob ? 16 : 30, seed: 19, ro: 0, mode: 4, col: SAND, em: 0.7, occ: 0.2, uniforms: EU,
+  const ground = puffs(inner, { n: mob ? 16 : 30, seed: 19, ro: 0, mode: 4, col: SAND, em: 0.7, occ: 0.2, uniforms: EU,
     glsl: /* glsl */`uniform float uEnv;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float th=r.x*6.283+uT*(1.5+.8*r.y); float rad=.36+.2*r.z; pos=vec3(cos(th)*rad,-.56+.05*r.w,sin(th)*rad);
@@ -314,8 +374,10 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   const spins = [2.6, -3.4, 4.6];
   const m4 = new THREE.Matrix4(), m4b = new THREE.Matrix4(), dl = new THREE.Vector3();
   let fly = 0;
+  const envM = [...sand.meshes, ...leaves.meshes, ...suck.meshes, ...ground.meshes];
   return {
-    obj,
+    inner,
+    init(o, op) { obj = o; opts = op; obj.scale.setScalar(op.scale ?? 1); fly = 0; },
     update(t, dt, state = {}) {
       const heat = state.heat ?? 0;
       ou.uT.value = t; ou.uHeat.value = heat; setT(all, t);
@@ -327,10 +389,12 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
       body.scale.setScalar(1 + 0.025 * Math.sin(t * 2.3) + 0.015 * Math.sin(t * 5.1));
       fly += ((state.flying ? 1 : 0) - fly) * Math.min(1, dt * 8);
       trail.u.uFly.value = fly; EU.uEnv.value = (opts.env ?? 1) * (1 - fly);   // 飛行時環境特效淡出（拖尾接手）
+      // 效能：看不到的層不畫（拿在手上時尾流全透明、飛行到底時環境特效全透明 → 省 draw call 與頂點運算；畫面一樣）
+      const trOn = fly > 5e-4; trail.meshes[0].visible = trOn; trail.meshes[1].visible = trOn;
+      const enOn = EU.uEnv.value > 5e-4; for (let i = 0; i < envM.length; i++) envM[i].visible = enOn;
       if (state.dir) trail.u.uBack.value.copy(toLocal(obj, state.dir, dl)).negate();
       return true;
     },
-    dispose() { disposeAll(obj); },
   };
 }
 
@@ -359,11 +423,12 @@ void main(){ ${HALF_T}
   float vis=smoothstep(uRev,uRev-.08,u);                         // 由一端往另一端劃出來
   float head=exp(-pow((u-uRev+.04)*14.,2.))*step(.001,uRev)*step(uRev,1.02);
   float rim=exp(-v*10.)*1.1+exp(-v*3.)*.3;
-  vec3 g=vec3(u*3.-uT*uFlow,v*9.+uSd,uSd); float rr=rid(vn(g)); float e=pow(rr,10.); float o=pow(rr,3.);
-  g=vec3(u*6.5-uT*uFlow*1.6,v*17.+uSd,uSd+4.); rr=rid(vn(g)); e+=.6*pow(rr,12.); o+=.3*pow(rr,3.);
   float tip=smoothstep(0.,.14,u)*smoothstep(1.,.86,u); float inner=smoothstep(1.,.45,v);
+  float k=tip*vis*uA; if(k<=0.) discard;   // 效能：這一點全透明（兩端、還沒劃到的部分）→ 不算雜訊（結果一樣）
+  vec3 g=vec3(u*3.-uT*uFlow,v*9.+uSd,uSd); float rr=rid(vn(g)); float e=pow(rr,10.); float o=pow(rr,3.);
+  float e1=.1506,o1=.4267;
+  if(uOc>0.){ g=vec3(u*6.5-uT*uFlow*1.6,v*17.+uSd,uSd+4.); rr=rid(vn(g)); e+=.6*qmix(e1,pow(rr,12.)); o+=.3*qmix(o1,pow(rr,3.)); } else { e+=.6*e1; o+=.3*o1; }   // 效能：第二層細紋跟著品質淡出
   float edge=min(1./max(abs(dot(normalize(vN),vV)),.3),2.5)*.55;
-  float k=tip*vis*uA;
   vec3 c=(vec3(1.)*rim*(1.4+uHot)+mix(WCOL,vec3(1.),.5)*e*inner*.9*edge+WCOL*.08*inner+vec3(1.)*head*1.5)*k;
   float al=(rim*.55+o*inner*.3+.1*inner)*k;
   gl_FragColor=vec4(knee(c),clamp(al,0.,.9)); }`;
@@ -373,10 +438,10 @@ function crescent(parent, geo, { a = 1, flow = 3, sd = 0, rev = 2, hot = 0, ro =
 }
 
 // ================================================================ 2. 射擊：新月風刃
-export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1;
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
-  const rig = new THREE.Group(); obj.add(rig);                  // +x＝飛行方向
+export function createBolt(opts = {}) { return fxMake('bolt', opts, buildBolt); }
+function buildBolt(mob) {
+  const inner = new THREE.Group(); let obj = inner;
+  const rig = new THREE.Group(); inner.add(rig);                  // +x＝飛行方向
   const roll = new THREE.Group(); rig.add(roll);                // 繞飛行軸旋轉
   const geo = crescentGeo(0.5, 1.05, 0.2, 1.4, mob ? 24 : 32, mob ? 3 : 4, 1.3);   // V0.1.28：刃加厚（楔形厚度 0.3 → 1.4），側面看是有厚度的彎刃
   const blades = [crescent(roll, geo, { a: 1, flow: 4, sd: 0, ro: 6 })];
@@ -398,10 +463,9 @@ export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
   float ph=fract(uT*1.3+r.x); pos=vec3(-.3-ph*1.6,(r.y-.5)*.7,(r.z-.5)*.5); sz=.006+.01*r.w; a=sin(ph*3.14); }` });
   const all = [tr, rk, ...blades];
   const dir = new THREE.Vector3(1, 0, 0), ux = new THREE.Vector3(1, 0, 0);
-  if (opts.dir) toLocal(obj, opts.dir, dir);
-  rig.quaternion.setFromUnitVectors(ux, dir);
   return {
-    obj,
+    inner,
+    init(o, opts) { obj = o; obj.scale.setScalar(opts.scale ?? 1); dir.set(1, 0, 0); if (opts.dir) toLocal(obj, opts.dir, dir); rig.quaternion.setFromUnitVectors(ux, dir); },
     update(t, dt, state = {}) {
       setT(all, t);
       if (state.dir) { toLocal(obj, state.dir, dir); rig.quaternion.setFromUnitVectors(ux, dir); }
@@ -409,30 +473,29 @@ export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
       const k = sstep(0, 0.06, t); blades[0].u.uA.value = k; blades[1].u.uA.value = 0.45 * k; blades[2].u.uA.value = 0.22 * k;
       return true;
     },
-    dispose() { disposeAll(obj); },
   };
 }
 
 // 用 dir 把群組的 +z 轉到指定方向（平面類特效：X 斬、漩渦盤）
-function faceTo(g, n) { if (n) g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), _v.copy(n).normalize()); }
+function faceTo(g, n) { if (n) g.quaternion.setFromUnitVectors(_Zp, _v.copy(n).normalize()); }
 const SAND = [0.9, 0.85, 0.74];   // 乾淨的淡米色細沙
 
 // ================================================================ 3. 命中爆炸（約 0.5 秒）：X 斬＋沿著斬痕捲的螺旋氣流＋往外甩的氣流＋細沙
-export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1, D = opts.duration ?? 0.5;
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
-  const pl = new THREE.Group(); obj.add(pl); faceTo(pl, opts.normal || (opts.dir ? _v.copy(opts.dir).negate() : null));
+export function createExplosion(opts = {}) { return fxMake('boom', opts, buildExplosion); }
+function buildExplosion(mob) {
+  const inner = new THREE.Group(); let obj = inner, opts = {}, D = 0.5;
+  const pl = new THREE.Group(); inner.add(pl);
   // V0.1.28：拿掉兩片交叉的巨型新月斬痕（使用者不喜歡的「X 鐮刀」）與沿 X 四臂的彈簧氣流；
   //   改成一團往下壓、往外旋開的立體螺旋氣流（細管），舊版的淡藍柔光顏色不變
   const sl = [];
-  const coil = ribbons(obj, { n: mob ? 7 : 12, seg: mob ? 26 : 40, seed: 41, ro: 5, bright: 1.15, occ: 0.55, len: 9, flow: 6,
+  const coil = ribbons(inner, { n: mob ? 7 : 12, seg: mob ? 26 : 40, seed: 41, ro: 5, bright: 1.15, occ: 0.55, len: 9, flow: 6,
     uniforms: { uP: U(0) },
     curve: /* glsl */`uniform float uP;
 vec3 curve(float s,float id,float sd,out float w,out float a){
   float E=1.-pow(1.-uP,2.4); float th=sd*6.283+s*(8.+3.*h1(sd*5.))-uT*12.;
   float r=mix(.05,.42,s)*(.55+.55*E)*(.8+.4*h1(sd*7.)); float y=mix(.42,-.3,s)-.15*E+.08;
   w=.011*(1.-s*.4)+.003; a=smoothstep(0.,.1,s)*smoothstep(1.,.7,s)*smoothstep(0.,.06,uP)*(1.-smoothstep(.45,1.,uP))*1.3; return vec3(cos(th)*r,y,sin(th)*r); }` });
-  const out = ribbons(obj, { n: mob ? 6 : 12, seg: mob ? 14 : 20, seed: 43, ro: 4, bright: 1, occ: 0.45, len: 6, flow: 5,
+  const out = ribbons(inner, { n: mob ? 6 : 12, seg: mob ? 14 : 20, seed: 43, ro: 4, bright: 1, occ: 0.45, len: 6, flow: 5,
     uniforms: { uP: U(0) },
     curve: /* glsl */`uniform float uP;
 vec3 curve(float s,float id,float sd,out float w,out float a){
@@ -441,34 +504,35 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
   float r=E*(.3+.7*s); float th=(1.-s)*1.1*(.6+.8*h1(sd*7.));
   vec3 p=(d*cos(th)+t1*sin(th))*r;
   w=(.012*(1.-s)+.002); a=smoothstep(0.,.3,s)*smoothstep(1.,.75,s)*(1.-smoothstep(.35,1.,uP)); return p; }` });
-  const dust = puffs(obj, { n: mob ? 10 : 18, seed: 45, ro: 3, col: SAND, em: 0.45, occ: 0.4, uniforms: { uP: U(0) },
+  const dust = puffs(inner, { n: mob ? 10 : 18, seed: 45, ro: 3, col: SAND, em: 0.45, occ: 0.4, uniforms: { uP: U(0) },
     glsl: /* glsl */`uniform float uP;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float z=r.y*2.-1.; float ph=r.x*6.283; vec3 d=vec3(sqrt(1.-z*z)*cos(ph),sqrt(1.-z*z)*sin(ph),z*.6);
   float E=1.-pow(1.-uP,2.); pos=d*(.15+.8*E*(.4+.6*r.z))+vec3(0.,-.15*uP*uP,0.);
   sz=(.22+.25*r.w)*(.5+.9*E); a=smoothstep(0.,.1,uP)*(1.-smoothstep(.4,1.,uP))*.8; }` });
-  const grains = puffs(obj, { n: mob ? 24 : 60, seed: 48, ro: 6, mode: 2, col: SAND, em: 0.9, occ: 0.7, uniforms: { uP: U(0) },
+  const grains = puffs(inner, { n: mob ? 24 : 60, seed: 48, ro: 6, mode: 2, col: SAND, em: 0.9, occ: 0.7, uniforms: { uP: U(0) },
     glsl: /* glsl */`uniform float uP;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float z=r.y*2.-1.; float ph=r.x*6.283; vec3 d=vec3(sqrt(1.-z*z)*cos(ph),sqrt(1.-z*z)*sin(ph),z*.7);
   float E=1.-pow(1.-uP,1.8); pos=d*(.1+1.2*E*(.3+.7*r.z))+vec3(0.,-.4*uP*uP,0.); sz=.012+.018*r.w; a=smoothstep(0.,.06,uP)*(1.-smoothstep(.6,1.,uP)); }` });
-  const flash = puffs(obj, { n: 1, seed: 46, ro: 8, mode: 1, col: [0.8, 0.92, 1], em: 1.6, occ: 0.15, uniforms: { uP: U(0) },
+  const flash = puffs(inner, { n: 1, seed: 46, ro: 8, mode: 1, col: [0.8, 0.92, 1], em: 1.6, occ: 0.15, uniforms: { uP: U(0) },
     glsl: /* glsl */`uniform float uP;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.); sz=.4+.8*uP; a=exp(-uP*16.); }` });   // 白閃 ≤ 0.1 秒
-  const rk = rocks(obj, { n: mob ? 8 : 16, seed: 47, ro: 6, uniforms: { uP: U(0) },
+  const rk = rocks(inner, { n: mob ? 8 : 16, seed: 47, ro: 6, uniforms: { uP: U(0) },
     glsl: /* glsl */`uniform float uP;
 void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float z=r.y*2.-1.; float ph=r.x*6.283; vec3 d=vec3(sqrt(1.-z*z)*cos(ph),sqrt(1.-z*z)*sin(ph),z);
   float tt=uP*.5; pos=d*tt*(2.+2.5*r.z)+vec3(0.,-2.5*tt*tt,0.); sz=.008+.016*r.w*r.w; a=1.-smoothstep(.75,1.,uP); }` });
-  const all = [coil, out, dust, grains, flash, rk, ...sl];
+  const all = [coil, out, dust, grains, flash, rk, ...sl], pu = [coil, out, dust, grains, flash, rk];
   return {
-    obj,
+    inner,
+    init(o, op) { obj = o; opts = op; D = op.duration ?? 0.5; obj.scale.setScalar(op.scale ?? 1); faceTo(pl, op.normal || (op.dir ? _v.copy(op.dir).negate() : null)); },
     update(t) {
       const p = clamp01(t / D); autoNear(obj, opts);
-      setT(all, t); for (const x of [coil, out, dust, grains, flash, rk]) x.u.uP.value = p;
+      setT(all, t); for (let i = 0; i < pu.length; i++) pu[i].u.uP.value = p;
+      flash.meshes[0].visible = p < 0.47;   // 效能：白閃 a＝exp(-16p)，p≥0.47 時已經小於 1/255 的一半 → 不畫
       return t < D;
     },
-    dispose() { disposeAll(obj); },
   };
 }
 
@@ -487,9 +551,11 @@ const TORUS_F = /* glsl */`${NZ}
 uniform float uT; uniform float uA; uniform float uW; uniform float uRoll; uniform float uSd; uniform float uDust;
 varying vec3 vN; varying vec3 vV; varying float vPhi; varying float vPsi;
 void main(){
+  if(uA<=0.) discard;   // 效能：整圈全透明時不算雜訊（結果一樣）
   float a=vPhi-uT*uW; float ps=vPsi+uT*uRoll;
   vec3 g=vec3(cos(a)*1.1,sin(a)*1.1,sin(ps)*3.6+cos(ps)*1.3)+uSd; float rr=rid(vn(g)); float e=pow(rr,15.); float o=pow(rr,4.);
-  g=vec3(cos(a)*2.3,sin(a)*2.3,sin(ps)*7.5+cos(ps)*2.6)+uSd+7.; rr=rid(vn(g)); e+=.6*pow(rr,17.); o+=.35*pow(rr,4.);
+  float e1=.1101,o1=.3561;
+  if(uOc>0.){ g=vec3(cos(a)*2.3,sin(a)*2.3,sin(ps)*7.5+cos(ps)*2.6)+uSd+7.; rr=rid(vn(g)); e+=.6*qmix(e1,pow(rr,17.)); o+=.35*qmix(o1,pow(rr,4.)); } else { e+=.6*e1; o+=.35*o1; }   // 效能：第二層細紋跟著品質淡出
   float br=smoothstep(.2,.7,vn(vec3(cos(a)*1.1,sin(a)*1.1,sin(ps)*.8+uSd+20.)));
   float edge=min(1./max(abs(dot(normalize(vN),vV)),.22),3.)*.4;
   float bot=smoothstep(.2,-.9,sin(vPsi));                         // 環的下緣帶一點沙色
@@ -516,13 +582,13 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
   return c*(uR+rx*cos(ps))+vec3(0.,ry*sin(ps)+ry*uLift,0.); }` });
   return { u };
 }
-function upTo(g, n) { if (n) g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), _v.copy(n).normalize()); }
+function upTo(g, n) { if (n) g.quaternion.setFromUnitVectors(_Y, _v.copy(n).normalize()); }
 
 // ================================================================ 4. 大範圍爆發（約 1 秒）：往外擴的颶風衝擊環＋捲起的細沙與碎屑
-export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1, D = opts.duration ?? 1;
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
-  const g = new THREE.Group(); obj.add(g); upTo(g, opts.normal);
+export function createNova(opts = {}) { return fxMake('nova', opts, buildNova); }
+function buildNova(mob) {
+  const inner = new THREE.Group(); let obj = inner, opts = {}, D = 1;
+  const g = new THREE.Group(); inner.add(g);
   const ring = hurricane(g, { mob, ro: 3, roF: 9, sd: 0, w: 2.6, roll: 5 });
   const ring2 = hurricane(g, { mob, ro: 2, roF: 8, sd: 9, w: 3.6, roll: 7, dust: 0, nRib: 14, surf: false });
   const PU = { uP: U(0), uRR: U(0.3) };
@@ -552,17 +618,17 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,.3,0.); sz=.8+2.*uP; a=exp(-uP*8.); }` });
   const all = [ring, ring2, sw, dust, grains, rk, flash];
   return {
-    obj,
+    inner,
+    init(o, op) { obj = o; opts = op; D = op.duration ?? 1; obj.scale.setScalar(op.scale ?? 1); upTo(g, op.normal); },
     update(t) {
       const p = clamp01(t / D), e = 1 - Math.pow(1 - p, 3); autoNear(obj, opts);
       setT(all, t); PU.uP.value = p;
       const R = 0.25 + 2.2 * e; PU.uRR.value = R;
       const fade = sstep(0, 0.06, p) * (1 - sstep(0.5, 1, p));
-      Object.assign(ring.u, {}); ring.u.uR.value = R; ring.u.ur.value = 0.14 + 0.24 * e; ring.u.uA.value = fade; ring.u.uH.value = 1.9;
+      ring.u.uR.value = R; ring.u.ur.value = 0.14 + 0.24 * e; ring.u.uA.value = fade; ring.u.uH.value = 1.9;
       ring2.u.uR.value = R * 0.8; ring2.u.ur.value = 0.08 + 0.14 * e; ring2.u.uA.value = fade * 0.7; ring2.u.uH.value = 1.5;
       return t < D;
     },
-    dispose() { disposeAll(obj); },
   };
 }
 
@@ -584,54 +650,56 @@ const FUN_F = /* glsl */`${NZ}
 uniform float uT; uniform float uA; uniform float uW; uniform float uSd; uniform float uDust; uniform float uHt;
 varying vec3 vN; varying vec3 vV; varying float vH; varying float vPh;
 void main(){ float h=vH;
+  float env=smoothstep(0.,.07,h)*smoothstep(1.,.78,h); if(uA*env<=0.) discard;   // 效能：全透明的地方（柱頂、柱底邊緣）不算雜訊（結果一樣）
   float a=vPh-uT*uW*(1.25-.45*h)+h*2.2;
   vec3 g=vec3(cos(a)*.8,sin(a)*.8,h*uHt*4.5-uT*2.5+uSd); float rr=rid(vn(g)); float e=pow(rr,15.); float o=pow(rr,4.);
-  g=vec3(cos(a)*1.7,sin(a)*1.7,h*uHt*9.-uT*4.+uSd+5.); rr=rid(vn(g)); e+=.5*pow(rr,17.); o+=.3*pow(rr,4.);
+  float e1=.1101,o1=o*.4;   // 亮紋用平均值、遮擋用第一層自己的一部分（亮背景上的對比不變）
+  if(uOc>0.){ g=vec3(cos(a)*1.7,sin(a)*1.7,h*uHt*9.-uT*4.+uSd+5.); rr=rid(vn(g)); e+=.5*qmix(e1,pow(rr,17.)); o+=.3*qmix(o1,pow(rr,4.)); } else { e+=.5*e1; o+=.3*o1; }   // 效能：第二層細紋跟著品質淡出
   float br=smoothstep(.2,.72,vn(vec3(cos(a)*.9,sin(a)*.9,h*uHt*1.4-uT+uSd+20.)));
-  float env=smoothstep(0.,.07,h)*smoothstep(1.,.78,h);
   float edge=min(1./max(abs(dot(normalize(vN),vV)),.2),3.)*.4;
   float sand=uDust*smoothstep(.45,0.,h);
   float k=uA*env*(.1+.9*br)*edge;
   vec3 col=mix(mix(WCOL,vec3(1.),clamp(e,0.,1.)),vec3(.93,.87,.75),sand*.7);
   vec3 c=col*min(e*k*1.7,.9)+mix(WCOL,vec3(.9,.85,.74),sand)*.035*k;   // V0.1.28：白紋亮度封頂
   gl_FragColor=vec4(knee(c),clamp((o*.3+.035+sand*.1)*k,0.,.8)); }`;
-export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1, D = opts.duration ?? 2, H = opts.height ?? 3;
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
+export function createPillar(opts = {}) { return fxMake('pillar', opts, buildPillar); }
+function buildPillar(mob) {
+  const inner = new THREE.Group(); let obj = inner, opts = {}, D = 2, H = 3;
   const FU = { uT: U(0), uHt: U(0.01), uRw: U(1) };
   const geo = new THREE.CylinderGeometry(1, 1, 1, mob ? 20 : 28, mob ? 8 : 11, true);
   const layers = [];
   for (const [k, w, sd, dust, a, ro] of [[1, 3.2, 0, 1, 1, 2], [0.62, 4.6, 6.1, 0.4, 0.8, 1]]) {
     const u = Object.assign({ uK: U(k), uA: U(a), uW: U(w), uSd: U(sd), uDust: U(dust) }, FU); u.a0 = a;
-    mesh(geo, mat(FUN_V, FUN_F, u, { side: THREE.BackSide }), ro, obj);
-    mesh(geo, mat(FUN_V, FUN_F, u, { side: THREE.FrontSide }), ro + 7, obj);
+    mesh(geo, mat(FUN_V, FUN_F, u, { side: THREE.BackSide }), ro, inner);
+    mesh(geo, mat(FUN_V, FUN_F, u, { side: THREE.FrontSide }), ro + 7, inner);
     layers.push(u);
   }
   const PU = Object.assign({ uP: U(0), uA: U(1) }, FU);
-  const hel = ribbons(obj, { n: mob ? 6 : 11, seg: mob ? 16 : 24, seed: 61, split: false, ro: 4, roFront: 10, bright: 1.1, occ: 0.5, len: 7, flow: 5, uniforms: PU,
+  const hel = ribbons(inner, { n: mob ? 6 : 11, seg: mob ? 16 : 24, seed: 61, split: false, ro: 4, roFront: 10, bright: 1.1, occ: 0.5, len: 7, flow: 5, uniforms: PU,
     curve: /* glsl */`uniform float uP; uniform float uA; ${FUN}
 vec3 curve(float s,float id,float sd,out float w,out float a){
   float h0=h1(sd*3.)*.45; float h=h0+s*(.45+.15*h1(sd*5.)); float th=sd*6.283+h*5.-uT*(5.5+2.*h1(sd*7.));
   float r=funR(h)*(1.1+.2*h1(sd*9.)); vec2 o=funO(h);
   w=.012*(1.-abs(s-.5))+.003; a=sin(3.1416*s)*uA*1.2; return vec3(cos(th)*r+o.x,h*uHt,sin(th)*r+o.y); }` });
-  const dust = puffs(obj, { n: mob ? 16 : 34, seed: 63, ro: 5, col: SAND, em: 0.5, occ: 0.32, uniforms: PU,
+  const dust = puffs(inner, { n: mob ? 16 : 34, seed: 63, ro: 5, col: SAND, em: 0.5, occ: 0.32, uniforms: PU,
     glsl: /* glsl */`uniform float uP; uniform float uA;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float th=r.x*6.283+uT*(1.6+r.y); float rad=.3+.8*r.z; pos=vec3(cos(th)*rad,.1+.3*r.y*r.y,sin(th)*rad);
   sz=.42+.4*r.w; a=uA*smoothstep(0.,.15,uP)*.45; }` });
-  const grains = puffs(obj, { n: mob ? 50 : 140, seed: 64, ro: 6, mode: 2, col: SAND, em: 0.95, occ: 0.75, uniforms: PU,
+  const grains = puffs(inner, { n: mob ? 50 : 140, seed: 64, ro: 6, mode: 2, col: SAND, em: 0.95, occ: 0.75, uniforms: PU,
     glsl: /* glsl */`uniform float uP; uniform float uA; ${FUN}
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float h=fract(r.x+uT*(.25+.2*r.w)); float th=r.y*6.283+uT*(4.+2.*r.z)+h*6.; float rad=funR(h)*(1.05+.35*r.z)+.05; vec2 o=funO(h);
   pos=vec3(cos(th)*rad+o.x,h*uHt,sin(th)*rad+o.y); sz=.016+.02*r.w; a=uA*smoothstep(0.,.1,h)*smoothstep(1.,.75,h); }` });
-  const rk = rocks(obj, { n: mob ? 6 : 12, seed: 65, ro: 7, uniforms: PU,
+  const rk = rocks(inner, { n: mob ? 6 : 12, seed: 65, ro: 7, uniforms: PU,
     glsl: /* glsl */`uniform float uP; uniform float uA; ${FUN}
 void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float h=fract(r.x+uT*(.18+.15*r.w)); float th=r.y*6.283+uT*(3.+2.*r.z)+h*6.; float rad=funR(h)*(1.1+.3*r.z)+.08; vec2 o=funO(h);
   pos=vec3(cos(th)*rad+o.x,h*uHt,sin(th)*rad+o.y); sz=(.02+.035*r.w*r.w); a=uA*smoothstep(0.,.08,h)*smoothstep(1.,.85,h); }` });
   const all = [hel, dust, grains, rk, ...layers.map((u) => ({ u }))];
   return {
-    obj,
+    inner,
+    init(o, op) { obj = o; opts = op; D = op.duration ?? 2; H = op.height ?? 3; obj.scale.setScalar(op.scale ?? 1); },
     update(t) {
       const p = clamp01(t / D); setT(all, t); PU.uP.value = p; autoNear(obj, opts);
       FU.uHt.value = H * Math.max(0.02, sstep(0, 0.35 / D, p) * (0.85 + 0.15 * sstep(0, 1, p)));
@@ -640,7 +708,6 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
       PU.uA.value = out;
       return t < D;
     },
-    dispose() { disposeAll(obj); },
   };
 }
 
@@ -655,21 +722,25 @@ float strands(float r,float an,float K,float A,float B,float sd,out float wide){
   float rr=rid(vn(vec3(cos(ph)*A,sin(ph)*A,r*B+sd))); wide=pow(rr,3.5); return pow(rr,10.); }
 void main(){ float r=length(vQ)/uRmax*1.7; float an=atan(vQ.y,vQ.x);
   float K=2.1, w, E=0., Oc=0.;
-  E+=strands(r,an,K,5.,1.,uSd,w); Oc+=w*.55;
-  E+=.9*strands(r,an,K*1.04,9.,1.6,uSd+7.,w); Oc+=w*.4;
-  E+=.7*strands(r,an,K*.96,16.,2.3,uSd+13.,w); Oc+=w*.25;
-  float arm=.5+.5*cos(2.*(an+K*log(max(r,.04))+uT*1.6)); arm=mix(.4,1.,arm);
   float env=smoothstep(1.7,1.,r)*smoothstep(.1,.42,r);
   float hole=smoothstep(.45,.05,r);                                      // 中心真空：暗
+  if(env<=0.){ gl_FragColor=vec4(vec3(0.),clamp(hole*.55*uA*vNf,0.,.8)); return; }   // 效能：盤面最外緣、正中心沒有氣流絲（只有中心的暗）→ 不算雜訊（結果一樣）
+  E+=strands(r,an,K,5.,1.,uSd,w); Oc+=w*.55;
+  E+=.9*strands(r,an,K*1.04,9.,1.6,uSd+7.,w); Oc+=w*.4;
+  // 效能：品質降低時最細的第三組氣流絲淡成它的平均值（uOc＝1 跟原本完全一樣；0 時整組不算）
+  //   代替值＝這一組的平均值
+  float E3=.1763,O3=.3883;
+  if(uOc>0.){ float s3=strands(r,an,K*.96,16.,2.3,uSd+13.,w); E+=.7*qmix(E3,s3); Oc+=qmix(O3,w)*.25; } else { E+=.7*E3; Oc+=O3*.25; }
+  float arm=.5+.5*cos(2.*(an+K*log(max(r,.04))+uT*1.6)); arm=mix(.4,1.,arm);
   float k=uA*env*arm*(.8+uI*.9)*vNf;
   float ek=min(E*k,1.05);   // V0.1.28：白絲亮度封頂（舊版森林 L>80 約 39%），顏色、柔光不變
   vec3 c=mix(WCOL,vec3(1.),clamp(E*.45,0.,1.))*ek*.9+WCOL*.05*k+WDEEP*Oc*.12*k;
   float o=clamp(Oc*.36*k+.06*k+hole*.55*uA*vNf,0.,.8);
   gl_FragColor=vec4(knee(c),o); }`;
-export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1, D = opts.duration ?? 2.8, TC = D - 0.5;   // TC：塌縮時間
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
-  const pl = new THREE.Group(); obj.add(pl); faceTo(pl, opts.normal || (opts.dir ? _v.copy(opts.dir).negate() : null));
+export function createVortex(opts = {}) { return fxMake('vortex', opts, buildVortex); }
+function buildVortex(mob) {
+  const inner = new THREE.Group(); let obj = inner, opts = {}, D = 2.8, TC = D - 0.5;   // TC：塌縮時間
+  const pl = new THREE.Group(); inner.add(pl);
   const sw = new THREE.Group(); pl.add(sw);                          // 會塌縮的部分
   const dGeo = new THREE.RingGeometry(0.04, 1.75, mob ? 40 : 56, mob ? 5 : 6);
   const disks = [];
@@ -701,7 +772,9 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,0
   const all = [inflow, grains, rk, core, ...disks.map((u) => ({ u }))];
   let boom = null;
   return {
-    obj,
+    inner,
+    init(o, op) { obj = o; opts = op; D = op.duration ?? 2.8; TC = D - 0.5; boom = null; obj.scale.setScalar(op.scale ?? 1); faceTo(pl, op.normal || (op.dir ? _v.copy(op.dir).negate() : null)); },
+    end() { if (boom) { boom.dispose(); pl.remove(boom.obj); boom = null; } },
     update(t, dt) {
       setT(all, t); const p = clamp01(t / TC); PU.uP.value = p; autoNear(obj, opts);
       const intro = sstep(0, 0.35, t);
@@ -711,12 +784,12 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,0
       PU.uA.value = intro;
       core.u.uS.value = 0.1 + 0.45 * p * p + 1.4 * col * (1 - sstep(TC, TC + 0.08, t));
       core.u.uG.value = (0.25 + 0.75 * p * p) * intro * (t < TC + 0.05 ? 1 : 0);
+      core.meshes[0].visible = core.u.uG.value > 0;   // 效能：中心亮核全透明時不畫（畫面一樣）
       if (t >= TC && !boom) { boom = createExplosion({ mobile: mob, scale: 1.5, duration: D - TC }); pl.add(boom.obj); }
       if (boom) boom.update(t - TC, dt);
       sw.visible = t < TC + 0.02;
       return t < D;
     },
-    dispose() { if (boom) boom.dispose(); disposeAll(obj); },
   };
 }
 
@@ -731,21 +804,21 @@ void main(){ float h=position.y+.5; float ph=atan(position.z,position.x);
 const COL_F = /* glsl */`${NZ}
 uniform float uT; uniform float uA; uniform float uL; varying vec3 vN; varying vec3 vV; varying float vH; varying float vPh;
 void main(){ float h=vH; float a=vPh+h*1.2-uT*2.;
+  float env=smoothstep(0.,.05,h)*pow(1.-h,1.3); if(uA*env<=0.) discard;   // 效能：全透明的地方不算雜訊（結果一樣）
   vec3 g=vec3(cos(a)*3.,sin(a)*3.,h*uL*.6+uT*7.); float rr=rid(vn(g)); float e=pow(rr,10.); float o=pow(rr,3.);
-  g=vec3(cos(a)*6.5,sin(a)*6.5,h*uL*1.1+uT*11.+4.); rr=rid(vn(g)); e+=.6*pow(rr,12.); o+=.3*pow(rr,3.);
-  float env=smoothstep(0.,.05,h)*pow(1.-h,1.3);
+  float e1=.1506,o1=o*.1;   // 亮紋用平均值、遮擋用第一層自己的一部分（亮背景上的對比不變）
+  if(uOc>0.){ g=vec3(cos(a)*6.5,sin(a)*6.5,h*uL*1.1+uT*11.+4.); rr=rid(vn(g)); e+=.6*qmix(e1,pow(rr,12.)); o+=.3*qmix(o1,pow(rr,3.)); } else { e+=.6*e1; o+=.3*o1; }   // 效能：第二層細紋跟著品質淡出
   float edge=min(1./max(abs(dot(normalize(vN),vV)),.2),3.5)*.45;
   float k=uA*env*edge;
   vec3 c=mix(WCOL,vec3(1.),clamp(e*.6,0.,1.))*min(e*k*1.5,.35)+WCOL*.05*k;   // V0.1.28：白紋封頂（下擊暴流 0.15 秒 L>80）
   gl_FragColor=vec4(knee(c),clamp((o*.3+.07)*k,0.,.8)); }`;
-export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
-  const mob = !!opts.mobile, sc = opts.scale ?? 1;
-  const from = (opts.from || new THREE.Vector3(-1.3, 5.5, 0)).clone(), to = (opts.to || new THREE.Vector3(0, 0, 0)).clone();
-  const TF = opts.fallTime ?? 0.55, TL = 0.75;          // 落下時間、落地後炸開時間
-  const obj = new THREE.Group(); obj.scale.setScalar(sc);
-  const dir = to.clone().sub(from).normalize();
+export function createMeteor(opts = {}) { return fxMake('meteor', opts, buildMeteor); }
+function buildMeteor(mob) {
+  const inner = new THREE.Group(); let obj = inner, opts = {}, fx = null;
+  const from = new THREE.Vector3(), to = new THREE.Vector3(), dir = new THREE.Vector3();
+  let TF = 0.55; const TL = 0.75;          // 落下時間、落地後炸開時間
   // 氣流柱：+y＝往後（往天上）
-  const colG = new THREE.Group(); obj.add(colG); colG.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
+  const colG = new THREE.Group(); inner.add(colG);
   const CU = { uT: U(0), uL: U(6), uRw: U(1), uA: U(1) };
   const cGeo = new THREE.CylinderGeometry(1, 1, 1, mob ? 18 : 24, mob ? 6 : 8, true);
   mesh(cGeo, mat(COL_V, COL_F, CU, { side: THREE.BackSide }), 2, colG);
@@ -756,9 +829,9 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
 vec3 curve(float s,float id,float sd,out float w,out float a){
   float h=s*(.55+.45*h1(sd*3.)); float th=sd*6.283+h*2.5-uT*3.; float r=uRw*(.75-.4*h)*(.7+.6*h1(sd*5.));
   w=.022*(1.-h)+.004; a=smoothstep(0.,.04,s)*pow(1.-s,1.2)*uA*1.3; return vec3(cos(th)*r,h*uL,sin(th)*r); }` });
-  const head = createOrb({ mobile: true }); CUR_MOB = mob;   // 落下很快，用省三角形的版本 head.obj.scale.setScalar(1.8); colG.add(head.obj);
+  // 效能：以前這裡會建一顆手機版風球當「彈頭」，但從來沒有掛進場景（畫面上本來就沒有它），每次施放卻白建十幾個材質、每格白更新 → 拿掉（畫面一樣）
   // 落地：貼地往外擴的扁平颶風環＋往四周噴的氣流＋細沙＋碎屑
-  const land = new THREE.Group(); land.position.copy(to); land.visible = false; obj.add(land);
+  const land = new THREE.Group(); land.visible = false; inner.add(land);
   const ring = hurricane(land, { mob, ro: 3, roF: 9, sd: 3, w: 3, roll: 6, nRib: 24 }); ring.u.uH.value = 1.4; ring.u.uLift.value = 0.9;
   const PU = { uP: U(0), uRR: U(0.3) };
   const spray = ribbons(land, { n: mob ? 16 : 30, seg: mob ? 12 : 16, seed: 83, ro: 5, bright: 1.15, occ: 0.5, len: 6, flow: 8, uniforms: PU,
@@ -784,9 +857,14 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float th=r.x*6.283; float tt=uP*.75; float rad=tt*(1.5+2.5*r.z); pos=vec3(cos(th)*rad,max(0.,(1.5+3.*r.y)*tt-5.*tt*tt)+.03,sin(th)*rad);
   sz=.02+.035*r.w*r.w; a=1.-smoothstep(.8,1.,uP); }` });
   const all = [lines, ring, spray, dust, grains, rk];
-  const pos = new THREE.Vector3(), st = { flying: true, dir: dir.clone(), heat: 1 };
-  const fx = { obj, landed: false, impactPos: to.clone(), update: null, dispose: null };
-  fx.update = (t, dt) => {
+  const pos = new THREE.Vector3();
+  const init = (o, op, h) => {
+    obj = o; opts = op; fx = h; obj.scale.setScalar(op.scale ?? 1);
+    from.copy(op.from || pos.set(-1.3, 5.5, 0)); to.copy(op.to || pos.set(0, 0, 0)); TF = op.fallTime ?? 0.55;
+    dir.copy(to).sub(from).normalize(); colG.quaternion.setFromUnitVectors(_Y, pos.copy(dir).negate()); land.position.copy(to);
+    h.landed = false; h.impactPos = to.clone();
+  };
+  const update = (t, dt) => {
     setT(all, t); CU.uT.value = t; autoNear(obj, opts);
     const f = clamp01(t / TF), e = f * f * (1.6 - 0.6 * f);      // 越落越快
     pos.copy(from).lerp(to, Math.min(1, e));
@@ -796,15 +874,14 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
     if (tl >= 0 && !fx.landed) { fx.landed = true; land.visible = true; if (opts.onLand) opts.onLand(to.clone()); }
     CU.uL.value = 6 * (tl > 0 ? Math.max(0, 1 - tl / 0.22) : sstep(0, 0.12, t)) + 0.001;
     CU.uA.value = tl > 0 ? 1 - sstep(0, 0.22, tl) : 1;
-    head.obj.visible = tl < 0.06; head.update(t, dt, st);
+    colG.visible = CU.uA.value > 0;   // 效能：氣流柱縮進地面、全透明之後不畫（畫面一樣）
     if (fx.landed) {
       const p = clamp01(tl / TL), ee = 1 - Math.pow(1 - p, 3); PU.uP.value = p; PU.uRR.value = 0.3 + 2.3 * ee;
       ring.u.uR.value = 0.3 + 2.1 * ee; ring.u.ur.value = 0.12 + 0.2 * ee; ring.u.uA.value = sstep(0, 0.05, p) * (1 - sstep(0.45, 1, p));
     }
     return t < TF + TL;
   };
-  fx.dispose = () => { head.dispose(); disposeAll(obj); };
-  return fx;
+  return { inner, init, update };
 }
 
 // 測試用：其他項目之後補上

@@ -16,6 +16,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
 const FIVE = [0xff7a26, 0x7cc8ff, 0x9a6cff, 0x3ef0b4, 0xe8a24e], NONE = 0xfff1c4;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// ── 效能 ──（這個模組的片段成本很小：不透明的劍＋很細的光帶，所以不跟品質係數走；光帶上的細絲是判讀用的線條，降了會變暗）
+//   ① 幾何模組層級快取：劍身＋護手、殘影用的劍身、懸浮細絲、冰屑／碎石，同尺寸只建一次、所有飛劍共用、永遠不釋放（以前每把飛劍都重新合併十幾個小幾何）
+//   ② 每格只上傳用到的那一段頂點；沒有軌跡／粒子時那幾層不畫（少 3～4 個 draw call）；取樣點、矩陣重複使用，不在每一格 new
+//   材質不回收（主程式會改手持劍材質的模板設定；飛劍一把用很久，建立次數少）
+const GEOC = new Map();
+function cgeo(key, make) { let g = GEOC.get(key); if (!g) { g = make(); if (GEOC.size < 48) { g.userData.fxKeep = true; GEOC.set(key, g); } } return g; }   // 超過 48 種尺寸就不快取，照舊用完釋放
+const gfree = g => { if (!g.userData.fxKeep) g.dispose(); };
+function upR(a, n) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; }
 
 // ---------------- 幾何：每個頂點帶 aPart（0 劍身平面 1 開鋒斜面 2 鐵件 3 握柄皮革 4 寶石）、aUV ----------------
 // rows：[{ f, y, c（斷面中心 x）, pts: 6 點 [x, z] }] → 菱形斷面劍身（劍身平面 aPart 0、開鋒斜面 1、劍根封口 2）
@@ -356,7 +364,7 @@ class Streaks {
     for (const [k, n] of [['iP', 3], ['iT', 3], ['iC', 4], ['iW', 2]]) { this[k] = new Float32Array(max * n); g.setAttribute(k, new THREE.InstancedBufferAttribute(this[k], n).setUsage(D)); }
     g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({ vertexShader: STK_VS, fragmentShader: STK_FS, ...PMB, side: THREE.DoubleSide });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false;
     this.pool = Array.from({ length: max }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), col: [1, 1, 1], age: 1, life: 0 })); this.n = 0;   // 預先配好，不在每一格 new
   }
   // 拿一個空位（滿了就蓋掉最舊的），回傳後由呼叫端填：p, v, life, len（拖尾秒數）, w, col, a, kind 0 亮 1 暗, grav, drag, flick
@@ -371,9 +379,10 @@ class Streaks {
     for (let i = 0; i < n; i++) { const q = P[i], k = 1 - q.age / q.life, env = Math.min(1, q.age / 0.04) * (q.flick ? 0.55 + 0.45 * Math.sin(q.age * 60 + q.ph) : 1);
       iP[i * 3] = q.p.x; iP[i * 3 + 1] = q.p.y; iP[i * 3 + 2] = q.p.z; iT[i * 3] = q.v.x * q.len; iT[i * 3 + 1] = q.v.y * q.len; iT[i * 3 + 2] = q.v.z * q.len;
       iC[i * 4] = q.col[0]; iC[i * 4 + 1] = q.col[1]; iC[i * 4 + 2] = q.col[2]; iC[i * 4 + 3] = q.a * k * env; iW[i * 2] = q.w * (0.4 + 0.6 * k); iW[i * 2 + 1] = q.kind; }
-    this.geo.instanceCount = n; for (const k of ['iP', 'iT', 'iC', 'iW']) this.geo.attributes[k].needsUpdate = true;
+    this.geo.instanceCount = n; this.mesh.visible = n > 0; if (!n) return;   // 效能：沒有粒子就不畫、不上傳；有也只上傳用到的那一段
+    const at = this.geo.attributes; upR(at.iP, n * 3); upR(at.iT, n * 3); upR(at.iC, n * 4); upR(at.iW, n * 2);
   }
-  clear() { this.n = 0; this.geo.instanceCount = 0; }
+  clear() { this.n = 0; this.geo.instanceCount = 0; this.mesh.visible = false; }
   dispose() { this.geo.dispose(); this.mat.dispose(); }
 }
 // 冰屑／碎石：實體（假光照）
@@ -442,12 +451,12 @@ export function createFlySword(opts = {}) {
   const fogU = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
   const uCol = { value: new THREE.Color(NONE) };
   const swordU = { ...fogU, uCol, uRune: { value: 0.4 }, uTime: { value: 0 }, uFly: { value: 0 }, uLen: { value: len } };
-  const bg = bladeGeo(s);
-  const geo = merge([bg.clone(), ...hiltGeo(s)]);
+  const bg = cgeo('blade' + s, () => bladeGeo(s));
+  const geo = cgeo('sword' + s, () => merge([bladeGeo(s), ...hiltGeo(s)]));
   const mat = new THREE.ShaderMaterial({ uniforms: swordU, vertexShader: SWORD_VS, fragmentShader: SWORD_FS, fog: true });
   const mesh = new THREE.Mesh(geo, mat); obj.add(mesh);
   // 懸浮的「氣」：兩條繞劍旋轉的淡細絲（跟著劍）
-  const auraG = auraGeo(s), auraM = new THREE.ShaderMaterial({ uniforms: { uCol, uOp: { value: 0 }, uTime: swordU.uTime, uW: { value: 0.0016 * s } }, vertexShader: AURA_VS, fragmentShader: AURA_FS, ...PMB, side: THREE.DoubleSide });
+  const auraG = cgeo('aura' + s, () => auraGeo(s)), auraM = new THREE.ShaderMaterial({ uniforms: { uCol, uOp: { value: 0 }, uTime: swordU.uTime, uW: { value: 0.0016 * s } }, vertexShader: AURA_VS, fragmentShader: AURA_FS, ...PMB, side: THREE.DoubleSide });
   const aura = new THREE.Mesh(auraG, auraM); aura.frustumCulled = false; aura.renderOrder = 2; obj.add(aura);
 
   // ---- 軌跡（掛在 parent 上）----
@@ -478,13 +487,17 @@ export function createFlySword(opts = {}) {
     const g = new THREE.Mesh(bg, gm); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false; g.renderOrder = 2; trail.add(g); ghosts.push(g); }
   // 沿路撒的元素粒子（細線）＋冰屑／碎石（實體）
   const sp = new Streaks(mobile ? 50 : 110); sp.mesh.renderOrder = 5; trail.add(sp.mesh);
-  const NCH = mobile ? 8 : 16, chipG = [chipGeo(0), chipGeo(1)], chipU = { uCol: { value: new THREE.Color(0x8cc8ff) }, uKind: { value: 0 } };
+  const NCH = mobile ? 8 : 16, chipG = [cgeo('chip0', () => chipGeo(0)), cgeo('chip1', () => chipGeo(1))], chipU = { uCol: { value: new THREE.Color(0x8cc8ff) }, uKind: { value: 0 } };
   const chipM = new THREE.ShaderMaterial({ uniforms: chipU, vertexShader: CHIP_VS, fragmentShader: CHIP_FS });
-  const chips = new THREE.InstancedMesh(chipG[0], chipM, NCH); chips.frustumCulled = false; chips.count = 0; chips.renderOrder = 4; chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trail.add(chips);
+  const chips = new THREE.InstancedMesh(chipG[0], chipM, NCH); chips.frustumCulled = false; chips.count = 0; chips.visible = false; chips.renderOrder = 4; chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trail.add(chips);
   const CH = Array.from({ length: NCH }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), ax: new THREE.Vector3(1, 0, 0), age: 1, life: 0, sz: 0, w: 0 })); let nCh = 0;
   const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sc = new THREE.Vector3();
 
   const S = [];   // 取樣：{ t（自己的時鐘）, c（劍身中段，parent 座標）, m（obj.matrix）, o（里程）}
+  // 效能：取樣點重複使用（以前每格 new 一個向量＋一個矩陣）
+  const FREE = [], cNow = new THREE.Vector3();
+  const sTake = () => FREE.pop() || { t: 0, c: new THREE.Vector3(), m: new THREE.Matrix4(), o: 0 }, sShift = () => { FREE.push(S.shift()); }, sClear = () => { while (S.length) FREE.push(S.pop()); };
+  let trailN = 0;
   let clock = 0, flyK = 0, tParent = null, disposed = false, odo = 0, curEl = -1, emitAcc = 0, dustAcc = 0, chipAcc = 0;
   // 光帶從劍的「後端」拉出來（劍尖朝前飛＝從劍首後面；側掃＝劍身中段），才不會蓋住劍
   const mid = new THREE.Vector3(0, 0.27 * s, 0), HALF = 0.34 * s, prevC = new THREE.Vector3(), axis = new THREE.Vector3(); let rearOff = 0, hasPrev = false;
@@ -496,13 +509,13 @@ export function createFlySword(opts = {}) {
     curEl = el >= 0 && el < 5 ? el | 0 : -1;
     uCol.value.set(curEl >= 0 ? FIVE[curEl] : NONE);
     swordU.uRune.value = curEl >= 0 ? 1 : 0.4;   // 沒元素：淡金色細紋
-    uMode.value = Math.max(0, curEl); aux.visible = curEl >= 0;
+    uMode.value = Math.max(0, curEl); aux.visible = curEl >= 0 && trailN > 0;
     if (curEl === 1 || curEl === 4) { chips.geometry = chipG[curEl === 1 ? 0 : 1]; chipU.uKind.value = curEl === 1 ? 0 : 1; chipU.uCol.value.set(curEl === 1 ? 0x8cc8ff : 0x7a5a3a); }
   }
   setElement(opts.el ?? -1);
 
   function rebuild() {
-    const n = S.length; if (n < 2) { tg.setDrawRange(0, 0); return; }
+    const n = S.length; if (n < 2) { tg.setDrawRange(0, 0); trailN = 0; dark.visible = glow.visible = aux.visible = false; return; }   // 效能：沒有軌跡時三層光帶都不畫
     // 由新到舊：第 0 點＝劍的位置（頭）
     let o = 0, acc = 0; const pa = aPos.array, ta = aTan.array, ag = aAge.array, la = aLen.array, oa = aOdo.array;
     for (let i = n - 1; i > 0; i--) {
@@ -521,8 +534,8 @@ export function createFlySword(opts = {}) {
     T.subVectors(L.c, S[1].c); const age = clamp((clock - L.t) / WIN, 0, 1);
     for (let j = 0; j < 2; j++) { const v = o * 2 + j; pa[v * 3] = L.c.x; pa[v * 3 + 1] = L.c.y; pa[v * 3 + 2] = L.c.z; ta[v * 3] = T.x; ta[v * 3 + 1] = T.y; ta[v * 3 + 2] = T.z; ag[v] = age; la[v] = acc; oa[v] = L.o; }
     o++;
-    aPos.needsUpdate = aTan.needsUpdate = aAge.needsUpdate = aLen.needsUpdate = aOdo.needsUpdate = true;
-    tg.setDrawRange(0, (o - 1) * 6);
+    upR(aPos, o * 6); upR(aTan, o * 6); upR(aAge, o * 2); upR(aLen, o * 2); upR(aOdo, o * 2);   // 效能：只上傳這一格用到的那一段
+    tg.setDrawRange(0, (o - 1) * 6); trailN = o - 1; dark.visible = glow.visible = trailN > 0; aux.visible = trailN > 0 && curEl >= 0;
   }
   const R = Math.random, rs = (v, k) => v.set(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(k);
   // 飛行中沿拖尾撒元素粒子：位置在最近一段路上、拖尾帶旁邊
@@ -551,7 +564,7 @@ export function createFlySword(opts = {}) {
       if (n !== i) { CH[i] = CH[n]; CH[n] = c; } n++; }
     nCh = n;
     for (let i = 0; i < n; i++) { const c = CH[i], k = 1 - c.age / c.life; _q.setFromAxisAngle(c.ax, c.age * c.w); const z = c.sz * Math.min(1, k * 2.5); _m4.compose(c.p, _q, _sc.set(z, z, z)); chips.setMatrixAt(i, _m4); }
-    chips.count = n; chips.instanceMatrix.needsUpdate = true;
+    chips.count = n; chips.visible = n > 0; if (n) upR(chips.instanceMatrix, n * 16);
   }
   // 懸浮時劍身附近慢慢上飄的少量浮塵
   function emitDust(dt) {
@@ -571,24 +584,24 @@ export function createFlySword(opts = {}) {
     aura.rotation.y = t * 2.4; auraM.uniforms.uOp.value = (1 - flyK) * 0.38; aura.visible = flyK < 0.99;
     // 軌跡掛到劍的 parent（第一次 update 才知道；換 parent 就跟著搬）
     const p = obj.parent;
-    if (p !== tParent) { if (tParent) tParent.remove(trail); tParent = p; if (p) p.add(trail); S.length = 0; sp.clear(); nCh = 0; }
+    if (p !== tParent) { if (tParent) tParent.remove(trail); tParent = p; if (p) p.add(trail); sClear(); sp.clear(); nCh = 0; }
     if (!p) return;
     obj.updateMatrix();
     if (flying) {
-      const c = mid.clone().applyMatrix4(obj.matrix), last = S[S.length - 1];
+      const c = cNow.copy(mid).applyMatrix4(obj.matrix), last = S[S.length - 1];
       axis.set(0, 1, 0).applyQuaternion(obj.quaternion); tmp.subVectors(c, prevC); const vl = tmp.length();
       if (hasPrev && vl > 1e-4) rearOff += (-HALF * clamp(axis.dot(tmp) / vl, -1, 1) - rearOff) * Math.min(1, dt * 25);
       prevC.copy(c); hasPrev = true; c.addScaledVector(axis, rearOff);
-      if (last && last.c.distanceTo(c) > Math.max(2, speed * dt * 4)) S.length = 0;   // 瞬移（重設位置）就不要拉出一條長線
+      if (last && last.c.distanceTo(c) > Math.max(2, speed * dt * 4)) sClear();   // 瞬移（重設位置）就不要拉出一條長線
       if (last && S.length) odo = (odo + last.c.distanceTo(c)) % 1000;
       if (last && S.length && clock - last.t < 1 / 90) { last.c.copy(c); last.m.copy(obj.matrix); last.t = clock; last.o = odo; }
-      else { S.push({ t: clock, c, m: obj.matrix.clone(), o: odo }); if (S.length > MAXN) S.shift(); }
+      else { const q = sTake(); q.t = clock; q.c.copy(c); q.m.copy(obj.matrix); q.o = odo; S.push(q); if (S.length > MAXN) sShift(); }
       emitFly(dt, speed);
     }
     if (!flying) hasPrev = false;
-    while (S.length && clock - S[0].t > WIN) S.shift();
+    while (S.length && clock - S[0].t > WIN) sShift();
     gain.value = clamp(0.45 + speed / 14, 0.45, 1) * (0.35 + 0.65 * flyK) * (flying ? 1 : 0.9);
-    if (S.length && !flying && clock - S[S.length - 1].t > WIN) S.length = 0;
+    if (S.length && !flying && clock - S[S.length - 1].t > WIN) sClear();
     rebuild();
     if (flyK < 0.5) emitDust(dt);
     sp.step(dt); stepChips(dt);
@@ -604,8 +617,8 @@ export function createFlySword(opts = {}) {
   function dispose() {
     if (disposed) return; disposed = true;
     if (trail.parent) trail.parent.remove(trail); if (obj.parent) obj.parent.remove(obj);
-    geo.dispose(); bg.dispose(); tg.dispose(); mat.dispose(); glowM.dispose(); darkM.dispose(); auxM.dispose(); ghosts.forEach(g => g.material.dispose());
-    auraG.dispose(); auraM.dispose(); sp.dispose(); chipG.forEach(g => g.dispose()); chipM.dispose(); chips.dispose();
+    gfree(geo); gfree(bg); tg.dispose(); mat.dispose(); glowM.dispose(); darkM.dispose(); auxM.dispose(); ghosts.forEach(g => g.material.dispose());
+    gfree(auraG); auraM.dispose(); sp.dispose(); chipG.forEach(gfree); chipM.dispose(); chips.dispose();   // 共用的幾何不釋放
     S.length = 0;
   }
   const info = { tris: geo.attributes.position.count / 3, trailTrisMax: (NP - 1) * 2 * 3 + NG * bg.attributes.position.count / 3 };

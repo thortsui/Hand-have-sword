@@ -13,6 +13,47 @@ function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = 
 const randDir = (r, out = new V3()) => { const u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u); return out.set(Math.cos(a) * s, u, Math.sin(a) * s); };
 const easeOut = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
 
+// ── 效能：品質係數。主程式每格把目前的品質寫在 globalThis.__fxq（1＝全品質，慢的時候往下降到約 0.4；沒設定＝1）──
+//   冰晶內部每個像素要沿折射方向取 2～3 層（每層 4 次雜訊）：層數改成 uniform（uSt，可以是小數，最後一層慢慢淡出），
+//   層數變少時把剩下的層加權補回來（uAG／uCG）→ 亮度一樣、只是內部紋路比較粗；霧團／寒氣絲／衝擊殼的第二層雜訊用 uOc 淡成平均值。
+//   品質降低只改 uniform 的數值、不換著色器（不會重編）。所有材質共用下面這幾個 uniform 物件，每個特效 update 一開頭呼叫 syncQ() 更新
+const fxq = () => { const q = globalThis.__fxq; return typeof q === 'number' && q > 0 ? Math.min(1, q) : 1; };
+const IQ = [{ uSt: { value: 3 }, uAG: { value: 1 }, uCG: { value: 1 } }, { uSt: { value: 2 }, uAG: { value: 1 }, uCG: { value: 1 } }];   // [桌機（3 層）, 手機（2 層）]
+const QOC = { value: 1 };   // 第二層雜訊的權重（1＝全算、0＝不算）
+function stepQ(N, q, o) {
+  const st = Math.max(1, N * q); let sa = 0, sc = 0, fa = 0, fc = 0;
+  for (let i = 0; i < N; i++) { const w = clamp(st - i, 0, 1); sa += w * (1 - .2 * i); sc += w * (1 - .3 * i); fa += 1 - .2 * i; fc += 1 - .3 * i; }
+  o.uSt.value = st; o.uAG.value = fa / sa; o.uCG.value = fc / sc;   // 全品質時 st＝N、兩個補償都剛好是 1
+}
+let _lastQ = -1;
+function syncQ() { const q = fxq(); if (q === _lastQ) return; _lastQ = q; stepQ(3, q, IQ[0]); stepQ(2, q, IQ[1]); QOC.value = clamp((q - .45) / .35, 0, 1); }
+// ── 效能：物件池。特效播完時不把材質／幾何丟掉，收進池子；下次同一種直接拿出來、把所有 uniform／狀態重設成新的值再用 ──
+//   施放那一格就不必重新建材質、建幾何、上傳頂點（那些是施放瞬間卡頓的來源）；每種最多留幾個，超過的照舊釋放
+//   被主程式改過著色器的（怪物招式的 enemyTone 會改 fragmentShader）不回收，照舊釋放
+const POOL = new Map();
+function poolGet(key) { const a = POOL.get(key); return a && a.length ? a.pop() : null; }
+function poolPut(key, it, max) { let a = POOL.get(key); if (!a) POOL.set(key, a = []); if (a.length >= max) return false; a.push(it); return true; }
+const matOk = m => m.fragmentShader === m.userData._fs && !m.userData.enT;
+function resetMat(m) { m.stencilWrite = false; m.stencilRef = 0; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; }   // 主程式會在元素球的材質上設模板（setStencil）→ 重用前還原
+function resetMesh(m, ro) { m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.visible = true; m.renderOrder = ro; m.layers.set(0); }   // 主程式的 fx3dOrder 會把 renderOrder 加上一個基數 → 重用時設回模組原本的值
+// 同參數的幾何只建一次、所有特效共用，永遠不釋放（種類固定：元素球冰晶簇、冰錐、幾種小冰晶、圓盤／環／殼／漏斗）
+const GEO = new Map();
+function geoC(key, make) { let g = GEO.get(key); if (!g) GEO.set(key, g = make()); return g; }
+const NOGEO = new THREE.BufferGeometry();   // 收進池子的網格暫時掛這個空幾何
+// 一個「網格＋材質」：從池子拿，沒有才新建（幾何都是 geoC 共用的）。setU(uniforms)＝把這次要的 uniform 值全部填好
+function fxMesh(key, geo, mk, setU, ro) {
+  let m = poolGet(key);
+  if (!m) { const mat = mk(); mat.userData._fs = mat.fragmentShader; m = new THREE.Mesh(geo, mat); m.frustumCulled = false; const mesh = m;
+    mesh.free = () => { mesh.removeFromParent(); if (matOk(mat)) poolPut(key, mesh, 8); }; }   // 池子滿了就直接丟掉、不呼叫 mat.dispose()（重用過的材質身上掛著好幾種場景狀態的 program，一釋放就全部被刪、下次施放會重編）
+  else { m.geometry = geo; resetMat(m.material); }
+  setU(m.material.uniforms); resetMesh(m, ro); return m;
+}
+// 特效回傳的物件：dispose 改成把各部件收回池子（可重複呼叫；收回之後 update 不再動任何東西，避免寫到已經被別的特效拿去用的部件）。每格 update 前先同步品質係數
+function fxApi(obj, update, parts) {
+  let dead = false;
+  return { obj, update(t, dt, st) { if (dead) return false; syncQ(); return update(t, dt, st); }, dispose() { if (dead) return; dead = true; obj.removeFromParent(); for (const p of parts) p.free(); } };
+}
+
 // ---------------- GLSL 共用 ----------------
 const NOISE = `
 float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -43,13 +84,19 @@ void main(){
   vO = position + off + aSeed * vec3(3.1, 7.7, 5.3);
   vBary = aBary; vEm = aEm; vAx = aAx; vLy = aLy; vOp = aIop;
   gl_Position = projectionMatrix * viewMatrix * w;
+  if (aIop <= 0.) gl_Position = vec4(2., 2., 2., 1.);   // 效能：透明度是 0 的那一顆（還沒長出來的冰刺、還沒飛出去的碎冰）整顆移到畫面外，不用一個個像素去算
 }`;
 const ICE_FS = `
-uniform float uOp, uBack, uNs, uGlow, uFrost, uT, uNear;
+uniform float uOp, uBack, uNs, uGlow, uFrost, uT, uNear, uPre, uSt, uAG, uCG;
 uniform vec3 uTint;
 varying vec3 vW, vN, vNo, vO, vVo, vBary, vEm, vAx; varying float vLy, vOp;
 ${NOISE}
 void main(){
+  if (uPre > .5) { gl_FragColor = vec4(0.); return; }   // 效能：「只寫深度」的那一層不輸出顏色 → 整段冰晶計算都不用做（深度一樣、畫面一樣）
+  vec3 fw = max(fwidth(vBary), vec3(1e-5));
+  float o = uOp * vOp;
+  if (uNear > 0.) o *= smoothstep(uNear * .45, uNear, distance(cameraPosition, vW));   // V0.1.28：近鏡頭淡出
+  if (o <= 0.) discard;   // 效能：完全透明的像素不算（結果一樣）
   vec3 V = viewDirW(vW);
   vec3 N = normalize(vN), No = normalize(vNo);
   if (uBack > .5) { N = -N; No = -No; }
@@ -61,7 +108,7 @@ void main(){
   float sp = pow(max(dot(N, normalize(L1 + V)), 0.), 80.) * 1.6 + pow(max(dot(N, normalize(normalize(vec3(.7, .25, -.5)) + V)), 0.), 26.) * .35;
   // 稜線：重心座標（只算真的稜邊，四邊形的對角線不算）
   vec3 bb = vBary + (1. - vEm) * 9.;
-  vec3 eb = bb / max(fwidth(vBary), vec3(1e-5));
+  vec3 eb = bb / fw;
   float e = min(min(eb.x, eb.y), eb.z);
   float line = 1. - smoothstep(.3, 1.5, e);
   float ew = min(min(bb.x, bb.y), bb.z);
@@ -70,19 +117,20 @@ void main(){
   vec3 rd = refract(-normalize(vVo), No, .76);
   vec3 ax = normalize(vAx);
   float acc = 0., crk = 0.;
+  // 效能：層數由 uSt 決定（全品質＝STEPS，跟原本完全一樣）；wq＝這一層的權重（最後一層可以只算一部分 → 品質變動時不會跳一下）
   for (int i = 0; i < STEPS; i++) {
-    float fi = float(i);
+    float fi = float(i); float wq = clamp(uSt - fi, 0., 1.); if (wq <= 0.) break;
     vec3 p = vO * uNs + rd * (.03 + .07 * fi);
     vec3 q = p - ax * dot(p, ax) * .86;
     float s1 = vn(q * 13. + fi * 3.1);
     float streak = pow(1. - abs(s1 * 2. - 1.), 5.);
     float cl = vn(p * 5.5 + 7.);
     float cloud = smoothstep(.4, .85, cl);
-    float c2 = vn(p * 9. + 13.);
-    crk += pow(1. - abs(c2 * 2. - 1.), 30.) * smoothstep(.35, .65, vn(p * 3. + 2.)) * (1. - .3 * fi);
-    acc += (streak * .75 + cloud * .7) * (1. - .2 * fi);
+    float c2 = vn(p * 9. + 13.); float ck = pow(1. - abs(c2 * 2. - 1.), 30.);
+    if (ck > 1e-4) crk += ck * smoothstep(.35, .65, vn(p * 3. + 2.)) * (1. - .3 * fi) * wq;   // 效能：這一點沒有裂紋（小於萬分之一）就不算裂紋的遮罩雜訊
+    acc += (streak * .75 + cloud * .7) * (1. - .2 * fi) * wq;
   }
-  acc /= float(STEPS) * .7;
+  acc = acc * uAG / (float(STEPS) * .7); crk *= uCG;
   // 表面白霜：晶體根部較多
   vec3 so = vO * uNs;
   float fz = vn(so * 34.), fz2 = vn(so * 85. + 3.);
@@ -95,51 +143,70 @@ void main(){
   float a = .4 + .5 * fr + acc * .22 + frost * .45 + crk * .25;
   vec3 add = vec3(.6, .88, 1.) * fr * .5 + vec3(.55, .85, 1.) * halo * .42 * uGlow + vec3(.92, .99, 1.) * line * .7 * uGlow + vec3(1.) * sp * .8;
   if (uBack > .5) { a *= .42; body *= .65; add = vec3(.5, .8, 1.) * (line * .45 + halo * .18) * uGlow; }
-  float o = uOp * vOp;
-  if (uNear > 0.) o *= smoothstep(uNear * .45, uNear, distance(cameraPosition, vW));   // V0.1.28：近鏡頭淡出
   a = clamp(a, 0., 1.) * o;
   gl_FragColor = vec4(knee(body * a + add * o), a);
 }`;
 function iceMat(o = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uNear: { value: 0 }, uOp: { value: 1 }, uBack: { value: o.back ? 1 : 0 }, uNs: { value: o.ns ?? 1 }, uGlow: { value: 1 }, uFrost: { value: o.frost ?? 1 }, uT: { value: 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) } },
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uNear: { value: 0 }, uOp: { value: 1 }, uBack: { value: o.back ? 1 : 0 }, uPre: { value: o.pre ? 1 : 0 }, uNs: { value: 1 }, uGlow: { value: 1 }, uFrost: { value: 1 }, uT: { value: 0 }, uTint: { value: new THREE.Color() }, ...IQ[o.mobile ? 1 : 0] },
     defines: { STEPS: o.mobile ? 2 : 3 }, vertexShader: ICE_VS, fragmentShader: ICE_FS, ...PREMUL,
     side: o.back ? THREE.BackSide : THREE.FrontSide, extensions: {},
   });
+  m.userData._fs = m.fragmentShader; return m;
 }
+// 效能：新建或從池子拿出來的冰晶材質都走這裡，把所有 uniform／狀態設成這次要的值
+function setIce(m, o) { const u = m.uniforms; u.uNear.value = 0; u.uOp.value = 1; u.uNs.value = o.ns ?? 1; u.uGlow.value = 1; u.uFrost.value = o.frost ?? 1; u.uT.value = 0; u.uTint.value.set(o.tint ?? 0xffffff); resetMat(m); }
 // 一組冰晶網格：背面（暗、看得到後面的稜線）→ 深度預先寫入 → 正面（只畫最前面那層）
 function makeIce(geo, ro, o = {}) {
-  const g = new THREE.Group();
-  const mb = iceMat({ ...o, back: true }), mf = iceMat(o);
-  const back = new THREE.Mesh(geo, mb); back.renderOrder = ro;
-  g.add(back);
-  let pre = null;
-  if (o.prepass !== false) {
-    const mp = iceMat(o); mp.colorWrite = false; mp.depthWrite = true; mp.depthTest = true;   // 同一個頂點 shader，避免深度打架
-    pre = new THREE.Mesh(geo, mp); pre.renderOrder = ro + 1; g.add(pre);
-    mf.depthTest = true; mf.depthFunc = THREE.LessEqualDepth;
+  const hasPre = o.prepass !== false, key = 'I' + (o.mobile ? 1 : 0) + (hasPre ? 1 : 0);
+  let g = poolGet(key);
+  if (!g) {
+    g = new THREE.Group(); const grp = g;
+    const mb = iceMat({ ...o, back: true }), mf = iceMat(o);
+    const back = new THREE.Mesh(geo, mb); g.add(back);
+    let pre = null;
+    if (hasPre) {
+      const mp = iceMat({ ...o, pre: true }); mp.colorWrite = false; mp.depthWrite = true; mp.depthTest = true;   // 同一個頂點 shader，避免深度打架
+      pre = new THREE.Mesh(geo, mp); g.add(pre);
+      mf.depthTest = true; mf.depthFunc = THREE.LessEqualDepth;
+    }
+    const front = new THREE.Mesh(geo, mf); g.add(front);
+    for (const m of g.children) m.frustumCulled = false;
+    const mats = g.userData.mats = [mb, mf].concat(pre ? [pre.material] : []);
+    g.userData.set = (op, glow = 1) => { mb.uniforms.uOp.value = op; mf.uniforms.uOp.value = op; mb.uniforms.uGlow.value = glow; mf.uniforms.uGlow.value = glow; grp.visible = op > 0.002; };
+    g.free = () => { grp.removeFromParent(); for (const m of grp.children) { m.geometry = NOGEO; delete m.onBeforeRender; } if (mats.every(matOk)) poolPut(key, grp, 32); };   // 池子滿了：材質不 dispose（理由見 fxMesh）
   }
-  const front = new THREE.Mesh(geo, mf); front.renderOrder = ro + 2; g.add(front);
-  for (const m of g.children) m.frustumCulled = false;
-  g.userData.mats = [mb, mf].concat(pre ? [pre.material] : []);
-  g.userData.set = (op, glow = 1) => { mb.uniforms.uOp.value = op; mf.uniforms.uOp.value = op; mb.uniforms.uGlow.value = glow; mf.uniforms.uGlow.value = glow; g.visible = op > 0.002; };
+  const ch = g.children;
+  for (let i = 0; i < ch.length; i++) { const m = ch[i]; m.geometry = geo; delete m.onBeforeRender; resetMesh(m, ro + (i === ch.length - 1 ? 2 : i)); }   // 背面 ro、深度 ro+1、正面 ro+2
+  for (const m of g.userData.mats) setIce(m, o);
+  resetMesh(g, 0);
   return g;
 }
-// 一堆同樣的小冰晶（InstancedMesh）：背面＋正面兩次
-function makeShards(geo0, n, ro, o = {}) {
-  const geo = geo0.clone(); const iop = new THREE.InstancedBufferAttribute(new Float32Array(n).fill(1), 1); geo.setAttribute('aIop', iop);
-  const mb = iceMat({ ...o, back: true }), mf = iceMat(o);
-  const b = new THREE.InstancedMesh(geo, mb, n), f = new THREE.InstancedMesh(geo, mf, n);
-  b.renderOrder = ro; f.renderOrder = ro + 2; b.frustumCulled = f.frustumCulled = false;
-  f.instanceMatrix = b.instanceMatrix;
-  const g = new THREE.Group(); g.add(b, f);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3();
-  return { obj: g, n, mats: [mb, mf], geo,
-    set(i, pos, quat, s, op = 1) { sc.setScalar(Math.max(s, 1e-4)); m4.compose(pos, quat, sc); b.setMatrixAt(i, m4); iop.setX(i, op); },
-    setS(i, pos, quat, svec, op = 1) { m4.compose(pos, quat, svec); b.setMatrixAt(i, m4); iop.setX(i, op); },
-    commit() { b.instanceMatrix.needsUpdate = true; iop.needsUpdate = true; },
-    op(v) { mb.uniforms.uOp.value = v; mf.uniforms.uOp.value = v; },
-  };
+// 一堆同樣的小冰晶（InstancedMesh）：背面＋正面兩次。效能：gk／mkGeo＝基本形狀的名字與做法（只算一次），整組從池子拿
+const _m4 = new THREE.Matrix4();
+function makeShards(gk, mkGeo, n, ro, o = {}) {
+  const key = 'S' + gk + '|' + n + '|' + (o.mobile ? 1 : 0);
+  let s = poolGet(key);
+  if (!s) {
+    const geo = geoC(gk, mkGeo).clone(); const iop = new THREE.InstancedBufferAttribute(new Float32Array(n).fill(1), 1); geo.setAttribute('aIop', iop);
+    const mb = iceMat({ ...o, back: true }), mf = iceMat(o);
+    const b = new THREE.InstancedMesh(geo, mb, n), f = new THREE.InstancedMesh(geo, mf, n);
+    b.frustumCulled = f.frustumCulled = false;
+    f.instanceMatrix = b.instanceMatrix;
+    const g = new THREE.Group(); g.add(b, f);
+    const m4 = new THREE.Matrix4(), sc = new V3();
+    const it = s = { obj: g, n, mats: [mb, mf], geo, iop, b, f,
+      set(i, pos, quat, s, op = 1) { sc.setScalar(Math.max(s, 1e-4)); m4.compose(pos, quat, sc); b.setMatrixAt(i, m4); iop.setX(i, op); },
+      setS(i, pos, quat, svec, op = 1) { m4.compose(pos, quat, svec); b.setMatrixAt(i, m4); iop.setX(i, op); },
+      commit() { b.instanceMatrix.needsUpdate = true; iop.needsUpdate = true; },
+      op(v) { mb.uniforms.uOp.value = v; mf.uniforms.uOp.value = v; },
+      free() { g.removeFromParent(); delete b.onBeforeRender; if (matOk(mb) && matOk(mf) && poolPut(key, it, 6)) return; geo.dispose(); b.dispose(); },   // 池子滿了只釋放幾何與實例緩衝區；材質不 dispose（理由見 fxMesh）
+    };
+  }
+  for (const m of s.mats) setIce(m, o);
+  delete s.b.onBeforeRender; resetMesh(s.b, ro); resetMesh(s.f, ro + 2); resetMesh(s.obj, 0);
+  s.iop.array.fill(1); s.iop.needsUpdate = true; _m4.identity(); for (let i = 0; i < n; i++) s.b.setMatrixAt(i, _m4); s.b.instanceMatrix.needsUpdate = true;
+  return s;
 }
 
 // ---------------- 冰晶幾何 ----------------
@@ -152,19 +219,34 @@ class GeoB {
     for (let k = 0; k < 3; k++) { this.A.push(ax.x, ax.y, ax.z); this.S.push(seed); }
     this.L.push(la, lb, lc);
   }
-  build() {
-    const g = new THREE.BufferGeometry(), n = this.P.length / 3;
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
-    g.setAttribute('aBary', new THREE.Float32BufferAttribute(this.B, 3));
-    g.setAttribute('aEm', new THREE.Float32BufferAttribute(this.E, 3));
-    g.setAttribute('aAx', new THREE.Float32BufferAttribute(this.A, 3));
-    g.setAttribute('aLy', new THREE.Float32BufferAttribute(this.L, 1));
-    g.setAttribute('aSeed', new THREE.Float32BufferAttribute(this.S, 1));
-    g.setAttribute('aIop', new THREE.Float32BufferAttribute(new Float32Array(n).fill(1), 1));
+  // 效能：pk＝有給名字的話，同樣頂點數的幾何從池子拿出來重填（形狀跟種子有關、每次不同，但緩衝區可以重用），用完用 geoFree 收回
+  build(pk) {
+    const n = this.P.length / 3, key = pk ? 'g' + pk + '|' + n : ''; let g = key ? poolGet(key) : null;
+    if (g) { const A = g.attributes; A.position.array.set(this.P); A.aBary.array.set(this.B); A.aEm.array.set(this.E); A.aAx.array.set(this.A); A.aLy.array.set(this.L); A.aSeed.array.set(this.S);
+      A.position.needsUpdate = A.aBary.needsUpdate = A.aEm.needsUpdate = A.aAx.needsUpdate = A.aLy.needsUpdate = A.aSeed.needsUpdate = true; }
+    else {
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
+      g.setAttribute('aBary', new THREE.Float32BufferAttribute(this.B, 3));
+      g.setAttribute('aEm', new THREE.Float32BufferAttribute(this.E, 3));
+      g.setAttribute('aAx', new THREE.Float32BufferAttribute(this.A, 3));
+      g.setAttribute('aLy', new THREE.Float32BufferAttribute(this.L, 1));
+      g.setAttribute('aSeed', new THREE.Float32BufferAttribute(this.S, 1));
+      g.setAttribute('aIop', new THREE.Float32BufferAttribute(new Float32Array(n).fill(1), 1));
+      if (key) g.userData.pk = key;
+    }
     g.computeVertexNormals();   // 沒有索引 → 每個三角形自己的平面法線
     g.computeBoundingSphere();
     return g;
   }
+}
+function geoFree(g) { const k = g.userData.pk; if (k && poolPut(k, g, 6)) return; if (g.userData.views) for (const v of g.userData.views) v.dispose(); g.dispose(); }
+// 效能：一個大幾何裡每 per 個頂點是一根晶柱 → 做成幾個「只畫其中一段」的幾何（共用同一組頂點緩衝區，一次上傳），給各自長高的晶柱用
+function geoViews(g, per) {
+  let v = g.userData.views;
+  if (!v) { v = g.userData.views = []; const n = g.attributes.position.count / per;
+    for (let i = 0; i < n; i++) { const w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); w.setDrawRange(i * per, per); v.push(w); } }
+  return v;
 }
 // 一根六角柱冰晶（兩端尖；tb=0 時底部是平的）
 function crystal(B, o) {
@@ -192,7 +274,7 @@ function crystal(B, o) {
 }
 // 碎冰塊（多面體）
 function chunk(B, o) {
-  const ico = new THREE.IcosahedronGeometry(o.r, o.detail ?? 0).toNonIndexed(), p = ico.attributes.position, rng = mulberry32(o.seed ?? 3);
+  const ico = new THREE.IcosahedronGeometry(o.r, o.detail ?? 0), p = ico.attributes.position, rng = mulberry32(o.seed ?? 3);   // 效能：二十面體本來就沒有索引，不必再 toNonIndexed()（每次施放都多複製一份、還在主控台印一行警告）
   const sq = o.squash || new V3(1, 1, 1), m = new THREE.Matrix4().compose(o.pos || new V3(), new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 6, rng() * 6, rng() * 6)), sq);
   const key = v => `${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`, jm = new Map();
   const vs = []; for (let i = 0; i < p.count; i++) { const v = new V3().fromBufferAttribute(p, i), k = key(v); if (!jm.has(k)) jm.set(k, 1 + (o.jit ?? .25) * (rng() * 2 - 1)); vs.push(v.multiplyScalar(jm.get(k)).applyMatrix4(m)); }
@@ -243,16 +325,19 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const RIB_FS = `
-uniform float uT, uOp, uFlow, uFreq, uSharp, uAdd, uCross;
+uniform float uT, uOp, uFlow, uFreq, uSharp, uAdd, uCross, uOc;
 uniform vec3 uC1, uC2;
 varying float vS, vU, vA, vId;
 ${NOISE}
 void main(){
   float x = vS; float across = 1. - x * x;
+  if (across * vA * uOp * 1.48 < .002) discard;   // 效能：這一點最多也淡到看不見（管子邊緣、兩端）→ 不算雜訊（結果一樣）
   vec2 q = vec2(vU * uFreq - uT * uFlow, x * uCross + vId * 7.31);
   vec2 w = q + .7 * vec2(n2(q * .6 + 3.1), n2(q * .6 + 9.2));
-  float n = n2(w), nb = n2(w * vec2(1.7, 2.3) + 5.);
-  float wisp = pow(1. - abs(n * 2. - 1.), uSharp) * .85 + pow(1. - abs(nb * 2. - 1.), uSharp * 1.7) * .55 + .08;
+  float n = n2(w);
+  // 效能：品質降低時第二層細絲慢慢淡成它的平均值（uOc＝1 時跟原本完全一樣；0 時整層不算）
+  float w2 = 1. / (1. + 1.01 * uSharp); if (uOc > 0.) w2 = mix(w2, pow(1. - abs(n2(w * vec2(1.7, 2.3) + 5.) * 2. - 1.), uSharp * 1.7), uOc);
+  float wisp = pow(1. - abs(n * 2. - 1.), uSharp) * .85 + w2 * .55 + .08;
   float a = clamp(wisp * across * vA * uOp, 0., 1.);
   vec3 c = mix(uC1, uC2, clamp(wisp, 0., 1.));
   if (a < .002) discard;
@@ -273,32 +358,42 @@ class Ribbons {
     for (const a of [this.pos, this.tan, this.w, this.a]) a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.pos); g.setAttribute('aTan', this.tan); g.setAttribute('aW', this.w); g.setAttribute('aA', this.a);
     g.setAttribute('aQ', new THREE.BufferAttribute(s, 1)); g.setAttribute('aU', new THREE.BufferAttribute(u, 1)); g.setAttribute('aId', new THREE.BufferAttribute(id, 1)); g.setIndex(idx);
-    this.closed = !!o.closed;
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uNear: { value: 0 }, uT: { value: 0 }, uOp: { value: 1 }, uFlow: { value: o.flow ?? 1 }, uFreq: { value: o.freq ?? 3 }, uSharp: { value: o.sharp ?? 5 }, uAdd: { value: o.add ?? 0.3 }, uCross: { value: o.cross ?? 2.2 },
-      uC1: { value: new THREE.Color(o.c1 ?? 0x7fb4dc) }, uC2: { value: new THREE.Color(o.c2 ?? 0xcfe3f1) } }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PREMUL, side: THREE.FrontSide });
-    this.obj = new THREE.Mesh(g, this.mat); this.obj.renderOrder = o.ro ?? 30; this.obj.frustumCulled = false; this.geo = g;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uNear: { value: 0 }, uT: { value: 0 }, uOp: { value: 1 }, uFlow: { value: 1 }, uFreq: { value: 3 }, uSharp: { value: 5 }, uAdd: { value: 0.3 }, uCross: { value: 2.2 }, uOc: QOC,
+      uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() } }, vertexShader: RIB_VS, fragmentShader: RIB_FS, ...PREMUL, side: THREE.FrontSide });
+    this.mat.userData._fs = this.mat.fragmentShader;
+    this.obj = new THREE.Mesh(g, this.mat); this.obj.frustumCulled = false; this.geo = g;
   }
-  set(c, j, p, w, a) { const k = c * this.nP + j; this.pts[k * 3] = p.x; this.pts[k * 3 + 1] = p.y; this.pts[k * 3 + 2] = p.z; this.wa[k * 2] = w; this.wa[k * 2 + 1] = a; }
+  // 效能：新建或從池子拿出來都走這裡：把所有 uniform、狀態設成這次要的值；第一次 commit 之前什麼都不畫
+  init(o) {
+    this.closed = !!o.closed; const u = this.mat.uniforms;
+    u.uNear.value = 0; u.uT.value = 0; u.uOp.value = 1; u.uFlow.value = o.flow ?? 1; u.uFreq.value = o.freq ?? 3; u.uSharp.value = o.sharp ?? 5; u.uAdd.value = o.add ?? 0.3; u.uCross.value = o.cross ?? 2.2; u.uC1.value.set(o.c1 ?? 0x7fb4dc); u.uC2.value.set(o.c2 ?? 0xcfe3f1);
+    resetMat(this.mat); resetMesh(this.obj, o.ro ?? 30); this.geo.setDrawRange(0, 0); this.fresh = true; this.ma = 0; this.pts.fill(0); this.wa.fill(0); return this;
+  }
+  set(c, j, p, w, a) { const k = c * this.nP + j; this.pts[k * 3] = p.x; this.pts[k * 3 + 1] = p.y; this.pts[k * 3 + 2] = p.z; this.wa[k * 2] = w; this.wa[k * 2 + 1] = a; if (a > this.ma) this.ma = a; }
   commit(t) {
-    const P = this.pts, nP = this.nP;
+    const P = this.pts, W = this.wa, nP = this.nP, TNI = this.tn, pos = this.pos.array, tan = this.tan.array, wA = this.w.array, aA = this.a.array;   // 效能：直接寫陣列（以前每個頂點呼叫四次 setXYZ／setX）
     for (let c = 0; c < this.nC; c++) for (let j = 0; j < nP; j++) {
       const k = c * nP + j; let j0 = j - 1, j1 = j + 1;
       if (this.closed) { j0 = (j0 + nP - 1) % (nP - 1); j1 = j1 % (nP - 1); if (j === nP - 1) { j0 = nP - 2; j1 = 1; } } else { j0 = Math.max(0, j0); j1 = Math.min(nP - 1, j1); }
       const a = (c * nP + j0) * 3, b = (c * nP + j1) * 3, tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2];
-      const TNI = this.tn; for (let q = 0; q < TNI; q++) { const v = k * TNI + q; this.pos.setXYZ(v, P[k * 3], P[k * 3 + 1], P[k * 3 + 2]); this.tan.setXYZ(v, tx, ty, tz); this.w.setX(v, this.wa[k * 2]); this.a.setX(v, this.wa[k * 2 + 1]); }
+      const px = P[k * 3], py = P[k * 3 + 1], pz = P[k * 3 + 2], w = W[k * 2], al = W[k * 2 + 1];
+      for (let q = 0; q < TNI; q++) { const v = k * TNI + q, v3 = v * 3; pos[v3] = px; pos[v3 + 1] = py; pos[v3 + 2] = pz; tan[v3] = tx; tan[v3 + 1] = ty; tan[v3 + 2] = tz; wA[v] = w; aA[v] = al; }
     }
     this.pos.needsUpdate = this.tan.needsUpdate = this.w.needsUpdate = this.a.needsUpdate = true;
     this.mat.uniforms.uT.value = t;
+    if (this.fresh) { this.fresh = false; this.geo.setDrawRange(0, Infinity); }
+    this.obj.visible = this.ma > 0; this.ma = 0;   // 效能：整組寒氣絲的透明度都是 0（還沒出現／已經淡完）→ 整個不畫（結果一樣）
   }
-  dispose() { this.geo.dispose(); this.mat.dispose(); }
+  free() { this.obj.removeFromParent(); if (matOk(this.mat) && poolPut(this.key, this, 12)) return; this.geo.dispose(); }   // 池子滿了只釋放幾何；材質不 dispose（理由見 fxMesh）
 }
+function ribbons(nC, nP, o = {}) { const key = 'R' + nC + '|' + nP + '|' + (CUR_MOB ? 3 : 4) + '|' + (o.idOff ?? 0); const r = poolGet(key) || new Ribbons(nC, nP, o); r.key = key; return r.init(o); }
 
 // ---------------- 冰屑、星芒、雪、霧團（V0.1.28 classic：以前是朝鏡頭的方形點，改成 instanced 小立體：
 //   冰屑＝小球、星芒＝會閃的小亮球、霧團＝有體積的霧球（邊緣用法線淡出＋雜訊）、小冰片＝有厚度的扁菱形晶片，側面看都不會扁掉） ----------------
 const PT_GEO = new THREE.IcosahedronGeometry(1, 0), PT_GEOM = new THREE.OctahedronGeometry(1, 0);   // 手機：8 面
 const PT_VS = `
 attribute vec3 iPos; attribute float iSz, iA, iK, iSd;
-uniform float uT, uNear;
+uniform float uT, uNear, uOp;
 varying float vA, vK, vSd; varying vec3 vN, vW, vL;
 ${NOISE}
 mat3 rotY(float a){ float c=cos(a),s=sin(a); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
@@ -314,9 +409,10 @@ void main(){
   float nf = uNear > 0. ? smoothstep(uNear * .45, uNear, distance(cameraPosition, c.xyz)) : 1.;
   vA = iA * nf; vK = iK; vSd = iSd;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+  if (vA * uOp < .003) gl_Position = vec4(2., 2., 2., 1.);   // 效能：這一顆淡到看不見（片段著色器本來就會整顆丟掉）→ 直接移到畫面外，不用一個個像素去丟
 }`;
 const PT_FS = `
-uniform float uT, uOp; uniform vec3 uC, uF1, uF2;
+uniform float uT, uOp, uOc; uniform vec3 uC, uF1, uF2;
 varying float vA, vK, vSd; varying vec3 vN, vW, vL;
 ${NOISE}
 void main(){
@@ -325,9 +421,12 @@ void main(){
   if (vK < .5) { a = pow(ndv, 1.4); c = mix(uC, vec3(1.), pow(ndv, 4.)); add = .3; }
   else if (vK < 1.5) { a = pow(ndv, 2.5); c = vec3(.9, .97, 1.); add = .75; }
   else if (vK < 2.5) { // 霧團（立體霧球）
+    float e0 = pow(ndv, 1.2);
+    if (e0 * vA * uOp < .003) discard;   // 效能：霧球邊緣最多也淡到看不見 → 不算雜訊（結果一樣）
     vec3 q = vL * 1.4 + vSd * 13.7 + vec3(0., uT * .15, 0.);
-    float n = vn(q) * .6 + vn(q * 2.3 + 4.1) * .4;
-    a = pow(ndv, 1.2) * smoothstep(.12, .8, n * .85 + ndv * .45); c = mix(uF1, uF2, smoothstep(.3, .8, n)); add = 0.; }
+    float nq = .5; if (uOc > 0.) nq = mix(.5, vn(q * 2.3 + 4.1), uOc);   // 效能：品質降低時第二層雜訊淡成平均值（uOc＝1 時跟原本完全一樣）
+    float n = vn(q) * .6 + nq * .4;
+    a = e0 * smoothstep(.12, .8, n * .85 + ndv * .45); c = mix(uF1, uF2, smoothstep(.3, .8, n)); add = 0.; }
   else { // 小冰片（有厚度的菱形晶片）
     a = smoothstep(0., .35, ndv) * .95; c = mix(vec3(.45, .7, .9), vec3(.95, 1., 1.), ndv * .8); add = .1; }
   a *= vA * uOp; if (a < .003) discard;
@@ -335,20 +434,29 @@ void main(){
 }`;
 class Pts {
   constructor(n, o = {}) {
-    this.n = n; const g = new THREE.InstancedBufferGeometry(); const PG = CUR_MOB ? PT_GEOM : PT_GEO; g.index = PG.index; g.setAttribute('position', PG.getAttribute('position'));
+    this.n = n; const g = new THREE.InstancedBufferGeometry(); const PG = CUR_MOB ? PT_GEOM : PT_GEO; g.index = PG.index ? PG.index.clone() : null; g.setAttribute('position', PG.getAttribute('position').clone());   // 效能：整組會留在池子裡重用 → 自己一份頂點（不跟別組共用緩衝區）
     const IA = (k) => new THREE.InstancedBufferAttribute(new Float32Array(n * k), k);
     this.pos = IA(3); this.sz = IA(1); this.al = IA(1); this.k = IA(1); this.sd = IA(1);
     for (const a of [this.pos, this.sz, this.al, this.k]) a.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('iPos', this.pos); g.setAttribute('iSz', this.sz); g.setAttribute('iA', this.al); g.setAttribute('iK', this.k); g.setAttribute('iSd', this.sd); g.instanceCount = CUR_MOB ? Math.ceil(n / 2) : n;
+    g.setAttribute('iPos', this.pos); g.setAttribute('iSz', this.sz); g.setAttribute('iA', this.al); g.setAttribute('iK', this.k); g.setAttribute('iSd', this.sd); this.cnt = CUR_MOB ? Math.ceil(n / 2) : n; g.instanceCount = 0;
     for (let i = 0; i < n; i++) this.sd.setX(i, fract(i * 0.6180339 + 0.13));
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uNear: { value: 0 }, uT: { value: 0 }, uOp: { value: 1 }, uC: { value: new THREE.Color(o.c ?? 0xbfe6ff) },
-      uF1: { value: new THREE.Color(o.f1 ?? 0x8aa6bd) }, uF2: { value: new THREE.Color(o.f2 ?? 0xc8dbe8) } }, vertexShader: PT_VS, fragmentShader: PT_FS, ...PREMUL });
-    this.obj = new THREE.Mesh(g, this.mat); this.obj.renderOrder = o.ro ?? 34; this.obj.frustumCulled = false; this.geo = g;
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uNear: { value: 0 }, uT: { value: 0 }, uOp: { value: 1 }, uOc: QOC, uC: { value: new THREE.Color() },
+      uF1: { value: new THREE.Color() }, uF2: { value: new THREE.Color() } }, vertexShader: PT_VS, fragmentShader: PT_FS, ...PREMUL });
+    this.mat.userData._fs = this.mat.fragmentShader;
+    this.obj = new THREE.Mesh(g, this.mat); this.obj.frustumCulled = false; this.geo = g;
   }
-  set(i, p, size, a, kind = 0) { this.pos.setXYZ(i, p.x, p.y, p.z); this.sz.setX(i, size); this.al.setX(i, a); this.k.setX(i, kind); }
-  commit(t) { this.pos.needsUpdate = this.sz.needsUpdate = this.al.needsUpdate = this.k.needsUpdate = true; this.mat.uniforms.uT.value = t; }
-  dispose() { this.geo.dispose(); this.mat.dispose(); }
+  // 效能：新建或從池子拿出來都走這裡；第一次 commit 之前什麼都不畫
+  init(o) {
+    const u = this.mat.uniforms; u.uNear.value = 0; u.uT.value = 0; u.uOp.value = 1; u.uC.value.set(o.c ?? 0xbfe6ff); u.uF1.value.set(o.f1 ?? 0x8aa6bd); u.uF2.value.set(o.f2 ?? 0xc8dbe8);
+    resetMat(this.mat); resetMesh(this.obj, o.ro ?? 34); this.geo.instanceCount = 0; this.any = false;
+    this.pos.array.fill(0); this.sz.array.fill(0); this.al.array.fill(0); this.k.array.fill(0); return this;
+  }
+  set(i, p, size, a, kind = 0) { this.pos.setXYZ(i, p.x, p.y, p.z); this.sz.setX(i, size); this.al.setX(i, a); this.k.setX(i, kind); if (a > 0) this.any = true; }
+  commit(t) { this.pos.needsUpdate = this.sz.needsUpdate = this.al.needsUpdate = this.k.needsUpdate = true; this.mat.uniforms.uT.value = t; this.geo.instanceCount = this.cnt;
+    this.obj.visible = this.any; this.any = false; }   // 效能：整組的透明度都是 0 → 整個不畫（結果一樣）
+  free() { this.obj.removeFromParent(); if (matOk(this.mat) && poolPut(this.key, this, 12)) return; this.geo.dispose(); }   // 池子滿了只釋放幾何；材質不 dispose（理由見 fxMesh）
 }
+function pts(n, o = {}) { const key = 'P' + n + '|' + (CUR_MOB ? 1 : 0); const q = poolGet(key) || new Pts(n, o); q.key = key; return q.init(o); }
 
 // ---------------- 光暈 ----------------
 let _glowTex = null;
@@ -365,10 +473,18 @@ const GLOW_VS = `uniform float uNear; varying vec3 vN, vW; varying float vNf; vo
 const GLOW_FS = `uniform vec3 uC; uniform float uOp; varying vec3 vN, vW; varying float vNf; ${NOISE}
 void main(){ float ndv = abs(dot(normalize(vN), viewDirW(vW))); float g = pow(ndv, 2.6) * .9 + pow(ndv, 9.) * .6; gl_FragColor = vec4(uC * g * uOp * vNf, 0.); }`;
 function glow(col, op, ro) {
-  const m = new THREE.ShaderMaterial({ vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
-  m.uniforms = { uNear: { value: 0 }, uC: { value: new THREE.Color(col) }, uOp: { get value() { return m.opacity; } } };
-  const s = new THREE.Mesh(GLOW_GEO, m); s.renderOrder = ro; s.frustumCulled = false; return s;
+  let s = poolGet('GL');
+  if (!s) {
+    const m = new THREE.ShaderMaterial({ vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+    m.uniforms = { uNear: { value: 0 }, uC: { value: new THREE.Color(col) }, uOp: { get value() { return m.opacity; } } };
+    m.userData._fs = m.fragmentShader;
+    const mesh = s = new THREE.Mesh(GLOW_GEO, m); s.frustumCulled = false;   // GLOW_GEO 是共用的，不釋放（以前每個特效結束都把它釋放掉、下一次又重新上傳）
+    s.free = () => { mesh.removeFromParent(); if (matOk(m)) poolPut('GL', mesh, 12); };   // 池子滿了：材質不 dispose（理由見 fxMesh）
+  }
+  const m = s.material; m.uniforms.uC.value.set(col); m.uniforms.uNear.value = 0; m.opacity = op; resetMat(m); resetMesh(s, ro); return s;
 }
+// 效能：亮度是 0 的光球整顆不畫（加 0 上去本來就沒差）
+const glowOp = (s, v) => { s.material.opacity = v; s.visible = v > 0; };
 
 // ---------------- 地面霜花圓盤（XZ 平面） ----------------
 const DISC_VS = `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -396,12 +512,12 @@ void main(){
   gl_FragColor = vec4(c * a, a * .85);
 }`;
 function frostDisc(maxR, ro, seg) {
-  const g = new THREE.CircleGeometry(maxR * 1.1, seg); g.rotateX(-Math.PI / 2);
-  // 旋轉後 position.xy 不再是平面座標，改用自訂：重新放回 xz 對應
-  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.003);
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: 0 }, uMax: { value: maxR }, uEdge: { value: 1 } },
-    vertexShader: `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: DISC_FS, ...PREMUL, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ro; mesh.frustumCulled = false; return mesh;
+  const g = geoC('disc' + maxR + '|' + seg, () => { const g = new THREE.CircleGeometry(maxR * 1.1, seg); g.rotateX(-Math.PI / 2);
+    // 旋轉後 position.xy 不再是平面座標，改用自訂：重新放回 xz 對應
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.003); return g; });
+  return fxMesh('DISC', g, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: 0 }, uMax: { value: maxR }, uEdge: { value: 1 } },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: DISC_FS, ...PREMUL, side: THREE.DoubleSide }),
+    u => { u.uT.value = 0; u.uOp.value = 1; u.uR.value = 0; u.uMax.value = maxR; u.uEdge.value = 1; }, ro);
 }
 
 // ---------------- 平面霜環（XZ 平面；放射狀霜紋、內緣最亮） ----------------
@@ -440,31 +556,33 @@ void main(){
   gl_FragColor = vec4(c * a, a * .85);
 }`;
 function frostRing(ro, seg) {
-  const g = new THREE.CylinderGeometry(1, 1.06, 1, Math.min(seg, 64), 1, true); g.translate(0, .5, 0);
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: .5 }, uW: { value: .2 } },
-    vertexShader: `uniform float uR, uW; varying float vH, vAn; void main(){ vH = position.y; vAn = atan(position.z, position.x); vec3 p = vec3(position.x * uR, position.y * (uW * .9 + .05), position.z * uR); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: RINGW_FS, ...PREMUL, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ro; mesh.frustumCulled = false; return mesh;
+  const sg = Math.min(seg, 64), g = geoC('ring' + sg, () => { const g = new THREE.CylinderGeometry(1, 1.06, 1, sg, 1, true); g.translate(0, .5, 0); return g; });
+  return fxMesh('RING', g, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: .5 }, uW: { value: .2 } },
+    vertexShader: `uniform float uR, uW; varying float vH, vAn; void main(){ vH = position.y; vAn = atan(position.z, position.x); vec3 p = vec3(position.x * uR, position.y * (uW * .9 + .05), position.z * uR); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: RINGW_FS, ...PREMUL, side: THREE.DoubleSide }),
+    u => { u.uT.value = 0; u.uOp.value = 1; u.uR.value = .5; u.uW.value = .2; }, ro);
 }
 
 // ---------------- 衝擊波殼（半球，菲涅耳亮邊＋霜紋） ----------------
 const SHELL_VS = `varying vec3 vW, vN, vL; ${NOISE} void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = position; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const SHELL_FS = `
-uniform float uT, uOp; varying vec3 vW, vN, vL;
+uniform float uT, uOp, uOc; varying vec3 vW, vN, vL;
 ${NOISE}
 void main(){
+  float low = smoothstep(.85, .0, vL.y);
+  if (low * uOp * 1.67 < .003) discard;   // 效能：殼頂、已經淡完的地方最多也淡到看不見 → 不算雜訊（結果一樣）
   vec3 V = viewDirW(vW); vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float fr = pow(1. - abs(dot(N, V)), 2.2);
-  float n = vn(vL * 7. + vec3(0., -uT * 2., 0.)), st = pow(1. - abs(vn(vec3(atan(vL.z, vL.x) * 5., vL.y * 3. - uT * 3., 1.)) * 2. - 1.), 6.);
-  float low = smoothstep(.85, .0, vL.y);
+  float n = .5; if (uOc > 0.) n = mix(.5, vn(vL * 7. + vec3(0., -uT * 2., 0.)), uOc);   // 效能：品質降低時這層淡淡的霧紋淡成平均值（uOc＝1 時跟原本完全一樣）
+  float st = pow(1. - abs(vn(vec3(atan(vL.z, vL.x) * 5., vL.y * 3. - uT * 3., 1.)) * 2. - 1.), 6.);
   float a = (fr * .9 + st * .5 * fr + n * .15 + st * .12) * low * uOp;
   a = clamp(a, 0., 1.); vec3 c = mix(vec3(.55, .8, .97), vec3(.95, .99, 1.), fr);
   if (a < .003) discard;
   gl_FragColor = vec4(c * a, a * .7);
 }`;
 function shell(ro, mobile, hemi = true) {
-  const g = new THREE.SphereGeometry(1, mobile ? 20 : 32, mobile ? 6 : 10, 0, Math.PI * 2, 0, hemi ? Math.PI / 2 : Math.PI);
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 } }, vertexShader: SHELL_VS, fragmentShader: SHELL_FS, ...PREMUL, side: THREE.DoubleSide });
-  const s = new THREE.Mesh(g, m); s.renderOrder = ro; s.frustumCulled = false; return s;
+  const g = geoC('shell' + (mobile ? 1 : 0) + (hemi ? 1 : 0), () => new THREE.SphereGeometry(1, mobile ? 20 : 32, mobile ? 6 : 10, 0, Math.PI * 2, 0, hemi ? Math.PI / 2 : Math.PI));
+  return fxMesh('SHELL', g, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uOc: QOC }, vertexShader: SHELL_VS, fragmentShader: SHELL_FS, ...PREMUL, side: THREE.DoubleSide }),
+    u => { u.uT.value = 0; u.uOp.value = 1; }, ro);
 }
 
 // 近鏡頭淡出（V0.1.28，從 V0.1.27 移植）：模組自己用「物件世界縮放」換算，離鏡頭 < 0.6 個區域單位的部分淡掉；有 opts.nearFade 取較大值
@@ -475,12 +593,6 @@ function autoNear(obj, opts) {
   obj.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (m.uniforms && m.uniforms.uNear) m.uniforms.uNear.value = n; });
 }
 // ---------------- 小工具 ----------------
-function disposeTree(obj, extra = []) {
-  const seen = new Set();
-  obj.traverse(o => { if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); } const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (!seen.has(m)) { seen.add(m); m.dispose(); } });
-  for (const e of extra) e && e.dispose && e.dispose();
-  obj.removeFromParent();
-}
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new V3(), _v2 = new V3(), _v3 = new V3(), _e = new THREE.Euler();
 // 世界方向 → obj 的區域座標
 function localDir(obj, dir, out) { obj.getWorldQuaternion(_q2); return out.copy(dir).applyQuaternion(_q2.invert()).normalize(); }
@@ -492,31 +604,31 @@ function perpBasis(d, a, b) { a.copy(Math.abs(d.y) < .9 ? UP : X1).cross(d).norm
 export function createOrb(opts = {}) { CUR_MOB = !!opts.mobile;
   const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
-  const geo = orbGeo(mobile);
+  const geo = geoC('orb' + (mobile ? 1 : 0), () => orbGeo(mobile));   // 效能：冰晶簇的形狀是固定的，只建一次、所有冰球共用
   const halo = glow(0x6fb8ff, 0.35, ro - 2); halo.scale.setScalar(1.7); obj.add(halo);
   const spin = new THREE.Group(); obj.add(spin);
   const ice = makeIce(geo, ro + 2, { mobile }); spin.add(ice);
   // 寒氣絲：繞著冰晶慢慢下沉
-  const nM = mobile ? 3 : 5, mist = new Ribbons(nM, 26, { ro: ro, flow: .35, freq: 2.0, sharp: 3.5, add: .25, cross: 2.0 }); obj.add(mist.obj);
+  const nM = mobile ? 3 : 5, mist = ribbons(nM, 26, { ro: ro, flow: .35, freq: 2.0, sharp: 3.5, add: .25, cross: 2.0 }); obj.add(mist.obj);
   // 小冰晶繞轉
-  const nSh = mobile ? 4 : 7, sg = shardGeo(21), sh = makeShards(sg, nSh, ro + 6, { mobile, frost: .6 }); obj.add(sh.obj);
+  const nSh = mobile ? 4 : 7, sh = makeShards('sh21', () => shardGeo(21), nSh, ro + 6, { mobile, frost: .6 }); obj.add(sh.obj);
   // 冰屑＋星芒
-  const nD = mobile ? 26 : 50, nS = mobile ? 10 : 22, nP = 0, dust = new Pts(nD + nS + nP, { ro: ro + 9 }); obj.add(dust.obj);
+  const nD = mobile ? 26 : 50, nS = mobile ? 10 : 22, nP = 0, dust = pts(nD + nS + nP, { ro: ro + 9 }); obj.add(dust.obj);
   // 環境：乾冰般的冷霧（從冰晶根部往下沉、往外慢慢散開）
-  const nF = mobile ? 8 : 16, fog = new Pts(nF, { ro: ro + 7, f1: 0xc4d8e8, f2: 0xffffff }); obj.add(fog.obj);
-  const nFl = mobile ? 3 : 5, flow = new Ribbons(nFl, 22, { ro: ro + 1, flow: .5, freq: 2.2, sharp: 2.6, add: .15, cross: 1.8, idOff: 20, c1: 0xa9c6dc, c2: 0xffffff }); obj.add(flow.obj);
+  const nF = mobile ? 8 : 16, fog = pts(nF, { ro: ro + 7, f1: 0xc4d8e8, f2: 0xffffff }); obj.add(fog.obj);
+  const nFl = mobile ? 3 : 5, flow = ribbons(nFl, 22, { ro: ro + 1, flow: .5, freq: 2.2, sharp: 2.6, add: .15, cross: 1.8, idOff: 20, c1: 0xa9c6dc, c2: 0xffffff }); obj.add(flow.obj);
   // 環境：冰晶表面偶爾冒出的白霜（跟著冰晶一起轉）
-  const nFr = mobile ? 5 : 10, frostP = new Pts(nFr * 4, { ro: ro + 8, f1: 0xdbe9f4, f2: 0xffffff }); spin.add(frostP.obj);
+  const nFr = mobile ? 5 : 10, frostP = pts(nFr * 4, { ro: ro + 8, f1: 0xdbe9f4, f2: 0xffffff }); spin.add(frostP.obj);
   // 飛行拖尾
-  const trail = new Ribbons(mobile ? 2 : 4, 24, { ro: ro - 1, flow: 2.6, freq: 2.6, sharp: 4.5, add: .2, cross: 2.4, idOff: 10 }); obj.add(trail.obj);
-  const nT = mobile ? 30 : 60, tdust = new Pts(nT, { ro: ro + 8 }); obj.add(tdust.obj);
+  const trail = ribbons(mobile ? 2 : 4, 24, { ro: ro - 1, flow: 2.6, freq: 2.6, sharp: 4.5, add: .2, cross: 2.4, idOff: 10 }); obj.add(trail.obj);
+  const nT = mobile ? 30 : 60, tdust = pts(nT, { ro: ro + 8 }); obj.add(tdust.obj);
   const r = mulberry32(99), D = Array.from({ length: nD + nS + nP }, () => [r(), r(), r(), r(), r()]), TS = Array.from({ length: nT }, () => [r(), r(), r(), r()]);
   const M = Array.from({ length: nM }, () => [r(), r(), r()]), SH = Array.from({ length: nSh }, () => [r(), r(), r(), r()]);
   const FG = Array.from({ length: nF }, () => [r(), r(), r(), r()]), FL = Array.from({ length: nFl }, () => [r(), r(), r()]);
   const gp = geo.attributes.position, gn = geo.attributes.normal;
   const FR = Array.from({ length: nFr }, (_, i) => { const v = i % 3 === 2 ? Math.floor(r() * gp.count) : Math.floor(r() * 72); return { p: new V3().fromBufferAttribute(gp, v), n: new V3().fromBufferAttribute(gn, v), per: 1.8 + r() * 2, off: r() * 5, sz: r(), sp: randDir(r), sp2: randDir(r) }; });
   let fly = 0; const ld = new V3(1, 0, 0), pa = new V3(), pb = new V3(), p = new V3();
-  return { obj, update(t, dt = 1 / 60, st = {}) {
+  return fxApi(obj, (t, dt = 1 / 60, st = {}) => {
     const heat = st.heat ?? .5, live = .85 + .15 * Math.sin(t * 2.3) + .1 * heat;
     fly = clamp(fly + (st.flying ? 1 : -1) * dt * 5, 0, 1);
     if (st.dir) localDir(obj, st.dir, ld);
@@ -576,7 +688,7 @@ export function createOrb(opts = {}) { CUR_MOB = !!opts.mobile;
         tdust.set(i, p, .015 + .025 * c, fly * (1 - ph) * (.7 + .3 * d), i % 5 === 0 ? 1 : i % 3 === 0 ? 3 : 0); if (i % 5 === 0) tdust.sz.setX(i, .1); }
       tdust.commit(t); }
     return true;
-  }, dispose() { disposeTree(obj, [mist, dust, trail, tdust, fog, flow, frostP, sg]); geo.dispose(); } };
+  }, [halo, ice, mist, sh, dust, fog, flow, frostP, trail, tdust]);
 }
 
 // =====================================================================
@@ -586,22 +698,22 @@ export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
   const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const body = new THREE.Group(); obj.add(body);   // 區域 +X ＝ 飛行方向
-  const B = new GeoB();
-  crystal(B, { r: 0.068, h: 0.52, tt: 0.46, tb: 0.12, pos: new V3(0.0, 0, 0), dir: X1, seed: 41, jit: .1, taper: .88 });
-  crystal(B, { r: 0.03, h: 0.16, tt: 0.1, tb: 0.04, pos: new V3(-0.2, 0.035, 0.01), dir: new V3(-1, .16, .05), seed: 42 });
-  crystal(B, { r: 0.026, h: 0.12, tt: 0.09, tb: 0.03, pos: new V3(-0.24, -0.03, -0.02), dir: new V3(-1, -.14, -.12), seed: 43 });
-  const geo = B.build();
+  const geo = geoC('bolt', () => { const B = new GeoB();   // 效能：冰錐的形狀是固定的，只建一次
+    crystal(B, { r: 0.068, h: 0.52, tt: 0.46, tb: 0.12, pos: new V3(0.0, 0, 0), dir: X1, seed: 41, jit: .1, taper: .88 });
+    crystal(B, { r: 0.03, h: 0.16, tt: 0.1, tb: 0.04, pos: new V3(-0.2, 0.035, 0.01), dir: new V3(-1, .16, .05), seed: 42 });
+    crystal(B, { r: 0.026, h: 0.12, tt: 0.09, tb: 0.03, pos: new V3(-0.24, -0.03, -0.02), dir: new V3(-1, -.14, -.12), seed: 43 });
+    return B.build(); });
   const roll = new THREE.Group(); body.add(roll);
   const ice = makeIce(geo, ro + 3, { mobile, frost: .7 }); roll.add(ice);
   const tip = glow(0xbfe8ff, .5, ro + 8); tip.scale.setScalar(.35); tip.position.set(.66, 0, 0); body.add(tip);
-  const nC = mobile ? 2 : 4, mist = new Ribbons(nC, 28, { ro, flow: 4, freq: 2.2, sharp: 4.5, add: .2, cross: 2.6 }); body.add(mist.obj);
-  const spir = new Ribbons(2, 40, { ro: ro + 1, flow: 6, freq: 5, sharp: 6, add: .5, cross: 1.5, idOff: 5, c1: 0xa8d8ff }); body.add(spir.obj);
-  const nT = mobile ? 40 : 90, pts = new Pts(nT, { ro: ro + 9 }); body.add(pts.obj);
+  const nC = mobile ? 2 : 4, mist = ribbons(nC, 28, { ro, flow: 4, freq: 2.2, sharp: 4.5, add: .2, cross: 2.6 }); body.add(mist.obj);
+  const spir = ribbons(2, 40, { ro: ro + 1, flow: 6, freq: 5, sharp: 6, add: .5, cross: 1.5, idOff: 5, c1: 0xa8d8ff }); body.add(spir.obj);
+  const nT = mobile ? 40 : 90, pt = pts(nT, { ro: ro + 9 }); body.add(pt.obj);
   const rr = mulberry32(7), TS = Array.from({ length: nT }, () => [rr(), rr(), rr(), rr()]);
   const d = new V3(1, 0, 0), p = new V3();
   if (opts.dir) d.copy(opts.dir);
   const Lt = 2.4;
-  return { obj, update(t, dt = 1 / 60, st = {}) {
+  return fxApi(obj, (t, dt = 1 / 60, st = {}) => {
     if (st.dir) localDir(obj, st.dir, d); else if (opts.dir) localDir(obj, opts.dir, d);
     body.quaternion.setFromUnitVectors(X1, d);
     roll.rotation.x = t * 5;
@@ -615,10 +727,10 @@ export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
     spir.commit(t);
     for (let i = 0; i < nT; i++) { const [a, b, c, e] = TS[i], ph = fract(a + t * (1.8 + 1.4 * c)), x = -.1 - ph * Lt * (.6 + .4 * b), rad = (.02 + .3 * ph) * Math.sqrt(b), ang = e * 6.28 + ph * 2;
       p.set(x, Math.cos(ang) * rad, Math.sin(ang) * rad);
-      const k = i % 5 === 4 ? 2 : i % 7 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, k === 2 ? .2 + .35 * ph : k === 1 ? .08 : k === 3 ? .03 + .02 * c : .012 + .016 * c, (1 - ph) * (k === 2 ? .35 * sstep(0, .15, ph) : .6 + .4 * e), k); }
-    pts.commit(t);
+      const k = i % 5 === 4 ? 2 : i % 7 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pt.set(i, p, k === 2 ? .2 + .35 * ph : k === 1 ? .08 : k === 3 ? .03 + .02 * c : .012 + .016 * c, (1 - ph) * (k === 2 ? .35 * sstep(0, .15, ph) : .6 + .4 * e), k); }
+    pt.commit(t);
     return true;
-  }, dispose() { disposeTree(obj, [mist, spir, pts]); } };
+  }, [ice, tip, mist, spir, pt]);
 }
 
 // =====================================================================
@@ -631,27 +743,27 @@ export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
   const fl = glow(0xd8f2ff, 1, ro + 12); obj.add(fl);
   const fl2 = glow(0x5aa8ff, .6, ro - 1); obj.add(fl2);
   // 碎冰晶
-  const nS = mobile ? 14 : 26, sg = shardGeo(77), sh = makeShards(sg, nS, ro + 4, { mobile }); obj.add(sh.obj); sh.mats.forEach(m => m.uniforms.uGlow.value = .7);
+  const nS = mobile ? 14 : 26, sh = makeShards('sh77', () => shardGeo(77), nS, ro + 4, { mobile }); obj.add(sh.obj); sh.mats.forEach(m => m.uniforms.uGlow.value = .7);
   const S = Array.from({ length: nS }, () => { const d = randDir(r); d.y = Math.abs(d.y) * .8 + .1; d.normalize(); return { d, v: 2.2 + r() * 2.6, s: .5 + r() * 1.1, ax: randDir(r), w: 6 + r() * 14, q0: new THREE.Quaternion().setFromUnitVectors(UP, d) }; });
   // 中心爆開的冰晶花（一瞬間長出來再碎掉）
   const B = new GeoB(); for (let i = 0; i < (mobile ? 6 : 9); i++) { const d = randDir(r); d.y = Math.abs(d.y) + .15; d.normalize(); crystal(B, { r: .045 + r() * .03, h: .18 + r() * .14, tt: .12, tb: .04, pos: d.clone().multiplyScalar(.14), dir: d, seed: 200 + i }); }
-  const bloomGeo = B.build(), bloom = makeIce(bloomGeo, ro + 3, { mobile, prepass: false }); obj.add(bloom);
+  const bloomGeo = B.build('bloom'), bloom = makeIce(bloomGeo, ro + 3, { mobile, prepass: false }); obj.add(bloom);
   // 白霜霧團
-  const nF = mobile ? 10 : 22, nSp = mobile ? 30 : 60, pts = new Pts(nF + nSp, { ro: ro + 2 }); obj.add(pts.obj);
+  const nF = mobile ? 10 : 22, nSp = mobile ? 30 : 60, pt = pts(nF + nSp, { ro: ro + 2 }); obj.add(pt.obj);
   const F = Array.from({ length: nF + nSp }, (_, i) => { const d = randDir(r); if (i < nF) d.y = d.y * .5 + .15; return { d: d.normalize(), a: r(), b: r(), c: r() }; });
   // 放射冰霜細絲＋霜環
-  const nR = mobile ? 10 : 20, rays = new Ribbons(nR, 8, { ro: ro + 6, flow: 0, freq: 1.5, sharp: 3, add: .55, cross: 1.2, c1: 0xbfe6ff }); obj.add(rays.obj);
+  const nR = mobile ? 10 : 20, rays = ribbons(nR, 8, { ro: ro + 6, flow: 0, freq: 1.5, sharp: 3, add: .55, cross: 1.2, c1: 0xbfe6ff }); obj.add(rays.obj);
   const RD = Array.from({ length: nR }, () => ({ d: randDir(r), l: .12 + r() * .25, v: .8 + r() * .7 }));
   const ring = frostRing(ro + 1, mobile ? 48 : 96); obj.add(ring);
   // V0.1.28：碎冰往外飛的範圍上限（相對鏡頭距離）：森林裡主程式把爆炸放很大，碎冰會飛到鏡頭前蓋住畫面 → 飛散半徑 ≤ 鏡頭距離 30%
   { const _cp = new V3(), _hp = new V3(), _hs = new V3();
     sh.obj.children[0].onBeforeRender = (r, sc, cam) => { obj.getWorldPosition(_hp); cam.getWorldPosition(_cp); obj.getWorldScale(_hs);
-      const k = Math.min(1, 0.3 * _hp.distanceTo(_cp) / Math.max(1.4 * _hs.x, 1e-6)); sh.obj.scale.setScalar(k); pts.obj.scale.setScalar(k); rays.obj.scale.setScalar(k); }; }
+      const k = Math.min(1, 0.3 * _hp.distanceTo(_cp) / Math.max(1.4 * _hs.x, 1e-6)); sh.obj.scale.setScalar(k); pt.obj.scale.setScalar(k); rays.obj.scale.setScalar(k); }; }
   const p = new V3(), q = new THREE.Quaternion();
-  return { obj, update(t) { autoNear(obj, opts);
+  return fxApi(obj, t => { autoNear(obj, opts);
     const k = t / dur;
-    fl.scale.setScalar(.6 + 1.8 * easeOut(k * 3)); fl.material.opacity = Math.pow(1 - clamp(k * 5.5, 0, 1), 2);   // 白閃 ≤ 0.1 秒
-    fl2.scale.setScalar(1.0 + 1.4 * easeOut(k * 2)); fl2.material.opacity = .5 * (1 - clamp(k * 1.6, 0, 1));
+    fl.scale.setScalar(.6 + 1.8 * easeOut(k * 3)); glowOp(fl, Math.pow(1 - clamp(k * 5.5, 0, 1), 2));   // 白閃 ≤ 0.1 秒
+    fl2.scale.setScalar(1.0 + 1.4 * easeOut(k * 2)); glowOp(fl2, .5 * (1 - clamp(k * 1.6, 0, 1)));
     const bs = easeOut(k * 8) * (1 - sstep(.18, .4, k) * .3); bloom.scale.setScalar(Math.max(bs, 1e-3)); bloom.userData.set(1 - sstep(.15, .38, k), 1.3);
     for (let i = 0; i < nS; i++) { const o = S[i], kk = 4, dist = o.v / kk * (1 - Math.exp(-kk * t));
       p.copy(o.d).multiplyScalar(.1 + dist); p.y -= 2.2 * t * t;
@@ -660,17 +772,17 @@ export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
     sh.commit();
     for (let i = 0; i < nF + nSp; i++) { const o = F[i];
       if (i < nF) { const e = easeOut(k * 1.6); p.copy(o.d).multiplyScalar((.1 + .55 * e) * (.6 + .5 * o.a)); p.y += .15 * k;
-        pts.set(i, p, (.38 + .48 * e) * (.7 + .5 * o.b), (1 - sstep(.4, 1.05, k)) * sstep(0, .06, k) * .95, 2); }
+        pt.set(i, p, (.38 + .48 * e) * (.7 + .5 * o.b), (1 - sstep(.4, 1.05, k)) * sstep(0, .06, k) * .95, 2); }
       else { const e = easeOut(k * 1.3); p.copy(o.d).multiplyScalar((.15 + 1.25 * e) * (.5 + .6 * o.a)); p.y -= .4 * k * k;
-        const kind = i % 4 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 1 ? .1 + .06 * o.b : kind === 3 ? .035 : .015 + .015 * o.b, (1 - sstep(.5, 1, k)) * (kind === 1 ? Math.abs(Math.sin(t * 40 + i)) : 1), kind); } }
-    pts.commit(t);
+        const kind = i % 4 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pt.set(i, p, kind === 1 ? .1 + .06 * o.b : kind === 3 ? .035 : .015 + .015 * o.b, (1 - sstep(.5, 1, k)) * (kind === 1 ? Math.abs(Math.sin(t * 40 + i)) : 1), kind); } }
+    pt.commit(t);
     for (let c = 0; c < nR; c++) { const o = RD[c], e = easeOut(k * 2.2) * o.v;
       for (let j = 0; j < 8; j++) { const u = j / 7; p.copy(o.d).multiplyScalar(.12 + e * (.35 + o.l * u)); rays.set(c, j, p, .01 + .008 * (1 - u), Math.sin(u * Math.PI) * (1 - sstep(.2, .6, k)) * .7); } }
     rays.commit(t);
-    { const u = ring.material.uniforms; u.uR.value = .2 + .85 * easeOut(k * 1.4); u.uW.value = .12 + .3 * k; u.uOp.value = (1 - sstep(.3, 1, k)) * sstep(0, .05, k); u.uT.value = t; }
+    { const u = ring.material.uniforms; u.uR.value = .2 + .85 * easeOut(k * 1.4); u.uW.value = .12 + .3 * k; u.uOp.value = (1 - sstep(.3, 1, k)) * sstep(0, .05, k); u.uT.value = t; ring.visible = u.uOp.value > 0; }
     ring.position.y = -.05;
     return t < dur + .05;
-  }, dispose() { disposeTree(obj, [pts, rays, sg]); } };
+  }, [fl, fl2, sh, bloom, { free: () => geoFree(bloomGeo) }, pt, rays, ring]);
 }
 
 // =====================================================================
@@ -687,36 +799,37 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   const rings = mobile ? [[.45, 7], [.95, 11], [1.5, 14], [2.0, 16]] : [[.45, 9], [.95, 15], [1.45, 21], [1.95, 27]];
   const SP = []; for (const [rad, n] of rings) for (let i = 0; i < n; i++) { const a = (i + r() * .6) / n * Math.PI * 2, rr = rad + (r() - .5) * .22;
     SP.push({ pos: new V3(Math.cos(a) * rr, 0, Math.sin(a) * rr), a, rr, h: (1.35 - rr * .4) * (.55 + .75 * r()), w: .5 + r() * .45, tilt: .15 + r() * .45, tw: r() * 6, side: (r() - .5) * .5 }); }
-  const sg = spikeGeo(51), spikes = makeShards(sg, SP.length, ro + 4, { mobile, frost: 1.1 }); obj.add(spikes.obj); spikes.mats.forEach(m => m.uniforms.uGlow.value = .55);
+  // 效能：每根冰刺的朝向是固定的（跟時間無關）→ 建立時算一次（以前每格每根都重算、還 new 一個向量）
+  for (const o of SP) o.q = new THREE.Quaternion().setFromAxisAngle(_v.set(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt).multiply(_q.setFromAxisAngle(UP, o.tw)).multiply(_q2.setFromAxisAngle(X1, o.side * .4));
+  const spikes = makeShards('sp51', () => spikeGeo(51), SP.length, ro + 4, { mobile, frost: 1.1 }); obj.add(spikes.obj); spikes.mats.forEach(m => m.uniforms.uGlow.value = .55);
   // 碎冰屑、霧
-  const nF = mobile ? 14 : 28, nD = mobile ? 60 : 120, pts = new Pts(nF + nD, { ro: ro + 8 }); obj.add(pts.obj);
+  const nF = mobile ? 14 : 28, nD = mobile ? 60 : 120, pt = pts(nF + nD, { ro: ro + 8 }); obj.add(pt.obj);
   const F = Array.from({ length: nF + nD }, () => [r(), r(), r(), r()]);
-  const wave = new Ribbons(1, 65, { ro: ro + 2, closed: true, flow: 1.2, freq: 22, sharp: 3, add: .3, cross: 2.2 }); obj.add(wave.obj);
-  const p = new V3(), sv = new V3(), q = new THREE.Quaternion();
+  const wave = ribbons(1, 65, { ro: ro + 2, closed: true, flow: 1.2, freq: 22, sharp: 3, add: .3, cross: 2.2 }); obj.add(wave.obj);
+  const p = new V3(), sv = new V3();
   const front = t => R * 1.05 * easeOut(t / .6);
-  return { obj, update(t) { autoNear(obj, opts);
+  return fxApi(obj, t => { autoNear(obj, opts);
     const k = t / dur, rf = front(t), fade = 1 - sstep(.7, 1, k);
     disc.material.uniforms.uR.value = rf; disc.material.uniforms.uOp.value = fade; disc.material.uniforms.uEdge.value = 1 - sstep(.45, .75, k); disc.material.uniforms.uT.value = t;
-    sh3.scale.set(rf, rf * .42, rf); sh3.material.uniforms.uOp.value = (1 - sstep(.2, .75, k)); sh3.material.uniforms.uT.value = t;
-    fl.scale.setScalar(1 + 3 * easeOut(k * 4)); fl.material.opacity = Math.pow(1 - clamp(k * 10, 0, 1), 2);   // 白閃 ≤ 0.1 秒
+    sh3.scale.set(rf, rf * .42, rf); sh3.material.uniforms.uOp.value = (1 - sstep(.2, .75, k)); sh3.material.uniforms.uT.value = t; sh3.visible = sh3.material.uniforms.uOp.value > 0;   // 效能：衝擊殼淡完之後整個不畫
+    fl.scale.setScalar(1 + 3 * easeOut(k * 4)); glowOp(fl, Math.pow(1 - clamp(k * 10, 0, 1), 2));   // 白閃 ≤ 0.1 秒
     SP.forEach((o, i) => { const t0 = (o.rr / (R * 1.05)); const ta = .6 * (1 - Math.cbrt(1 - t0)); // 波前抵達的時間
       const e = t - ta; let g = 0; if (e > 0) g = e < .12 ? easeOut(e / .12) * 1.12 : 1.12 - .12 * sstep(.12, .22, e);
       const down = sstep(.92 * dur - ta * .3 - .25, dur, t);
       const hh = o.h * g * (1 - down * .9);
-      _e.set(0, 0, 0); q.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt).multiply(_q.setFromAxisAngle(UP, o.tw)).multiply(_q2.setFromAxisAngle(X1, o.side * .4));
       sv.set(o.w * (.6 + .4 * Math.min(g, 1)), Math.max(hh, 1e-3), o.w * (.6 + .4 * Math.min(g, 1)));
-      spikes.setS(i, o.pos, q, sv, e > 0 ? 1 - down : 0); });
+      spikes.setS(i, o.pos, o.q, sv, e > 0 ? 1 - down : 0); });
     spikes.commit();
     for (let c = 0; c < 1; c++) for (let j = 0; j < 65; j++) { const a = j / 64 * Math.PI * 2; p.set(Math.cos(a) * rf, .12 + .05 * Math.sin(a * 7 + t * 5), Math.sin(a) * rf); wave.set(c, j, p, .16 + .1 * k, 1 - sstep(.35, .8, k)); }
     wave.commit(t);
     for (let i = 0; i < nF + nD; i++) { const [a, b, c, d] = F[i], ang = a * 6.28;
-      if (i < nF) { const rr = rf * (.75 + .3 * b); p.set(Math.cos(ang) * rr, .15 + .25 * c * k, Math.sin(ang) * rr); pts.set(i, p, (.5 + .5 * c) * (.7 + .6 * k), (1 - sstep(.45, 1, k)) * sstep(0, .1, k) * .75, 2); }
+      if (i < nF) { const rr = rf * (.75 + .3 * b); p.set(Math.cos(ang) * rr, .15 + .25 * c * k, Math.sin(ang) * rr); pt.set(i, p, (.5 + .5 * c) * (.7 + .6 * k), (1 - sstep(.45, 1, k)) * sstep(0, .1, k) * .75, 2); }
       else { const ta = .6 * (1 - Math.cbrt(1 - b * .95)), e = Math.max(0, t - ta), rr = b * R + e * (.6 + c), y = e * (2.4 + 2 * d) - 4.5 * e * e;
         p.set(Math.cos(ang) * rr, Math.max(y, 0), Math.sin(ang) * rr); const kind = i % 5 === 0 ? 1 : i % 2 ? 3 : 0;
-        pts.set(i, p, kind === 1 ? .12 : kind === 3 ? .04 + .03 * d : .02 + .02 * d, e > 0 ? (1 - sstep(.55, 1, k)) * (y > -.05 ? 1 : 0) : 0, kind); } }
-    pts.commit(t);
+        pt.set(i, p, kind === 1 ? .12 : kind === 3 ? .04 + .03 * d : .02 + .02 * d, e > 0 ? (1 - sstep(.55, 1, k)) * (y > -.05 ? 1 : 0) : 0, kind); } }
+    pt.commit(t);
     return t < dur + .05;
-  }, dispose() { disposeTree(obj, [pts, wave, sg]); } };
+  }, [disc, sh3, fl, spikes, pt, wave]);
 }
 
 // =====================================================================
@@ -732,24 +845,27 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
   for (let i = 1; i < nC; i++) { const outer = i > (nC - 1) * .45, a = i * 2.39996 + r() * .3, d = outer ? .55 + r() * .3 : .22 + r() * .18, hh = outer ? .7 + r() * .7 : 1.5 + r() * .8;
     const rad = outer ? .1 + r() * .08 : .16 + r() * .09;
     defs.push({ r: rad, h: hh, tt: rad * (1.8 + r()), x: Math.cos(a) * d, z: Math.sin(a) * d, tilt: (outer ? .45 + r() * .35 : .12 + r() * .18), a }); }
-  const crys = defs.map((o, i) => { const B = new GeoB(); crystal(B, { r: o.r, h: o.h, tt: o.tt, flatBase: true, seed: 600 + i, jit: .12, taper: .92 }); const g = B.build();
-    const m = makeIce(g, ro + 4 + (i % 3) * 3, { mobile, ns: .55, frost: 1.1 }); m.position.set(o.x, -.05, o.z);
+  // 效能：所有晶柱的頂點放進同一個幾何（一次上傳、緩衝區從池子重用），每根晶柱只畫其中自己那一段（每根 72 個頂點）
+  const CB = new GeoB(); defs.forEach((o, i) => crystal(CB, { r: o.r, h: o.h, tt: o.tt, flatBase: true, seed: 600 + i, jit: .12, taper: .92 }));
+  const cgeo = CB.build('pil'), cv = geoViews(cgeo, 72);
+  const crys = defs.map((o, i) => {
+    const m = makeIce(cv[i], ro + 4 + (i % 3) * 3, { mobile, ns: .55, frost: 1.1 }); m.position.set(o.x, -.05, o.z);
     if (o.tilt) m.quaternion.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt);
-    m.userData.base = m.quaternion.clone(); m.userData.geo = g; obj.add(m); return m; });
+    m.userData.base = m.quaternion.clone(); obj.add(m); return m; });
   const disc = frostDisc(1.6, ro, mobile ? 40 : 80); obj.add(disc); disc.traverse(o => o.layers.set(31));
   // 底部碎冰塊
-  const nK = mobile ? 10 : 20, nBr = mobile ? 12 : 26, sg = shardGeo(88), sh = makeShards(sg, nK + nBr, ro + 14, { mobile }); obj.add(sh.obj);
+  const nK = mobile ? 10 : 20, nBr = mobile ? 12 : 26, sh = makeShards('sh88', () => shardGeo(88), nK + nBr, ro + 14, { mobile }); obj.add(sh.obj);
   // 最後碎裂：從晶柱各高度往外飛的碎冰
   const BR = Array.from({ length: nBr }, () => { const a = r() * 6.28, y = .2 + r() * 2.6; return { p0: new V3(Math.cos(a) * .25, y, Math.sin(a) * .25), d: new V3(Math.cos(a), .3 + r() * .5, Math.sin(a)).normalize(), v: 2 + r() * 3, s: .8 + r() * 1.4, ax: randDir(r), w: 6 + r() * 10 }; });
   const K = Array.from({ length: nK }, () => { const a = r() * 6.28; return { a, d: .45 + r() * .7, v: 1.5 + r() * 2.5, s: .6 + r() * 1.2, ax: randDir(r), w: 4 + r() * 8, rest: r() < .5 }; });
   // 寒氣：底部滾動的霧、往上爬的寒氣絲、冰屑星芒
-  const nF = mobile ? 10 : 22, nD = mobile ? 50 : 110, pts = new Pts(nF + nD, { ro: ro + 18 }); obj.add(pts.obj);
+  const nF = mobile ? 10 : 22, nD = mobile ? 50 : 110, pt = pts(nF + nD, { ro: ro + 18 }); obj.add(pt.obj);
   const F = Array.from({ length: nF + nD }, () => [r(), r(), r(), r()]);
-  const nW = mobile ? 3 : 6, wisps = new Ribbons(nW, 30, { ro: ro + 17, flow: .6, freq: 3, sharp: 5, add: .3, cross: 2.4 }); obj.add(wisps.obj);
+  const nW = mobile ? 3 : 6, wisps = ribbons(nW, 30, { ro: ro + 17, flow: .6, freq: 3, sharp: 5, add: .3, cross: 2.4 }); obj.add(wisps.obj);
   const W = Array.from({ length: nW }, () => [r(), r(), r()]);
   const fl = glow(0xa8dcff, .7, ro + 20); fl.position.y = .3; obj.add(fl);
   const p = new V3(), q = new THREE.Quaternion();
-  return { obj, update(t) { autoNear(obj, opts);
+  return fxApi(obj, t => { autoNear(obj, opts);
     const end = sstep(dur - .45, dur, t);
     crys.forEach((m, i) => { const t0 = i === 0 ? 0 : .03 + (i % 5) * .035, e = t - t0; let g = 0;
       if (e > 0) g = e < .22 ? easeOut(e / .22) * 1.06 : 1.06 - .06 * sstep(.22, .4, e);
@@ -757,7 +873,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
       m.position.y = -.05 - end * .4;
       m.userData.set((e > 0 ? 1 : 0) * (1 - end), 1 + .4 * Math.exp(-e * 6) + .1 * Math.sin(t * 3 + i)); });
     disc.material.uniforms.uR.value = 1.6 * easeOut(t / .35); disc.material.uniforms.uOp.value = 1 - end; disc.material.uniforms.uEdge.value = 1 - sstep(.3, .6, t);
-    fl.scale.setScalar(1.5 + 3 * easeOut(t * 4)); fl.material.opacity = Math.pow(1 - clamp(t * 9, 0, 1), 2) * .9;   // 白閃 ≤ 0.1 秒
+    fl.scale.setScalar(1.5 + 3 * easeOut(t * 4)); glowOp(fl, Math.pow(1 - clamp(t * 9, 0, 1), 2) * .9);   // 白閃 ≤ 0.1 秒
     K.forEach((o, i) => { const tt = Math.min(t, o.rest ? .55 : 1.2); const dist = o.d + o.v * .35 * (1 - Math.exp(-3 * tt)); let y = o.v * tt - 4.9 * tt * tt * .9; y = Math.max(y, 0) + .03;
       p.set(Math.cos(o.a) * dist, y, Math.sin(o.a) * dist); q.setFromAxisAngle(o.ax, o.w * tt);
       sh.set(i, p, q, o.s, (1 - end) * sstep(0, .03, t)); });
@@ -771,12 +887,12 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
     wisps.commit(t);
     for (let i = 0; i < nF + nD; i++) { const [a, b, c, d] = F[i], ang = a * 6.28;
       if (i < nF) { const e = easeOut((t - .05) / .6), rr = (.4 + .9 * b) * (.5 + .5 * e) + .08 * t; p.set(Math.cos(ang + t * .15) * rr, .08 + .2 * c + .05 * t, Math.sin(ang + t * .15) * rr);
-        pts.set(i, p, (.45 + .45 * c) * (.6 + .5 * e), sstep(.02, .2, t) * (1 - end) * .5, 2); }
+        pt.set(i, p, (.45 + .45 * c) * (.6 + .5 * e), sstep(.02, .2, t) * (1 - end) * .5, 2); }
       else { const ph = fract(b + t * (.25 + .3 * c)), rr = .35 + .7 * d, y = ph * 3.2; p.set(Math.cos(ang + ph) * rr, y, Math.sin(ang + ph) * rr);
-        const kind = i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 1 ? .14 : kind === 3 ? .045 : .02 + .02 * c, Math.sin(ph * Math.PI) * sstep(.1, .4, t) * (1 - end) * (kind === 1 ? Math.pow(Math.abs(Math.sin(t * 3 + i)), 4) : .9), kind); } }
-    pts.commit(t);
+        const kind = i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pt.set(i, p, kind === 1 ? .14 : kind === 3 ? .045 : .02 + .02 * c, Math.sin(ph * Math.PI) * sstep(.1, .4, t) * (1 - end) * (kind === 1 ? Math.pow(Math.abs(Math.sin(t * 3 + i)), 4) : .9), kind); } }
+    pt.commit(t);
     return t < dur;
-  }, dispose() { crys.forEach(m => m.userData.geo.dispose()); disposeTree(obj, [pts, wisps, sg]); } };
+  }, [...crys, { free: () => geoFree(cgeo) }, disc, sh, pt, wisps, fl]);
 }
 
 // =====================================================================
@@ -792,8 +908,7 @@ void main(){
   float r = length(vP), an = atan(vP.y, vP.x);
   float sp = an + log(max(r, .02)) * 2.6 + uT * (2.2 + 1.5 * uB);   // 對數螺旋
   float s1 = sin(sp * 3.) * .5 + .5;
-  vec2 q = vec2(sp * 1.4, r * 3.);
-  float n = n2(vec2(sp * 2.2 / 6.2832 * 6., r * 6.) ), nb = n2(vec2(cos(sp), sin(sp)) * 3. + r * 9.);
+  float n = n2(vec2(sp * 2.2 / 6.2832 * 6., r * 6.) );   // 效能：原本這裡多算一個沒用到的雜訊，拿掉（結果一樣）
   float band = pow(s1, 3.) * (.55 + .6 * n);
   float fil = pow(1. - abs(sin(sp * 9. + n * 3.)), 10.) * .6 * smoothstep(.2, .7, s1);
   float outer = smoothstep(1., .65, r), inner = smoothstep(.0, .25, r);
@@ -811,37 +926,36 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const r = mulberry32(opts.seed ?? 777);
   // 漏斗面：極座標網格，中心往後凹
-  const FDI = 1.5, nr = mobile ? 9 : 12, na = mobile ? 36 : 56, P = [], I = [];
-  for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) { const rr = Math.pow(i / nr, 1.3) * Rv, a = j / na * Math.PI * 2; P.push(Math.cos(a) * rr, Math.sin(a) * rr, -FDI * Math.pow(1 - rr / Rv, 1.6)); }   // V0.1.28：漏斗加深（以前 0.7、側面只剩一條線）
-  for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setIndex(I); fg.computeVertexNormals();
-  const fm = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uB: { value: 0 } }, vertexShader: VTX_VS, fragmentShader: VTX_FS, ...PREMUL, side: THREE.DoubleSide });
-  const funnel = new THREE.Mesh(fg, fm); funnel.renderOrder = ro; funnel.frustumCulled = false; funnel.scale.setScalar(1 / Rv * 1.6); obj.add(funnel);
-  // 第二層（前面一點、轉得較快，看得出層次）
-  const fm2 = fm.clone(); fm2.uniforms = THREE.UniformsUtils.clone(fm.uniforms); const funnel2 = new THREE.Mesh(fg, fm2); funnel2.renderOrder = ro + 1; funnel2.position.z = .05; funnel2.scale.set(.78, .78, -.55); funnel2.rotation.z = 1.3;   // V0.1.28：第二層反過來往前凸 → 側面看是雙錐的立體渦 funnel2.frustumCulled = false; obj.add(funnel2);
+  const FDI = 1.5;
+  const fg = geoC('funnel' + (mobile ? 1 : 0), () => { const nr = mobile ? 9 : 12, na = mobile ? 36 : 56, P = [], I = [];
+    for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) { const rr = Math.pow(i / nr, 1.3) * Rv, a = j / na * Math.PI * 2; P.push(Math.cos(a) * rr, Math.sin(a) * rr, -FDI * Math.pow(1 - rr / Rv, 1.6)); }   // V0.1.28：漏斗加深（以前 0.7、側面只剩一條線）
+    for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setIndex(I); fg.computeVertexNormals(); return fg; });
+  const funnel = fxMesh('VTX', fg, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uB: { value: 0 } }, vertexShader: VTX_VS, fragmentShader: VTX_FS, ...PREMUL, side: THREE.DoubleSide }),
+    u => { u.uT.value = 0; u.uOp.value = 0; u.uB.value = 0; }, ro), fm = funnel.material; funnel.scale.setScalar(1 / Rv * 1.6); obj.add(funnel);
+  // （原本這裡還建了「第二層漏斗」的材質與網格，但從來沒有加進場景、畫面上沒有它 → 效能：不建了）
   // 螺旋寒氣絲（3D：一邊轉一邊往中心、往後）
-  const nA = mobile ? 4 : 7, arms = new Ribbons(nA, 40, { ro: ro + 2, flow: 2.2, freq: 4, sharp: 5, add: .35, cross: 2.2 }); obj.add(arms.obj);
+  const nA = mobile ? 4 : 7, arms = ribbons(nA, 40, { ro: ro + 2, flow: 2.2, freq: 4, sharp: 5, add: .35, cross: 2.2 }); obj.add(arms.obj);
   const A = Array.from({ length: nA }, () => [r(), r(), r()]);
   // 碎冰晶、雪
-  const nS = mobile ? 16 : 34, sg = shardGeo(31), sh = makeShards(sg, nS, ro + 5, { mobile }); obj.add(sh.obj);
+  const nS = mobile ? 16 : 34, sh = makeShards('sh31', () => shardGeo(31), nS, ro + 5, { mobile }); obj.add(sh.obj);
   const S = Array.from({ length: nS }, () => ({ a: r(), b: r(), c: r(), ax: randDir(r) }));
-  const nP = mobile ? 120 : 260, pts = new Pts(nP, { ro: ro + 9 }); obj.add(pts.obj);
+  const nP = mobile ? 120 : 260, pt = pts(nP, { ro: ro + 9 }); obj.add(pt.obj);
   const PP = Array.from({ length: nP }, () => [r(), r(), r(), r()]);
   // 中心凍結成的冰球
   const B = new GeoB(); chunk(B, { r: .3, detail: 1, seed: 9, jit: .14 }); for (let i = 0; i < (mobile ? 6 : 10); i++) { const d = randDir(r); crystal(B, { r: .05 + r() * .03, h: .16 + r() * .1, tt: .12, tb: .03, pos: d.clone().multiplyScalar(.26), dir: d, seed: 300 + i }); }
-  const ballGeo = B.build(), ball = makeIce(ballGeo, ro + 12, { mobile, frost: 1.2 }); obj.add(ball);
+  const ballGeo = B.build('ball'), ball = makeIce(ballGeo, ro + 12, { mobile, frost: 1.2 }); obj.add(ball);
   const core = glow(0x9ad8ff, 0, ro + 15); obj.add(core);
   const boom = createExplosion({ mobile, scale: 1.5, renderOrder: ro + 16, seed: 991, dur: .5 }); boom.obj.visible = false; obj.add(boom.obj);
   const tB = dur - .45, p = new V3(), q = new THREE.Quaternion();
   const spiralPos = (ph, a0, out) => { // ph 0→1：從外圈捲到中心
     const rr = Rv * Math.pow(1 - ph, 1.35) + .04, ang = a0 * 6.28 + ph * 9 + 2.6 * Math.log(1 / (rr + .05));
     return out.set(Math.cos(ang) * rr, Math.sin(ang) * rr, -FDI * Math.pow(Math.max(0, 1 - rr / Rv), 1.6) + .1); };
-  return { obj, update(t) { autoNear(obj, opts);
+  return fxApi(obj, t => { autoNear(obj, opts);
     const inA = sstep(0, .35, t), collapse = sstep(tB - .5, tB, t), bright = sstep(.2, tB, t), after = t > tB;
-    fm.uniforms.uT.value = t; fm.uniforms.uOp.value = inA * (1 - collapse); fm.uniforms.uB.value = bright;
-    fm2.uniforms.uT.value = t * 1.35; fm2.uniforms.uOp.value = inA * (1 - collapse) * .7; fm2.uniforms.uB.value = bright;
-    const sc = (1 - collapse * .85); funnel.scale.setScalar(1.6 / Rv * sc); funnel2.scale.set(.78 * sc, .78 * sc, -.55 * sc);
-    funnel.rotation.z = t * .6; funnel2.rotation.z = 1.3 + t * 1.1;
+    fm.uniforms.uT.value = t; fm.uniforms.uOp.value = inA * (1 - collapse); fm.uniforms.uB.value = bright; funnel.visible = fm.uniforms.uOp.value > 0;   // 效能：漏斗淡完之後整個不畫
+    const sc = (1 - collapse * .85); funnel.scale.setScalar(1.6 / Rv * sc);
+    funnel.rotation.z = t * .6;
     const spawnEnd = tB - .7;
     for (let c = 0; c < nA; c++) { const [a0, b0, c0] = A[c];
       for (let j = 0; j < 40; j++) { const u = j / 39, ph = clamp(u * .85 + fract(t * .25 + b0) * .15, 0, 1); spiralPos(ph, a0 + t * .35, p); p.multiplyScalar(sc); if (c % 2) p.z = -p.z * .55; p.z += .05 + .1 * c0;   // 一半的寒氣絲沿前凸的那層走
@@ -854,14 +968,14 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
     for (let i = 0; i < nP; i++) { const [a, b, c, d] = PP[i]; let ph = fract(a + t / (1 + b)); const born = t - ph * (1 + b); if (born > spawnEnd) ph = 1;
       spiralPos(ph, c, p); p.multiplyScalar(sc); p.z += (d - .5) * .7 * (1 - ph);
       const kind = i % 9 === 0 ? 1 : i % 4 === 0 ? 3 : 0;
-      pts.set(i, p, kind === 1 ? .1 : kind === 3 ? .04 + .02 * d : .014 + .018 * d, ph >= 1 || after ? 0 : sstep(0, .1, ph) * sstep(1, .8, ph) * inA * (.7 + .5 * bright), kind); }
-    pts.commit(t);
+      pt.set(i, p, kind === 1 ? .1 : kind === 3 ? .04 + .02 * d : .014 + .018 * d, ph >= 1 || after ? 0 : sstep(0, .1, ph) * sstep(1, .8, ph) * inA * (.7 + .5 * bright), kind); }
+    pt.commit(t);
     const bs = sstep(tB - 1.0, tB - .05, t); ball.scale.setScalar(Math.max(1e-3, (.4 + .95 * bs) * (1 + .05 * Math.sin(t * 30) * collapse)));
     ball.rotation.set(t * .5, t * 1.4, 0); ball.userData.set(after ? 0 : sstep(tB - 1.0, tB - .7, t), .8 + .5 * collapse);
-    core.material.opacity = after ? 0 : (.15 + .4 * bright) * inA * (1 - .4 * bs); core.scale.setScalar(.6 + .7 * bright + collapse * .5);
+    glowOp(core, after ? 0 : (.15 + .4 * bright) * inA * (1 - .4 * bs)); core.scale.setScalar(.6 + .7 * bright + collapse * .5);
     boom.obj.visible = after; if (after) boom.update(t - tB);
     return t < dur;
-  }, dispose() { boom.dispose(); disposeTree(obj, [arms, pts, sg]); } };
+  }, [{ free: () => boom.dispose() }, funnel, arms, sh, pt, ball, { free: () => geoFree(ballGeo) }, core]);
 }
 
 // =====================================================================
@@ -879,7 +993,7 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
   const B = new GeoB(); chunk(B, { r: .42, detail: 1, seed: 5, jit: .16, squash: new V3(1, .85, 1) });
   const nc = mobile ? 8 : 14; for (let i = 0; i < nc; i++) { const d = randDir(r).multiplyScalar(.85).addScaledVector(vdir, i < nc * .6 ? .9 : -.3).normalize();
     const L = .4 + r() * .45, rr = .09 + r() * .08; crystal(B, { r: rr, h: L * .65, tt: rr * 1.9, tb: rr * .8, pos: d.clone().multiplyScalar(.12 + L * .3).addScaledVector(randDir(r), .08), dir: d, seed: 400 + i, jit: .14 }); }
-  const geo = B.build();
+  const geo = B.build('met');
   const tumble = new THREE.Group(); tumble.scale.setScalar(1.3); head.add(tumble);
   const ice = makeIce(geo, ro + 6, { mobile, frost: 1.2 }); tumble.add(ice);
   // V0.1.28：隕石頭的大小上限（相對鏡頭距離）：森林裡主程式縮放很大（約 12 倍），頭從鏡頭前飛過會蓋掉半個畫面 → 頭的半徑 ≤ 鏡頭距離 22%
@@ -888,15 +1002,15 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
       const R = 0.9 * _hs.x; head.scale.setScalar(Math.min(1, 0.08 * _hp.distanceTo(_cp) / Math.max(R, 1e-6))); }; }
   const hg = glow(0x8cd0ff, .55, ro + 3); hg.scale.setScalar(1.4); head.add(hg);
   // 拖尾（區域：沿 -速度方向）
-  const nC = mobile ? 3 : 6, mist = new Ribbons(nC, 34, { ro: ro, flow: 3, freq: 2.4, sharp: 4, add: .15, cross: 2.4 }); head.add(mist.obj);
-  const nT = mobile ? 60 : 140, pts = new Pts(nT, { ro: ro + 10 }); head.add(pts.obj);
+  const nC = mobile ? 3 : 6, mist = ribbons(nC, 34, { ro: ro, flow: 3, freq: 2.4, sharp: 4, add: .15, cross: 2.4 }); head.add(mist.obj);
+  const nT = mobile ? 60 : 140, pt = pts(nT, { ro: ro + 10 }); head.add(pt.obj);
   const TS = Array.from({ length: nT }, () => [r(), r(), r(), r()]);
-  const nS = mobile ? 6 : 12, sg = shardGeo(61), sh = makeShards(sg, nS, ro + 8, { mobile }); head.add(sh.obj);
+  const nS = mobile ? 6 : 12, sh = makeShards('sh61', () => shardGeo(61), nS, ro + 8, { mobile }); head.add(sh.obj);
   const SS = Array.from({ length: nS }, () => ({ a: r(), b: r(), c: r(), ax: randDir(r) }));
   const pa = new V3(), pb = new V3(), p = new V3(), q = new THREE.Quaternion();
   perpBasis(vdir, pa, pb);
   const L = 3.6;
-  const api = { obj, landed: false, update(t) { autoNear(obj, opts);
+  const api = fxApi(obj, t => { autoNear(obj, opts);
     const k = clamp(t / dur, 0, 1), e = k * k * (.4 + .6 * k) / 1;   // 加速落下
     head.position.copy(from).multiplyScalar(1 - e);
     tumble.quaternion.setFromAxisAngle(vdir, t * 1.6); tumble.rotateX(.15 * Math.sin(t * 3));
@@ -908,14 +1022,15 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
     mist.commit(t);
     for (let i = 0; i < nT; i++) { const [a, b, c, d] = TS[i], ph = fract(a + t * (1.2 + c)), rad = (.15 + .7 * ph) * Math.sqrt(b), ang = d * 6.28 + ph * 2;
       p.copy(vdir).multiplyScalar(-(.2 + ph * L * (.5 + .5 * b))).addScaledVector(pa, Math.cos(ang) * rad).addScaledVector(pb, Math.sin(ang) * rad);
-      const kind = i % 4 === 2 ? 2 : i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pts.set(i, p, kind === 2 ? .3 + .55 * ph : kind === 1 ? .14 : kind === 3 ? .06 + .03 * c : .02 + .025 * c, flow * (1 - ph) * (kind === 2 ? .55 * sstep(0, .1, ph) : .6 + .4 * d), kind); }
-    pts.commit(t);
+      const kind = i % 4 === 2 ? 2 : i % 6 === 0 ? 1 : i % 3 === 0 ? 3 : 0; pt.set(i, p, kind === 2 ? .3 + .55 * ph : kind === 1 ? .14 : kind === 3 ? .06 + .03 * c : .02 + .025 * c, flow * (1 - ph) * (kind === 2 ? .55 * sstep(0, .1, ph) : .6 + .4 * d), kind); }
+    pt.commit(t);
     for (let i = 0; i < nS; i++) { const o = SS[i], ph = fract(o.a + t * (.9 + o.b)), rad = (.35 + .5 * ph) * (.5 + .5 * o.c), ang = o.c * 6.28 + ph;
       p.copy(vdir).multiplyScalar(-(.3 + ph * 2.2)).addScaledVector(pa, Math.cos(ang) * rad).addScaledVector(pb, Math.sin(ang) * rad);
       q.setFromAxisAngle(o.ax, t * 8 + o.a * 6); sh.set(i, p, q, (.6 + .8 * o.b) * (1 - ph * .5), flow * (1 - ph)); }
     sh.commit();
     if (k >= 1) api.landed = true;
     return k < 1;
-  }, dispose() { disposeTree(obj, [mist, pts, sg]); } };
+  }, [ice, { free: () => geoFree(geo) }, hg, mist, pt, sh]);
+  api.landed = false;
   return api;
 }

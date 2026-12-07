@@ -9,6 +9,14 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js';
 
 const BASE = new URL('../assets/models/', import.meta.url).href;
+// 載入加速：GLB 網址帶跟這個模組一樣的版本號（主程式用 glbmon.js?v=版本 載入）→ 換版後模型也是新網址；Service Worker 才能放心把模型長期存在手機裡（不會卡在舊模型）
+const VQ = new URL(import.meta.url).search;
+// 載入加速：一次最多同時抓 4 個模型，照 preload 呼叫的先後順序排隊（先呼叫的＝前幾波會出的怪，先到）；以前 15 個同時抓，互相搶頻寬、也跟手勢模型搶
+const GLB_PAR = 4, glbQ = []; let glbRun = 0;
+const glbSlot = () => new Promise(ok => { const go = () => { glbRun++; ok(); }; if (glbRun < GLB_PAR) go(); else glbQ.push(go); });
+const glbDone = () => { glbRun--; const nx = glbQ.shift(); if (nx) nx(); };
+// 名額只算「下載」：檔案一到就讓下一個開始抓，解析（主執行緒）另外做——主執行緒正忙（例如進模式時在準備法術特效）也不會拖住後面的下載
+const glbFetch = url => glbSlot().then(() => fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })).then(b => (glbDone(), b), e => { glbDone(); throw e; });
 export const TYPES = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss', 'skeleton', 'jiangshi'];   // 已經用 Blender 做好的種類（其他種類還是用 monsters1／monsters2）
 const cache = new Map(), loader = new GLTFLoader(), _q = new THREE.Quaternion();
 
@@ -48,11 +56,12 @@ function mergeStatic(root) {
   }
 }
 export function has(type) { const c = cache.get(type); return !!(c && c.scene); }
+export function pending(type) { const c = cache.get(type); return !!(c && !c.scene); }   // 已經在抓（或排隊中）、還沒到；抓失敗的會從 cache 拿掉 → false
 export function preload(types = TYPES, mobile = false) {
   return Promise.all(types.filter(t => TYPES.includes(t)).map(t => {
     if (cache.has(t)) return cache.get(t).p;
     const c = { scene: null, p: null }; cache.set(t, c);
-    c.p = loader.loadAsync(BASE + t + '.glb').then(g => {
+    c.p = glbFetch(BASE + t + '.glb' + VQ).then(b => loader.parseAsync(b, BASE)).then(g => {
       g.scene.traverse(o => { if (!o.isMesh || !o.material) return; o.castShadow = o.receiveShadow = true; const m = o.material = o.material.clone();   // 每個零件自己一份（發光與否不同）
         if (!m.map && o.geometry.attributes.color) {   // V0.1.27 低多邊形版（委員會標準）：頂點色每面色差、平面著色、不反光；只有 glow 零件（眼、核心、水晶、符文…）發光
           m.vertexColors = true; m.flatShading = true; m.roughness = 0.85; m.metalness = 0; m.envMap = null; m.emissiveMap = null; m.normalMap = null;
