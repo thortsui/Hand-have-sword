@@ -1346,6 +1346,7 @@
     - DGX 的 WebKit（iPhone 設定，Service Worker 有接手）V0.1.37 → V0.1.38 → V0.1.39 連續升級：每一步都正常載入、沒有錯誤框；升到 V0.1.39 時新的快取程式停在等待。
     - Service Worker 測試（第一次安裝、再次造訪、離線開啟）正常；選單和招式回歸 Chromium、WebKit 28/28。
   - 沒驗證：沒有在真的 iPhone 上重現與確認；這次修改要到下一次 `sw.js` 再有變動時才看得出效果。
+- 2026-12-08：V0.1.39 推上線（63e0de2），確認 https://thortsui.github.io/Hand-have-sword/ 版本號為 V0.1.39，線上的 sw.js 也是新版；倉庫標題下的連結也是這個網址。
 
 ## 技能列表
 
