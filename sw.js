@@ -7,8 +7,8 @@
 //   避免「剛上版那幾分鐘 CDN 還在給舊檔」的內容被當成新版一直留著
 // - 沒帶版本號的特效模組（舊版特效 old/…、模組互相引用）：有網路抓新版，沒網路用存的
 // - 手勢模型（8.4 MB）由遊戲頁自己存在 Cache Storage（rune-mp-v1），這裡不重複存
-const VER = 'rune-app-v2';   // 快取格式有改就加號：舊的（rune-app-v1）在 activate 時整個刪掉
-const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VER = 'rune-app-v3';   // 快取格式有改就加號：舊的（rune-app-v1）在 activate 時整個刪掉
+const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png'];   // V0.2.1 換新圖示：圖示和 manifest 是「存過就直接用」，所以快取名稱加號（v2 → v3），舊的那批才會換掉
 // 第一次打開時 Service Worker 還沒接手，遊戲已經載入的檔案不會經過這裡 → 安裝時先把它們存好（一個失敗不影響其他）
 const CDN = ['https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js', 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.wasm'];

@@ -217,7 +217,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.2.0","./fx3d/ice.js":"./fx3d/ice.js?v=V0.2.0","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.2.0","./fx3d/wind.js":"./fx3d/wind.js?v=V0.2.0","./fx3d/earth.js":"./fx3d/earth.js?v=V0.2.0","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.2.0","./fx3d/storm.js":"./fx3d/storm.js?v=V0.2.0","./fx3d/stance.js":"./fx3d/stance.js?v=V0.2.0","./fx3d/seal.js":"./fx3d/seal.js?v=V0.2.0","./fx3d/dome.js":"./fx3d/dome.js?v=V0.2.0","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.2.0","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.2.0","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.2.0","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.2.0","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.2.0","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.2.0","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.2.0"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.2.1","./fx3d/ice.js":"./fx3d/ice.js?v=V0.2.1","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.2.1","./fx3d/wind.js":"./fx3d/wind.js?v=V0.2.1","./fx3d/earth.js":"./fx3d/earth.js?v=V0.2.1","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.2.1","./fx3d/storm.js":"./fx3d/storm.js?v=V0.2.1","./fx3d/stance.js":"./fx3d/stance.js?v=V0.2.1","./fx3d/seal.js":"./fx3d/seal.js?v=V0.2.1","./fx3d/dome.js":"./fx3d/dome.js?v=V0.2.1","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.2.1","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.2.1","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.2.1","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.2.1","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.2.1","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.2.1","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.2.1"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -226,7 +226,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.2.0 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.2.1 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -355,7 +355,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.2.0';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.2.1';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -4883,7 +4883,8 @@ function wkStart(first) {   // first：Worker 優先（這台裝置確認過了�
       else if (d.t === 'roiok') { WK.roiPend = false; if (WK.st === 'roi') { WK.st = 'on'; WK.res = null; WK.busy = false; WK.onT = performance.now(); WK.n = 0; fireLog.push('wk:on'); if (roiRec) { try { roiRec.close(); } catch (er) {} roiRec = null; } } }   // Worker 兩個辨識器都好了：換過去，主執行緒的第二個辨識器收掉
       else if (d.t === 'res') { WK.busy = false;
         if (WK.st === 'on') { const kept = !WK.res; WK.res = d.r; WK.n++;
-          if (WK.onT && performance.now() - WK.onT > 4000) { WK.hzW = WK.n / ((performance.now() - WK.onT) / 1000); WK.onT = 0; fireLog.push(`wk:hz ${WK.hzW.toFixed(1)}/${(WK.hzM || 0).toFixed(1)}`);   // 換過去 4 秒後：每秒辨識次數比原本少太多（不到六成、又不到每秒 18 次）就換回主執行緒
+          if (WK.onT && performance.now() - WK.onT > 4000 && (WARM.on || WARM.bg.length || WARM.cq1.length)) { WK.onT = performance.now(); WK.n = 0; }   // V0.2.1：法術特效的著色器還在背景編（顯示卡很忙）→ 這 4 秒不算，重新量。V0.2.0 在這段時間量到「每秒 3 次」就把 Worker 整場停用，之後辨識都在主執行緒，內顯每格從約 10 毫秒變成約 30 毫秒
+          else if (WK.onT && performance.now() - WK.onT > 4000) { WK.hzW = WK.n / ((performance.now() - WK.onT) / 1000); WK.onT = 0; fireLog.push(`wk:hz ${WK.hzW.toFixed(1)}/${(WK.hzM || 0).toFixed(1)}`);   // 換過去 4 秒後：每秒辨識次數比原本少太多（不到六成、又不到每秒 18 次）就換回主執行緒
             if (WK.hzM && WK.hzW < 18 && WK.hzW < 0.6 * WK.hzM) { wkFail(`slow ${WK.hzW.toFixed(1)}/s vs ${WK.hzM.toFixed(1)}/s`); return; } wkOkSave();   /* 比對過、速度也夠：記下來，下次開頁直接用 Worker（主執行緒不用再建辨識器） */ } WK.msW += (d.ms - WK.msW) * 0.1; WK.msR = (WK.msR || d.msR) * 0.9 + d.msR * 0.1; WK.rt = (WK.rt || 0) * 0.9 + (performance.now() - WK.sentT) * 0.1;
           // 效能（排程）：結果一回來，鏡頭有新畫面就馬上送下一張。以前要等到下一次畫面更新（detectPhone）才送，Worker 每一輪白白空等到下一格畫面，
           //   來回時間一超過一格／兩格畫面，每秒辨識次數就整格整格往下掉（虛擬時鐘模擬，鏡頭每秒 30 張：辨識 36 毫秒時，畫面每秒 60 格 20 → 26.3 次、畫面每秒 30 格 15 → 26.3 次）。
@@ -7445,14 +7446,15 @@ THREE.Material.prototype.dispose = function () {
 //     雙屬性數字招的畫面＝二合一球（createFusedOrb，跟元素無關同一組著色器）＋單屬性那一招的零件 → 射擊每種形元素一招、三連每種元素一招，其他種類各留一招走過雙屬性那條路
 //   不經 castSkill 的另外列：丟出去的球＋落地半球、不是「瞬間爆」的元素反應（龍捲、雷雲）和同元素融合、雙手融合球、劍氣／附魔、丟出去的法陣、飛劍、
 //     每一種怪物（出場、被五種元素打、十種反應、攻擊、被打死／自己退場）
+const WARM_BGORD = { x: 0, m: 1, s0: 2, sl0: 3, s: 4, sl: 5, o: 6, m2: 8 };   // 背景編的順序：五種球 → 第 1、2 波的怪物 → 手勢短的招式 → 其他 → 後面幾波的怪物
 function fxWarmList() {
   const out = [], seen = new Set(), P = () => SIM_SPOT.clone(), LONG = { ward: 1, vortex: 1, orbit: 1, pillar: 1, fuse: 1, cannon: 1, combo: 1, comboShot: 1, ougi: 1, ult: 1, orb: 1 };   // LONG：特效會留很久的種類，跟一下就結束的分開排（短的那幾批可以提早結束）
   const keyOf = sk => { if (sk.combo) return sk.kind + '|' + sk.style + '|' + fusionMain(sk.els).key; if (sk.kind === 'fuse' || sk.kind === 'cannon') return sk.kind + '|' + sk.key; if (sk.ougi2) return 'ougi2|' + FKEY(sk.el, sk.sub);
     if (sk.numSk && sk.el2 != null) return sk.kind + '|2' + (sk.kind === 'bolt' ? '|' + fusionMain([sk.el, sk.el2]).form : sk.kind === 'orb' ? '|' + sk.el : '');
     return sk.kind + '|' + sk.el; };
   const add = (id, pri, g, o) => { if (seen.has(id)) return; seen.add(id); out.push({ id, pri, g, ...o }); };
-  for (let el = 0; el < 5; el++) add('x:throw' + el, 0, 'x', { fn() { const f = { m: makeOrb(el, 33), el, pos: P(), dir: new V3(0.3, 0.6, 0).normalize(), speed: 2.5, D: FB_D, age: 0, life: 1.2, em: {} }; shots.push(f); if (MON.vr) vrShot3(f); } });
-  if (MON.vr) for (let el = -1; el < 5; el++) add('x:dome' + el, 0, 'x', { fn() { domeAt(P(), 0.6 * (k || 1), el); } });
+  for (let el = 0; el < 5; el++) add('x:throw' + el, 1, 'x', {   /* V0.2.1（使用者：玩的時候也可以載入，不必全部載完才開始）：五種球、落地半球也排到背景（背景的最前面）；遮罩只等場景本身 */ fn() { const f = { m: makeOrb(el, 33), el, pos: P(), dir: new V3(0.3, 0.6, 0).normalize(), speed: 2.5, D: FB_D, age: 0, life: 1.2, em: {} }; shots.push(f); if (MON.vr) vrShot3(f); } });
+  if (MON.vr) for (let el = -1; el < 5; el++) add('x:dome' + el, 1, 'x', { fn() { domeAt(P(), 0.6 * (k || 1), el); } });
   const story = STORY.on || STORY.want;   // V0.2.0 載入加速：遮罩只等「一進去馬上會用到」的——五種球、落地半球、第 1、2 波會出的怪物（劇情一開始在城鎮，不等怪物）；其他的照樣預演（只跑程式、把要編的東西排好隊），著色器留到遮罩收掉後在背景編
   if (MON.on && !COOP.on && !MON.list.length) { for (const t of Object.keys(MT)) if (t !== 'eboss') add('m:' + t, 1, GLB_FIRST.includes(t) ? 'm' : 'm2', { mon: t }); for (const e of [0, 1]) add('m:eboss' + e, 1, 'm2', { mon: 'eboss', inn: e }); }   // 怪物一定會出現，而且史萊姆的材質第一次編要先算一張環境貼圖（約 0.3 秒）→ 放在遮罩底下做
   for (let n = SKILLS.length - 1; n >= 0; n--) { const sk = SKILLS[n]; add('s:' + keyOf(sk), 1, sk.seq.length <= 3 && sk.el2 == null ? (LONG[sk.kind] ? 'sl0' : 's0') : LONG[sk.kind] ? 'sl' : 's', { sk }); }   // SKILLS 是長的在前 → 倒著走＝短的先（也就是先編最快比得出來的）
@@ -7465,7 +7467,7 @@ function fxWarmList() {
   for (let el = 0; el < 5; el++) add('x:ench' + el, 1, 'e' + el, { max: 4, fn() { startEnch(el); } });   // 附魔一次只有一種 → 各自一批；光環一開始就全部出現，跑幾步就夠
   for (const st2 of STANCES) add('t:' + st2.key, 1, 't', { stance: st2 });
   if (MON.vr && VR.scene) for (let el = -1; el < 5; el++) add('x:yj' + el, MON.yj ? 0 : 1, 'y', { max: 4, fn() { const y = { el }; yjMake(y); WARM.tmp.push(() => yjDrop(y)); } });
-  const ORD = { x: 0, m: 1, s0: 2, sl0: 3, s: 4, sl: 5, o: 6, m2: 7 }; return out.sort((a, b) => a.pri - b.pri || (ORD[a.g] ?? 4) - (ORD[b.g] ?? 4));   // sort 是穩定的：同一組照上面的順序
+  const ORD = { x: 0, s0: 2, sl0: 3, s: 4, sl: 5, o: 6, m: 20, m2: 21 }; return out.sort((a, b) => a.pri - b.pri || (ORD[a.g] ?? 4) - (ORD[b.g] ?? 4));   // sort 是穩定的：同一組照上面的順序
 }
 // 森林場景的光源／霧／陰影設定（這些一變，森林場景裡每一支程式的 key 都會變）
 function fxWarmSig() {
@@ -7522,7 +7524,11 @@ function fxWarmScan(full) {
       let a = WARM.sm.get(mt.fragmentShader); if (!a) WARM.sm.set(mt.fragmentShader, a = new Map()); let b = a.get(mt.vertexShader); if (!b) a.set(mt.vertexShader, b = new Set());
       const key = sg + '|' + (mt.defines ? JSON.stringify(mt.defines) : '') + '|' + +mt.transparent + mt.side + '.' + mt.blending + '.' + +mt.fog + +mt.lights + +mt.toneMapped + +mt.vertexColors + +(mt.alphaTest > 0) + +mt.clipping + +mt.premultipliedAlpha + +mt.dithering + +mt.alphaToCoverage + +mt.alphaHash + +mt.forceSinglePass + +mt.flatShading + +mt.wireframe + (mt.precision || '') + (mt.glslVersion || '') + (mt.index0AttributeName || '') + (mt.extensions ? +!!mt.extensions.clipCullDistance + '' + +!!mt.extensions.multiDraw : '');
       if (b.has(key)) { WARM.mver.set(mt, mt.version); need = false; } else b.add(key); }
-    if (need) WARM.cq.push({ o, ci, pri, b: WARM.bat }); };
+    if (!need) return;
+    // V0.2.1：留給背景編的（pri 1）當場把「現在的材質狀態」拍下來——材質複製一份、掛在代表物件上。背景輪到它的時候原本的材質早就被特效自己改過了
+    //   （怪物死掉變透明、招式收尾換混色…），照那時候的樣子編，編不到一開始的那一支（V0.2.0 桌機開陰影時史萊姆漏 2 支就是這樣）
+    if (pri === 1 && !WARM.sync && !WARM.pump && !(WARM.bat && WARM.bat.mon)) { const px = fxWarmSnap(o);   /* 怪物那幾批不拍（實測拍了反而漏：怪物是整隻回收再用的，背景輪到時材質已經回到剛出場的樣子，照原物件編才對） */ if (px) { for (const m of Array.isArray(mt) ? mt : [mt]) WARM.mver.set(m, m.version); WARM.cq.push({ o: px, ci, pri, b: WARM.bat, px: true }); return; } }
+    WARM.cq.push({ o, ci, pri, b: WARM.bat }); };
   if (WARM.added.length) { const A = WARM.added; WARM.added = []; for (let n = 0; n < A.length; n += 2) { const ci = A[n + 1]; if (S[ci]) A[n].traverse(o => visit(o, ci)); } }
   // 整個場景掃：現在看不到的東西（劇情在城鎮時的森林、還沒用到的城門、收起來的書…）不用在遮罩底下等，排到背景（V0.2.0）
   if (full) { const walk = (o, ci, hid) => { hid = hid || !o.visible; visit(o, ci, hid && WARM.pri < 1 && !WARM.sync && !WARM.pump ? 1 : WARM.pri); for (const c of o.children) walk(c, ci, hid); }; for (let ci = 0; ci < 2; ci++) if (S[ci]) for (const c of S[ci].children) walk(c, ci, false); }
@@ -7535,16 +7541,16 @@ function fxWarmCompile(q, over, out) {
     const e0 = q[0]; if (q === WARM.cq && e0.pri === 1 && !WARM.sync && !WARM.pump) { WARM.cq1.push(q.shift()); continue; }   // V0.2.0：有平行編譯的裝置也一樣留給背景（以前在遮罩底下邊預演邊編，筆電實測光這一段就 4～6 秒）
     if (!S[e0.ci]) { if (q === WARM.cq1 && e0.ci === 1 && VR.scene) return; q.shift(); continue; }   // 森林場景現在不在（離開森林了）：背景的先留著，下次進森林接著編   // MR 入口（pump）不留：進了 XR 沒有背景可以接手
     if (WARM.par && !WARM.sync && q === WARM.cq && fxWarmPending() >= (WARM.thr ? 4 : 8)) { WARM.idle = true; return; }   // 同時在編的最多 8 組：有些驅動程式的「平行編譯」其實還是排隊一支一支編，送太多的話任何要等顯示卡回話的呼叫（three.js 自己算環境貼圖、鏡頭辨識）會被整排卡住好幾秒（實測 2～5 秒）；真的平行的驅動程式 8 組也夠它的執行緒忙了
-    let n = 1; while (q !== WARM.cq1 && n < N && n < q.length && q[n].ci === e0.ci && q[n].pri === e0.pri) n++;   // 背景（遊戲進行中）一次只送一個
+    let n = 1; while (q !== WARM.cq1 && n < N && n < q.length && q[n].ci === e0.ci && q[n].pri === e0.pri) n++;   // 背景（遊戲進行中）一次只送一個（試過一次送 4 個、同時編 8 支：背景總時間沒有變短——時間是花在驅動程式編每一支特效著色器，筆電約 0.1 秒一支）
     const grp = q.splice(0, n), sc = S[e0.ci];
     const tc = performance.now(); try { renderer.compile({ traverseVisible() {}, traverse(fn) { for (const e of grp) fn(e.o); } }, cam, sc); } catch (e) { console.warn('預熱 compile', e); }
     if (WARM.par && WARM.on && !WARM.sync && performance.now() - tc > 120 && ++WARM.slow >= 2) WARM.thr = true;   // 「送去編」本身就卡住（指令塞滿、顯示卡那邊消化不了）兩次以上＝假的平行編譯
-    for (const { o, ci, pri, b } of grp) { let nw = null;
+    for (const { o, ci, pri, b, px } of grp) { let nw = null;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) { WARM.mver.set(m, m.version); let pp = null; try { pp = renderer.properties.get(m); } catch (e) {} if (!pp) continue;
         for (const pr of pp.programs ? pp.programs.values() : pp.currentProgram ? [pp.currentProgram] : []) if (!WARM.progs.has(pr)) { WARM.progs.add(pr); (nw || (nw = [])).push(pr); } }
-      WARM.stat.obj++; if (!nw) continue; WARM.stat.prog += nw.length;
+      WARM.stat.obj++; if (!nw) { if (px) fxWarmSnapFree(o); continue; } WARM.stat.prog += nw.length;
       if (ci === 1 && b) for (const it of b.B) WARM.vs.add(it.id);   // 這一批在森林場景編出了新程式 → 森林的光影設定變了要重跑的就是這些項目
-      const p = fxWarmProxy(o); if (p) out.push({ o: p, ci, prs: nw, pri }); }
+      const p = px ? o : fxWarmProxy(o); if (p) out.push({ o: p, ci, prs: nw, pri, px }); }
     if (over()) return;
   }
 }
@@ -7556,8 +7562,14 @@ function fxWarmProxy(o) {
     else if (o.isMesh) p = new THREE.Mesh(g, m); else if (o.isLineSegments) p = new THREE.LineSegments(g, m); else if (o.isLineLoop) p = new THREE.LineLoop(g, m); else if (o.isLine) p = new THREE.Line(g, m);
     else if (o.isPoints) p = new THREE.Points(g, m); else if (o.isSprite) p = new THREE.Sprite(m); } catch (e) { return null; }
   if (!p) return null;
-  p.layers.set(31); p.frustumCulled = false; p.receiveShadow = o.receiveShadow; p.matrixAutoUpdate = false; return p;
+  p.layers.set(31); p.frustumCulled = false; p.receiveShadow = o.receiveShadow; p.castShadow = o.castShadow; p.matrixAutoUpdate = false; return p;   // castShadow 也照抄：會投影子的（怪物）畫代表物件時連影子一起畫，影子用的深度程式才編得到
 }
+// 拍下現在的材質狀態：代表物件＋材質的「淺層複本」（同一個類別、每個欄位照抄——用 material.clone() 會漏掉怪物模型自己加的 defines、onBeforeCompile 之類，編出來的不是同一支；貼圖、uniforms、幾何照舊共用）
+function fxWarmSnap(o) {
+  try { const cl = m => { const c = Object.assign(Object.create(Object.getPrototypeOf(m)), m); Object.defineProperty(c, 'id', { value: (WARM.sid = (WARM.sid || 0) - 1) }); c._listeners = undefined; if (m.defines) c.defines = { ...m.defines }; return c; };
+    const p = fxWarmProxy(o); if (!p) return null; p.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); return p; } catch (e) { return null; }
+}
+function fxWarmSnapFree(o) { try { for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); } catch (e) {} }   // 複製的材質用完就放（著色器由 SHADER_KEEP 留住）
 const fxWarmReady = r => r.rd || (r.rd = !WARM.par || r.prs.every(pr => pr.isReady()));
 const fxWarmPending = () => { let n = 0; for (const r of WARM.reps) if (!fxWarmReady(r)) n++; return n; };
 // 顯示卡那邊做完了沒。畫代表物件的指令是丟過去排隊的（這邊馬上返回，第一次畫一支程式那邊可能要忙幾毫秒到上百毫秒）：丟完放一個 fence，
@@ -7572,10 +7584,11 @@ function fxWarmDraw(rs, ci) {
   sc.traverse(o => { if (o.isLight) o.layers.enable(31); });   // 光源也要讓這個鏡頭看得到，不然光源數不一樣＝另一支程式
   const mask = cam.layers.mask, vis = sc.visible, bg = sc.background, ac = renderer.autoClear, su = renderer.shadowMap.autoUpdate, st = renderer.getScissorTest(), n0 = renderer.info.programs.length, t0 = performance.now();
   renderer.getViewport(WARM_V4[0]); renderer.getScissor(WARM_V4[1]);
-  try { cam.layers.set(31); sc.visible = true; sc.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
+  const cast = renderer.shadowMap.enabled && rs.some(r => r.o.castShadow);   // 這一批有會投影子的：影子那一輪也跑（只有第 31 層的代表物件會被畫進去；下面把 needsUpdate 打開，下一格正常的影子就畫回來）
+  try { cam.layers.set(31); sc.visible = true; sc.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = cast; if (cast) sc.traverse(o => { if (o.isLight && o.castShadow && o.shadow) o.shadow.needsUpdate = true; });   /* 每盞光的影子平常是自己決定要不要重畫的（見 shadowTick）：這裡一定要畫到 */
     renderer.setViewport(0, 0, 2, 2); renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); renderer.render(sc, cam); }
   catch (e) { console.warn('預熱 draw', e); }
-  finally { cam.layers.mask = mask; sc.visible = vis; sc.background = bg; renderer.autoClear = ac; renderer.shadowMap.autoUpdate = su; renderer.setViewport(WARM_V4[0]); renderer.setScissor(WARM_V4[1]); renderer.setScissorTest(st); sc.remove(H); }
+  finally { cam.layers.mask = mask; sc.visible = vis; sc.background = bg; renderer.autoClear = ac; renderer.shadowMap.autoUpdate = su; renderer.setViewport(WARM_V4[0]); renderer.setScissor(WARM_V4[1]); renderer.setScissorTest(st); sc.remove(H); if (cast) { renderer.shadowMap.needsUpdate = true; sc.traverse(o => { if (o.isLight && o.castShadow && o.shadow) o.shadow.needsUpdate = true; }); } }
   if (renderer.info.programs.length !== n0) { WARM.miss += renderer.info.programs.length - n0; for (const pr of renderer.info.programs) WARM.progs.add(pr); }
   else if (WARM.par && WARM.on && !WARM.sync && performance.now() - t0 > 40 * rs.length + 80) WARM.thr = true;   // 都說編好了，畫一下卻等很久＝顯示卡那邊在排隊
   if (WARM.stat) WARM.stat.draw += rs.length; for (const r of rs) fxWarmFree(r);
@@ -7583,7 +7596,10 @@ function fxWarmDraw(rs, ci) {
 }
 // 代表物件畫完：主人早就丟掉的幾何、貼圖，這裡替它再丟一次
 function fxWarmFree(r) {
-  const o = r.o; if (WARM.hold) WARM.hold.remove(o);
+  const o = r.o; if (WARM.hold) WARM.hold.remove(o); if (r.px) { fxWarmFreeGT(o); fxWarmSnapFree(o); return; }
+  fxWarmFreeGT(o);
+}
+function fxWarmFreeGT(o) {
   try { if (o.isInstancedMesh) { o.morphTexture = null; o.dispose(); }
     if (o.geometry && WARM.gdead.has(o.geometry)) o.geometry.dispose();
     for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
@@ -7637,7 +7653,7 @@ function fxWarmClean() {
 function fxWarmReal() {
   const st = renderer.getScissorTest(), ms = [], sync0 = WARM.sync || WARM.pump; renderer.getScissor(WARM_V4[1]);   // sync0：怪物的著色器在遮罩底下就全部編好的情況（測試、MR 入口）才把每一種怪物都放進來畫
   const n0 = renderer.info.programs.length;
-  try { if (MON.vr && SHADOW.on && MON.on && !COOP.on && !GLB_WAIT) { for (const t of Object.keys(MT)) { if (glbHold(t) || !WARM.did[WARM.ctx].has('m:' + t) || !(sync0 || (GLB_FIRST.includes(t) && !(STORY.on || STORY.want)))) continue; const m = fxWarmSpawn(t);   /* 平常只放第 1、2 波會出的 5 種（有陰影時牠們在實際畫面裡用的著色器跟代表物件編出來的差一點，不先畫一次，第一隻出場會頓一下）；其他種類等牠們出場 */ if (m) { if (m.w) { m.w.x = VR.px - Math.sin(VR.yaw) * 7 + (ms.length - 7) * 0.8; m.w.z = VR.pz - Math.cos(VR.yaw) * 7; } ms.push(m); } }
+  try { if (MON.vr && SHADOW.on && MON.on && !COOP.on && !GLB_WAIT) { for (const t of Object.keys(MT)) { if (glbHold(t) || !WARM.did[WARM.ctx].has('m:' + t) || !sync0) continue; const m = fxWarmSpawn(t); if (m) { if (m.w) { m.w.x = VR.px - Math.sin(VR.yaw) * 7 + (ms.length - 7) * 0.8; m.w.z = VR.pz - Math.cos(VR.yaw) * 7; } ms.push(m); } }
       const nb = NEWBIE.on; NEWBIE.on = false; MON.freezeT = 0; tickMon(0.016); NEWBIE.on = nb;
       for (const L of SHADOW.pool) L.position.set(VR.px - Math.sin(VR.yaw) * 6, 1.5, VR.pz - Math.cos(VR.yaw) * 6); }   // 技能的點光源停在上一招的位置，可能離這排怪物超過 14 公尺（照不到＝點光源那種影子的深度程式沒編到）→ 先搬到怪物旁邊（平常它們本來就每格跟著技能光移動、沒有技能時亮度是 0）
     fxWarmShow(true); renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true);
@@ -7669,11 +7685,12 @@ function fxWarmWork(sync, over) {
     if (WARM.ph === 'wait') {   // 森林剛建好的那一格光源還沒設完（陰影用的光是下一格才加）：等設定連續兩格一樣再開始
       const s = fxWarmSig(); if (!sync && s !== WARM.sig0) { WARM.sig0 = s; fxWarmFence(); return; }
       if (!sync && performance.now() - WARM.stat.t0 < 3000 && fxWarmGpuBusy()) { WARM.idle = true; return; }   // 顯示卡還在忙別的（鏡頭辨識剛啟動時自己也在編著色器）：等它空下來再開始，不然這邊第一個要等顯示卡回話的呼叫會被卡 0.4～0.5 秒（最多等 3 秒）
-      if (!sync && MON.on && !COOP.on && GLB_WAIT && !(STORY.on || STORY.want) && performance.now() - WARM.stat.t0 < 1500) { WARM.idle = true; return; }   // 怪物模型是延後分批下載的：還沒到齊就先等一下（最多 3 秒），到齊了怪物的著色器才編得到
       WARM.sig = s; WARM.ctx = fxWarmCtx(); WARM.did[WARM.ctx] || (WARM.did[WARM.ctx] = new Set()); WARM.pri = -1; fxWarmScan(true); WARM.ph = 'cast'; continue; }   // 情境在設定穩定之後再認一次（剛進森林那一格陰影種類還沒換）
     if (WARM.ph === 'cast') {
       if (WARM.i >= WARM.list.length) { WARM.ph = 'fin'; continue; }
-      const L = WARM.list, g = L[WARM.i].g, N = g[0] === 'm' ? 16 : 8, B = [];   /* 怪物一批全上（每一批都要走完 17 步，分三批就是三倍時間） */ while (B.length < N && WARM.i < L.length && L[WARM.i].g === g && L[WARM.i].pri === L[WARM.i - B.length].pri) B.push(L[WARM.i++]);
+      const L = WARM.list, g = L[WARM.i].g, N = g[0] === 'm' ? 16 : 8, B = [];
+      if (g[0] === 'm' && !sync && (GLB_WAIT || (g === 'm2' && GLB_HOLD)) && performance.now() - WARM.stat.t0 < 4000) { WARM.idle = true; return; }   /* 怪物模型還在下載：等一下（最多到開始後 4 秒；到時候還沒到的那幾種這次不預演，下次進模式再補） */
+        /* 怪物一批全上（每一批都要走完 17 步，分三批就是三倍時間） */ while (B.length < N && WARM.i < L.length && L[WARM.i].g === g && L[WARM.i].pri === L[WARM.i - B.length].pri) B.push(L[WARM.i++]);
       WARM.bat = { B, mon: g[0] === 'm', T: 0, max: Math.max(...B.map(it => it.max || 24)) * 0.25 }; WARM.pri = B[0].pri; WARM.k = 0;
       B.forEach((it, b) => { SIM_SPOT = new V3((b - N / 2) * 0.08, 0.05, 0); SIM_SPOT.dx = 0.12;
         const fake = j => { const o = palmSpot(j); return { get: n => n === 'index-finger-tip' ? o.clone().add(new V3(0.03, 0.04, 0)) : o.clone(), visible: true }; };
@@ -7712,6 +7729,7 @@ function fxWarmEnd(cut) {
   try { fxWarmClean(); } catch (e) {}
   SIM_SPOT = null; const S = WARM.saved; THREE.Material.prototype.dispose = S.dispose; THREE.BufferGeometry.prototype.dispose = S.gd; THREE.Texture.prototype.dispose = S.td; THREE.Object3D.prototype.add = S.add; space.add = S.sa; space.add0 = S.sa0; WARM.added = []; SETTINGS.shake = S.shake;
   WARM.bg = WARM.bg.concat(WARM.reps); WARM.reps = []; WARM.cq1 = WARM.cq1.concat(WARM.cq); WARM.cq = [];
+  { const od = e => (e.b && WARM_BGORD[e.b.B[0].g]) ?? (e.b ? 7 : 9); WARM.cq1 = WARM.cq1.map((e, n) => [od(e), n, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }   // 背景照「多快會用到」的順序編（預演的順序是怪物最後，這裡把牠們排回前面）
   { const held = WARM.held, later = new Set(), keep = WARM.lateM || (WARM.lateM = new Set()); WARM.held = [];   // 預演時攔下的材質現在照常釋放：每個著色器的最後一個會被 SHADER_KEEP 留住；背景還要編、要畫的那些等背景做完再放
     for (const r of WARM.bg.concat(WARM.cq1)) for (const m of Array.isArray(r.o.material) ? r.o.material : r.o.material ? [r.o.material] : []) later.add(m);
     for (const m of held) { if (later.has(m)) keep.add(m); else m.dispose(); } }
