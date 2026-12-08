@@ -217,7 +217,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.38","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.38","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.38","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.38","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.38","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.38","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.38","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.38","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.38","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.38","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.38","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.38","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.38","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.38","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.38","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.38","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.38"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.1.39","./fx3d/ice.js":"./fx3d/ice.js?v=V0.1.39","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.1.39","./fx3d/wind.js":"./fx3d/wind.js?v=V0.1.39","./fx3d/earth.js":"./fx3d/earth.js?v=V0.1.39","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.1.39","./fx3d/storm.js":"./fx3d/storm.js?v=V0.1.39","./fx3d/stance.js":"./fx3d/stance.js?v=V0.1.39","./fx3d/seal.js":"./fx3d/seal.js?v=V0.1.39","./fx3d/dome.js":"./fx3d/dome.js?v=V0.1.39","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.1.39","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.1.39","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.1.39","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.1.39","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.1.39","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.1.39","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.1.39"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -226,7 +226,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.1.38 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.1.39 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -355,7 +355,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.1.38';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.1.39';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------

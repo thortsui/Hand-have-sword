@@ -12,8 +12,10 @@ const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'
 // 第一次打開時 Service Worker 還沒接手，遊戲已經載入的檔案不會經過這裡 → 安裝時先把它們存好（一個失敗不影響其他）
 const CDN = ['https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js', 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.wasm'];
+// V0.1.39：已經有舊版在運作時不中途接手（不 skipWaiting）。V0.1.38 換版時 iPhone 上舊版正在幫頁面下載的檔案被中斷，跳出「檔案載入失敗」；
+//   現在等用到舊版的頁面都關掉，新版才啟用。遊戲頁本身每次都先抓網路上的新版，不受影響。第一次安裝（沒有舊版）照舊馬上啟用
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VER).then(c => Promise.all([...CORE, ...CDN].map(u => c.match(u).then(h => h || c.add(u)).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VER).then(c => Promise.all([...CORE, ...CDN].map(u => c.match(u).then(h => h || c.add(u)).catch(() => {})))).then(() => (self.registration.active ? null : self.skipWaiting())));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('rune-app-') && k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
