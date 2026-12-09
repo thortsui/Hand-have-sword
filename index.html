@@ -217,7 +217,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.2.1","./fx3d/ice.js":"./fx3d/ice.js?v=V0.2.1","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.2.1","./fx3d/wind.js":"./fx3d/wind.js?v=V0.2.1","./fx3d/earth.js":"./fx3d/earth.js?v=V0.2.1","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.2.1","./fx3d/storm.js":"./fx3d/storm.js?v=V0.2.1","./fx3d/stance.js":"./fx3d/stance.js?v=V0.2.1","./fx3d/seal.js":"./fx3d/seal.js?v=V0.2.1","./fx3d/dome.js":"./fx3d/dome.js?v=V0.2.1","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.2.1","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.2.1","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.2.1","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.2.1","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.2.1","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.2.1","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.2.1"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.2.2","./fx3d/ice.js":"./fx3d/ice.js?v=V0.2.2","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.2.2","./fx3d/wind.js":"./fx3d/wind.js?v=V0.2.2","./fx3d/earth.js":"./fx3d/earth.js?v=V0.2.2","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.2.2","./fx3d/storm.js":"./fx3d/storm.js?v=V0.2.2","./fx3d/stance.js":"./fx3d/stance.js?v=V0.2.2","./fx3d/seal.js":"./fx3d/seal.js?v=V0.2.2","./fx3d/dome.js":"./fx3d/dome.js?v=V0.2.2","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.2.2","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.2.2","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.2.2","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.2.2","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.2.2","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.2.2","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.2.2"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -226,7 +226,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.2.1 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.2.2 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -304,6 +304,7 @@ body.monster.ar #ver:not(.new){display:none}
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setShake"><span><b>畫面震動</b><br><small>爆炸、受傷時鏡頭會晃。容易暈就關掉。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setCb"><span><b>色盲輔助</b><br><small>元素與狀態加上形狀記號，不只靠顏色分辨。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setBookSpell"><span><b>施法優先・張開手翻書</b><br><small>開啟後：手在魔法書上也照樣施法、丟球；五指完全張開、而且沒在施法時才會翻頁。也可以用手指滑螢幕翻頁。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setHint"><span><b>提示精簡</b><br><small>施法提示只列下一步的 2 個選項，隱藏雙手狀態。</small></span></label>
   </div>
   <div id="skHelp" hidden>
@@ -355,7 +356,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.2.1';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.2.2';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -368,10 +369,10 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   網址參數（測試用）：?flash=0/1、?shake=0/1、?cb=0/1、?hint=lite。改了設定會發出 window 事件 'rune-settings'。
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false };
+const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false };   // V0.2.2 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
-  if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite';
+  if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell');
   return d; })();
 window.SETTINGS = SETTINGS;
 function settingsApply() { const c = document.body.classList; c.toggle('reduce-flash', !!SETTINGS.reduceFlash); c.toggle('cb-assist', !!SETTINGS.colorblind); c.toggle('hint-lite', !!SETTINGS.hintLite); try { dispatchEvent(new CustomEvent('rune-settings', { detail: SETTINGS })); } catch (e) {} }
@@ -2326,7 +2327,7 @@ function clearFire() {
 }
 // 這隻手現在可不可以施法（不跟拔劍搶手）
 function canCast(i, hands) {
-  if (bookIn(i)) return false;   // V0.1.19：手伸進魔法書的判定框＝翻書優先，不放招
+  if (!SETTINGS.bookSpellFirst && bookIn(i)) return false;   // V0.1.19：手伸進魔法書的判定框＝翻書優先，不放招（V0.2.2 設定「施法優先」開啟時不擋）
   if (st !== 'idle' && st !== 'dissolving') {
     if (i === F) return false;
     if (i === S) {
@@ -2799,6 +2800,7 @@ function castComboOld(i, sk, spot, hs) {
 // V0.1.20 手上的法陣：招式的特效（丟出去的球、範圍招、持續招）還在，法陣就不消失
 const tagAlive = tg => shots.some(f => f.tag === tg && !f.dead) || lfx.some(f => f.tag === tg) || fx3dLive.some(e => e.tag === tg) || booms.some(b => b.tag === tg);
 function castSkill(i, c, sk, hands) {
+  c.castAt = c.time;   // V0.2.2：剛施法完的手 1 秒內不翻書
   if (sk.sub || sk._tg) return castSkill0(i, c, sk, hands);
   const tg = { i }, prev = CAST_TAG; CAST_TAG = tg; c.sealTag = tg;
   try { return castSkill0(i, c, { ...sk, _tg: tg }, hands); } finally { CAST_TAG = prev; }
@@ -2942,8 +2944,8 @@ function tickFire(dt, hands) {
       const spot = palmSpot(i); if (spot && on) c.tgt.copy(spot);
       if (c.lostT > 0.6) { fizzle(c.pos, c.el); c.st = 'none'; continue; }
       if (!on) continue;
-      if (bookIn(i)) { c.anc = null; c.fistHold = 0; continue; }   // V0.1.19：手在魔法書的判定框裡＝翻書優先，球不丟出去、也不引爆
       // 握拳：原地引爆（要穩定握拳 0.5 秒，避免揮動、換手勢時誤觸）
+      if (!SETTINGS.bookSpellFirst && bookIn(i)) { c.anc = null; c.fistHold = 0; continue; }   // V0.1.19：手在框裡＝翻書優先，球不丟、不引爆（設定「施法優先」開啟時不擋）
       if (i < 2 && duo.st === 'arcs') continue;   // 電弧進行中：握拳＝整條電弧放電（在 tickDuo 處理），不會各自引爆、也不會丟出去
       if (c.fistHold >= FIST_HOLD) { boom(c.pos, 1, c.el); c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
       if (c.age < FIRE_HOLD_MIN) { c.anc = null; continue; }   // 剛出現時手還在張開的動作中，先不判斷丟（圈從這之後才開始）
@@ -8953,7 +8955,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; return; }
+  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -9152,6 +9154,16 @@ function bookFit() {   // 大小、位置：畫面下方中間，寬度不超過
   const w = ortho.right - ortho.left, h = ortho.top - ortho.bottom, S = BOOK.S = Math.min(0.94 * w, 1.0 * h) * (MON.vr ? 0.8 : 1); BOOK.bx = (ortho.left + ortho.right) / 2; BOOK.by = ortho.bottom + 0.37 * S;
   BOOK.g.position.set(BOOK.bx, BOOK.by, 0.05 * S); BOOK.g.scale.setScalar(S);
 }
+// V0.2.2 使用者：「翻書的優先級在法術後，出法術優先；要完全手張開才會觸發翻書」（也可以用手指在螢幕上滑來翻）
+//   這隻手要：五指完全張開（open）穩定 0.15 秒、沒有正在比的連招、沒拿球、沒握劍、剛施法完 1 秒內也不算
+//   設定「施法優先・張開手翻書」（SETTINGS.bookSpellFirst，預設關）開啟才用；關的時候回傳 legacy（原本的條件）
+function bookHandOK(i, legacy = true) {
+  if (!SETTINGS.bookSpellFirst) return legacy;
+  const c = C[i], g = G[i]; if (!c || !g) return false;
+  if (g.ps !== 'open' || (c.openLab || 0) < 0.15) return false;
+  if (c.st !== 'none' || (c.seq && c.seq.length) || g.sword) return false;
+  return c.time - (c.castAt ?? -9) > 1;
+}
 function bookFlip(dir) {   // dir：+1 下一頁、-1 上一頁
   if (!BOOK.on || BOOK.flip || BOOK.cool > 0) return false;   // V0.1.22 使用者要求加回：翻完 1 秒內不再翻（防連翻）
   const np = BOOK.page + dir; if (np < 0 || np >= BOOK_PAGES.length) { toast(np < 0 ? '已經是第一頁' : '已經是最後一頁', 1500); return false; }
@@ -9181,7 +9193,7 @@ function bookTick(dt) {
   if (BOOK.edge && BOOK.edge.visible) bookTint(0, 0);
   // 手在書上左右揮＝翻頁
   const kd = k || 1, S = BOOK.S, now = BOOK.t;
-  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (!vis(h)) { delete BOOK.hist[i]; continue; }
+  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i]; if (!vis(h) || !bookHandOK(i)) { delete BOOK.hist[i]; continue; }
     const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); if (!w || !m) continue; const px = (w.x + m.x) / 2 / kd, py = (w.y + m.y) / 2 / kd;
     if (Math.abs(px - BOOK.bx) > 0.6 * S || Math.abs(py - BOOK.by) > 0.36 * S) { delete BOOK.hist[i]; continue; }
     const hi = BOOK.hist[i] || (BOOK.hist[i] = []); hi.push([now, px]); while (hi.length && now - hi[0][0] > 0.35) hi.shift();
@@ -9233,7 +9245,7 @@ function bookBoxTick() {   // 回傳：有沒有手在框裡
   for (let i = 0; i < MAXH; i++) { const h = vis(lastHands[i]) ? longHand(lastHands[i]) : null, bx = h ? bookBoxX(h) : null, tx = h ? bookTipX(h, bx != null) : null;
     if (bx == null && tx == null) { delete BOOK.inBox[i]; delete BOOK.tx[i]; continue; }
     BOOK.inBox[i] = true; any = true;
-    if (tx == null || BOOK.flip || BOOK.cool > 0) { delete BOOK.tx[i]; continue; }   // 翻頁動畫中、冷卻中都不累積
+    if (tx == null || BOOK.flip || BOOK.cool > 0 || !bookHandOK(i)) { delete BOOK.tx[i]; continue; }   // V0.2.2：要五指張開、沒在施法   // 翻頁動畫中、冷卻中都不累積
     const S = BOOK.tx[i] = (BOOK.tx[i] || []).filter(p => now - p.t <= BOOK_FLICK_T); S.push({ t: now, x: tx });
     let mx = -Infinity, mn = Infinity; for (const p of S) { mx = Math.max(mx, p.x); mn = Math.min(mn, p.x); }
     let d = 0; if (mx - tx >= BOOK_FLICK) d = 1; else if (tx - mn >= BOOK_FLICK) d = -1;   // 往左撥＝下一頁（跟以前「右→中」一樣）、往右撥＝上一頁
@@ -9247,7 +9259,7 @@ function bookHandVR(dt) {
   BOOK.dt = dt; const kd = k || 1, half = vAsp() / 2, onScr = bookOnScreenVR(); let any = false; BOOK.side = BOOK.side || {};
   const inBox = bookBoxTick();
   for (const i in BOOK.side) if (!vis(lastHands[i])) delete BOOK.side[i];   // 手離開鏡頭畫面＝重新開始（不會因為從另一邊回來就翻頁）
-  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i], w = vis(h) && onScr && C[i] && C[i].st !== 'ball' && !(G[i] && G[i].sword) ? h.get('wrist') : null, m = w && h.get('middle-finger-phalanx-proximal');
+  for (let i = 0; i < lastHands.length; i++) { const h = lastHands[i], w = vis(h) && onScr && bookHandOK(i, !!(C[i] && C[i].st !== 'ball' && !(G[i] && G[i].sword))) ? h.get('wrist') : null, m = w && h.get('middle-finger-phalanx-proximal');
     if (!w || !m || BOOK.inBox[i]) { delete BOOK.side[i]; continue; } any = true;   // 伸進判定框的手只用框翻頁（不會一次翻兩頁）
     const x = clamp((w.x + m.x) / 2 / kd / half, -1.5, 1.5);   // 手掌在鏡頭畫面上的左右位置（-1＝最左、1＝最右）
     const sd = x > BOOK_ZONE ? 'R' : x < -BOOK_ZONE ? 'L' : null, st = BOOK.side[i];
@@ -9275,7 +9287,7 @@ $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(d
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
 $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.target.value); } catch (er) {} location.reload(); };
 // V0.1.27 PU：舒適與無障礙設定（存 localStorage 'runeSettings'，全域 SETTINGS）
-for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關']])
+for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關']])
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; settingsSave(); toast(SETTINGS[k] ? on : off, 1500); };
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
 
