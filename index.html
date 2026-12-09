@@ -4950,11 +4950,14 @@ async function camMax(st) {
   CAMINFO.caps = { w: c.width && c.width.max, h: c.height && c.height.max, zoom: c.zoom ? [c.zoom.min, c.zoom.max] : null, resize: c.resizeMode || null };
   CAMINFO.before = `${s0.width}x${s0.height}${s0.zoom != null ? ' zoom' + s0.zoom : ''}`;
   const Lmax = Math.max((c.width && c.width.max) || 0, (c.height && c.height.max) || 0), L = Math.min(MOBILE ? 1280 : 1920, Lmax || 0);
-  const cons = {}; if (MOBILE && L) { const w = port ? Math.round(L * 3 / 4) : L, h = port ? L : Math.round(L * 3 / 4); Object.assign(cons, { width: { ideal: w }, height: { ideal: h }, aspectRatio: { ideal: port ? 3 / 4 : 4 / 3 } }); if (c.resizeMode && c.resizeMode.includes('none')) cons.resizeMode = { ideal: 'none' }; }
+  // V0.3.0：不再改寬高比例（再 apply 一次直的尺寸，iPhone 會裁切＋放大）；只要原生不縮放（resizeMode none）＋最廣的 zoom
+  const cons = {}; if (MOBILE && L) { Object.assign(cons, { width: { ideal: L }, height: { ideal: Math.round(L * 3 / 4) } }); if (c.resizeMode && c.resizeMode.includes('none')) cons.resizeMode = { ideal: 'none' }; }   // 尺寸用「橫的」數字（瀏覽器照感光元件方向配），長邊 ≤1280 免得手機變慢
   if (c.zoom && c.zoom.min != null) cons.advanced = [{ zoom: c.zoom.min }];
   if (!Object.keys(cons).length) return;
   try { await withTimeout(t.applyConstraints(cons), 2000, 'cam-max'); } catch (e) { if (c.zoom && c.zoom.min != null) try { await t.applyConstraints({ advanced: [{ zoom: c.zoom.min }] }); } catch (e2) {} }
   let s1 = t.getSettings();
+  const ar = (w, h) => Math.max(w, h) / Math.min(w, h), cropped = s0.width && s1.width && (s1.width * s1.height < s0.width * s0.height * 0.98 || Math.abs(ar(s1.width, s1.height) - ar(s0.width, s0.height)) > 0.02);   // 像素變少或比例變了＝被裁了
+  if (MOBILE && cropped && !(s0.width && s1.width && (s0.height > s0.width) !== (s1.height > s1.width))) { try { await t.applyConstraints({ resizeMode: 'crop-and-scale', width: { ideal: s0.width }, height: { ideal: s0.height } }); if (c.zoom && c.zoom.min != null) await t.applyConstraints({ advanced: [{ zoom: c.zoom.min }] }); } catch (e) {} s1 = t.getSettings(); fireLog.push('cam:max 被裁，退回'); }
   if (MOBILE && s0.width && s1.width && (s0.height > s0.width) !== (s1.height > s1.width)) { try { await t.applyConstraints({ width: { ideal: s0.width }, height: { ideal: s0.height }, aspectRatio: { ideal: s0.width / s0.height } }); } catch (e) {} s1 = t.getSettings(); }   // 方向被換掉：退回
   CAMINFO.after = `${s1.width}x${s1.height}${s1.zoom != null ? ' zoom' + s1.zoom : ''}`; fireLog.push('cam:max ' + CAMINFO.after);
 }
@@ -4969,7 +4972,7 @@ async function camUltra(back, cons) {
 }
 async function startCamAR() {
   const port = innerHeight > innerWidth; camPort = port; const gen = stopCam.gen;   // gen：這次開鏡頭的編號（中途被關掉或又開一次就作廢）
-  const cons = f => ({ video: { facingMode: f, width: { ideal: port ? 480 : 640 }, height: { ideal: port ? 640 : 480 } } });
+  const cons = f => ({ video: { facingMode: f, width: { ideal: 640 }, height: { ideal: 480 } } });   // V0.3.0：用「橫的」數字（瀏覽器照感光元件方向配），直拿時手機自己轉；以前給直的數字可能被裁
   let back = null, front = null;
   // 載入加速：每個鏡頭最多等幾秒（有些手機開第二個鏡頭會卡很久才失敗）；這支手機上次不能同時開兩個鏡頭，就直接只開後鏡頭
   const gum = (c, ms) => { const p = navigator.mediaDevices.getUserMedia(c); return withTimeout(p, ms, 'cam-timeout').catch(e => { p.then(st => st.getTracks().forEach(t => t.stop())).catch(() => {}); throw e; }); };
@@ -5010,13 +5013,11 @@ async function startCam() {
   // V0.1.18：手機直拿時一定要拿到「直的」畫面（判定範圍最大）：依序試 720×960（指定 3:4）→ 480×640（指定 3:4）→ 480×640（建議 3:4）（拍到的範圍只看直或橫，解析度太高手機會變慢），拿到直的就用；
   //   都拿不到直的（有些 iPhone 只給橫的 4:3）才用最後拿到的。以前只「建議」3:4，iPhone 常照樣給橫的，直拿時只剩中間一條
   stream = null; const gen = stopCam.gen, stale = s => { if (gen === stopCam.gen) return false; s.getTracks().forEach(t => t.stop()); return true; };   // 等鏡頭的時候已經按了「結束」或又切換一次：這次拿到的鏡頭直接關掉（以前會留在主選單開著，或被後一次蓋掉沒人關）
-  if (MOBILE && port) for (const [w, h, ex] of [[720, 960, true], [480, 640, true], [480, 640, false]]) {
-    try { const st2 = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: w }, height: { ideal: h }, aspectRatio: ex ? { exact: 3 / 4 } : { ideal: 3 / 4 } } });
-      if (stale(st2)) return;
-      const se = st2.getVideoTracks()[0]?.getSettings() || {}; camTry.push(`${w}x${h}→${se.width}x${se.height}`);
-      if (se.width && se.height && se.height > se.width) { stream = st2; break; }
-      if (stream) stream.getTracks().forEach(t => t.stop()); stream = st2;   // 先留著（萬一都拿不到直的）
-    } catch (e) { camTry.push(`${w}x${h}→失敗`); } }
+  // V0.3.0（使用者：手機直拿看不到完整畫面、沒開廣角）：不再硬要 3:4 直的畫面——瀏覽器是照「橫的感光元件」配尺寸，硬要直的 iPhone 會失敗或「裁切＋放大」、Android 會裁成中間一條，
+  //   視野因此變窄。改成只要感光元件原生的 4:3 全幅（橫的數字 1280×960，不指定比例），直拿時手機自己會轉成直的；舊做法見 git 42d8392 之前
+  if (MOBILE) try { const st2 = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } } });
+      if (stale(st2)) return; const se = st2.getVideoTracks()[0]?.getSettings() || {}; camTry.push(`全幅→${se.width}x${se.height}`); stream = st2;
+    } catch (e) { camTry.push('全幅→失敗'); }
   if (!stream) { const st2 = await navigator.mediaDevices.getUserMedia({ video: v }); if (stale(st2)) return; stream = st2; }   // 同上：中途被關掉就不接這個鏡頭
   if (!MOBILE) camDev = stream.getVideoTracks()[0]?.getSettings().deviceId || camDev;
   await camWide(stream); video.srcObject = stream; video.hidden = false;
