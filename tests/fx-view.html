@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>特效預覽</title>
+<!-- 特效預覽（V0.3.1）：fx-view.html?set=fx1&mod=fire&fn=createExplosion&t=0.6&bg=forest&scale=1&args=JSON
+     set：classic／fx1／fx2；mod：fire／ice／thunder／wind／earth／fusion／storm；fn：create* 名稱；t：要停在第幾秒（固定步長 1/60 跑過去）
+     bg：forest（暗色黃昏森林）／street（白天石板街）／gray；args：額外參數（JSON，例如 {"el":0}；storm.createBurst／createCannonBeam 的位置參數用 "pos":[...]）
+     window.__ready＝畫好；window.__info＝{ tris, draws, programs, ms } -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const set = q.get('set') || 'fx1', mod = q.get('mod') || 'fire', fn = q.get('fn') || 'createOrb', T = +(q.get('t') || 0.5), bg = q.get('bg') || 'forest', scale = +(q.get('scale') || 1);
+const args = q.get('args') ? JSON.parse(q.get('args')) : {}; const mobile = q.has('mobile');
+const camD = +(q.get('dist') || 4.5), camH = +(q.get('h') || 1.2);
+globalThis.__fxq = { q: 1, oc: 1 };
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 200);
+cam.position.set(0, camH, camD); cam.lookAt(0, 0.9, 0);
+// 背景：跟遊戲相近的光線（黃昏森林＝暗、低飽和；街道＝白天暖色）
+if (bg === 'forest') {
+  scene.background = new THREE.Color(0x1d2226); scene.fog = new THREE.Fog(0x1d2226, 8, 40);
+  scene.add(new THREE.HemisphereLight(0x8a96a8, 0x2a2218, 0.9)); const d = new THREE.DirectionalLight(0xffb070, 1.2); d.position.set(-5, 6, -8); scene.add(d);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x2f2a22, roughness: 1 })); g.rotation.x = -Math.PI / 2; scene.add(g);
+  const tm = new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1 }), lm = new THREE.MeshStandardMaterial({ color: 0x24302a, roughness: 1 });
+  for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (3 + (i * 1.7) % 6), z = -2 - (i * 2.3) % 30; const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 7, 7), tm); t.position.set(x, 3.5, z); scene.add(t); const c = new THREE.Mesh(new THREE.ConeGeometry(1.8, 5, 8), lm); c.position.set(x, 6.5, z); scene.add(c); }
+} else if (bg === 'street') {
+  scene.background = new THREE.Color(0xf4e6c8); scene.fog = new THREE.Fog(0xf4e6c8, 18, 70);
+  scene.add(new THREE.HemisphereLight(0xfff1d8, 0x5a4a3a, 2.2)); const d = new THREE.DirectionalLight(0xffdca8, 2); d.position.set(30, 40, 20); scene.add(d);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x8a8070, roughness: 0.95 })); g.rotation.x = -Math.PI / 2; scene.add(g);
+  const wm = new THREE.MeshStandardMaterial({ color: 0xcfc4b4 }); for (const x of [-6, 6]) { const w = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 40), wm); w.position.set(x, 4, -10); scene.add(w); }
+} else scene.background = new THREE.Color(0x777777);
+const M = await import(`../fx3d/${set}/${mod}.js`);
+if (M.setCamera) M.setCamera(cam); if (M.setViewportHeight) M.setViewportHeight(innerHeight);
+const o = Object.assign({ el: 0, mobile, seed: 7, dir: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 1, 0), height: 3, radius: 1, from: new THREE.Vector3(2, 6, -2), to: new THREE.Vector3(0, 0, 0), dur: 1.5, fallTime: 1.5, land: 1.5 }, args);
+for (const k of ['dir', 'normal', 'from', 'to']) if (Array.isArray(o[k])) o[k] = new THREE.Vector3(...o[k]);
+let h;
+if (fn === 'createFusedOrb') h = M.createFusedOrb(o.a ?? 0, o.b ?? 1, o);
+else if (fn === 'createBurst') h = M.createBurst(o.kind || 'fire', o);
+else if (fn === 'createCannonBeam') h = M.createCannonBeam(o.a ?? 0, o.b ?? 2, o);
+else h = M[fn](o);
+const lift = fn === 'createOrb' || fn === 'createBolt' || fn === 'createFusedOrb' || fn === 'createExplosion' ? 1.0 : 0;
+h.obj.position.set(0, lift, 0); h.obj.scale.setScalar(scale); scene.add(h.obj);
+let t = 0; const dt = 1 / 60, state = Object.assign({ fade: 1, dir: o.dir }, args.state || {}); const t0 = performance.now(); let alive = true;
+while (t < T && alive) { t += dt; const r = h.update(t, dt, state); if (r === false) alive = false; }
+renderer.render(scene, cam);
+let tris = 0; h.obj.traverse(x => { if (x.isMesh && x.geometry) { const g = x.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (x.isInstancedMesh ? x.count : 1); } });
+window.__info = { tris: Math.round(tris), draws: renderer.info.render.calls, programs: renderer.info.programs.length, ms: Math.round(performance.now() - t0), alive, t: +t.toFixed(2) };
+window.__ready = true;
+</script></body></html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色檢視</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #6e6e72; color: #eee; font: 14px system-ui, sans-serif; overflow: hidden; }
+  #ui { position: fixed; left: 8px; top: 8px; background: rgba(0,0,0,.55); padding: 8px 10px; border-radius: 6px; max-width: 92vw; }
+  #ui button { margin: 2px; }
+  #log { white-space: pre; font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div>
+    <select id="file">
+      <option value="../assets/models/chars/01-hero.glb">01-hero.glb（桌機）</option>
+      <option value="../assets/models/chars/01-hero_m.glb">01-hero_m.glb（手機）</option>
+    </select>
+    <label><input type="checkbox" id="move"> walk 時往 -Z 前進</label>
+  </div>
+  <div id="btns"></div>
+  <div id="log">載入中…</div>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// 用法：tests/char-view.html?f=../assets/models/chars/01-hero.glb&a=walk
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x6e6e72);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 50);
+cam.position.set(0, 1.3, -4.2);            // 角色面向 -Z，所以相機放在 -Z 看正面
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.target.set(0, 0.95, 0); ctl.update();
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x403830, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(2, 4, -3); sun.castShadow = true; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x55555a }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(12, 24, 0x333333, 0x444444); scene.add(grid);
+
+const log = document.getElementById("log");
+const btns = document.getElementById("btns");
+let mixer = null, root = null, current = null, model = null;
+const clock = new THREE.Clock();
+const SPEED = 1.3;
+
+function load(url) {
+  if (model) { scene.remove(model); model = null; }
+  btns.innerHTML = ""; log.textContent = "載入中… " + url;
+  new GLTFLoader().load(url, (g) => {
+    model = g.scene; scene.add(model);
+    let tris = 0, bones = new Set(), meshes = 0, nan = 0;
+    model.traverse((o) => {
+      if (o.isMesh) {
+        meshes++; o.castShadow = true;
+        const geo = o.geometry; tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+        const p = geo.attributes.position.array; for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) nan++;
+        if (o.isSkinnedMesh) o.skeleton.bones.forEach((b) => bones.add(b.name));
+      }
+    });
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    mixer = new THREE.AnimationMixer(model);
+    const lines = [
+      `網格 ${meshes}、三角形 ${tris}、骨頭 ${bones.size}、NaN ${nan}`,
+      `包圍盒 高 ${size.y.toFixed(3)} m、寬 ${size.x.toFixed(2)}、深 ${size.z.toFixed(2)}`,
+      `動畫：` + g.animations.map((a) => `${a.name}(${a.duration.toFixed(2)}s)`).join("、"),
+    ];
+    log.textContent = lines.join("\n");
+    for (const clip of g.animations) {
+      const b = document.createElement("button"); b.textContent = clip.name;
+      b.onclick = () => play(clip); btns.appendChild(b);
+    }
+    const want = g.animations.find((a) => a.name === (q.get("a") || "idle")) || g.animations[0];
+    if (want) play(want);
+    window.__charInfo = { tris, bones: bones.size, nan, height: size.y, anims: g.animations.map((a) => a.name) };
+  }, undefined, (e) => { log.textContent = "載入失敗：" + e.message; });
+}
+
+function play(clip) {
+  if (current) current.fadeOut(0.2);
+  current = mixer.clipAction(clip).reset().fadeIn(0.2).play();
+  const loop = ["idle", "walk", "walk_happy", "talk"].includes(clip.name);
+  current.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+  current.clampWhenFinished = !loop;
+  if (model) model.position.set(0, 0, 0);
+}
+
+const fileSel = document.getElementById("file");
+if (q.get("f")) { const o = new Option(q.get("f"), q.get("f")); fileSel.add(o); fileSel.value = q.get("f"); }
+fileSel.onchange = () => load(fileSel.value);
+load(fileSel.value);
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (mixer) mixer.update(dt);
+  // 原地踏步的 walk：勾選後以 1.3 m/s 往角色前方（-Z）移動，檢查腳有沒有滑
+  if (model && document.getElementById("move").checked && current && /^walk/.test(current.getClip().name)) {
+    model.position.z -= SPEED * dt;
+    if (model.position.z < -4) model.position.z = 2;
+    ctl.target.z = model.position.z; cam.position.z = model.position.z - 4.2;
+  }
+  renderer.render(scene, cam);
+});
+addEventListener("resize", () => {
+  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

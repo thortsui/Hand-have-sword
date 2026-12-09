@@ -234,7 +234,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.0","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.0","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.0","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.0","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.0","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.0","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.0","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.0","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.0","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.0","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.0","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.0","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.0","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.0","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.0","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.0","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.0"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.1","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.1","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.1","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.1","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.1","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.1","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.1","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.1","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.1","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.1","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.1","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.1","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.1","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.1","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.1","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.1","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.1","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.1","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.1","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.1","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.1","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.1","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.1","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.1","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.1","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.1","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.1","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.1","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.1","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.1","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.1"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -243,7 +243,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.0 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.1 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -317,7 +317,7 @@ body.monster.ar #ver:not(.new){display:none}
   </div>
   <div id="skSet" hidden>
     <h3>畫面</h3>
-    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
+    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
     <h3>舒適與無障礙</h3>
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
@@ -375,7 +375,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.0';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.1';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -2082,10 +2082,12 @@ const FX3D = [null, null, null, null, null], FX3X = { fuse: null, storm: null, s
 const FX3D_ON = !new URLSearchParams(location.search).has('fx2d');
 // V0.1.27（使用者：上一版的特效先保留，之後再決定用哪一版）：設定裡可以切「特效版本：新版／舊版（V0.1.26）」；舊版的特效模組完整保存在 old/V0.1.26/fx3d/（整個舊版也能直接開 old/V0.1.26/）
 // V0.1.28：招式特效三種風格 —— classic（預設：原本 V0.1.26 的風格、平面光片改成立體，fx3d/classic/）、lowpoly（V0.1.27 低多邊形）、old（V0.1.26 原樣）。法陣（seal／dome／stance）classic 與 lowpoly 都用新版
-let FX_STYLE = 'classic'; try { const q = new URLSearchParams(location.search).get('fxver'); if (q) localStorage.setItem('runeFxVer', q === 'new' ? 'lowpoly' : q); const v = localStorage.getItem('runeFxVer'); if (v === 'old' || v === 'lowpoly' || v === 'classic') FX_STYLE = v; } catch (e) {}
-const FX_OLD = FX_STYLE === 'old', FX_CLASSIC = FX_STYLE === 'classic';
+let FX_STYLE = 'classic'; try { const q = new URLSearchParams(location.search).get('fxver'); if (q) localStorage.setItem('runeFxVer', q === 'new' ? 'lowpoly' : q); const v = localStorage.getItem('runeFxVer'); if (v === 'old' || v === 'lowpoly' || v === 'classic' || v === 'fx1' || v === 'fx2') FX_STYLE = v; } catch (e) {}
+const FX_OLD = FX_STYLE === 'old', FX_CLASSIC = FX_STYLE === 'classic' || FX_STYLE === 'fx1' || FX_STYLE === 'fx2';   // fx1／fx2 是從 classic 改出來的：大小、編排沿用 classic 的調整
 const FX_BASE = FX_OLD ? './old/V0.1.26/fx3d/' : '';
-const fxPath = n => FX_BASE ? `${FX_BASE}${n}.js` : (FX_CLASSIC && ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'].includes(n) ? `./fx3d/classic/${n}.js` : `./fx3d/${n}.js`);
+// V0.3.1（使用者：特效換成更好的、更符合整體環境；1 號＝改良現在的、2 號＝全新風格）：fx1＝精緻寫實版、fx2＝暗黑符文版（fx3d/fx1/、fx3d/fx2/，介面跟 classic 一樣；概念圖 assets/concept/fx-v1/）
+const FX_DIR = FX_CLASSIC ? FX_STYLE : '';
+const fxPath = n => FX_BASE ? `${FX_BASE}${n}.js` : (FX_DIR && ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'].includes(n) ? `./fx3d/${FX_DIR}/${n}.js` : `./fx3d/${n}.js`);
 // V0.1.25 寫實怪物模型：新的 8 種（monsters2.js）、原本的 5 種（monsters1.js）；載不到就用舊的程式模型
 const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];   // V0.1.28 PM：骷髏士兵、中式殭屍
 let MON2 = null, MON1 = null, FOREST2 = null, GLBMON = null;
@@ -9618,7 +9620,8 @@ function coopSwordTouch(y) {
       await stLoad();   // 城鎮、人形模組（劇情也要用，先偷偷載好）
       const town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: STORY.avMod.createAvatar, glbUrl: streetUrl() });
       const { buildTitle } = await import('./fx3d/title.js?v=' + APP_VER);
-      TITLE.api = buildTitle({ town, createAvatar: STORY.avMod.createAvatar, handPoints: STORY.avMod.handPoints, mobile: LOWFX });
+      let loadChar = null; try { loadChar = (await import('./fx3d/chars.js?v=' + APP_VER)).loadChar; } catch (e) { console.warn('chars', e); }   // V0.3.1 寫實人物
+      TITLE.api = buildTitle({ town, createAvatar: STORY.avMod.createAvatar, handPoints: STORY.avMod.handPoints, loadChar, mobile: LOWFX });
       TITLE.town = town;
       if (!TITLE.test && tEl.hidden === false) TITLE.on = true;
       // 2～3 秒後才飄出按鈕（從開場畫面出現算起）

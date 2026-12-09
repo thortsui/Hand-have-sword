@@ -58,7 +58,7 @@ function skyTex() {   // 夢幻天空：上淡紫 → 粉 → 地平線蜜桃色
   x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function buildTitle({ town, createAvatar, handPoints, mobile = false } = {}) {
+export function buildTitle({ town, createAvatar, handPoints, loadChar, mobile = false } = {}) {
   seed = 3;
   const scene = new THREE.Scene(); scene.name = 'title';
   scene.add(town.root);
@@ -72,6 +72,10 @@ export function buildTitle({ town, createAvatar, handPoints, mobile = false } = 
   // ---------- 主角 ----------
   const me = createAvatar({ mobile, noTag: true, cls: 'mage', robe: 0x1b2a55, color: 0x2a4a9a, hood: false });
   scene.add(me.obj);
+  // V0.3.1 寫實主角（assets/models/chars/01-hero.glb，fx3d/chars.js）：載好就換掉舊的人形；載不到就繼續用舊的
+  let hero = null, heroAct = '', waveT = 0;
+  if (loadChar) loadChar('01-hero', { mobile }).then(h => { if (disposed) { h.dispose(); return; } hero = h; scene.add(h.obj); me.obj.visible = false; animeify(h.obj, made); }).catch(e => console.warn('hero glb', e));
+  let disposed = false;
   const P0 = new V3(44, 0, 1.2), IDLE_X = 7.5, SPEED = 1.15;
   const st = { pos: P0.clone(), yaw: Math.PI / 2, t: 0, phase: 'walk', path: null, done: null, fade: 0, wave: 0, look: 0 };
   const handsBuf = [null, null];
@@ -209,6 +213,15 @@ export function buildTitle({ town, createAvatar, handPoints, mobile = false } = 
     const bob = walking ? Math.abs(Math.sin(st.t * 5.2)) * 0.035 : 0;   // 開心的小跳步
     me.setPose({ pos: [st.pos.x, bob, st.pos.z], yaw: st.yaw, pitch: walking ? 0.05 : -0.05, busy: 0, blockHp: 1, hands: handsFor(st.t, walking, st.wave) });
     me.update(dt);
+    if (hero) {   // 寫實主角：位置、方向照舊的邏輯；動作依狀態切換（走路動畫是原地踏步，速度用 timeScale 對上實際移動）
+      hero.obj.position.set(st.pos.x, 0, st.pos.z); hero.obj.rotation.y = st.yaw;
+      let want = walking ? 'walk_happy' : 'idle', spdK = walking ? (st.phase === 'walk' ? SPEED : spd) / 1.3 : 1;
+      if (!walking && st.wave > 0.5) want = 'wave';
+      if (walking && st.phase !== 'walk') want = 'walk';
+      if (want !== heroAct) { hero.play(want, { fade: 0.3, loop: want !== 'wave', speed: spdK }); heroAct = want; }
+      else if (hero.actions[want]) hero.actions[want].timeScale = spdK;
+      hero.update(dt);
+    }
     keeperTick(dt); for (const p of pool) p.a.update(dt);
     confTick(dt); moteTick(dt);
     if (town.bunting) town.bunting.position.y = Math.sin(st.t * 1.1) * 0.03;
@@ -227,7 +240,7 @@ export function buildTitle({ town, createAvatar, handPoints, mobile = false } = 
     me.setPose({ pos: [st.pos.x, 0, st.pos.z], yaw: st.yaw, pitch: 0, busy: 0, blockHp: 1 }); me.update(1);
   }
   function dispose() {
-    me.dispose(); for (const p of pool) { p.a.dispose(); p.bub.material.dispose(); p.tex && p.tex.dispose(); }
+    disposed = true; if (hero) hero.dispose(); me.dispose(); for (const p of pool) { p.a.dispose(); p.bub.material.dispose(); p.tex && p.tex.dispose(); }
     for (const m of [conf, rib]) { m.geometry.dispose(); m.material.dispose(); m.dispose(); m.removeFromParent(); }
     for (const m of made.values()) m.dispose(); sky.dispose(); mTex.dispose(); motes.geometry.dispose(); motes.material.dispose();
     town.root.removeFromParent();

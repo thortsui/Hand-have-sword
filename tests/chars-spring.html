@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>布料彈簧檢查</title>
+<!-- chars-spring.html?spring=0|1&a=walk&t=1.2：載入 fx3d/chars.js 的人物，跑 t 秒後畫一張；window.__ready -->
+<style>html,body{margin:0;background:#777}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { loadChar } from '../fx3d/chars.js';
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x777777); sc.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.5)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 50); cam.position.set(+(q.get('cx') || 2.2), 1.2, +(q.get('cz') || -3.2)); cam.lookAt(0, 0.95, 0);
+const h = await loadChar(q.get('id') || '01-hero'); sc.add(h.obj); h.obj.rotation.y = +(q.get('yaw') || 0);
+if (q.get('spring') === '0') h.spring.update = () => {};
+h.play(q.get('a') || 'walk', { fade: 0 });
+const T = +(q.get('t') || 1.2); for (let t = 0; t < T; t += 1 / 60) { if (q.has('move')) h.obj.position.z -= 1.3 / 60; h.update(1 / 60); }
+cam.position.z += h.obj.position.z; cam.lookAt(0, 0.95, h.obj.position.z);
+r.render(sc, cam); window.__info = { joints: h.spring.joints.length, acts: Object.keys(h.actions) }; window.__ready = true;
+</script>
