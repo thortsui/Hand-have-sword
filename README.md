@@ -1416,6 +1416,7 @@
     - 用手指在螢幕上滑書翻頁的功能照舊。
   - 關閉（預設）時，跟 V0.2.1 完全一樣。
   - 測試用網址參數：`?bookspell=1`。`tests/book-box-test.js` 加上環境變數 `BOOKSPELL=1`，可以測開啟時的情況。
+- 2026-12-09：V0.2.2 推上線（03544f7）。已確認 https://thortsui.github.io/Hand-have-sword/ 的版本號是 V0.2.2，線上頁面也有新的設定項目；倉庫標題下的連結也是這個網址。DGX 測試結果：上版前回歸全部通過（t.js 選單招式 Chromium＋WebKit、book.js、newbie.js、rigbook.js、book-box），book-box 在設定開與關兩種情況都通過。
 
 ## 技能列表
 
