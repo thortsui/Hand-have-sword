@@ -543,6 +543,55 @@ function runeDisc(ro, seg, mode) {
     u => { u.uT.value = 0; u.uOp.value = 1; u.uR.value = 1.1; u.uMode.value = mode; u.uSpin.value = 0; u.uC.value.set(0x8fe2ff); }, ro);
 }
 
+// ---------------- 地面結霜（2026-12-10 允許地面效果）：硬邊的冰板＋細亮的冰裂線 ----------------
+//   貼地平面（離地 0.012、polygonOffset、做深度測試＝不會蓋到怪物），畫在符文法陣（離地 0.03）底下：
+//   地面被凍成一塊塊有稜角的冰板（Voronoi 格），格與格之間是 fwidth 算的 1 px 細冰裂線（跟法陣同一種硬邊細線、但比法陣暗，主角還是法陣）；
+//   每塊冰板有自己的斜面 → 隨視角閃一下反光，板內有細的結晶條紋；外緣是一格一格的鋸齒（不是正圓）
+//   展開：波前經過時整塊冰板出現；退去：每塊冰板各自縮小消失（硬邊，不是糊糊地變淡）
+//   uMob＝1：手機不算條紋與反光（uniform 分支，同一個 program）；uNear＝近鏡頭淡出（autoNear 會填）
+const GFROST_FS = `
+uniform float uT, uOp, uR, uMax, uNear, uMob;
+varying vec2 vP; varying vec3 vW;
+${NOISE}
+vec2 h22(vec2 p){ return vec2(h21(p), h21(p + 19.19)); }
+void main(){
+  float nf = uNear > 0. ? smoothstep(uNear * .45, uNear, distance(cameraPosition, vW)) : 1.;
+  if (nf < .003) discard;
+  vec2 gp = vP / uMax * 7.; vec2 gi = floor(gp), gf = fract(gp);
+  float d1 = 8., d2 = 8.; vec2 c1 = vec2(0.), f1 = vec2(0.);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); vec2 pt = o + h22(gi + o) * .8 + .1; float d = length(pt - gf);
+    if (d < d1) { d2 = d1; d1 = d; c1 = gi + o; f1 = pt; } else if (d < d2) d2 = d; }
+  float ch = h21(c1 + 3.1), ch2 = h21(c1 + 8.7);
+  vec2 cp = (gi + f1) / 7.;   // 這塊冰板中心（以 uMax 為 1）
+  float cr = length(cp);
+  if (cr > uR / uMax * (.86 + .24 * ch)) discard;   // 波前還沒到這塊板／外緣鋸齒
+  float ret = clamp((1. - uOp) * 1.5 - ch2 * .5, 0., 1.);   // 退去：每塊板各自縮小
+  float bd = d2 - d1, px = max(fwidth(bd), 1e-4);
+  if (bd < ret * .9) discard;   // 從邊往中心縮＝退的時候還是有稜角的多邊形
+  float crack = 1. - smoothstep(.03, .03 + px * 1.3, bd - ret * .9);
+  float shade = .55 + .45 * ch;   // 每塊板亮度不同＝有稜角的冰面
+  float glint = 0., stri = 0.;
+  if (uMob < .5) {
+    float sa = ch * 6.2832; vec2 sd = vec2(cos(sa), sin(sa));
+    float sp = dot(gf, sd) * 9. + ch2 * 4., sw = max(fwidth(sp), 1e-4);
+    stri = (1. - smoothstep(.04, .04 + sw * 1.3, abs(fract(sp) - .5))) * step(.55, ch2) * .35;   // 板內細結晶條紋（硬邊）
+    vec3 V = viewDirW(vW), n = normalize(vec3((ch - .5) * .7, 1., (ch2 - .5) * .7));
+    glint = pow(max(dot(reflect(-V, n), normalize(vec3(-.3, 1., .4))), 0.), 40.) + pow(max(0., sin(uT * 3. + ch * 30.)), 30.) * .25;
+  }
+  float edgeL = smoothstep(.75, .95, cr / max(uR / uMax, 1e-3));   // 外圈的板稍亮（霜正往外長）
+  float fill = (.03 + .09 * shade * step(.3, ch) + .05 * edgeL) * nf, ln = (crack * .5 + stri * .3) * nf;   // 有些板只剩裂線（不是整片蓋滿）
+  float a = clamp(fill + ln * .6, 0., 1.);
+  vec3 col = vec3(.62, .78, .9) * fill * (.8 + .4 * shade) + vec3(.55, .9, 1.) * ln + vec3(.85, .97, 1.) * glint * .6 * nf;
+  gl_FragColor = vec4(knee(col), a);
+}`;
+function groundFrost(maxR, ro, seg, mobile) {
+  const g = geoC('gfr' + maxR + '|' + seg, () => { const g = new THREE.CircleGeometry(maxR * 1.12, seg); g.rotateX(-Math.PI / 2); g.translate(0, .012, 0); return g; });
+  return fxMesh('GFROST', g, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: 0 }, uMax: { value: maxR }, uNear: { value: 0 }, uMob: { value: 0 } },
+    vertexShader: `varying vec2 vP; varying vec3 vW; void main(){ vP = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: GFROST_FS, ...PREMUL,
+    depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    u => { u.uT.value = 0; u.uOp.value = 1; u.uR.value = 0; u.uMax.value = maxR; u.uNear.value = 0; u.uMob.value = mobile ? 1 : 0; }, ro);
+}
+
 // 近鏡頭淡出（V0.1.28，從 V0.1.27 移植）：模組自己用「物件世界縮放」換算，離鏡頭 < 0.6 個區域單位的部分淡掉；有 opts.nearFade 取較大值
 const NEAR_K = 0.6, _ws = new V3();
 function autoNear(obj, opts) {
@@ -725,6 +774,7 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const r = mulberry32(opts.seed ?? 321);
   const rune = runeDisc(ro, mobile ? 64 : 128, 0); rune.scale.setScalar(R * 1.05); rune.position.y = .03; obj.add(rune);
+  const gfr = groundFrost(R * 1.05, ro - 2, mobile ? 32 : 48, mobile); obj.add(gfr);   // 地面結霜（在法陣底下）
   const fl = glow(0xd8f2ff, .5, ro + 12); fl.position.y = .3; obj.add(fl);
   // 冰刃：中心一叢＋4 圈
   const SP = [];
@@ -743,6 +793,7 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   return fxApi(obj, t => { autoNear(obj, opts);
     const k = t / dur, rf = front(t), fade = 1 - sstep(.7, 1, k);
     { const u = rune.material.uniforms; u.uR.value = rf / (R * 1.05); u.uOp.value = fade * sstep(0, .05, t); u.uSpin.value = t * .6; u.uT.value = t; rune.visible = u.uOp.value > 0; }
+    { const u = gfr.material.uniforms; u.uR.value = rf; u.uOp.value = fade; u.uT.value = t; gfr.visible = fade > 0; }
     fl.scale.setScalar(1 + 2 * easeOut(k * 4)); glowOp(fl, .5 * Math.pow(1 - clamp(k * 10, 0, 1), 2));
     SP.forEach((o, i) => { const t0 = (o.rr / (R * 1.05)); const ta = .6 * (1 - Math.cbrt(1 - t0));
       const e = t - ta; let g = 0; if (e > 0) g = e < .1 ? easeOut(e / .1) * 1.1 : 1.1 - .1 * sstep(.1, .2, e);
@@ -761,7 +812,7 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
         pt.set(i, p, kind === 1 ? .06 : kind === 0 ? .06 + .04 * d : .04 + .05 * d, e > 0 ? (1 - sstep(.55, 1, k)) * (y > -.05 ? 1 : 0) : 0, kind); } }
     pt.commit(t);
     return t < dur + .05;
-  }, [rune, fl, spikes, pt, wave]);
+  }, [rune, gfr, fl, spikes, pt, wave]);
 }
 
 // =====================================================================
@@ -784,6 +835,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
     if (o.tilt) m.quaternion.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt);
     m.userData.base = m.quaternion.clone(); obj.add(m); return m; });
   const rune = runeDisc(ro, mobile ? 48 : 96, 0); rune.scale.setScalar(1.5); rune.position.y = .03; obj.add(rune);
+  const gfr = groundFrost(1.5, ro - 2, mobile ? 32 : 48, mobile); obj.add(gfr);   // 地面結霜（在法陣底下）
   // 腳下的黑曜石碎塊＋最後碎裂飛出的冰刃
   const nK = mobile ? 8 : 16, nBr = mobile ? 12 : 24;
   const rub = makeShards('bl88', () => shardGeo(88), nK, ro + 14, { mobile, dark: true }); obj.add(rub.obj);
@@ -805,6 +857,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
       m.position.y = -.05 - end * .4;
       m.userData.set((e > 0 ? 1 : 0) * (1 - end), 1 + .5 * Math.exp(-e * 6) + .08 * Math.sin(t * 3 + i)); });
     { const u = rune.material.uniforms; u.uR.value = 1.1 * easeOut(t / .35); u.uOp.value = (1 - end) * .9; u.uSpin.value = -t * .5; rune.visible = u.uOp.value > 0; }
+    { const u = gfr.material.uniforms; u.uR.value = 1.5 * 1.1 * easeOut(t / .35); u.uOp.value = 1 - end; u.uT.value = t; gfr.visible = end < 1; }
     fl.scale.setScalar(1.2 + 2 * easeOut(t * 4)); glowOp(fl, Math.pow(1 - clamp(t * 9, 0, 1), 2) * .45);
     K.forEach((o, i) => { const tt = Math.min(t, o.rest ? .55 : 1.2); const dist = o.d + o.v * .35 * (1 - Math.exp(-3 * tt)); let y = o.v * tt - 4.9 * tt * tt * .9; y = Math.max(y, 0) + .03;
       p.set(Math.cos(o.a) * dist, y, Math.sin(o.a) * dist); q.setFromAxisAngle(o.ax, o.w * tt);
@@ -825,7 +878,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
         const kind = i % 5 === 0 ? 1 : i % 3 === 0 ? 0 : 3; pt.set(i, p, kind === 1 ? .06 : kind === 0 ? .05 + .03 * c : .035 + .04 * c, Math.sin(ph * Math.PI) * sstep(.1, .4, t) * (1 - end) * (kind === 1 ? Math.pow(Math.abs(Math.sin(t * 3 + i)), 4) : .9), kind); } }
     pt.commit(t);
     return t < dur;
-  }, [...crys, { free: () => geoFree(cgeo) }, rune, rub, sh, pt, wisps, fl]);
+  }, [...crys, { free: () => geoFree(cgeo) }, rune, gfr, rub, sh, pt, wisps, fl]);
 }
 
 // =====================================================================

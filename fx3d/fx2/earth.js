@@ -496,6 +496,98 @@ function glowMesh(col, size, mob = false) {
 }
 // 效能：光暈淡到看不見（貢獻不到半個色階）就不畫
 function glowSet(g, op, size) { g.material.uniforms.uOpacity.value = op; g.material.uniforms.uSize.value = size; g.visible = op > 0.0015; }
+// 地面痕跡（2026-12-10 追加：允許地面效果）：貼地平面（離地約 1.5 公分、polygonOffset），一個著色器、全部土系招式共用（材質池 'GR2'）
+//   暗黑符文風：多邊形硬邊的焦黑灰燼地＋直線折角的硬邊裂紋（縫是全黑、正中一條細細的琥珀光）＋沿裂紋刻的琥珀符文線（斷續的平行刻線＋一格格刻度，
+//   跟浮空的刻度符文圈同一種語言）＋中心幾塊硬邊碎裂的地板＋落下的灰。全部是放射方向的線，不畫任何圓圈；外緣是不規則多邊形。uLite＝手機版（不算碎裂地板）
+const GROUND_VS = /* glsl */`uniform float uMaxR; varying vec2 vP; void main(){ vP=position.xz*uMaxR; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const GROUND_FS = /* glsl */`
+uniform float uR,uGlow,uOpacity,uSeed,uMaxR,uK,uLite,uDust,uRune;
+varying vec2 vP;
+${AMBER}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+vec2 h22(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
+float pl(float x,float sd){ float i=floor(x),f=fract(x); return mix(h21(vec2(i,sd)),h21(vec2(i+1.,sd)),f)-.5; }   // 折線雜訊：直線段＋硬折角
+vec2 vor2(vec2 x){ vec2 i=floor(x),f=fract(x); vec2 mg,mr; float md=8.;
+  for(int y=-1;y<=1;y++)for(int xx=-1;xx<=1;xx++){ vec2 g=vec2(xx,y); vec2 r=g+h22(i+g)-f; float d=dot(r,r); if(d<md){md=d;mr=r;mg=g;} }
+  vec2 cid=i+mg; md=8.;
+  for(int y=-1;y<=1;y++)for(int xx=-1;xx<=1;xx++){ vec2 g=mg+vec2(xx,y); vec2 r=g+h22(i+g)-f; if(dot(mr-r,mr-r)>1e-5) md=min(md,dot(.5*(mr+r),normalize(r-mr))); }
+  return vec2(md,h21(cid*1.7+uSeed)); }
+// 一組 K 條放射裂紋（折線）：x＝到最近一條的帶號距離、y＝第幾條
+vec2 rcrack(float a,float r,float K,float sd){ float wob=pl(r*3.,sd)*.55+pl(r*8.5,sd+3.)*.13; float fa=a/6.2831853*K+wob+sd*.37; float c=mod(floor(fa+.5),K); return vec2((fract(fa+.5)-.5)/K*6.2831853*r,c); }
+float hard(float w,float d){ float aa=fwidth(d)*.75+1e-4; return 1.-smoothstep(w-aa,w+aa,d); }   // 硬邊（只做一個像素的反鋸齒）
+void main(){
+  vec2 q=vP; float r=length(q); if(r>uMaxR||uOpacity<.003) discard;
+  float a=atan(q.y,q.x), rn=r/uMaxR;
+  // 外緣：不規則多邊形（11 個頂點、每個頂點半徑不同，邊是直的）
+  float sa=a/6.2831853*11.+uSeed, si=floor(sa), sf=fract(sa);
+  float t0=(si-uSeed)*.5711987, t1=t0+.5711987; vec2 P0=vec2(cos(t0),sin(t0))*uMaxR*(.4+.55*h21(vec2(mod(si,11.),uSeed))), P1=vec2(cos(t1),sin(t1))*uMaxR*(.4+.55*h21(vec2(mod(si+1.,11.),uSeed))), dv=vec2(cos(a),sin(a));
+  float edgeR=(P0.x*P1.y-P0.y*P1.x)/(dv.x*(P1.y-P0.y)-dv.y*(P1.x-P0.x));   // 這條射線跟多邊形邊的交點（邊是真的直線）
+  float front=uR*(.75+.5*h21(vec2(mod(si,11.),uSeed+4.)));
+  float vis=hard(front,r); if(vis<=.001) discard;
+  vec2 L=normalize(vec2(.45,.55));
+  // 放射裂紋：主裂（從中心出發，帶符文刻線）＋次裂（從半路裂開、比較細）
+  vec2 k1=rcrack(a,r,uK,uSeed), k2=rcrack(a,r,floor(uK*.7),uSeed+5.3);
+  float h1=h21(vec2(k1.y+3.1,uSeed)), h2=h21(vec2(k2.y+8.7,uSeed));
+  float st1=uMaxR*.08*h1, len1=uMaxR*(.55+.43*h21(vec2(k1.y,uSeed+6.)));
+  float st2=uMaxR*(.3+.3*h2), len2=uMaxR*(.55+.4*h21(vec2(k2.y,uSeed+9.)));
+  float w1=(.034*(1.-.5*rn)+.01)*step(st1,r)*smoothstep(len1,len1*.6,r);
+  float w2=(.022*(1.-.4*rn)+.006)*step(st2,r)*smoothstep(len2,len2*.6,r)*step(.3,h2);
+  float ad1=abs(k1.x), ad2=abs(k2.x);
+  float cr=max(hard(w1,ad1)*step(.003,w1),hard(w2,ad2)*step(.003,w2));
+  float coreL=max(hard(w1*.3,ad1)*step(.006,w1),hard(w2*.25,ad2)*step(.006,w2));   // 縫正中的細光
+  // 裂縫兩側的硬邊翹起：朝光那側一條亮灰邊
+  bool u2=ad2-w2<ad1-w1; float off=u2?k2.x:k1.x, w=u2?w2:w1;
+  vec2 rd=q/max(r,1e-4), pn=vec2(-rd.y,rd.x)*sign(off);
+  float lipL=(hard(w+.012,abs(off))-hard(w,abs(off)))*step(.003,w), lit=dot(pn,L);
+  // 中心硬邊碎裂的地板
+  float plate=0., pid=.5; float cz=smoothstep(uMaxR*.42,uMaxR*.1,r);
+  if(uLite<.5&&cz>0.){ vec2 vc=vor2(q*3.2+uSeed); pid=vc.y; plate=hard(.012*cz+.002,vc.x)*step(.05,cz); }
+  // 焦黑灰燼地（硬邊多邊形）
+  float fill=hard(edgeR,r);
+  float g1=n2(q*11.+uSeed), g2=h21(floor(q*40.)+uSeed);
+  vec3 c=mix(vec3(.03,.028,.026),vec3(.075,.07,.066),g1*.7+g2*.3)*(.85+.3*pid);
+  float al=fill*(.62+.2*g1);
+  c=mix(c,vec3(.34,.32,.3),lipL*clamp(lit*1.2+.2,0.,1.)); al=max(al,lipL*.8*fill);
+  float C=max(cr,plate);
+  c=mix(c,vec3(.008,.007,.006),C); al=max(al,C);
+  vec3 em=amber(.55+.6*uGlow)*coreL*uGlow*(1.-.4*rn)*(.55+.45*step(.4,n2(vec2(r*4.,k1.y+uSeed))));
+  em+=amber(.4+.4*uGlow)*plate*uGlow*.35*cz;
+  // 符文刻線：沿每條主裂兩側（有的只刻一側）斷續的平行細線＋一格格刻度，跟浮空符文圈一樣的琥珀色
+  float rr=r-st1, rl=len1*.85-st1;
+  float span=step(.12,rr)*step(rr,rl)*step(.006,w1);
+  float side=step(.35,h1)+step(off*(h1-.5),0.)*step(h1,.35);
+  float lo=.032+w1*1.1;
+  float tk=fract(r*7.+h1*5.);
+  float dash=step(.14,fract(r*3.5+h1*3.));
+  float line=hard(.0075,abs(ad1-lo))*dash;
+  float tick=hard(.0075,abs(tk-.5)/7.)*step(ad1,lo+.05)*step(lo,ad1+.0001);     // 刻度：從刻線往外一小段
+  float rune=max(line,tick)*span*min(side,1.)*fill;
+  em+=amber(.85)*rune*uRune*(1.3+.2*h1);
+  c=mix(c,vec3(.02,.018,.016),rune*.6); al=max(al,rune*.7);
+  // 落下的灰（一開始濃、慢慢散）
+  float du=uDust*fill*smoothstep(.4,.7,n2(q*2.4+uSeed+9.))*(1.-C);
+  c=mix(c,vec3(.26,.25,.24),du*.22); al=max(al,du*.25);
+  al*=vis*uOpacity; em*=vis*uOpacity;
+  if(al<.003&&dot(em,em)<1e-5) discard;
+  gl_FragColor=vec4(c*al+em,al);
+}`;
+function groundMat(o = {}) {
+  const u = { uR: { value: 0 }, uGlow: { value: 1 }, uOpacity: { value: 0 }, uSeed: { value: ((o.seed ?? 1) % 37) * 1.37 }, uMaxR: { value: o.maxR ?? 1 }, uK: { value: o.k ?? 9 }, uLite: { value: o.mobile ? 1 : 0 }, uDust: { value: 0 }, uRune: { value: 0 } };
+  return matGet('GR2', u, () => new THREE.ShaderMaterial({ uniforms: u, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, depthTest: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...PREMUL }));
+}
+// 建一片地面痕跡（先藏起來）；set(...) 每格更新；lift() 讓它在任何縮放下都離地約 1.5 公分
+function groundMark(parent, o) {
+  const m = groundMat(o), mesh = ro(new THREE.Mesh(geoC('gmark', () => new THREE.PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2)), m), 'ground');
+  mesh.scale.set(o.maxR, 1, o.maxR); mesh.frustumCulled = false; mesh.visible = false; parent.add(mesh);
+  const u = m.uniforms, ws = new V3();
+  return {
+    mesh, u,
+    set(rv, glow, op, dust, rune) { u.uR.value = rv; u.uGlow.value = glow; u.uOpacity.value = op; u.uDust.value = dust; u.uRune.value = rune; mesh.visible = op > 0.003; },
+    lift(y = 0) { mesh.parent.updateWorldMatrix(true, false); mesh.parent.getWorldScale(ws); mesh.position.y = y + 0.015 / Math.max(ws.y, 1e-4); },
+  };
+}
 
 // ───────────── 共用小工具 ─────────────
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _v = new V3(), _v2 = new V3(), _s = new V3(), _e = new THREE.Euler(), _Z = new V3(0, 0, 1);
@@ -778,6 +870,18 @@ export function createExplosion(opts = {}) {
   const mats = [shards.mat, ash.mat];
   applyNear(obj, nearOpt(opts, [0.8, 2]));
   const capS0 = scaleCap(root, S, 0.45, shards.im, 1.6);   // 碎片外緣不超過離鏡頭距離的 0.45 倍；直式整團縮小
+  // 地面痕跡（2026-12-10）：只有遊戲直接放的爆炸（有 opts.normal；融合技裡借用的爆炸不畫，例如浮空的巨岩爆）、森林／MR（地面＝世界 y=0）、
+  //   而且爆炸中心離地夠近（< 0.8 倍半徑）才畫：放在爆炸正下方的地上、永遠水平，離地越高越小
+  const gm = opts.normal ? groundMark(obj, { seed: seed + 4, maxR: 1.2, k: 7, mobile: mob }) : null;
+  const _gw = new V3(), _gs = new V3(), _gq = new THREE.Quaternion();
+  const placeMark = (t) => {
+    if (LASTCAM.ok && !(LASTCAM.xr || (LASTCAM.persp && LASTCAM.fov >= 55))) { gm.mesh.visible = false; return; }   // 鏡頭／AR 模式：不知道地面在哪 → 不畫
+    obj.updateWorldMatrix(true, false); obj.getWorldPosition(_gw); root.updateWorldMatrix(false, false); root.getWorldScale(_gs); const ws = _gs.x, hk = 1 - clamp01(_gw.y / (0.8 * ws));
+    if (hk <= 0) { gm.mesh.visible = false; return; }
+    _gw.y = 0.015; obj.worldToLocal(gm.mesh.position.copy(_gw)); gm.mesh.quaternion.copy(obj.getWorldQuaternion(_gq)).invert();
+    obj.getWorldScale(_gs); const Rw = 1.15 * ws * (0.55 + 0.45 * hk); gm.mesh.scale.set(Rw / _gs.x, 1 / _gs.y, Rw / _gs.z);
+    gm.set(1.2 * Math.min(1, t * 9), 0.3 + 1.1 * Math.exp(-t * 3), smooth(0, 0.04, t) * (1 - smooth(LIFE * 0.75, LIFE, t)), 0.25 + 0.6 * smooth(0.03, 0.2, t), 0.75 * smooth(0.05, 0.2, t));
+  };
   // 森林／MR：主程式有時把爆炸中心放在地面下（奧義×3.4 時 y≈-1.7），縮小後整團埋在地下看不到 → 中心至少抬到地面上 0.3 公尺
   const _wp = new V3(), _ws2 = new V3(); let slowK = 0;
   const capS = () => { capS0(slowK > 1 ? 0.65 : 0.45); root.position.set(0, 0, 0);
@@ -787,7 +891,7 @@ export function createExplosion(opts = {}) {
       // 主程式給很大的縮放（奧義等大招落地，世界縮放 > 4）時，整段慢 1.8 倍播
       if (slowK === 0) { root.updateWorldMatrix(true, false); root.getWorldScale(_ws2); slowK = _ws2.x > 4 ? 1.8 : 1; }
       t /= slowK;
-      setTime(mats, t); capS();
+      setTime(mats, t); capS(); if (gm) placeMark(t);
       shards.mat.uniforms.uHeat.value = 0.3 + 1.0 * Math.exp(-t * 5);
       shards.set(t, LIFE); ash.set(t, LIFE); sparks.set(t, LIFE * 0.85); puffs.set(t, LIFE * 1.05);
       glowSet(flash, Math.exp(-t * 26) * 0.6, 0.4 + t * 2.5);
@@ -799,7 +903,8 @@ export function createExplosion(opts = {}) {
 export function createNova(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 41, R = mulberry32(seed), LIFE = 1.0, MAXR = 2.2, WAVE = 4.0;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
-  // 不畫地表（招式不影響地表）：只有岩刃本身、浮空的符文圈、火星、灰燼
+  // 地面痕跡（2026-12-10）：跟著震波裂開的焦黑地面＋硬邊裂紋＋沿裂紋的琥珀符文刻線（配合上面浮空的刻度符文圈），最後 25% 淡出
+  const gm = groundMark(root, { seed, maxR: 2.3, k: 9, mobile: mob });
   const rings = mob ? [[0.5, 6], [1.0, 8], [1.55, 9]] : [[0.48, 7], [0.95, 9], [1.42, 11], [1.9, 12]];
   const NS = rings.reduce((a, r) => a + r[1], 0);
   const smat = rockMat({ seed: seed + 1, crack: 1, geo: 0.35, heat: 0.9, cw: 1.1, cs: 2.2, mobile: mob, clipY: 0, wnoise: true, base: 0.8, inst: true });
@@ -835,6 +940,7 @@ export function createNova(opts = {}) {
   const up = new V3(0, 1, 0), tang = new V3(), pos = new V3(), sv = new V3();
   return handle(obj, (t) => {
       setTime(mats, t); capS();
+      gm.lift(); gm.set(WAVE * 1.15 * t, 0.25 + 1.0 * Math.exp(-t * 2.4), smooth(0, 0.05, t) * (1 - smooth(0.75, 1.0, t)), 0.2 + 0.6 * smooth(0.05, 0.3, t) * (1 - smooth(0.5, 0.95, t)), smooth(0.08, 0.3, t) * (1 - 0.4 * smooth(0.5, 0.9, t)));
       for (let i = 0; i < NS; i++) {
         const s = SL[i], u = t - s.tk, im = i < half ? slA : slB, k = i < half ? i : i - half;
         if (u < 0) { hideInst(im, k); continue; }
@@ -881,6 +987,8 @@ export function createPillar(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 51, R = mulberry32(seed), LIFE = 2.0;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
   const pmat = rockMat({ seed, crack: 1, geo: 0.4, heat: 0.7, cw: 1.0, cs: 2.0, ns: 0.85, mobile: mob, clipY: 0, wnoise: true, base: 1, inst: true });
+  // 地面痕跡（2026-12-10）：岩刃破土處裂開的焦黑地面＋硬邊裂紋＋琥珀符文刻線，最後 25% 淡出
+  const gm = groundMark(root, { seed: seed + 3, maxR: 2.0, k: 8, mobile: mob });
   // 中間最高（約 3），周圍矮一點、往外張；外圈再加幾片斜得很厲害的小岩刃
   const C = mob ? [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.2, 0.26], [-0.36, 0.25, 2.5, 0.27], [0.05, -0.42, 1.9, 0.25], [-0.3, -0.3, 1.5, 0.22], [0.62, 0.45, 0.9, 0.18], [-0.66, -0.1, 0.8, 0.17]]
     : [[0, 0, 3.0, 0.3], [0.42, 0.1, 2.3, 0.26], [-0.38, 0.24, 2.6, 0.27], [0.06, -0.43, 2.0, 0.25], [-0.33, -0.3, 1.6, 0.22], [0.3, 0.45, 1.7, 0.23], [0.5, -0.35, 1.2, 0.2], [-0.55, -0.05, 1.1, 0.2],
@@ -917,6 +1025,7 @@ export function createPillar(opts = {}) {
   return handle(obj, (t) => {
       setTime(mats, t);
       { root.scale.setScalar(S); obj.updateWorldMatrix(true, false); obj.getWorldScale(_ws); const hw = C[0][2] * S * _ws.y; if ((vrCam ?? LAST_VR) && hw > 2.3) root.scale.setScalar(S * 2.3 / hw); }
+      gm.lift(); gm.set(7 * Math.max(0, t - 0.1), 0.3 + 0.9 * Math.exp(-Math.max(0, t - 0.15) * 1.4), smooth(0.1, 0.16, t) * (1 - smooth(1.5, 1.95, t)), 0.25 + 0.6 * smooth(0.15, 0.45, t) * (1 - smooth(1.0, 1.8, t)), smooth(0.2, 0.5, t) * (1 - 0.35 * smooth(1.0, 1.6, t)));
       const shake = t < 0.6 ? Math.exp(-t * 5) * 0.03 : 0;
       for (let i = 0; i < CP.length; i++) { const p = CP[i];
         const im = i < nA ? colA : colB, k = i < nA ? i : i - nA, t0 = 0.12 + p.delay, H = p.h * 1.45;

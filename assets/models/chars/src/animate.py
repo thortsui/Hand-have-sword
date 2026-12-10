@@ -10,10 +10,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from mathutils import Vector, Quaternion, Matrix, Euler
 
-OUT = os.path.join(SRC, "work", "01-hero_anim.blend")
-NAME = "hero01"
+CFG = load_cfg()
+OUT = work(CFG, "anim")
+NAME = CFG["name"]
 FPS = 30
-SPEED = 1.3
+SPEED = CFG.get("walk_speed", 1.3)
+WALK_N = CFG.get("walk_frames", 26)            # 一個步態週期的格數
+GAIT_FRONT = CFG.get("gait_front", 0.22)
+POST = CFG.get("posture", {})                   # 體態：spine＝脊椎前彎（度，分到三節）、neck／head＝抬頭補償
+ARM_L = CFG.get("arm_amp_l", 1.0)               # 左手擺動比例（拿東西時變小）
+GRIP_L = CFG.get("grip_l", None)                # 左手握東西：手指彎曲角度
 sc = bpy.context.scene
 sc.render.fps = FPS
 rig = bpy.data.objects[NAME + "_rig"]
@@ -97,7 +103,8 @@ def leg_ik(s, ankle, foot_pitch, toe_bend=0.0, knee_out=0.15):
 def fingers(curl=15, thumb=10, spread=0):
     for n in FINGERS:
         k = 1.0 if n.endswith(("_01_l", "_01_r")) else 1.2
-        P[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(curl * k))
+        c = GRIP_L if (GRIP_L is not None and n.endswith("_l")) else curl
+        P[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(c * k))
     for n in THUMBS:
         P[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(thumb))
 
@@ -115,8 +122,16 @@ def body(pelvis_off=Vector(), pelvis_q=Quaternion(), spine=(0, 0, 0), neck=Quate
     set_loc("Root", root)
     set_loc("pelvis", pelvis_off)
     set_rot("pelvis", pelvis_q)
-    for n, q in zip(("spine_01", "spine_02", "spine_03"), spine):
-        set_rot(n, q if isinstance(q, Quaternion) else Quaternion())
+    st = POST.get("spine", 0.0)
+    for k, (n, q) in enumerate(zip(("spine_01", "spine_02", "spine_03"), spine)):
+        q = q if isinstance(q, Quaternion) else Quaternion()
+        if st:
+            q = rx(-st * (0.2, 0.35, 0.45)[k]) @ q
+        set_rot(n, q)
+    if POST.get("neck"):
+        neck = rx(POST["neck"]) @ neck
+    if POST.get("head"):
+        head = rx(POST["head"]) @ head
     set_rot("neck_01", neck); set_rot("head", head)
     upd()
 
@@ -203,7 +218,7 @@ def walk_pose(phase, stride, ground_y=0.0, root_y=0.0, happy=False, t=0.0, arm_a
     feet = {}
     for s, off in (("l", 0.0), ("r", 0.5)):
         q = (phase + off) % 1.0
-        feet[s] = gait(q, stride, front=0.22 if not happy else 0.21, lift=0.10 if happy else 0.085)
+        feet[s] = gait(q, stride, front=GAIT_FRONT if not happy else 0.21, lift=0.10 if happy else 0.085)
     # 確保腳搆得到：骨盆太高就自動放低
     hip_z0 = R("thigh_l").head_local.z
     lim = (L_TH + L_CA) * 0.985
@@ -224,7 +239,7 @@ def walk_pose(phase, stride, ground_y=0.0, root_y=0.0, happy=False, t=0.0, arm_a
         leg_ik(s, Vector((FOOT_X[s], ay + root_y, az)), pitch, toe)
     A = arm_amp if arm_amp is not None else (34 if happy else 18)
     for s, off in (("l", 0.0), ("r", 0.5)):
-        sw = -A * math.cos(2 * math.pi * (phase + off))     # 和同側腳相反
+        sw = -A * math.cos(2 * math.pi * (phase + off)) * (ARM_L if s == "l" else 1.0)     # 和同側腳相反
         up0, lo0 = REST_ARM[s]
         up = rx(sw) @ up0
         bend = 18 + (A * 0.6) * max(0.0, math.sin(-2 * math.pi * (phase + off) + math.pi / 2)) + (12 if happy else 0)
@@ -236,9 +251,19 @@ def walk_pose(phase, stride, ground_y=0.0, root_y=0.0, happy=False, t=0.0, arm_a
     for s in "lr":
         d = (P["calf_" + s].head - P["thigh_" + s].head).normalized()
         th[s] = math.degrees(math.atan2(d.y, -d.z))
-    chains(t, {"cloth_robe_front_L": th["l"] * 1.0, "cloth_robe_front_R": th["r"] * 1.0,
-               "cloth_robe_back_L": th["l"] * 0.5, "cloth_robe_back_R": th["r"] * 0.5,
-               "cloth_cape_L": 6, "cloth_cape_C": 7, "cloth_cape_R": 6}, amp=1.2)
+    chains(t, {c: chain_swing(c, th) for c in CHAINS}, amp=1.2)
+
+
+def chain_swing(c, th):
+    """走路時布料鏈跟著大腿：名稱有 front → 跟同側大腿、back → 一半、side → 0.75；
+    披風類（cape／cloak／shawl）固定往後 6°（中間 7°）；袖子、辮子、綁帶 0。（主角 V0.3.1 的數值同這個規則）"""
+    side = "l" if c.endswith("_L") else ("r" if c.endswith("_R") else None)
+    tt = th[side] if side else 0.5 * (th["l"] + th["r"])
+    if "front" in c: return tt * 1.0
+    if "back" in c: return tt * 0.5
+    if "side" in c: return tt * 0.75
+    if any(k in c for k in ("cape", "cloak", "shawl")): return 7 if c.endswith("_C") else 6
+    return 0.0
 
 
 def stand_pose(t, breathe=1.0, sway=1.0):
@@ -266,7 +291,7 @@ def make_idle():
 
 def make_walk(name, happy):
     act = new_action(name)
-    N = 24 if happy else 26                       # 一個步態週期的格數
+    N = 24 if happy else WALK_N                   # 一個步態週期的格數
     T = N / FPS; stride = SPEED * T
     for f in range(N + 1):
         ph = f / N
@@ -404,13 +429,67 @@ def make_enter():
     finish(act, False)
 
 
-make_idle()
-make_walk("walk", False)
-make_walk("walk_happy", True)
-make_wave()
-make_cast()
-make_talk()
-make_enter()
+def make_lean_out():
+    """在門口或窗口探出上半身、揮手招呼（循環 3 秒）：腳不動，骨盆往前、上身前傾＋往右探，
+    左手扶著門框／窗台（身體前下方），右手舉高揮手，頭抬起來看前面。"""
+    act = new_action("lean_out"); N = 90
+    for f in range(N + 1):
+        t = f / FPS
+        b = math.sin(2 * math.pi * t / 3.0)                  # 3 秒一次：探出多一點、再收回一點
+        lean = 28 + 3 * b
+        body(pelvis_off=Vector((0, 0.035 + 0.008 * b, -0.025)), pelvis_q=rx(-5) @ rz(-4),
+             spine=(rx(-lean * 0.25) @ ry(3), rx(-lean * 0.35) @ ry(4) @ rz(-3), rx(-lean * 0.4) @ ry(4) @ rz(-4)),
+             neck=rx(lean * 0.35), head=rx(lean * 0.3 + 2 * math.sin(2 * math.pi * t / 1.5)) @ ry(-3) @ rz(5 * math.sin(2 * math.pi * t / 3.0)))
+        for s in "lr":
+            leg_ik(s, Vector((sgn(s) * 0.12, ANKLE0[s].y + (0.02 if s == "r" else -0.03), ANKLE0[s].z)), 0, 0, knee_out=0.25)
+        # 左手扶門框（前下方）；左手拿著東西（花籃）的角色就維持下垂
+        if GRIP_L is None:
+            arm("l", Vector((-0.25, 0.55, -0.8)), Vector((-0.05, 0.95, -0.25)), twist_lo=30, hand=rx(-25))
+        else:
+            arm("l", REST_ARM["l"][0], REST_ARM["l"][1], hand=rx(-8))
+        # 右手舉高揮手（左右擺）
+        w = math.sin(2 * math.pi * t * 2.0)
+        arm("r", Vector((0.6, 0.25, 0.75)), Vector((0.08 + 0.35 * w, 0.2, 1.0)), twist_lo=-60, hand=ry(-10 * w))
+        fingers(22, 14)
+        for n in [x for x in FINGERS if x.endswith("_r")]:
+            P[n].rotation_quaternion = Quaternion((1, 0, 0), math.radians(4))
+        upd()
+        th = {}
+        for s in "lr":
+            d = (P["calf_" + s].head - P["thigh_" + s].head).normalized()
+            th[s] = math.degrees(math.atan2(d.y, -d.z))
+        # 布料鏈：前片跟著大腿（不穿進腿）、披風類往後一點
+        chains(t, {c: (8 if any(k in c for k in ("cape", "cloak", "shawl")) else chain_swing(c, th) + (lean * 0.3 if "front" in c else 0)) for c in CHAINS}, amp=0.6)
+        key_all(f)
+    finish(act, True)
+
+
+def place_hand_props():
+    """手上拿的東西（剛體綁在手骨）：在 idle 第 0 格的姿勢下，把物件擺到手掌握點、保持直立；
+    換算回骨架靜止姿勢的位置（mesh 是 100% 綁手骨，所以動畫裡會跟著手走）。"""
+    for spec in CFG.get("hand_props", []):
+        ob = bpy.data.objects[NAME + "_" + spec["obj"]]
+        bn = spec["bone"]
+        act = bpy.data.actions.get(spec.get("action", "idle"))
+        rig.animation_data.action = act; sc.frame_set(0); upd()
+        Mp = rig.matrix_world @ P[bn].matrix
+        Mr = rig.matrix_world @ R(bn).matrix_local
+        grip = Mp @ Vector((0, spec.get("along", 0.07), spec.get("palm", 0.0)))
+        X = (Mr @ Mp.inverted())
+        T = Matrix.Translation(grip)
+        me = ob.data
+        for v in me.vertices:
+            v.co = X @ (T @ v.co)
+        me.update()
+        rig.animation_data.action = None
+        print("手持物件", ob.name, "握點", tuple(round(c, 3) for c in grip))
+
+
+MAKERS = {"idle": make_idle, "walk": lambda: make_walk("walk", False), "walk_happy": lambda: make_walk("walk_happy", True),
+          "wave": make_wave, "cast": make_cast, "talk": make_talk, "enter": make_enter, "lean_out": make_lean_out}
+for a in CFG.get("actions", ["idle", "walk", "walk_happy", "wave", "cast", "talk", "enter"]):
+    MAKERS[a]()
+place_hand_props()
 
 for m in mods:
     m.show_viewport = True

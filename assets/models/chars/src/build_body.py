@@ -1,5 +1,5 @@
-# 第 1 步：用 MPFB 建人體（01 主角法師）
-# 執行：blender -b --python build_body.py        （不要 --factory-startup，MPFB 才會載入）
+# 第 1 步：用 MPFB 建人體（設定在 cfg_<CHAR>.py）
+# 執行：python run_all.py <CHAR> body   或  set CHAR=01 && blender -b --python build_body.py        （不要 --factory-startup，MPFB 才會載入）
 # 輸出：src/work/01-hero_body.blend
 import bpy, os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,59 +10,8 @@ import importlib
 HS = importlib.import_module("bl_ext.user_default.mpfb.services.humanservice").HumanService
 TS = importlib.import_module("bl_ext.user_default.mpfb.services.targetservice").TargetService
 
-# ---- 角色設定（其他角色複製這段改數值即可）----
-CFG = dict(
-    name="hero01",
-    macro={"gender": 1.0, "age": 0.478, "muscle": 0.6, "weight": 0.36, "proportions": 0.8,
-           "height": 0.42, "cupsize": 0.5, "firmness": 0.5,
-           "race": {"asian": 0.72, "caucasian": 0.28, "african": 0.0}},
-    height_m=1.70,                      # 頭頂（不含頭髮）高度；頭髮另外約 +2 cm
-    # 臉部微調（目標名稱 -> 權重），含自然不對稱
-    targets={
-        "eyes/r-eye-scale-decr": 0.20,      # 右眼略小（量測後約 4%）
-        "asym/asym-brown-1-l": 0.35,        # 左眉略高、形狀不同
-        "asym/asym-brown-2-r": 0.25,
-        "asym/asym-eye-3-l": 0.15,
-        "asym/asym-mouth-1-r": 0.15,
-        "asym/asym-jaw-1-l": 0.10,
-        "eyebrows/eyebrows-angle-down": 0.25,  # 概念圖眉毛較平直
-        # 臉型瘦長、顴骨與下顎線清楚、少稚氣
-        "head/head-oval": 0.45,
-        "head/head-scale-horiz-decr": 0.22,
-        "head/head-scale-vert-incr": 0.12,
-        "head/head-fat-decr": 0.5,
-        "head/head-age-incr": 0.25,
-        "cheek/l-cheek-bones-incr": 0.45, "cheek/r-cheek-bones-incr": 0.40,
-        "cheek/l-cheek-volume-decr": 0.5, "cheek/r-cheek-volume-decr": 0.5,
-        "cheek/l-cheek-inner-decr": 0.3, "cheek/r-cheek-inner-decr": 0.3,
-        "chin/chin-bones-incr": 0.35,
-        "chin/chin-height-incr": 0.2,
-        "chin/chin-width-decr": 0.1,
-        "chin/chin-prominent-incr": 0.15,
-        # 鼻樑稍挺、嘴唇自然
-        "nose/nose-scale-horiz-decr": 0.15,
-        "nose/nose-scale-depth-incr": 0.25,
-        "nose/nose-greek-incr": 0.2,
-        "nose/nose-point-width-decr": 0.2,
-        "mouth/mouth-lowerlip-volume-incr": 0.15,
-        "mouth/mouth-upperlip-volume-decr": 0.05,
-    },
-    skin="skins/young_asian_male/young_asian_male.mhmat",
-    eyes="eyes/low-poly/low-poly.mhclo",
-    eye_tex="eyes/materials/brown_eye.png",
-    eyebrows="eyebrows/eyebrow001/eyebrow001.mhclo",
-    eyelashes="eyelashes/eyelashes01/eyelashes01.mhclo",
-    # 頭髮三層：實心底層（給體積、不透光）＋ 兩組 alpha 髮片（碎髮、瀏海），最後合成一個物件
-    hair="hair/short02/short02.mhclo",
-    hair_cards=[],                      # 現在改用自己長的髮片（grow_hair_cards），不用 MPFB 髮片
-    hair_card_push=1.015,
-    hair_gen=dict(n=700, seed=3, len=(0.055, 0.10), width=(0.014, 0.024), segs=4,
-                  min_z={"front": 1.615, "side": 1.555, "back": 1.50}),
-    hair_tris=9000,
-    hair_tint=(0.10, 0.09, 0.09, 1.0),
-    rig="game_engine",
-)
-OUT = os.path.join(SRC, "work", "01-hero_body.blend")
+CFG = load_cfg()
+OUT = work(CFG, "body")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 
@@ -117,7 +66,7 @@ if n0 > CFG["hair_tris"]:
     bpy.ops.object.modifier_move_to_index(modifier="Dec", index=0)
     bpy.ops.object.modifier_apply(modifier="Dec")
 # 低面數身體代理網格（只當衣服的版型，不匯出）
-proxy = HS.add_mhclo_asset(os.path.join(MPFB_USER, "proxymeshes/male1591/male1591.proxy"), basemesh,
+proxy = HS.add_mhclo_asset(os.path.join(MPFB_USER, CFG.get("proxy", "proxymeshes/male1591/male1591.proxy")), basemesh,
                            asset_type="Proxymeshes", subdiv_levels=0, material_type="NONE")
 proxy.name = CFG["name"] + "_proxy"
 parts["proxy"] = proxy
@@ -168,6 +117,18 @@ sys.path.insert(0, SRC)
 from hair_cards import grow_hair_cards
 gen = grow_hair_cards(hair, rig, CFG["hair_gen"], CFG["name"] + "_hairgen")
 cards.append(gen)
+if CFG.get("hair_clip"):
+    # 底層頭髮前面的瀏海剪掉（z < 門檻、且在額頭前方）→ 露出額頭
+    import bmesh as _bm
+    zc, yrel = CFG["hair_clip"]
+    hbm = _bm.new(); hbm.from_mesh(hair.data)
+    kill = [f for f in hbm.faces if f.calc_center_median().z < zc and f.calc_center_median().y > hcen.y + yrel]
+    _bm.ops.delete(hbm, geom=kill, context="FACES"); hbm.to_mesh(hair.data); hbm.free()
+    print("剪掉底層瀏海面數", len(kill))
+if CFG.get("beard"):
+    from hair_cards import grow_beard
+    bd = grow_beard(basemesh, rig, parts["eyes"], CFG["beard"], CFG["name"] + "_beard")
+    if bd: cards.append(bd)
 bpy.ops.object.select_all(action="DESELECT")
 for c in cards:
     c.select_set(True)
@@ -188,22 +149,72 @@ def soft_scale(objs, center, radius, factor, offset=Vector((0, 0, 0))):
 eyes = parts["eyes"]
 ecs = [v.co for v in eyes.data.vertices if v.co.x > 0]          # 角色右眼（+X）
 ec = sum(ecs, Vector()) / len(ecs)
-EYE_SMALL = 0.96                                                 # 右眼小 4%
+EYE_SMALL = CFG.get("eye_small", 0.96)                           # 右眼小（主角 V0.3.1：4%）
 soft_scale([basemesh, parts["eyelashes"]], ec, 0.030, EYE_SMALL)   # 眼皮、睫毛平滑縮
 for v in eyes.data.vertices:                                     # 眼球本體等比縮
     if v.co.x > 0:
         v.co = ec + (v.co - ec) * EYE_SMALL
 eyes.data.update()
 # 眉毛：左眉高 1.6 mm、眉尾略往上翹；右眉尾略低
+_bt = CFG.get("brow_thick", 1.0)
+if _bt != 1.0:                                                   # 眉毛加粗：每邊沿眉心線上下放大
+    _bv = parts["eyebrows"].data.vertices
+    for sg in (1, -1):
+        side = [v for v in _bv if v.co.x * sg > 0]
+        for v in side:
+            near = [u.co.z for u in side if abs(u.co.x - v.co.x) < 0.004]
+            mid = sum(near) / len(near)
+            v.co.z = mid + (v.co.z - mid) * _bt
+    parts["eyebrows"].data.update()
+BL = CFG.get("brow_lift", (0.0016, 0.0012, 0.0008))   # 左眉抬高、左眉尾上翹、右眉尾下降（公尺）
 brows = parts["eyebrows"]
 for v in brows.data.vertices:
     if v.co.x < 0:
         tail = max(0.0, min(1.0, (-v.co.x - 0.015) / 0.035))
-        v.co.z += 0.0016 + 0.0012 * tail
+        v.co.z += BL[0] + BL[1] * tail
     else:
         tail = max(0.0, min(1.0, (v.co.x - 0.015) / 0.035))
-        v.co.z -= 0.0008 * tail
+        v.co.z -= BL[2] * tail
 brows.data.update()
+
+# ---- 臉部精修（設定檔 sculpt：在最終座標上做平滑的局部移動／縮放）----
+# op: ("move", 中心, 半徑, 位移) / ("scale", 中心, 半徑, (sx, sy, sz))；中心可用 "eye_l" 等錨點＋偏移
+# 套用到身體、眉毛、睫毛；眼球整顆跟著中心點的權重平移
+def _w(d, r):
+    return 0.5 + 0.5 * math.cos(math.pi * d / r) if d < r else 0.0
+def _deform(objs, c, r, fn):
+    for o in objs:
+        for v in o.data.vertices:
+            w = _w((v.co - c).length, r)
+            if w > 0:
+                v.co = v.co.lerp(fn(v.co), w)
+        o.data.update()
+ANCH = {}
+_e = parts["eyes"].data.vertices
+for side, sg in (("eye_r", 1), ("eye_l", -1)):
+    pts = [v.co for v in _e if v.co.x * sg > 0]
+    ANCH[side] = sum(pts, Vector()) / len(pts)
+_hb = rig.data.bones["head"]
+ANCH["head"] = _hb.head_local.copy()
+for op in CFG.get("sculpt", []):
+    kind, anchor, off, r, val = op
+    c = ANCH[anchor] + Vector(off)
+    objs = [basemesh, parts["eyebrows"], parts["eyelashes"]]
+    if kind == "move":
+        d = Vector(val)
+        _deform(objs, c, r, lambda p, d=d: p + d)
+        for side in ("eye_r", "eye_l"):
+            w = _w((ANCH[side] - c).length, r)
+            if w > 0:
+                sg = 1 if side == "eye_r" else -1
+                for v in _e:
+                    if v.co.x * sg > 0:
+                        v.co += d * w
+        parts["eyes"].data.update()
+    elif kind == "scale":
+        sv = Vector(val)
+        _deform(objs, c, r, lambda p, c=c, sv=sv: c + Vector(((p - c).x * sv.x, (p - c).y * sv.y, (p - c).z * sv.z)))
+print("臉部精修", len(CFG.get("sculpt", [])), "項")
 
 # 眼睛大小量測（不對稱確認）
 eyes = parts["eyes"]

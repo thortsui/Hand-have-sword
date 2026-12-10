@@ -84,7 +84,8 @@ vec3 perpA(vec3 u){ return normalize(cross(u,vec3(.31,.17,.93))); }
 //   L＝暖光強度、S＝焦痕（變暗）；兩者都要在外框邊緣前淡到 0，不然看得到邊
 vec3 gHit(vec3 ro,vec3 rd,vec3 up,float t0,float t1,out float ok){ ok=0.; float gz=dot(rd,up); if(gz>-.02) return vec3(0.);
   float tg=-dot(ro,up)/gz; if(tg<t0||tg>t1+.01/(-gz)+.002) return vec3(0.); ok=1.; gNK=nearK(tg); return ro+rd*tg; }
-void addGround(inout vec4 acc,float L,float S){ L*=gNK; S=clamp(S*gNK,0.,1.); acc.rgb+=(1.-acc.a)*vec3(1.,.42,.12)*L; acc.a+=(1.-acc.a)*S; }
+// 2026-12-10：焦痕改由貼地網格 makeScorch 畫（S 不再壓暗，避免雙重變黑）；這裡只留火照在地上的暖光
+void addGround(inout vec4 acc,float L,float S){ L*=gNK; acc.rgb+=(1.-acc.a)*vec3(1.,.42,.12)*L; }
 `;
 
 const MAIN = /* glsl */`
@@ -229,6 +230,65 @@ function volMesh(body, { defines = {}, uniforms = {}, order = 10, near = [0, 0],
   return v;
 }
 function qDefs(mobile, steps, stepsM, extra = {}) { return Object.assign({ JIT: '0.35', STEPS: mobile ? stepsM : steps, OCT_W: mobile ? 3 : 4, OCT_F: mobile ? 1 : 2 }, mobile ? {} : { CORE2: 1 }, extra); }
+
+// ───────────────────────── fx1：地面焦痕（貼地網格，2026-12-10 追加「允許地面效果」）─────────────────────────
+//   一張貼地的方片（離地 0.012、polygonOffset 不閃）：不規則燒黑的焦土＋邊緣一圈灰＋還在發光、慢慢冷卻的餘燼裂紋（黃→橘→暗紅→熄）、冷掉後浮出白灰屑
+//   全模組共用一個著色器（沒有 define → 只多 1 個 program）；手機用 uLo 跳過細的第二層裂紋／灰屑（同一個 program）；用物件池重用
+//   畫在特效本體之前（renderOrder 1）：火焰、地面受光疊在焦痕上面；不寫深度 → 不會擋到怪物或特效
+const GQUAD = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+const GS_VS = /* glsl */`varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const GS_FS = /* glsl */`
+uniform float uA,uF,uHot,uEmb,uSeed,uLo; varying vec2 vP;
+float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float rdg(float n,float k){ return pow(max(1.-abs(n*2.-1.),0.),k); }
+void main(){
+  float r=length(vP); if(r>1.||uA<.003) discard;
+  float n=vn(vec3(vP*2.3,uSeed))*.62+vn(vec3(vP*5.2,uSeed+4.))*.38;
+  float E=uF*(.74+.3*n);                                       // 燒到哪裡：邊界不規則（不是一個圓）
+  float burn=smoothstep(E,E*.62,r);                            // 焦黑（中間最黑）
+  float det=vn(vec3(vP*11.,uSeed+3.));
+  float soot=burn*(.72+.28*det);
+  float ash=smoothstep(E*.55,E*.9,r)*smoothstep(E*1.22,E*.97,r)*(.45+.55*vn(vec3(vP*16.,uSeed+7.)));   // 邊緣一圈灰（斑駁）
+  // 餘燼裂紋：兩層稜線雜訊（大裂縫＋細裂縫），只在焦土裡面
+  float c1=rdg(vn(vec3(vP*4.4,uSeed+13.))*.8+vn(vec3(vP*9.,uSeed+19.))*.2,13.);
+  float c2=uLo>.5?0.:rdg(vn(vec3(vP*13.,uSeed+21.)),18.)*.45*smoothstep(.45,.75,vn(vec3(vP*3.,uSeed+25.)));   // 細裂縫只在一塊塊地方（不然像電路板）
+  float crack=max(c1,c2)*smoothstep(E*.98,E*.35,r);
+  // 溫度：整體冷卻（uEmb）× 斑駁的熱點（同一片地有的地方先冷）＋剛燒時中心更燙（uHot）
+  float heat=clamp(uEmb*(.45+.75*vn(vec3(vP*1.7,uSeed+31.)))+uHot*exp(-r*r*3.5)*.45,0.,1.25);
+  vec3 hc=mix(vec3(.42,.045,.01),vec3(1.,.36,.05),smoothstep(.18,.62,heat));
+  hc=mix(hc,vec3(1.,.74,.34),smoothstep(.85,1.2,heat));
+  float cm=crack*smoothstep(.06,.35,heat);                     // 冷了裂縫就熄
+  float coal=uLo>.5?0.:smoothstep(.68,.9,vn(vec3(vP*7.5,uSeed+41.)))*burn*heat*.22;   // 一小塊一小塊還紅著的炭
+  vec3 em=hc*(cm*heat*1.9+coal);
+  float fl=uLo>.5?0.:smoothstep(.8,.9,vn(vec3(vP*26.,uSeed+51.)))*burn*(1.-smoothstep(.1,.5,heat))*.5;   // 冷掉後浮出的白灰屑
+  float sa=soot*.84, aa=ash*.36*(1.-sa), fa=fl*(1.-sa*.3);
+  vec3 col=vec3(.022,.018,.015)*sa+vec3(.34,.32,.29)*aa+vec3(.5,.48,.45)*fa*.4+em;
+  float a=sa+aa+fa*.2;
+  gl_FragColor=vec4(col,clamp(a,0.,1.))*uA;
+}`;
+function makeScorch(mobile, seed) {
+  const u = { uA: { value: 0 }, uF: { value: 1 }, uHot: { value: 0 }, uEmb: { value: 0 }, uSeed: { value: (seed * 3.17) % 23 }, uLo: { value: mobile ? 1 : 0 } };
+  let s = poolGet('G');
+  if (s) { resetU(s.u, u); resetMesh(s.mesh, 1); }
+  else {
+    const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: GS_VS, fragmentShader: GS_FS, transparent: true, depthWrite: false, depthTest: true,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mesh = new THREE.Mesh(GQUAD, mat); mesh.frustumCulled = false; mesh.renderOrder = 1;
+    s = { mesh, mat, u, _fs: mat.fragmentShader, _in: false };
+    s.free = () => poolPut('G', s, () => {});
+  }
+  s.mesh.visible = false;
+  return s;
+}
+// up＝本物件座標的上方；h＝地面高度（沿 up）；R＝焦痕半徑；a＝整體淡入淡出；f＝燒到多遠（0～1）；hot＝剛燒的中心熱度；emb＝餘燼溫度（1→0 冷卻）
+function setScorch(s, up, h, R, a, f, hot, emb) {
+  const m = s.mesh; m.visible = a > .003 && f > .01 && R > 1e-3; if (!m.visible) return;
+  m.quaternion.setFromUnitVectors(WUP, up); m.position.copy(up).multiplyScalar(h + .012); m.scale.set(R, 1, R);
+  const u = s.u; u.uA.value = Math.min(1, a); u.uF.value = Math.min(1, f); u.uHot.value = hot; u.uEmb.value = emb;
+}
 
 // ───────────────────────── 火星／碎屑（GPU 算位置，不閃爍） ─────────────────────────
 const SPARK_VS = /* glsl */`
@@ -773,6 +833,8 @@ export function createExplosion(opts = {}) {
   const db = makeDebris({ mob: mobile, count: mobile ? 10 : 26, seed, size: .034, spd: 2.1, life: .78, grav: 2.2, rad: .08 });   // fx1：碎屑多數是黑色岩塊
   const sk = makeSparks({ mob: mobile, count: mobile ? 14 : 34, mode: 1, seed: seed + 5, order: 12, size: .022, stretch: .16, spd: 4.2, life: .3, grav: 0, rad: .04, maxL: 22 });
   inner.add(sp.mesh, db.mesh, sk.mesh); const parts = [sp, db, sk]; setNear(parts, b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;   // V0.1.28 PX1：手機省放射長火星的 draw call
+  // 2026-12-10：打在地上（有給 opts.floor）才留焦痕；opts.scorch === false＝呼叫端自己有焦痕（漩渦收尾的大爆炸）
+  const gs = (fl > -box && opts.scorch !== false) ? makeScorch(mobile, seed) : null; if (gs) obj.add(gs.mesh);
   let age = 0; const upL = new THREE.Vector3(), wp = new THREE.Vector3(), wsc = new THREE.Vector3();
   // V0.1.28 PX1：手機直式（森林／鏡頭模式）整團爆炸估計佔畫面 > 20% 就整團縮小（最小 0.3 倍）
   // V0.1.28 PX1：森林／MR（公尺）裡世界縮放上限 1.2（火團半徑約 1.1 公尺）：主程式給天火隕石落地爆炸 ×9.4 → 半徑 9 公尺把鏡頭整個包住、畫面一片橘
@@ -802,9 +864,10 @@ export function createExplosion(opts = {}) {
       u.uFade.value = 1 - sstep(.5, .72, age);
       for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); if (fl > -box) s.u.uFloor.value = fl; }
       b.mesh.visible = age < .74;
+      if (gs) { const ik = inner.scale.x; setScorch(gs, upL, fl * ik, .85 * ik, sstep(0, .06, age) * (1 - sstep(.58, .8, age)), easeOut(age / .25), 1 - sstep(.05, .4, age), 1 - .55 * sstep(.2, .8, age)); }
       return age < .8;
     },
-    dispose() { b.free(); sp.dispose(); db.dispose(); sk.dispose(); },
+    dispose() { b.free(); sp.dispose(); db.dispose(); sk.dispose(); if (gs) gs.free(); },
   };
 }
 
@@ -831,6 +894,7 @@ export function createNova(opts = {}) {
   const db = makeDebris({ mob: mobile, count: mobile ? 10 : 28, seed, size: .045, spd: 2.8, life: 1.05, grav: 2.4, rad: .15 });
   const sk = makeSparks({ mob: mobile, count: mobile ? 16 : 40, mode: 1, seed: seed + 5, order: 12, size: .035, stretch: .16, spd: 7, life: .4, grav: 0, rad: .06, maxL: 24 });
   inner.add(sp.mesh, db.mesh, sk.mesh); const parts = [sp, db, sk]; setNear(parts, b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;   // V0.1.28 PX1：手機省放射長火星的 draw call
+  const gs = makeScorch(mobile, seed); inner.add(gs.mesh);   // 2026-12-10：火環掃過的地方燒黑、留下發光的餘燼裂紋
   let age = 0; const upL = new THREE.Vector3();
   return {
     obj,
@@ -849,9 +913,11 @@ export function createNova(opts = {}) {
       u.uFade.value = 1 - sstep(.85, 1.02, age);
       for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); s.u.uFloor.value = -.35; s.mesh.position.copy(upL).multiplyScalar(.35); }
       b.mesh.visible = age < 1.05;
+      // 焦痕跟著火環往外擴（半徑 RR×1.1）；最後 0.3 秒淡出、餘燼一路冷卻
+      setScorch(gs, upL, 0, RR * 1.12, sstep(0, .1, age) * (1 - sstep(.85, 1.15, age)), (u.uRR.value + u.uRW.value * .5) / (RR * 1.12) * 1.18, 1 - sstep(.1, .6, age), 1 - .62 * sstep(.3, 1.1, age));
       return age < 1.15;
     },
-    dispose() { b.free(); sp.dispose(); db.dispose(); sk.dispose(); },
+    dispose() { b.free(); sp.dispose(); db.dispose(); sk.dispose(); gs.free(); },
   };
 }
 
@@ -914,6 +980,7 @@ export function createPillar(opts = {}) {
   obj.add(v.mesh);
   const em = makeSparks({ mob: mobile, count: mobile ? 26 : 80, mode: 2, seed, order: 11, size: .016, stretch: .02, spd: .45, rad: Rd * 1.1, len: H * 1.15, life: H * 1.2 });
   obj.add(em.mesh); setNear([em], v.u.uNear.value.toArray());
+  const gs = makeScorch(mobile, seed); obj.add(gs.mesh);   // 2026-12-10：柱腳燒黑一圈＋餘燼裂紋
   let age = 0; const upL = new THREE.Vector3(), mn = new THREE.Vector3(), mx = new THREE.Vector3();
   return {
     obj,
@@ -929,9 +996,10 @@ export function createPillar(opts = {}) {
       v.setBox(mn, mx);
       em.u.uT.value = age; em.u.uUp.value.copy(upL); em.u.uLife.value = H * top * 1.2;
       em.mesh.visible = age < 2;
+      setScorch(gs, upL, 0, Rd * 2.7, sstep(0, .12, age) * (1 - sstep(1.5, 2.05, age)), easeOut(age / .35), (1 - end) * (1 - .5 * sstep(.3, 1.2, age)), 1 - .7 * sstep(1.1, 2.05, age));
       return age < 2.05;
     },
-    dispose() { v.free(); em.dispose(); },
+    dispose() { v.free(); em.dispose(); gs.free(); },
   };
 }
 
@@ -1002,6 +1070,7 @@ export function createVortex(opts = {}) {
   obj.add(v.mesh);
   const em = makeSparks({ mob: mobile, count: mobile ? 26 : 84, mode: 3, seed, order: 11, size: .014, stretch: .012, spd: .5, rad: R1 * 1.2, len: H });
   obj.add(em.mesh); setNear([em], v.u.uNear.value.toArray());
+  const gs = makeScorch(mobile, seed); obj.add(gs.mesh);   // 2026-12-10：漩渦腳下燒黑＋餘燼裂紋（螺旋拉長的焦痕）
   let age = 0, boom = null; const upL = new THREE.Vector3(), mn = new THREE.Vector3(), mx = new THREE.Vector3();
   const TC = 2.3; // 塌縮爆開的時間點
   return {
@@ -1023,11 +1092,12 @@ export function createVortex(opts = {}) {
       v.mesh.visible = age < TC + .12; em.mesh.position.copy(upL).multiplyScalar(off);
       em.u.uT.value = age; em.u.uUp.value.copy(upL); em.u.uRad.value = R1 * 1.2 * S; em.u.uLen.value = H * S;
       em.mesh.visible = age < TC;
-      if (age >= TC && !boom) { boom = createExplosion({ mobile, seed: seed + 11, floor: -H * .45 / 1.7 }); boom.obj.scale.setScalar(1.7); obj.add(boom.obj); }
+      if (age >= TC && !boom) { boom = createExplosion({ mobile, seed: seed + 11, floor: -H * .45 / 1.7, scorch: false }); boom.obj.scale.setScalar(1.7); obj.add(boom.obj); }
       if (boom) { boom.obj.position.copy(upL).multiplyScalar(H * .45); if (!boom.update(t, dt)) { boom.obj.visible = false; } }
+      setScorch(gs, upL, 0, R1 * 1.45, sstep(0, .2, age) * (1 - sstep(TC, TC + .8, age)), easeOut(age / .6), (1 - col) * .8 + col * .5, 1 - .6 * sstep(TC - .2, TC + .8, age));
       return age < TC + .82;
     },
-    dispose() { v.free(); em.dispose(); if (boom) boom.dispose(); },
+    dispose() { v.free(); em.dispose(); if (boom) boom.dispose(); gs.free(); },
   };
 }
 

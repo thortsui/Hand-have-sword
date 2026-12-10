@@ -7,10 +7,17 @@ from common import *
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-prefix = argv[0] if argv else os.path.join(PREVIEW, "01-hero")
-engine = argv[1] if len(argv) > 1 else "eevee"
-glb = argv[2] if len(argv) > 2 and argv[2] != "-" else None
-views = argv[3:] or ["front", "side", "back", "q34", "face"]
+CFG = load_cfg()
+if argv and argv[0] == "auto":
+    # python run_all.py <角色> preview：拍桌機版 GLB，視角用 CFG["preview_views"]
+    prefix = os.path.join(PREVIEW, CFG["file"]); engine = "eevee"
+    glb = os.path.join(CHARS, CFG["file"] + ".glb")
+    views = CFG.get("preview_views", ["front", "q34", "face", "walk"])
+else:
+    prefix = argv[0] if argv else os.path.join(PREVIEW, CFG["file"])
+    engine = argv[1] if len(argv) > 1 else "eevee"
+    glb = argv[2] if len(argv) > 2 and argv[2] != "-" else None
+    views = argv[3:] or ["front", "side", "back", "q34", "face"]
 
 if glb:
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -84,14 +91,21 @@ def rest():
     sc.frame_set(0)
 
 for v in views:
-    if v in ("front", "side", "back", "q34", "face"):
+    if v in ("front", "side", "back", "q34", "face", "face_hd"):
         rest()
+        if CFG.get("preview_pose"):          # 例如拿著花籃的角色：正面圖用 idle 第 0 格
+            set_action(CFG["preview_pose"], 0.0)
     if v == "front": shoot("front", 0, 1.0, 4.2, 0.88)
     elif v == "side": shoot("side", 90, 1.0, 4.2, 0.88)
     elif v == "back": shoot("back", 180, 1.0, 4.2, 0.88)
     elif v == "q34": shoot("q34", 35, 1.2, 4.2, 0.88)
-    elif v == "face": shoot("face", 12, 1.58, 0.75, 1.58, lens=60)
-    elif v in ("walk", "cast", "idle", "wave", "talk", "enter", "walk_happy"):
+    elif v == "face":
+        fz = CFG.get("face_z", 1.58)
+        shoot("face", 12, fz, 0.75, fz, lens=60)
+    elif v == "face_hd":
+        fz = CFG.get("face_z", 1.58)
+        shoot("face_hd", 8, fz, 0.55, fz - 0.01, lens=85)
+    elif v in ("walk", "cast", "idle", "wave", "talk", "enter", "walk_happy", "lean_out"):
         for k, fr in enumerate((0.0, 0.25, 0.5, 0.75)):
             if set_action(v, fr):
                 shoot("%s%d" % (v, k + 1), 60 if v != "cast" else 30, 1.1, 4.4, 0.85)

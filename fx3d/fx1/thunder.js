@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 // 1 號特效（精緻寫實版）雷系：從 classic 改來。閃電更細更俐落（亮白核心＋藍紫外緣、粗細有變化、會閃爍與重劈），
 // 拿掉大片紫色光暈與電漿罩；加上地面焦痕（裂縫發光→餘燼）、飛濺的土石碎塊、橘色火星與煙。
+// 2026-12-10 地面效果：焦痕改成樹枝狀電紋（白紫電光→橘色餘燼→由外往內冷成暗紅）＋外緣灰燼；爆炸、漩渦在主程式給了 opts.floor／opts.ground 時也畫。
 // 雷系 3D 特效模組：所有閃電都是 3D 折線（中點位移＋分岔），以「沿著路徑、寬度朝向鏡頭」的帶狀網格繪製，
 // 從任何角度看都是同一條立體閃電；電漿核心是球體網格＋沿視線取樣的體積 shader；光暈與火花用 billboard。
 // 動畫一律由（時間＋種子）決定，不用 Math.random。
@@ -352,20 +353,50 @@ function rockArc(db, r, t, spd, up, g, hotK, a, ground = true, sz = 1) {
 
 // ---------------- fx1 共用：地面焦痕（不規則燒黑的地面＋發光裂縫，裂縫由白紫閃電色冷卻成橘紅餘燼） ----------------
 const SC_VS = `varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const SC_FS = `uniform float uA; uniform float uHot; uniform float uEmb; uniform float uSeed; varying vec2 vP; ${NOISE}
-void main(){ float r=length(vP); if(r>1.) discard; float an=atan(vP.y,vP.x);
+// 地面效果（2026-12-10 允許地面效果）：
+//   焦土（不規則燒黑）＋樹枝狀電紋（Lichtenberg：粗主幹從中心往外一路分岔成細枝，沿電紋的土也燒黑）＋外緣一圈淺灰的灰燼斑；
+//   電紋先是白紫的電光（uHot），接著變成橘色餘燼（uEmb），冷卻（uCool 0→1）時由外往內轉暗紅、熄掉，只剩燒黑的紋路。
+//   手機（uQ＝0）：少一層最細的分枝、不做扭曲（同一個著色器，不多 program）
+const SC_FS = `uniform float uA; uniform float uHot; uniform float uEmb; uniform float uCool; uniform float uSeed; uniform float uQ; varying vec2 vP; ${NOISE}
+float rdg(vec3 p){ return 1.-abs(vn(p)*2.-1.); }
+void main(){ float r=length(vP); if(r>1.) discard; vec2 dir=vP/max(r,1e-4);
  vec3 s=vec3(vP*2.6,uSeed); float n=vn(s)*.55+vn(s*2.3+4.)*.3+vn(s*5.1+9.)*.15;
- float edge=.48+.45*n; float burn=smoothstep(edge,edge*.5,r);
- float soot=burn*(.65+.35*vn(vec3(an*9.,r*3.,uSeed+5.)));
- float cn=vn(vec3(vP*4.6,uSeed+13.))*.75+vn(vec3(vP*11.,uSeed+17.))*.25; float crack=pow(1.-abs(cn*2.-1.),14.)*smoothstep(1.,.2,r/edge);
- vec3 em=(vec3(.82,.78,1.)*uHot+vec3(1.,.38,.1)*uEmb)*crack*1.8+vec3(.75,.72,1.)*uHot*exp(-r*r*18.)*.6;
- float a=soot*.85*uA; gl_FragColor=vec4(vec3(.02,.017,.015)*a+em*uA,a); }`;
-function scorchMat() { return new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uHot: { value: 0 }, uEmb: { value: 0 }, uSeed: { value: 0 } }, vertexShader: SC_VS, fragmentShader: SC_FS, ...PM, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
-function scorch(seed, order = 0) {
-  const it = fxMesh('SC', geoC('scorch', () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), scorchMat, u => { u.uA.value = 0; u.uHot.value = 0; u.uEmb.value = 0; u.uSeed.value = (seed % 97) * 1.37; }, order);
+ float edge=.44+.4*n; float burn=smoothstep(edge,edge*.5,r);
+ float soot=burn*(.62+.38*vn(vec3(dir*4.,r*3.+uSeed+5.)));
+ // 灰邊：焦痕外緣一圈淺灰的灰燼（斑駁、不是一圈均勻的光環）
+ float ab=smoothstep(edge*.6,edge*.95,r)*smoothstep(edge*1.45,edge*1.02,r);
+ float ash=ab*(.2+.8*smoothstep(.42,.68,vn(vec3(vP*17.,uSeed+21.))));
+ // 樹枝狀電紋：極座標上「角度方向密、半徑方向疏」的稜線雜訊 → 沿半徑的細線；越往外層數越多（越細）→ 主幹往外分岔
+ vec2 w=(vec2(vn(vec3(vP*3.2,uSeed+31.)),vn(vec3(vP*3.2,uSeed+37.)))-.5)*(.3+.45*uQ);
+ if(uQ>.5) w+=(vec2(vn(vec3(vP*13.,uSeed+43.)),vn(vec3(vP*13.,uSeed+47.)))-.5)*.16;   // 細的扭曲 → 電紋一折一折的（不是平滑的髮絲）
+ vec2 d2=normalize(dir+w);
+ float L=.52+.46*vn(vec3(d2*2.5,uSeed+41.)); float reach=smoothstep(L,L-.18,r)*smoothstep(.015,.07,r);
+ float tp=mix(10.,26.,clamp(r,0.,1.));
+ float b0=pow(rdg(vec3(d2*2.4,r*1.5+uSeed*.7)),tp);
+ float b1=pow(rdg(vec3(d2*5.2+7.,r*3.+uSeed*.7+3.)),tp*1.25)*smoothstep(.12,.32,r);
+ float b2=uQ>.5?pow(rdg(vec3(d2*10.5+13.,r*4.2+uSeed*.7+6.)),tp*1.5)*smoothstep(.3,.55,r):0.;
+ float br=max(b0,max(b1*.85,b2*.7))*reach;
+ // 焦土裡細碎的龜裂（熱脹裂開的土）
+ float cn=vn(vec3(vP*4.6,uSeed+13.))*.75+vn(vec3(vP*11.,uSeed+17.))*.25; float crk=pow(1.-abs(cn*2.-1.),16.)*burn;
+ // 冷卻：外圈的細枝先熄、轉暗紅；中心最後冷
+ float outer=smoothstep(.12,.85,r), heat=clamp(1.-uCool*(.45+.9*outer),0.,1.);
+ vec3 embC=mix(vec3(.55,.07,.02),vec3(1.,.46,.13),heat);
+ vec3 em=vec3(.84,.8,1.)*uHot*br*(2.1-.9*outer)+vec3(.62,.58,1.)*uHot*pow(br,.35)*reach*.18*(1.-outer)
+   +embC*uEmb*heat*(br*1.6+crk*.9*(1.-outer*.5))
+   +vec3(.75,.72,1.)*uHot*exp(-r*r*18.)*.6+embC*uEmb*heat*exp(-r*r*12.)*.3;
+ float aS=max(soot*.88,br*.72);
+ float aAsh=ash*.55*(1.-aS);
+ vec3 c=vec3(.02,.017,.015)*aS+vec3(.31,.295,.28)*aAsh;
+ gl_FragColor=vec4((c+em)*uA,(aS+aAsh)*uA); }`;
+function scorchMat() { return new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uHot: { value: 0 }, uEmb: { value: 0 }, uCool: { value: 0 }, uSeed: { value: 0 }, uQ: { value: 1 } }, vertexShader: SC_VS, fragmentShader: SC_FS, ...PM, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
+function scorch(seed, order = 0, mob = CUR_MOB) {
+  const it = fxMesh('SC', geoC('scorch', () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), scorchMat, u => { u.uA.value = 0; u.uHot.value = 0; u.uEmb.value = 0; u.uCool.value = 0; u.uSeed.value = (seed % 97) * 1.37; u.uQ.value = mob ? 0 : 1; }, order);
   it.mesh.position.y = 0.012; it.mesh.visible = false; return it;
 }
-function setScorch(it, R, a, hot, emb) { const u = it.mat.uniforms; u.uA.value = a; u.uHot.value = hot; u.uEmb.value = emb; it.mesh.visible = a > 0.003; it.mesh.scale.set(R, 1, R); }
+// R＝半徑（招式範圍）；cool＝冷卻程度 0..1；zk＝z 方向的比例（漩渦底下的焦痕是橢圓）
+function setScorch(it, R, a, hot, emb, cool = 0, zk = 1) { const u = it.mat.uniforms; u.uA.value = a; u.uHot.value = hot; u.uEmb.value = emb; u.uCool.value = cool; it.mesh.visible = a > 0.003; it.mesh.scale.set(R, 1, R * zk); }
+// 地面高度（本物件座標）：opts.floor（數字）或 opts.ground＝true（用 def）；都沒給＝不知道地面在哪 → null（不畫地面痕跡）
+function floorOf(opts, def) { return typeof opts.floor === 'number' ? opts.floor : opts.ground === true ? def : null; }
 
 // 由原點往外的放射閃電＋火花（爆炸、漩渦收尾、天雷落點共用）。upb＝往上偏多少（0＝四面八方）
 const _bo = {}, _bs = [0, 0, 0], _be = [0, 0, 0], _bd = [0, 0, 0];
@@ -540,6 +571,9 @@ export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
 export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
   const mob = !!opts.mobile, DUR = opts.dur ?? 0.5, seed = opts.seed ?? 7;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  // 地面痕跡：只有主程式告訴我們地面在哪（opts.floor＝地面高度，本物件座標，例如 -0.3；或 opts.ground＝true＝爆炸就在地面上）而且雷劈得到地面時才畫
+  const FL = floorOf(opts, 0), FH = FL === null ? 9 : Math.max(0, -FL), RG = FH < 1.05 ? Math.sqrt(Math.max(0, 1.3 * 1.3 - FH * FH)) : 0;
+  const scIt = RG > 0.2 ? scorch(seed, 0, mob) : null; if (scIt) { scIt.mesh.position.y = FL + 0.012; obj.add(scIt.mesh); }
   const smoke = glows(mob ? 4 : 7, { order: 0, depthTest: true }); obj.add(smoke.mesh);
   const deb = debris(mob ? 10 : 24, { order: 2 }); obj.add(deb.mesh);
   const rib = ribbons(mob ? 5200 : 12000, { order: 3, depthTest: false, coreW: 0.38 }); obj.add(rib.mesh);
@@ -547,6 +581,7 @@ export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
   const A = [0, 0, 0];
   function update(t) {
     const e = clamp(t / DUR, 0, 1); autoNear(obj, opts); rib.begin(); gl.begin(); smoke.begin(); deb.begin();
+    if (scIt) setScorch(scIt, Math.min(1.1, RG) * (0.6 + 0.4 * sstep(0, 0.12, e)), 0.85 * sstep(0, 0.08, e) * (1 - sstep(0.75, 1, e)), 1.1 * Math.exp(-t * 9), 0.8 * sstep(0.04, 0.3, e), sstep(0.2, 1, e));
     burst(rib, seed, t, { n: mob ? 8 : 18, len: 1.2, w: 0.04, dur: DUR, mob, sparks: mob ? 12 : 46, upb: 0.4 });
     // 土石碎塊
     const ND = mob ? 10 : 24, fade = 1 - sstep(DUR * 0.7, DUR, t);
@@ -563,7 +598,7 @@ export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
     rib.end(); gl.end(); smoke.end(); deb.end();
     return t < DUR;
   }
-  return api(obj, update, [smoke, deb, rib, gl]);
+  return api(obj, update, scIt ? [scIt, smoke, deb, rib, gl] : [smoke, deb, rib, gl]);
 }
 
 // ================== 4. 大範圍爆發（1 秒，地面電環） ==================
@@ -582,7 +617,7 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   function update(t) {
     const e = clamp(t / DUR, 0, 1); autoNear(obj, opts); rib.begin(); gl.begin(); gl0.begin();
     const R = 0.15 + (RMAX - 0.15) * (1 - Math.pow(1 - e, 2.4)), A0 = sstep(0, 0.05, e) * Math.pow(1 - e, 1.1), fl = flicker(seed, t), Ab = A0 * fl;
-    setScorch(scIt, Math.min(R * 1.02, RMAX), 0.9 * sstep(0, 0.15, e) * (1 - sstep(0.75, 1, e)), 0.9 * A0, 0.7 * sstep(0.1, 0.4, e) * (1 - sstep(0.7, 1, e)));
+    setScorch(scIt, Math.min(R * 1.02, RMAX), 0.9 * sstep(0, 0.15, e) * (1 - sstep(0.75, 1, e)), 0.9 * A0, 0.8 * sstep(0.08, 0.35, e), sstep(0.3, 0.95, e));   // 最後 25% 淡出；電紋白紫→橘→暗紅
     const WH = 0.35 * (1 - 0.5 * e); wall.scale.set(R, WH, R); wall.position.y = WH / 2; wall.material.uniforms.uT.value = t * 3; setA(wallIt, 0.45 * A0);
     band.scale.set(R, R, 0.6 + 0.3 * R); band.material.uniforms.uT.value = t * 3; setA(bandIt, 0.55 * A0);
     const k = Math.floor(t * 20), kc = Math.floor(t * 10);
@@ -641,7 +676,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
     autoNear(obj, opts); rib.begin(); gl.begin(); gl0.begin(); deb.begin();
     const k = Math.floor(t * 30), kc = Math.floor(t * 9), top = HT + 0.3, fl = flicker(seed, t), Af = A0 * fl;
     col.material.uniforms.uT.value = t; setA(colIt, 0.16 * Af * grow);
-    setScorch(scIt, 1.15 * (0.75 + 0.25 * sstep(0, 0.3, t)), 0.9 * sstep(0.03, 0.2, t) * (1 - sstep(DUR - 0.3, DUR, t)), 0.8 * Af, 0.6 * sstep(0.2, 0.8, t) * A0);
+    setScorch(scIt, 1.15 * (0.75 + 0.25 * sstep(0, 0.3, t)), 0.9 * sstep(0.03, 0.2, t) * (1 - sstep(DUR * 0.75, DUR, t)), 0.8 * Af, 0.75 * sstep(0.15, 0.6, t), sstep(DUR * 0.35, DUR * 0.95, t));   // 最後 25% 淡出
     // 主閃電（亮白、粗細有變化、很多細分岔；重劈時換形）
     const rc = RNG(seed, 1, kc), rf = RNG(seed, 2, k);
     const tx = (rc() - .5) * 0.3, tz = (rc() - .5) * 0.3;
@@ -692,6 +727,9 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
   const mob = !!opts.mobile, DUR = opts.dur ?? 2.8, RMAX = opts.radius ?? 1.4, seed = opts.seed ?? 51;
   const T1 = DUR - 0.42, T2 = DUR - 0.28, FD = 1.3;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
+  // 地面痕跡：漩渦盤是直立的（面向鏡頭），最下緣碰地；主程式要告訴我們地面在哪（opts.floor 或 opts.ground＝true＝盤的最下緣 y＝-radius）才畫
+  //   （鏡頭／MR 畫面漩渦浮在手前方，沒有地面 → 不畫，否則會有一塊黑影浮在半空）。盤緣磨地 → 沿盤面（x）拉長的橢圓焦痕，塌縮爆開時電紋再亮一次
+  const FL = floorOf(opts, -RMAX), scIt = FL !== null ? scorch(seed, 0, mob) : null; if (scIt) { scIt.mesh.position.y = FL + 0.012; obj.add(scIt.mesh); }
   const gl0 = glows(2, { order: 0 }); obj.add(gl0.mesh);
   const dg = geoC('vx' + (mob ? 1 : 0), () => { const dg = new THREE.RingGeometry(0.0, 1, mob ? 40 : 56, mob ? 7 : 10); const pa = dg.attributes.position;
     for (let i = 0; i < pa.count; i++) { const r = Math.hypot(pa.getX(i), pa.getY(i)); pa.setZ(i, -FD * Math.pow(1 - r, 2)); }
@@ -707,6 +745,8 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
     const pre = clamp(t / T1, 0, 1), col = clamp((t - T1) / (T2 - T1), 0, 1), post = clamp((t - T2) / (DUR - T2), 0, 1);
     const R = t < T2 ? RMAX * (1 - 0.55 * pre * pre) * (1 - sstep(0, 1, col) * 0.97) : 0.0001;
     const rot = 1.5 * t + 1.3 * t * t, bright = (0.6 + 0.9 * pre) * (t < T2 ? 1 : 0), fadeIn = sstep(0, 0.25, t);
+    if (scIt) { const tb = Math.max(0, t - T2), ig = tb > 0 ? Math.exp(-tb * 14) : 0;
+      setScorch(scIt, RMAX * (0.55 + 0.25 * sstep(0.2, 1.6, t)), 0.8 * sstep(0.15, 0.9, t) * (1 - sstep(DUR * 0.75, DUR, t)), 0.35 * fadeIn * flicker(seed + 3, t) * (t < T2 ? 1 - pre * 0.5 : 0) + 1.2 * ig, 0.7 * sstep(0.3, 1.2, t), Math.min(1, sstep(0.8, DUR, t) * (1 - 0.6 * ig)), 0.55); }
     disk.scale.set(R, R, R); disk2.scale.set(R * 0.72, R * 0.72, -R * 0.55); disk2.rotation.z = 1.1; disk.material.uniforms.uRot.value = rot * 0.6; disk.material.uniforms.uT.value = t; setA(diskIt, (0.6 + 0.4 * pre) * fadeIn * (t < T2 ? 1 : 0)); disk2.visible = disk.visible;
     // 螺旋電弧：很多條細的，一圈圈往中心捲
     const ARMS = mob ? 5 : 12;
@@ -742,7 +782,7 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
     rib.end(); gl.end(); gl0.end();
     return t < DUR;
   }
-  return api(obj, update, [gl0, diskIt, rib, gl]);
+  return api(obj, update, scIt ? [scIt, gl0, diskIt, rib, gl] : [gl0, diskIt, rib, gl]);
 }
 
 // ================== 7. 天雷：從斜上方直劈而下 ==================
@@ -781,7 +821,8 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
     // 雲端的光（小）
     gl0.add(S[0], S[1], S[2], 1.2, VIO[0] * 0.7, VIO[1] * 0.7, VIO[2] * 0.7, 0.2 * A0, 0);
     if (landed) {
-      setScorch(scIt, 1.2 * (0.7 + 0.3 * sstep(0, 0.12, tr)), 0.9 * sstep(0, 0.06, tr) * (1 - sstep(DUR - TL - 0.1, DUR - TL, tr)), Math.min(1.2, ret * 0.6) * A0, 0.6 * sstep(0.05, 0.3, tr) * A0);
+      const fs = Math.max(DUR * 0.75, TL + 0.4 * (DUR - TL));   // 最後 25% 淡出（落地後太短時至少留 40% 給焦痕）
+      setScorch(scIt, 1.2 * (0.7 + 0.3 * sstep(0, 0.12, tr)), 0.9 * sstep(0, 0.06, tr) * (1 - sstep(fs, DUR, t)), Math.min(1.2, ret * 0.6), 0.8 * sstep(0.03, 0.2, tr), sstep(0.1, Math.max(0.15, DUR - TL), tr));
       burst(rib, seed + 3, tr, { n: mob ? 6 : 16, len: 1.0, w: 0.036, dur: DUR - TL, mob, sparks: mob ? 12 : 60, up: true });
       for (let j = 0; j < (mob ? 5 : 9); j++) {
         const r2 = RNG(seed, 80 + j, Math.floor(t * 12)), f2 = RNG(seed, 90 + j, k); const a = (j + r2()) / 9 * 6.28, L = 0.6 + 0.6 * r2();

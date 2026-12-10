@@ -433,47 +433,98 @@ function glowMesh(col, size, mob = false) {
 }
 // 效能：光暈淡到看不見（貢獻不到半個色階）就不畫
 function glowSet(g, op, size) { g.material.uniforms.uOpacity.value = op; g.material.uniforms.uSize.value = size; g.visible = op > 0.0015; }
-// 地面裂紋（貼地的圓盤）：放射主裂＋龜裂網，裂縫裡透熔岩光
-const GROUND_VS = /* glsl */`varying vec3 vOP; void main(){ vOP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+// 地面痕跡（2026-12-10 追加：允許地面效果）：貼地平面（離地約 1.5 公分、polygonOffset），一個著色器、全部土系招式共用（材質池 'GR'）
+//   寫實的地裂：從中心放射的主裂（有寬窄、各自長短）＋龜裂網（一塊塊地板深淺不同）＋裂縫兩側翻起的地塊邊緣（朝光亮、背光暗）＋縫底透出、慢慢冷卻的熔岩光
+//   ＋散落的碎石（有亮面與影子）＋一層落下的塵土。外緣用雜訊切成不規則（不是圓、不畫圈）；uLite＝手機版（不算龜裂網）
+const GROUND_VS = /* glsl */`uniform float uMaxR; varying vec2 vP; void main(){ vP=position.xz*uMaxR; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const GROUND_FS = /* glsl */`
-uniform float uR,uGlow,uOpacity,uSeed,uMaxR,uK,uFill;
-varying vec3 vOP;
+uniform float uR,uGlow,uOpacity,uSeed,uMaxR,uK,uLite,uDust;
+varying vec2 vP;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 vec2 h22(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
-float vor2(vec2 x){ vec2 i=floor(x),f=fract(x); vec2 mg,mr; float md=8.;
+vec2 vor2(vec2 x){ vec2 i=floor(x),f=fract(x); vec2 mg,mr; float md=8.;
   for(int y=-1;y<=1;y++)for(int xx=-1;xx<=1;xx++){ vec2 g=vec2(xx,y); vec2 r=g+h22(i+g)-f; float d=dot(r,r); if(d<md){md=d;mr=r;mg=g;} }
-  md=8.; for(int y=-1;y<=1;y++)for(int xx=-1;xx<=1;xx++){ vec2 g=mg+vec2(xx,y); vec2 r=g+h22(i+g)-f; if(dot(mr-r,mr-r)>1e-5) md=min(md,dot(.5*(mr+r),normalize(r-mr))); }
-  return md; }
+  vec2 cid=i+mg; md=8.;
+  for(int y=-1;y<=1;y++)for(int xx=-1;xx<=1;xx++){ vec2 g=mg+vec2(xx,y); vec2 r=g+h22(i+g)-f; if(dot(mr-r,mr-r)>1e-5) md=min(md,dot(.5*(mr+r),normalize(r-mr))); }
+  return vec2(md,h21(cid*1.7+uSeed)); }
 vec3 lava(float x){ x=clamp(x,0.,1.4); vec3 c=mix(vec3(.35,.03,.0),vec3(1.,.3,.03),smoothstep(0.,.4,x)); c=mix(c,vec3(1.,.68,.2),smoothstep(.35,.8,x)); return mix(c,vec3(1.,.96,.82),smoothstep(.8,1.3,x)); }
+// 一組 K 條放射裂線（裂線沿半徑左右扭動）：x＝到最近一條的帶號距離（世界單位）、y＝第幾條
+vec2 rcrack(float a,float r,float K,float sd){ float wob=(n2(vec2(r*2.3,sd+1.))-.5)*.55+(n2(vec2(r*8.,sd+4.))-.5)*.14+(n2(vec2(r*26.,sd+2.))-.5)*.05/max(r,.3); float fa=a/6.2831853*K+wob+sd*.37; float c=mod(floor(fa+.5),K); return vec2((fract(fa+.5)-.5)/K*6.2831853*r,c); }
 void main(){
-  vec2 q=vOP.xz; float r=length(q); float a=atan(q.y,q.x);
-  float wob=n2(vec2(r*3.,uSeed))-.5;
-  float fr=abs(fract(a/6.2831853*uK+wob*.35+n2(vec2(r*9.,uSeed+4.))*.08)-.5)/uK*6.2831853*r;   // 放射主裂（離裂線的距離，世界單位）
-  float br=n2(vec2(a*uK*.5,uSeed+9.));  // 主裂在某些角度斷掉
-  float w=.03*(1.-.6*r/uMaxR)+.006;
-  float main=smoothstep(w,w*.2,fr)*smoothstep(.25,.45,br+.2)*smoothstep(uMaxR,uMaxR*.55,r);
-  float cell=vor2(q*2.1+uSeed);
-  float net=smoothstep(.045,.0,cell)*smoothstep(uMaxR*.85,uMaxR*.1,r)*smoothstep(.35,.6,n2(q*2.+uSeed+2.));
-  float front=uR+(n2(vec2(a*3.,uSeed))-.5)*.25*uR;
-  float vis=smoothstep(front,front-.15,r);
-  float cr=max(main,net*.85)*vis;
-  float core=max(main*smoothstep(w*.55,0.,fr),net*smoothstep(.02,0.,cell))*vis;
-  float dust=smoothstep(.2,0.,min(fr,cell*.6))*.22*vis*smoothstep(uMaxR,uMaxR*.3,r);
-  float fill=uFill*vis*smoothstep(uMaxR,uMaxR*.75+(n2(q*3.+uSeed)-.5)*.3,r);   // 破開的土面（邊緣不規則）
-  float grain=n2(q*14.+uSeed)*.5+n2(q*37.)*.5;
-  vec3 soilc=mix(vec3(.24,.2,.16),vec3(.42,.37,.31),grain);
-  vec3 c=mix(vec3(.3,.23,.17),vec3(.05,.035,.025),cr);
-  c=mix(soilc*(1.-.5*cr),c,max(cr,1.-fill));
-  float al=max(max(cr,dust),fill*(.75+.25*grain));
-  vec3 e=lava(core*uGlow*(1.1-.5*r/uMaxR))*core*uGlow;
-  al*=uOpacity; c=c*al+e*uOpacity;
-  if(al<.003&&dot(e,e)<1e-5) discard;
-  gl_FragColor=vec4(c,al);
+  vec2 q=vP; float r=length(q); if(r>uMaxR||uOpacity<.003) discard;
+  float a=atan(q.y,q.x), rn=r/uMaxR;
+  float bn=n2(vec2(a*1.9+uSeed,uSeed*.7))*.65+n2(vec2(a*5.1+3.,uSeed))*.35;
+  float edgeR=uMaxR*(.48+.44*bn);                                        // 破開範圍的外緣：隨角度大小不一（不是圓）
+  float front=uR*(.7+.6*n2(vec2(a*2.6,uSeed+7.)));                       // 裂開的前緣（各方向快慢不同）
+  float vis=smoothstep(front+.02,front-.3,r); if(vis<=.001) discard;
+  vec2 L=normalize(vec2(.45,.55));
+  // 放射主裂：兩組（主裂從中心附近出發；次裂從半路才裂開、比較細），取離得近的那條；每條自己的起點、長度、寬度，越往外越細
+  vec2 k1=rcrack(a,r,uK,uSeed), k2=rcrack(a,r,floor(uK*.7),uSeed+5.3);
+  float h1=h21(vec2(k1.y+3.1,uSeed)), h2=h21(vec2(k2.y+8.7,uSeed));
+  float st1=uMaxR*.1*h1, len1=uMaxR*(.5+.48*h21(vec2(k1.y,uSeed+6.)));
+  float st2=uMaxR*(.28+.3*h2), len2=uMaxR*(.55+.4*h21(vec2(k2.y,uSeed+9.)));
+  float w1=(.042*(1.-.45*rn)+.013)*smoothstep(len1,len1*.35,r)*smoothstep(st1,st1+.2,r)*(.7+.6*h21(vec2(k1.y,uSeed+2.)));
+  float w2=(.03*(1.-.4*rn)+.008)*smoothstep(len2,len2*.5,r)*smoothstep(st2,st2+.25,r)*step(.3,h2);
+  bool use2=abs(k2.x)-w2<abs(k1.x)-w1;
+  float off=use2?k2.x:k1.x, cid=use2?k2.y+17.:k1.y, w=use2?w2:w1, ad=abs(off);
+  float tap=clamp(w/.03,0.,1.);
+  float cr=w<.002?0.:1.-smoothstep(w*.55,w,ad);
+  float dp=clamp(1.-ad/max(w,1e-4),0.,1.);
+  // 龜裂網（一塊塊地板）
+  float netM=smoothstep(edgeR,edgeR*.55,r), net=0., ndp=0., pid=.5, lip=0.;
+  if(uLite<.5&&netM>0.){ vec2 vc=vor2(q*2.6+uSeed); pid=vc.y; float nm=netM*smoothstep(.25,.55,n2(q*1.6+uSeed+2.));
+    float cz=smoothstep(uMaxR*.38,uMaxR*.05,r); nm=max(nm,cz);
+    float nw=.026*nm+.005*netM+.012*cz; net=(1.-smoothstep(nw*.5,nw,vc.x))*netM; ndp=clamp(1.-vc.x/max(nw,1e-4),0.,1.)*netM; lip=smoothstep(nw*2.8,nw,vc.x)*(1.-net)*netM; }
+  // 主裂兩側翻起的地塊邊緣：朝光那側亮、背光那側暗
+  vec2 rd=q/max(r,1e-4), pn=vec2(-rd.y,rd.x)*sign(off);
+  float mlip=smoothstep(w*2.6,w,ad)*(1.-cr)*step(.002,w), lit=dot(pn,L);
+  // 土面：破開的土（每塊地板深淺不同）
+  float g1=n2(q*13.+uSeed), g2=n2(q*41.+uSeed*1.3);
+  float fill=smoothstep(edgeR,edgeR*.72,r);
+  vec3 c=mix(vec3(.16,.13,.1),vec3(.32,.27,.21),g1*.7+g2*.3)*(.8+.4*pid);
+  float al=fill*(.38+.22*g1);
+  c=mix(c,vec3(.5,.44,.36)*(.75+.3*g2),clamp(mlip*max(lit,0.)*.85+lip*.3,0.,1.));
+  c*=1.-.5*mlip*max(-lit,0.);
+  al=max(al,mlip*(.55+.2*max(lit,0.))); al=max(al,lip*.35*fill);
+  // 裂縫裡：越深越黑，縫底透出熔岩光（uGlow 慢慢冷卻）
+  float C=max(cr,net), D=max(cr*dp,net*ndp);
+  c=mix(c,mix(vec3(.1,.075,.055),vec3(.012,.008,.006),smoothstep(0.,.55,D)),C);
+  al=max(al,C*.95);
+  float core=pow(D,2.2)*C*(.35+.65*smoothstep(.3,.6,n2(vec2(r*3.5,cid*3.7+uSeed))));
+  c*=1.-.3*smoothstep(uMaxR*.3,0.,r)*fill;
+  vec3 em=lava(core*uGlow*(1.15-.55*rn))*core*uGlow*(1.-.45*rn);
+  em+=vec3(1.,.32,.05)*exp(-ad*30.)*uGlow*.12*tap*fill;                  // 主裂旁一點熱
+  // 碎石：每格最多一顆，靠近裂縫的比較多；亮面＋往背光方向的影子
+  vec2 gq=q*8.+uSeed, gi=floor(gq), gf=fract(gq)-.5, hp=h22(gi);
+  vec2 dd=gf-(hp-.5)*.36; float pr=.1+.14*h21(gi+7.1);
+  float keep=step(.62,hp.x*.65+(1.-smoothstep(0.,.3,ad))*.55+(1.-rn)*.2)*fill*(1.-C);
+  float pb=(1.-smoothstep(pr*.75,pr,length(dd*vec2(1.,1.3))))*keep;
+  float psh=(1.-smoothstep(pr*.7,pr*1.2,length(dd+L*.07)))*keep*(1.-pb);
+  c=mix(c,vec3(.03,.025,.02),psh*.7); al=max(al,psh*.55);
+  c=mix(c,vec3(.36,.31,.26)*(.55+.6*clamp(dot(dd/pr,L)*.9+.3,0.,1.))*(.8+.4*hp.y),pb); al=max(al,pb);
+  // 落下的塵土（一開始濃、慢慢散）
+  float du=uDust*fill*smoothstep(.35,.7,n2(q*2.2+uSeed+9.)*.7+g1*.3)*(1.-.6*C);
+  c=mix(c,vec3(.52,.46,.37),du*.55); al=max(al,du*.5);
+  al*=vis*uOpacity; em*=vis*uOpacity;
+  if(al<.003&&dot(em,em)<1e-5) discard;
+  gl_FragColor=vec4(c*al+em,al);
 }`;
-function groundMat(maxR, seed, K = 9) {
-  return new THREE.ShaderMaterial({ uniforms: { uR: { value: 0 }, uGlow: { value: 1 }, uOpacity: { value: 1 }, uSeed: { value: seed }, uMaxR: { value: maxR }, uK: { value: K }, uFill: { value: 0 } },
-    vertexShader: GROUND_VS, fragmentShader: GROUND_FS, depthTest: true, depthWrite: false, side: THREE.DoubleSide, ...PREMUL });
+function groundMat(o = {}) {
+  const u = { uR: { value: 0 }, uGlow: { value: 1 }, uOpacity: { value: 0 }, uSeed: { value: ((o.seed ?? 1) % 37) * 1.37 }, uMaxR: { value: o.maxR ?? 1 }, uK: { value: o.k ?? 9 }, uLite: { value: o.mobile ? 1 : 0 }, uDust: { value: 0 } };
+  return matGet('GR', u, () => new THREE.ShaderMaterial({ uniforms: u, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, depthTest: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...PREMUL }));
+}
+// 建一片地面痕跡（先藏起來）；set(...) 每格更新；lift() 讓它在任何縮放下都離地約 1.5 公分
+function groundMark(parent, o) {
+  const m = groundMat(o), mesh = ro(new THREE.Mesh(geoC('gmark', () => new THREE.PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2)), m), 'ground');
+  mesh.scale.set(o.maxR, 1, o.maxR); mesh.frustumCulled = false; mesh.visible = false; parent.add(mesh);
+  const u = m.uniforms, ws = new V3();
+  return {
+    mesh, u,
+    set(rv, glow, op, dust) { u.uR.value = rv; u.uGlow.value = glow; u.uOpacity.value = op; u.uDust.value = dust; mesh.visible = op > 0.003; },
+    lift(y = 0) { mesh.parent.updateWorldMatrix(true, false); mesh.parent.getWorldScale(ws); mesh.position.y = y + 0.015 / Math.max(ws.y, 1e-4); },
+  };
 }
 
 // ───────────── 共用小工具 ─────────────
@@ -747,6 +798,18 @@ export function createExplosion(opts = {}) {
   const mats = [shards.mat, grit.mat];
   applyNear(obj, nearOpt(opts, [0.8, 2]));
   const capS0 = scaleCap(root, S, 0.45, shards.im, 1.6);   // V0.1.28 PX1：碎石外緣不超過離鏡頭距離的 0.45 倍；直式整團縮小
+  // 地面痕跡（2026-12-10）：只有遊戲直接放的爆炸（有 opts.normal；融合技裡借用的爆炸不畫，例如浮空的巨岩爆）、森林／MR（地面＝世界 y=0）、
+  //   而且爆炸中心離地夠近（< 0.8 倍半徑）才畫：放在爆炸正下方的地上、永遠水平，離地越高越小
+  const gm = opts.normal ? groundMark(obj, { seed: seed + 4, maxR: 1.2, k: 7, mobile: mob }) : null;
+  const _gw = new V3(), _gs = new V3(), _gq = new THREE.Quaternion();
+  const placeMark = (t) => {
+    if (LASTCAM.ok && !(LASTCAM.xr || (LASTCAM.persp && LASTCAM.fov >= 55))) { gm.mesh.visible = false; return; }   // 鏡頭／AR 模式：不知道地面在哪 → 不畫
+    obj.updateWorldMatrix(true, false); obj.getWorldPosition(_gw); root.updateWorldMatrix(false, false); root.getWorldScale(_gs); const ws = _gs.x, hk = 1 - clamp01(_gw.y / (0.8 * ws));
+    if (hk <= 0) { gm.mesh.visible = false; return; }
+    _gw.y = 0.015; obj.worldToLocal(gm.mesh.position.copy(_gw)); gm.mesh.quaternion.copy(obj.getWorldQuaternion(_gq)).invert();
+    obj.getWorldScale(_gs); const Rw = 1.15 * ws * (0.55 + 0.45 * hk); gm.mesh.scale.set(Rw / _gs.x, 1 / _gs.y, Rw / _gs.z);
+    gm.set(1.2 * Math.min(1, t * 9), 0.3 + 1.2 * Math.exp(-t * 3), smooth(0, 0.04, t) * (1 - smooth(LIFE * 0.75, LIFE, t)), 0.3 + 0.7 * smooth(0.03, 0.2, t));
+  };
   // 森林／MR：主程式有時把爆炸中心放在地面下（奧義×3.4 時 y≈-1.7），縮小後整團埋在地下看不到 → 中心至少抬到地面上 0.3 公尺
   const _wp = new V3(), _ws2 = new V3(); let slowK = 0;
   const capS = () => { capS0(slowK > 1 ? 0.65 : 0.45); root.position.set(0, 0, 0);   // 大招落地岩爆：外緣可到離鏡頭距離的 0.65 倍
@@ -756,7 +819,7 @@ export function createExplosion(opts = {}) {
       // V0.1.28 PX1：主程式給很大的縮放（奧義等大招落地，世界縮放 > 4）時，整段慢 1.8 倍播（岩爆看得到 1 秒），不是一閃就沒
       if (slowK === 0) { root.updateWorldMatrix(true, false); root.getWorldScale(_ws2); slowK = _ws2.x > 4 ? 1.8 : 1; }
       t /= slowK;
-      setTime(mats, t); capS();
+      setTime(mats, t); capS(); if (gm) placeMark(t);
       shards.set(t, LIFE); grit.set(t, LIFE); puffs.set(t, LIFE * 1.05); jets.set(t, LIFE);
       glowSet(flash, Math.exp(-t * 26) * 0.6, 0.45 + t * 2.5);   // fx1：閃光收斂（不要一團光）
       return t < LIFE + 0.02;
@@ -767,7 +830,8 @@ export function createExplosion(opts = {}) {
 export function createNova(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 41, R = mulberry32(seed), LIFE = 1.0, MAXR = 2.2, WAVE = 4.0;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
-  // 效能：地面裂紋的圓盤以前還是會建（放在第 31 層，任何鏡頭都不畫它：招式不影響地表）→ 不建了（少一個幾何、一個材質；畫面一樣）
+  // 地面痕跡（2026-12-10）：跟著震波往外裂開的地面（放射主裂＋龜裂地板＋翻起的邊緣＋縫底熔岩光，慢慢冷卻），最後 25% 淡出
+  const gm = groundMark(root, { seed, maxR: 2.3, k: 9, mobile: mob });
   // fx1：照概念圖第 4 格——一圈厚重的大石板從地裡破土翹起、外緣朝上像花瓣一樣張開，內圈一圈小一點的石板；破土的地方透出熔岩光（只畫在石板上，不畫地表）
   //   [半徑, 片數, 傾斜（弧度，從水平算）, 長度倍率]
   const rings = mob ? [[0.7, 6, 1.0, 0.85], [1.5, 8, 1.2, 1.25]] : [[0.62, 7, 0.95, 0.8], [1.2, 9, 1.12, 1.05], [1.8, 11, 1.25, 1.3]];
@@ -804,6 +868,7 @@ export function createNova(opts = {}) {
   const up = new V3(0, 1, 0), tang = new V3(), pos = new V3(), sv = new V3();
   return handle(obj, (t) => {
       setTime(mats, t); capS();
+      gm.lift(); gm.set(WAVE * 1.15 * t, 0.3 + 1.1 * Math.exp(-t * 2.2), smooth(0, 0.05, t) * (1 - smooth(0.75, 1.0, t)), 0.25 + 0.75 * smooth(0.05, 0.3, t) * (1 - smooth(0.5, 0.95, t)));
       for (let i = 0; i < NS; i++) {
         const s = SL[i], u = t - s.tk, im = i < half ? slA : slB, k = i < half ? i : i - half;
         if (u < 0) { hideInst(im, k); continue; }
@@ -841,7 +906,8 @@ export function createNova(opts = {}) {
 export function createPillar(opts = {}) {
   const mob = !!opts.mobile, S = opts.scale ?? 1, seed = opts.seed ?? 51, R = mulberry32(seed), LIFE = 2.0;
   const obj = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(S); obj.add(root);
-  // 效能：地面裂紋的圓盤不建了（理由同大範圍爆發：第 31 層、任何鏡頭都不畫）
+  // 地面痕跡（2026-12-10）：石柱破土的地方裂開（放射主裂＋龜裂地板＋翻起的邊緣＋縫底熔岩光、碎石、塵土），最後 25% 淡出
+  const gm = groundMark(root, { seed: seed + 3, maxR: 2.0, k: 8, mobile: mob });
   // fx1：照概念圖第 5 格——一叢有稜有角、頂端尖的暗色岩刃破土而出，岩刃之間的縫透出熔岩光；底部沾土，破土處噴出土塊、碎石落地彈跳
   const pmat = rockMat({ seed, crack: 1, ncrack: 4, heat: 0.75, moss: 0, soil: 1, soilY: 0.3, ns: 0.55, mobile: mob, clipY: 0, wnoise: true, inst: true, baseGlow: 1 });
   // 一叢柱子：中間最高（約 3），周圍矮一點、往外斜；兩種形狀 × 不同縮放
@@ -873,6 +939,7 @@ export function createPillar(opts = {}) {
   return handle(obj, (t) => {
       setTime(mats, t);
       { root.scale.setScalar(S); obj.updateWorldMatrix(true, false); obj.getWorldScale(_ws); const hw = C[0][2] * S * _ws.y; if ((vrCam ?? LAST_VR) && hw > 2.3) root.scale.setScalar(S * 2.3 / hw); }
+      gm.lift(); gm.set(7 * Math.max(0, t - 0.1), 0.35 + 1.0 * Math.exp(-Math.max(0, t - 0.15) * 1.4), smooth(0.1, 0.16, t) * (1 - smooth(1.5, 1.95, t)), 0.3 + 0.7 * smooth(0.15, 0.45, t) * (1 - smooth(1.0, 1.8, t)));
       const shake = t < 0.6 ? Math.exp(-t * 5) * 0.03 : 0;
       for (let i = 0; i < CP.length; i++) { const p = CP[i];
         const im = i < nA ? colA : colB, k = i < nA ? i : i - nA, t0 = 0.12 + p.delay;

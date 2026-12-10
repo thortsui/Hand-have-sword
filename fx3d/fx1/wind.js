@@ -204,7 +204,7 @@ void main(){ ${HALF_T} if(vA<.004) discard; float d=length(vUv); float m=exp(-d*
 }
 
 // keepMat＝這組被重用過：材質不呼叫 dispose（重用過的材質身上掛著好幾種場景狀態的 program，一釋放會全部被刪、下次重編），只釋放幾何，材質直接放掉讓 GC 收
-function disposeAll(obj, keepMat = false) { obj.traverse((o) => { if (o.material && !keepMat) o.material.dispose(); if (o.geometry && o.geometry !== ICO && o.geometry !== QUAD && o.geometry !== QUADM && o.geometry !== FLAT) o.geometry.dispose(); }); }
+function disposeAll(obj, keepMat = false) { obj.traverse((o) => { if (o.material && !keepMat) o.material.dispose(); if (o.geometry && o.geometry !== ICO && o.geometry !== QUAD && o.geometry !== QUADM && o.geometry !== FLAT && o.geometry !== GND_GEO) o.geometry.dispose(); }); }
 // fx1：常用的兩種碎屑（葉片翻飛、草屑沿移動方向拉長）
 const leafs = (parent, o) => puffs(parent, Object.assign({ mode: 5, flat: true, align: 0.85, flip: 1, col: [1, 1, 1], em: 1.1, occ: 0.92, ro: 7 }, o));
 const straws = (parent, o) => puffs(parent, Object.assign({ mode: 6, flat: true, align: 1, vel: 0.9, col: [1, 1, 1], em: 1.05, occ: 0.85, ro: 7 }, o));
@@ -636,6 +636,40 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
 }
 function upTo(g, n) { if (n) g.quaternion.setFromUnitVectors(_Y, _v.copy(n).normalize()); }
 
+// ---------------------------------------------------------------- 地面痕跡（2026-12-10 追加）：被風吹開的塵土圈＋被壓倒的草／落葉放射紋（uSw>0 變螺旋掃痕）
+//   貼地平面（離地 0.015、polygonOffset），一個 draw call；全模組共用同一份幾何與同一支著色器（只差 uniform）→ 整個模組只多 1 個 program
+//   rgb＝亮的（塵、草葉反光）、a＝遮擋（掃出來的暗溝、被吹乾淨露出的濕土）；手機 uMob＝1：少一層細紋、不算落葉（同一支著色器）
+const GND_GEO = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+const GND_V = /* glsl */`varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const GND_F = /* glsl */`${NZ}
+uniform float uA; uniform float uF; uniform float uSw; uniform float uSd; uniform float uMob; varying vec2 vP;
+void main(){
+  float r=length(vP); if(r>1.||uA<=0.) discard;
+  float an=atan(vP.y,vP.x); vec2 cs=vec2(cos(an),sin(an));
+  float n0=vn(vec3(cs*1.7,uSd)), n1=vn(vec3(vP*5.,uSd+3.));
+  float F=max(uF,.02)*(.8+.2*n0);                                  // 吹開的前緣（不規則）
+  float ins=smoothstep(F+.05,F-.08,r), q=r/F;
+  float ph=an+uSw*log(max(r,.06));                                   // uSw＝0 放射、>0 螺旋
+  vec2 pc=vec2(cos(ph),sin(ph));
+  float s=rid(vn(vec3(pc*13.,r*1.4+uSd+n1*.5)));
+  float line=pow(s,10.), groove=pow(s,3.);
+  if(uMob<.5){ float s2=rid(vn(vec3(pc*31.,r*2.6+uSd+11.))); line+=.6*pow(s2,14.); groove=max(groove,.6*pow(s2,4.)); }
+  float rad=smoothstep(.12,.5,q)*ins*(.55+.45*n1);                   // 中心掃得最乾淨，紋路從外圈開始、深淺不一
+  float berm=exp(-pow((q-.92)/(.12+.07*n0),2.))*(.5+.5*n1)*smoothstep(1.,.86,r);   // 前緣堆起的塵土圈
+  float clean=smoothstep(.8,.1,q)*ins;                               // 被吹乾淨的內圈：露出較暗的土
+  float leaf=0.;
+  if(uMob<.5){ float lv=vn(vec3(vP*24.,uSd+7.)); leaf=smoothstep(.83,.88,lv)*smoothstep(.45,.85,q)*smoothstep(1.15,.95,q); }
+  float aD=berm*.55, aG=groove*rad*.26, aL=line*rad*.45, aC=clean*.16, aF=leaf*.38;
+  vec3 c=vec3(.6,.56,.48)*aD*.8+vec3(.6,.64,.54)*aL*.5+vec3(.2,.15,.07)*aF;
+  float a=min(aD+aG+aL*.25+aC+aF,.8);
+  gl_FragColor=vec4(c*uA,a*uA); }`;
+function ground(parent, { sw = 0, sd = 0, mob = false, ro = 0 } = {}) {
+  const u = { uA: U(0), uF: U(0.1), uSw: U(sw), uSd: U(sd), uMob: U(mob ? 1 : 0) };
+  const m = mesh(GND_GEO, mat(GND_V, GND_F, u, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), ro, parent);
+  m.position.y = 0.015; m.visible = false;
+  return { u, m, set(R, a, f) { m.scale.set(R, 1, R); u.uA.value = a; u.uF.value = f; m.visible = a > 0.003; } };
+}
+
 // ================================================================ 4. 大範圍爆發（約 1 秒）：往外擴的颶風衝擊環＋捲起的細沙與碎屑
 export function createNova(opts = {}) { return fxMake('nova', opts, buildNova); }
 function buildNova(mob) {
@@ -678,6 +712,7 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   const flash = puffs(g, { n: 1, seed: 56, ro: 10, mode: 1, col: [0.86, 0.95, 0.92], em: 1.5, occ: 0.12, uniforms: PU,
     glsl: /* glsl */`uniform float uP; uniform float uRR;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,.3,0.); sz=.8+2.*uP; a=exp(-uP*8.); }` });
+  const gd = ground(g, { sd: 2.3, mob });   // 地面：吹開的塵土圈＋放射壓痕
   const all = [ring, ring2, sw, dust, grains, lv, sh, rk, flash];
   return {
     inner,
@@ -689,6 +724,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,.
       const fade = sstep(0, 0.06, p) * (1 - sstep(0.5, 1, p));
       ring.u.uR.value = R; ring.u.ur.value = 0.14 + 0.24 * e; ring.u.uA.value = fade; ring.u.uH.value = 1.9;
       ring2.u.uR.value = R * 0.8; ring2.u.ur.value = 0.08 + 0.14 * e; ring2.u.uA.value = fade * 0.7; ring2.u.uH.value = 1.5;
+      gd.set(2.5, sstep(0, 0.08, p) * (1 - sstep(0.72, 1, p)), R / 2.5);
       return t < D;
     },
   };
@@ -770,6 +806,7 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
 void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float h=fract(r.x+uT*(.18+.15*r.w)); float th=r.y*6.283+uT*(3.+2.*r.z)+h*6.; float rad=funR(h)*(1.1+.3*r.z)+.08; vec2 o=funO(h);
   pos=vec3(cos(th)*rad+o.x,h*uHt,sin(th)*rad+o.y); sz=(.02+.035*r.w*r.w); a=uA*smoothstep(0.,.08,h)*smoothstep(1.,.85,h); }` });
+  const gd = ground(inner, { sw: 1.4, sd: 4.1, mob });   // 地面：龍捲柱底下的螺旋掃痕＋塵土圈
   const all = [hel, band, lv, dust, grains, rk, ...layers.map((u) => ({ u }))];
   return {
     inner,
@@ -780,6 +817,7 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
       const out = 1 - sstep(0.8, 1, p); FU.uRw.value = 1 + 0.35 * sstep(0.75, 1, p);
       for (const u of layers) u.uA.value = u.a0 * out * sstep(0, 0.05, p);
       PU.uA.value = out;
+      gd.set(1.35 * FU.uRw.value, sstep(0, 0.12, p) * (1 - sstep(0.75, 1, p)), 0.3 + 0.7 * sstep(0, 0.4, p));
       return t < D;
     },
   };
@@ -853,14 +891,18 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   const core = puffs(pl, { n: 1, seed: 77, ro: 9, mode: 1, col: [0.84, 0.94, 0.92], em: 1.4, occ: 0.15, uniforms: { uS: U(0.2), uG: U(0) },
     glsl: /* glsl */`uniform float uS; uniform float uG;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,0.,-.6); sz=uS; a=uG; }` });
+  const gd = ground(inner, { sw: 1.8, sd: 6.7, mob }); let gR = 1.8;   // 地面：被吸進去的螺旋掃痕（不跟著盤面轉，永遠平躺在地上）
   const all = [inflow, grains, lv, sh, rk, core, ...disks.map((u) => ({ u }))];
   let boom = null;
   return {
     inner,
-    init(o, op) { obj = o; opts = op; D = op.duration ?? 2.8; TC = D - 0.5; boom = null; obj.scale.setScalar(op.scale ?? 1); faceTo(pl, op.normal || (op.dir ? _v.copy(op.dir).negate() : null)); },
+    init(o, op) { obj = o; opts = op; D = op.duration ?? 2.8; TC = D - 0.5; boom = null; obj.scale.setScalar(op.scale ?? 1); faceTo(pl, op.normal || (op.dir ? _v.copy(op.dir).negate() : null));
+      // 盤面平躺（法線朝上）：痕跡就在盤面底下；盤面直立（遊戲裡面向鏡頭、森林會把底部抬到地面）：痕跡放在盤面最下緣（不低於原本的包圍盒，抬高量不變）
+      const n = op.normal || op.dir, flat = !n || Math.abs(n.y) > 0.7 * n.length(); gR = flat ? 1.8 : 1.4; gd.m.position.y = flat ? 0.015 : -1.735; },
     end() { if (boom) { boom.dispose(); pl.remove(boom.obj); boom = null; } },
     update(t, dt) {
       setT(all, t); const p = clamp01(t / TC); PU.uP.value = p; autoNear(obj, opts);
+      gd.set(gR, sstep(0, 0.5, t) * (1 - sstep(D * 0.75, D, t)), 0.25 + 0.75 * sstep(0, 1.6, t));
       const intro = sstep(0, 0.35, t);
       const col = sstep(TC - 0.18, TC, t);                                      // 塌縮
       sw.scale.setScalar(1 - 0.97 * col); sw.rotation.z = -col * 2.5;
@@ -958,6 +1000,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
 void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float th=r.x*6.283; float tt=uP*.75; float rad=tt*(1.5+2.5*r.z); pos=vec3(cos(th)*rad,max(0.,(1.5+3.*r.y)*tt-5.*tt*tt)+.03,sin(th)*rad);
   sz=.02+.035*r.w*r.w; a=1.-smoothstep(.8,1.,uP); }` });
+  const gd = ground(land, { sd: 8.9, mob });   // 地面：落地吹開的塵土圈＋放射壓痕
   const all = [lines, head, ring, spray, dust, grains, lv, sh, rk];
   const pos = new THREE.Vector3();
   const init = (o, op, h) => {
@@ -980,6 +1023,7 @@ void rockP(float id,vec4 r,out vec3 pos,out float sz,out float a){
     if (fx.landed) {
       const p = clamp01(tl / TL), ee = 1 - Math.pow(1 - p, 3); PU.uP.value = p; PU.uRR.value = 0.3 + 2.3 * ee;
       ring.u.uR.value = 0.3 + 2.1 * ee; ring.u.ur.value = 0.12 + 0.2 * ee; ring.u.uA.value = sstep(0, 0.05, p) * (1 - sstep(0.45, 1, p));
+      gd.set(2.7, sstep(0, 0.06, p) * (1 - sstep(0.72, 1, p)), (0.3 + 2.3 * ee) / 2.7);
     }
     return t < TF + TL;
   };

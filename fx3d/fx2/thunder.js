@@ -112,7 +112,8 @@ export function setViewportHeight(h) { VH.value = h; }
 // 風格（assets/concept/fx-v1/fx2-03-thunder.jpg）：細而亮的白紫雷絲、暗色硬邊的黑曜刃片、精準的符文幾何線條、灰燼；
 //   發光克制（只有很小的核心光點），輪廓靠「亮細線＋暗硬塊」撐，白天街道也讀得出來。
 // 組成：Ribbons（雷絲＋符文線，同一個 draw call）、Shards（instanced 黑曜刃片＋灰燼，同一個 draw call）、Glows（小核心光點）。
-//   每個特效最多 3 個 draw call；全模組只有 3 個著色器程式。招式不影響地表：地上不畫焦痕或貼圖，落地效果全是特效物件本身（刃片、雷絲、符文線）。
+//   每個特效 3 個 draw call（碰到地面的招式再加 1 個地面烙印）；全模組 4 個著色器程式。
+//   2026-12-10 允許地面效果：爆發、雷柱、雷隕石落地（以及主程式給了地面高度的爆炸、漩渦）在地上留下硬邊焦痕＋發光符文刻線＋硬邊裂紋（見 brand()）。
 
 let CUR_MOB = false;   // 目前正在建立的特效是不是手機版（工廠一開頭設定；手機：管子 3 邊、數量減少）
 const TN = 4;
@@ -293,6 +294,75 @@ class Shards {
   end() { this.geo.instanceCount = this.n; if (this.n > 0) for (const k of ['iPos', 'iQ', 'iS']) this.geo.attributes[k].needsUpdate = true; }
 }
 function shards(max, o = {}) { const key = 'S2|' + max; const d = poolGet(key) || new Shards(max); d.key = key; return d.init(o); }
+
+// ---------------- fx2 共用：地面烙印（2026-12-10 允許地面效果） ----------------
+// 貼地的平面（離地 0.012、polygonOffset），一個著色器給所有雷系招式共用：
+//   硬邊焦痕（不規則多邊形，邊是直的）＋外圈硬邊灰燼斑；7 條放射的鋸齒硬裂紋（直線段折角＋一條分岔），裂紋本身是深色的溝、溝底透出電光；
+//   焦痕裡細碎的多邊形龜裂（Voronoi 邊）；一圈刻進地面的符文（兩道圓＋一圈小符號，跟浮空的符文環同一套符號）。
+//   電光：白紫（uHot，剛劈下）→ 紫色餘燼（uEmb）→ 熄掉只剩黑色刻痕；符文（uRune）冷得比裂紋慢。uRev＝由中心往外顯現到哪（爆發的波前）。
+//   uShape＝(焦痕半徑, 裂紋長度, 符文內圈半徑, 符文帶寬)（都是 0..1 的比例，0＝不畫符文）；手機 uQ＝0：不做 Voronoi 龜裂
+const GD_VS = `varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const GD_FS = `uniform float uA; uniform float uHot; uniform float uEmb; uniform float uRune; uniform float uRev; uniform float uSeed; uniform float uQ; uniform vec4 uShape; varying vec2 vP;
+float hs(float n){ return fract(sin(n*12.9898+uSeed*7.31)*43758.5453); }
+vec2 hv(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)))+uSeed*3.7)*43758.5453); }
+float vn2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hv(i).x,hv(i+vec2(1.,0.)).x,f.x),mix(hv(i+vec2(0.,1.)).x,hv(i+vec2(1.,1.)).x,f.x),f.y); }
+float sgd(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.); return length(pa-ba*h); }
+float ln(float d, float w, float aa){ return 1.-smoothstep(w,w+aa,d); }
+float vor(vec2 x){ vec2 n=floor(x), f=fract(x), mg=vec2(0.), mr=vec2(0.); float md=8.;
+ for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)), r=g+hv(n+g)-f; float d=dot(r,r); if(d<md){ md=d; mr=r; mg=g; } }
+ md=8.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=mg+vec2(float(i),float(j)), r=g+hv(n+g)-f, dd=r-mr; if(dot(dd,dd)>1e-5) md=min(md,dot(.5*(mr+r),normalize(dd))); }
+ return md; }
+void main(){ float r=length(vP); if(r>1.||r>uRev+.01) discard; const float TAU=6.2831853;
+ float an=atan(vP.y,vP.x), aa=fwidth(r)*1.2+1e-4, rev=1.-smoothstep(uRev-.025,uRev,r);
+ // 1. 硬邊焦痕：11 邊的不規則多邊形
+ float K=11., fa=an/TAU*K+K, i0=floor(fa), fr=fract(fa);
+ float re=uShape.x*mix(.75+.45*hs(mod(i0,K)),.75+.45*hs(mod(i0+1.,K)),fr);
+ float soot=1.-smoothstep(re-aa,re+aa,r), deep=smoothstep(re,0.,r);
+ // 2. 外圈硬邊灰燼斑
+ float ab=smoothstep(re-aa,re+aa,r)*(1.-smoothstep(re*1.08,re*1.3,r));
+ float ash=(step(.64,vn2(vP*34.))*.7+.1)*ab;
+ // 3. 放射的鋸齒硬裂紋（每個扇區一條：直線段折角，再分出一條岔）
+ float K2=7., fs=an/TAU*K2+K2, s=floor(fs), sid=mod(s,K2);
+ float ac=(s+.5+.55*(hs(sid+11.)-.5))/K2*TAU, len=uShape.y*(.62+.38*hs(sid+23.)), ph=hs(sid+31.), zf=3.+2.5*hs(sid+37.);
+ vec2 rd=vec2(cos(ac),sin(ac)), td=vec2(-rd.y,rd.x); float al=dot(vP,rd);
+ float zz=((abs(fract(al*zf+ph)*2.-1.)-.5)*.2+(abs(fract(al*zf*2.7+ph*3.1)*2.-1.)-.5)*.07)/zf*min(1.,al*6.);   // 兩層折線：大折角＋小鋸齒（不規則，不是一格一格的階梯）
+ float dc=abs(dot(vP,td)-zz)+(al<.02||al>len?9.:0.);
+ float wc=.0075*(1.-.7*clamp(al/len,0.,1.))+.002;
+ float tb=len*(.32+.3*hs(sid+41.)), sg=hs(sid+53.)>.5?1.:-1.;
+ vec2 pb=rd*tb+td*((abs(fract(tb*zf+ph)*2.-1.)-.5)*.2+(abs(fract(tb*zf*2.7+ph*3.1)*2.-1.)-.5)*.07)/zf;
+ float fg=ac+sg*(.38+.25*hs(sid+61.)); vec2 fd=vec2(cos(fg),sin(fg)), pe=pb+fd*len*(.28+.2*hs(sid+67.)), pm=mix(pb,pe,.5)+vec2(-fd.y,fd.x)*.025*sg;
+ float df=min(sgd(vP,pb,pm),sgd(vP,pm,pe));
+ float crk=max(ln(dc,wc,aa),ln(df,wc*.7,aa)), grv=max(ln(dc,wc*2.3,aa),ln(df,wc*1.7,aa));
+ // 4. 焦痕裡細碎的多邊形龜裂
+ float shat=0.; if(uQ>.5){ float e=vor(vP*9.+uSeed); shat=ln(e,.03,fwidth(e)*1.2)*soot*(.35+.65*deep); }
+ // 5. 刻進地面的符文圈
+ float rn=0.;
+ if(uShape.z>0.){ float R1=uShape.z, R2=uShape.z+uShape.w, rm=(R1+R2)*.5, hw=uShape.w*.5, lw=max(.003,aa*.5);
+  rn=max(ln(abs(r-R1),lw,aa),ln(abs(r-R2),lw*.8,aa));
+  float N=max(8.,floor(rm*30.)), ga=an/TAU*N+N, gi=floor(ga), gf=fract(ga)-.5; vec2 q=vec2(gf*TAU/N*rm,r-rm);
+  float ty=floor(hs(mod(gi,N)+71.)*4.), sw=hw*.7, hh=hw*.68, dg;
+  if(ty<1.) dg=sgd(q,vec2(0.,-hh),vec2(0.,hh));
+  else if(ty<2.) dg=min(sgd(q,vec2(-sw,-hh),vec2(0.,hh)),sgd(q,vec2(0.,hh),vec2(sw,-hh)));
+  else if(ty<3.) dg=min(min(sgd(q,vec2(0.,-hh),vec2(sw,0.)),sgd(q,vec2(sw,0.),vec2(0.,hh))),min(sgd(q,vec2(0.,hh),vec2(-sw,0.)),sgd(q,vec2(-sw,0.),vec2(0.,-hh))));
+  else dg=min(sgd(q,vec2(0.,-hh),vec2(0.,hh)),sgd(q,vec2(-sw,0.),vec2(sw,0.)));
+  rn=max(rn,ln(dg,lw*.8,aa)); }
+ // 合成：深色的地（焦痕、溝、刻痕）一般混色；電光另外加
+ vec3 HOT=vec3(.88,.84,1.), EMB=vec3(.5,.3,1.);
+ float hr=1.-.55*smoothstep(0.,.9,r);
+ vec3 em=(HOT*uHot*1.8+EMB*uEmb*1.3)*crk*hr+(HOT*uHot*.7+EMB*uEmb*.45)*shat+mix(EMB*.85,HOT*1.2,clamp(uHot,0.,1.))*rn*uRune+HOT*uHot*exp(-r*r*60.)*.5;
+ float aD=max(soot*(.8+.15*deep),max(grv*.92,max(shat*.85,rn*.8)));
+ float aAsh=ash*(1.-aD);
+ vec3 c=vec3(.017,.014,.022)*aD+vec3(.3,.29,.31)*aAsh;
+ gl_FragColor=vec4((c+em)*rev*uA,(aD+aAsh)*rev*uA); }`;
+function brandMat() { return new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uHot: { value: 0 }, uEmb: { value: 0 }, uRune: { value: 0 }, uRev: { value: 1 }, uSeed: { value: 0 }, uQ: { value: 1 }, uShape: { value: new THREE.Vector4() } }, vertexShader: GD_VS, fragmentShader: GD_FS, ...PM, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
+// 地面烙印的網格（材質從池子拿、平面幾何共用）。R＝半徑（招式範圍）；y＝地面高度（本物件座標）；shape＝[焦痕, 裂紋長, 符文內圈, 符文帶寬]
+function brand(seed, R, y, shape, zk = 1) {
+  const it = fxMesh('GD', geoC('brand', () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), brandMat, u => { u.uA.value = 0; u.uHot.value = 0; u.uEmb.value = 0; u.uRune.value = 0; u.uRev.value = 1; u.uSeed.value = (seed % 97) * 1.37; u.uQ.value = CUR_MOB ? 0 : 1; u.uShape.value.set(shape[0], shape[1], shape[2], shape[3]); }, 0);
+  it.mesh.position.y = y + 0.012; it.mesh.scale.set(R, 1, R * zk); it.mesh.visible = false; return it;
+}
+function setBrand(it, a, hot, emb, rune, rev = 1) { const u = it.mat.uniforms; u.uA.value = a; u.uHot.value = hot; u.uEmb.value = emb; u.uRune.value = rune; u.uRev.value = rev; it.mesh.visible = a > 0.003 && rev > 0.01; }
+// 地面高度（本物件座標）：opts.floor（數字）或 opts.ground＝true（用 def）；都沒給＝不知道地面在哪 → null（不畫地面痕跡）
+function floorOf(opts, def) { return typeof opts.floor === 'number' ? opts.floor : opts.ground === true ? def : null; }
 
 // ---------------- fx2 共用：符文幾何線（精準的圓、輻條、小符號；畫進雷絲同一組 Ribbons，不多 draw call） ----------------
 const _RB = new Float64Array(3 * 200), _U = [0, 0, 0], _W = [0, 0, 0];
@@ -479,11 +549,15 @@ export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
   const mob = !!opts.mobile, DUR = opts.dur ?? 0.5, seed = opts.seed ?? 7;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const NB = mob ? 8 : 16, NA = mob ? 14 : 36;
+  // 地面烙印：只有主程式告訴我們地面在哪（opts.floor＝地面高度，本物件座標；或 opts.ground＝true＝爆炸就在地面上）而且雷絲劈得到地面時才畫
+  const FL = floorOf(opts, 0), FH = FL === null ? 9 : Math.max(0, -FL), RG = FH < 1.0 ? Math.min(1.1, Math.sqrt(Math.max(0, 1.25 * 1.25 - FH * FH))) : 0;
+  const gd = RG > 0.2 ? brand(seed, RG, FL, [0.5, 0.95, 0, 0]) : null; if (gd) obj.add(gd.mesh);
   const sh = shards(NB + NA + 2, { order: 4 }); obj.add(sh.mesh);
   const rib = ribbons(mob ? 2400 : 4800, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = glows(3, { order: 5 }); obj.add(gl.mesh);
   function update(t) {
     const e = clamp(t / DUR, 0, 1); autoNear(obj, opts); sh.begin(); rib.begin(); gl.begin();
+    if (gd) setBrand(gd, 0.9 * sstep(0, 0.06, e) * (1 - sstep(0.75, 1, e)), 1.1 * Math.exp(-t * 10), 0.8 * sstep(0.03, 0.25, e) * (1 - 0.5 * e), 0, 0.3 + 0.7 * sstep(0, 0.25, e));
     // 刃片：放射噴出、阻力減速、最後縮掉
     const env = sstep(0, 0.05, t) * (1 - sstep(0.62, 1, e));
     for (let i = 0; i < NB; i++) {
@@ -505,7 +579,7 @@ export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;
     sh.end(); rib.end(); gl.end();
     return t < DUR;
   }
-  return api(obj, update, [sh, rib, gl]);
+  return api(obj, update, gd ? [gd, sh, rib, gl] : [sh, rib, gl]);
 }
 
 // ================== 4. 大範圍爆發（1 秒，地面符文雷陣） ==================
@@ -515,6 +589,8 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   const mob = !!opts.mobile, DUR = opts.dur ?? 1.0, seed = opts.seed ?? 21, RMAX = 2.2;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const NB = mob ? 10 : 20, NA = mob ? 12 : 30;
+  // 地面烙印（半徑＝招式範圍 RMAX）：波前掃過的地方燒出來（uRev）；符文刻線在浮空符文陣的內圈（R×0.62）正下方
+  const gd = brand(seed, RMAX, 0, [0.42, 0.97, 0.56, 0.075]); obj.add(gd.mesh);
   const sh = shards(NB + NA, { order: 4 }); obj.add(sh.mesh);
   const rib = ribbons(mob ? 3000 : 6000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = glows(2, { order: 5 }); obj.add(gl.mesh);
@@ -522,6 +598,7 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   function update(t) {
     const e = clamp(t / DUR, 0, 1); autoNear(obj, opts); sh.begin(); rib.begin(); gl.begin();
     const R = Rof(e), A = sstep(0, 0.05, e) * Math.pow(1 - e, 1.1), fl = flicker(seed, t), Y = 0.05;
+    setBrand(gd, 0.92 * sstep(0, 0.06, e) * (1 - sstep(0.75, 1, e)), 1.0 * A * fl * (1 - 0.6 * e), 0.85 * sstep(0.05, 0.35, e) * (1 - 0.55 * sstep(0.4, 1, e)), 0.9 * sstep(0.1, 0.4, e) * (1 - 0.55 * sstep(0.45, 1, e)), R / RMAX * 1.01);   // 最後 25% 淡出；符文冷得比裂紋慢
     const rev = sstep(0, 0.22, t), rot = t * 0.35, b = 1.15 * A * (0.85 + 0.15 * fl), SEG = mob ? 40 : 72;
     // 符文陣（同心圓＋符號帶＋輻條＋小節點圓）
     rCircle(rib, 0, Y, 0, R, PXZ, SEG, rot, rev, 0.011, b);
@@ -562,16 +639,18 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
     sh.end(); rib.end(); gl.end();
     return t < DUR;
   }
-  return api(obj, update, [sh, rib, gl]);
+  return api(obj, update, [gd, sh, rib, gl]);
 }
 
 // ================== 5. 雷柱（2 秒，高約 3） ==================
 // 原點＝地面落點。一道細而亮、會「亮—暗—再劈」的主雷從天而降（細分岔），三道水平符文環依序套在雷柱上、交錯旋轉；
-// 落點一圈黑曜刃片從地裡竄出（往外傾、刃緣電光）、灰燼沿雷柱往上捲；地面幾道平貼的細雷絲（雷本身，不畫地面）。
+// 落點一圈黑曜刃片從地裡竄出（往外傾、刃緣電光）、灰燼沿雷柱往上捲；地面幾道平貼的細雷絲＋地面烙印（焦痕、裂紋、符文刻線）。
 export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
   const mob = !!opts.mobile, DUR = opts.dur ?? 2.0, HT = opts.height ?? 3.0, seed = opts.seed ?? 33;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const NB = mob ? 6 : 10, NA = mob ? 12 : 28;
+  // 地面烙印（半徑 1.15，同 1 號雷柱的焦痕）：符文刻線在最低那道浮空符文環（半徑 0.42～0.47）正下方
+  const gd = brand(seed, 1.15, 0, [0.4, 0.95, 0.365, 0.045]); obj.add(gd.mesh);
   const sh = shards(NB + NA, { order: 4 }); obj.add(sh.mesh);
   const rib = ribbons(mob ? 3800 : 7500, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = glows(3, { order: 5 }); obj.add(gl.mesh);
@@ -579,6 +658,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
     const A = sstep(0, 0.07, t) * (1 - sstep(DUR - 0.45, DUR, t)), grow = clamp(t / 0.09, 0, 1);
     autoNear(obj, opts); sh.begin(); rib.begin(); gl.begin();
     const k = Math.floor(t * 30), kc = Math.floor(t * 7), top = HT + 0.3, fl = flicker(seed + 5, t);
+    setBrand(gd, 0.92 * sstep(0.03, 0.15, t) * (1 - sstep(DUR * 0.75, DUR, t)), (0.35 + 0.9 * Math.exp(-Math.max(0, t - 0.08) * 4)) * A * fl, 0.8 * sstep(0.1, 0.5, t) * (1 - 0.5 * sstep(DUR * 0.4, DUR, t)), 0.9 * sstep(0.1, 0.45, t), 0.15 + 0.85 * sstep(0.03, 0.2, t));   // 最後 25% 淡出
     // 主雷（細、亮、由上往下長；每次「再劈」換形狀）
     let rc = RNG(seed, 1, kc), rf = RNG(seed, 2, k);
     const tx = (rc() - .5) * 0.3, tz = (rc() - .5) * 0.3;
@@ -611,7 +691,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
       const a = rs() * 6.28 + ph * 3, rr = 0.15 + 0.45 * rs() + ph * 0.2, y = ph * (0.8 + 1.4 * rs());
       sh.add(Math.cos(a) * rr, y, Math.sin(a) * rr, rs() - .5, rs() - .5, rs() - .5, t * 6 + j, 0.013 + 0.012 * rs(), 0.6, rs() < 0.35 ? 0.9 * (1 - ph) : 0, Math.sin(ph * Math.PI) * 1.6 * A);
     }
-    // 地面平貼的細雷絲（雷本身，地面不畫東西）
+    // 地面平貼的細雷絲（地上的烙印另外由 brand() 畫）
     for (let j = 0; j < qn(mob ? 3 : 6); j++) {
       const r2 = RNG(seed, 80 + j, kc), f2 = RNG(seed, 90 + j, k); const a = (j + r2()) / (mob ? 3 : 6) * 6.28, L = 0.4 + 0.4 * r2();
       strike(rib, r2, f2, V3(_bs, 0, 0.03, 0), V3(_be, Math.cos(a) * L, 0.03, Math.sin(a) * L), SOpt(_o, 4, 0.3, 0.012, 0.004, 1.3 * A * fl, 0.2 * A, 1, 0.9, 0.35, 1, true), 1);
@@ -621,7 +701,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
     sh.end(); rib.end(); gl.end();
     return t < DUR;
   }
-  return api(obj, update, [sh, rib, gl]);
+  return api(obj, update, [gd, sh, rib, gl]);
 }
 
 // ================== 6. 雷之漩渦（2.8 秒） ==================
@@ -632,6 +712,9 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
   const T1 = DUR - 0.42, T2 = DUR - 0.28, FD = 1.3;
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const NB = mob ? 16 : 36, NA = mob ? 10 : 26, ARMS = mob ? 3 : 5;
+  // 地面烙印：漩渦盤直立（面向鏡頭），最下緣碰地；主程式要告訴我們地面在哪（opts.floor 或 opts.ground＝true＝盤的最下緣 y＝-radius）才畫
+  //   （鏡頭／MR 畫面漩渦浮在手前方、沒有地面 → 不畫）。盤緣磨地 → 沿盤面（x）拉長的焦痕＋裂紋，不刻符文；塌縮爆開時裂紋再亮一次
+  const FL = floorOf(opts, -RMAX), gd = FL !== null ? brand(seed, RMAX * 0.8, FL, [0.45, 0.95, 0, 0], 0.55) : null; if (gd) obj.add(gd.mesh);
   const sh = shards(NB + NA, { order: 4 }); obj.add(sh.mesh);
   const rib = ribbons(mob ? 3000 : 6000, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = glows(3, { order: 5 }); obj.add(gl.mesh);
@@ -643,6 +726,7 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
     const pre = clamp(t / T1, 0, 1), col = clamp((t - T1) / (T2 - T1), 0, 1), post = clamp((t - T2) / (DUR - T2), 0, 1);
     const R = t < T2 ? RMAX * (1 - 0.5 * pre * pre) * (1 - sstep(0, 1, col) * 0.97) : 0.0001;
     const rot = 1.5 * t + 1.3 * t * t, live = t < T2 ? 1 : 0, fadeIn = sstep(0, 0.25, t), fl = flicker(seed, t);
+    if (gd) { const ig = t > T2 ? Math.exp(-(t - T2) * 14) : 0; setBrand(gd, 0.85 * sstep(0.15, 0.9, t) * (1 - sstep(DUR * 0.75, DUR, t)), 0.3 * fadeIn * fl * live + 1.2 * ig, 0.7 * sstep(0.3, 1.2, t) * (1 - 0.5 * sstep(1.5, DUR, t)), 0, 0.3 + 0.7 * sstep(0.15, 1.4, t)); }
     if (live) {
       // 黑曜刃片沿螺旋被捲進去
       const flow = t * (0.35 + 0.25 * pre);
@@ -691,7 +775,7 @@ export function createVortex(opts = {}) { CUR_MOB = !!opts.mobile;
     sh.end(); rib.end(); gl.end();
     return t < DUR;
   }
-  return api(obj, update, [sh, rib, gl]);
+  return api(obj, update, gd ? [gd, sh, rib, gl] : [sh, rib, gl]);
 }
 
 // ================== 7. 雷隕石：纏著雷絲的黑曜石塊從斜上方砸下 ==================
@@ -703,6 +787,8 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
   const BK = opts.branchK ?? 1;   // 主幹很長時（從天上劈下來），分岔、鋸齒照原本的絕對長度
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1);
   const NR = mob ? 6 : 9, NT = mob ? 14 : 34, NI = mob ? 10 : 24;
+  // 地面烙印（落地後；半徑 1.2，同 1 號天雷的焦痕）：符文刻線一圈（石塊砸下時刻進地面）
+  const gd = brand(seed, 1.2, 0, [0.42, 0.95, 0.4, 0.06]); obj.add(gd.mesh);
   const sh = shards(NR + NT + NI, { order: 4 }); obj.add(sh.mesh);
   const rib = ribbons(mob ? 3200 : 6400, { order: 3, depthTest: false }); obj.add(rib.mesh);
   const gl = glows(3, { order: 5 }); obj.add(gl.mesh);
@@ -710,13 +796,16 @@ export function createMeteor(opts = {}) { CUR_MOB = !!opts.mobile;
   // 垂直落下方向的兩個軸
   let ux = DY, uy = -DX, uz = 0; { const l = Math.hypot(ux, uy, uz); if (l < 1e-3) { ux = 1; uy = 0; uz = 0; } else { ux /= l; uy /= l; } }
   const vx = DY * uz - DZ * uy, vy = DZ * ux - DX * uz, vz = DX * uy - DY * ux;
-  const res = api(obj, update, [sh, rib, gl]); res.landed = false;
+  const res = api(obj, update, [gd, sh, rib, gl]); res.landed = false;
   function update(t) {
     autoNear(obj, opts); sh.begin(); rib.begin(); gl.begin();
     const landed = t >= TL; if (landed && !res.landed) { res.landed = true; opts.onLand?.(); }
     const p = clamp(t / Math.max(TL, 1e-3), 0, 1), px = S[0] * (1 - p), py = S[1] * (1 - p), pz = S[2] * (1 - p);
     const k = Math.floor(t * 30), kc = Math.floor(t * 18), fl = flicker(seed, t), tr = t - TL;
     const A = landed ? 1 - sstep(0.55, 1, tr / Math.max(DUR - TL, 0.05)) : 1;
+    if (landed) { const fs = Math.max(DUR * 0.75, TL + 0.4 * (DUR - TL));   // 最後 25% 淡出（落地後太短時至少留 40% 給烙印）
+      setBrand(gd, 0.92 * sstep(0, 0.05, tr) * (1 - sstep(fs, DUR, t)), 1.2 * Math.exp(-tr * 7), 0.85 * sstep(0.02, 0.15, tr), 0.95 * sstep(0.02, 0.2, tr), 0.25 + 0.75 * sstep(0, 0.12, tr)); }
+    else setBrand(gd, 0, 0, 0, 0);
     if (!landed) {
       // 黑曜石塊（刃片朝後、整團翻滾）
       const tum = t * 5;

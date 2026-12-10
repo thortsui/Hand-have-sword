@@ -1,5 +1,5 @@
 # 檢查：重新匯入 GLB，量骨頭數、動畫、三角形、包圍盒、NaN、貼圖大小
-# 執行：blender -b --python check_glb.py
+# 執行：python run_all.py <角色> check
 import bpy, os, sys, math, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -12,14 +12,15 @@ def glb_json(path):
         return json.loads(f.read(ln))
 
 
-for fn in ("01-hero.glb", "01-hero_m.glb"):
+CFG = load_cfg()
+for fn in (CFG["file"] + ".glb", CFG["file"] + "_m.glb"):
     path = os.path.join(CHARS, fn)
     if not os.path.isfile(path):
         print("檢查", fn, "不存在"); continue
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=path)
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("hero01")]
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(CFG["name"])]
     arm.animation_data.action = None if arm.animation_data else None
     for pb in arm.pose.bones:
         pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)

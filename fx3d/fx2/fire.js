@@ -273,10 +273,17 @@ void main(){ vec3 a=perpA(uUp), b=cross(uUp,a); vP=position.xy;
   vec4 mv=modelViewMatrix*vec4((a*position.x+b*position.y)*uR+uUp*uLift,1.); vD=-mv.z; gl_Position=projectionMatrix*mv; }`;
 const RUNE_FS = /* glsl */`
 uniform float uT,uA,uRev,uGlow,uScorch,uStar,uHB,uSpin,uInner,uSeedR,uNR; uniform vec2 uNear; uniform float uNearOn;
+uniform float uSF,uEmb,uLo,uEgA;   // 2026-12-10 地面焦痕：uSF＝燒到多遠（本方片半徑的比例）、uEmb＝餘燼溫度（1→0 冷卻）、uLo＝手機簡化、uEgA＝刻線的角度（跟法陣一起轉，法陣淡掉後就停住）
 varying vec2 vP; varying float vD;
 ${NOISE}
 float hh(float x){ return fract(sin(x*12.9898+uSeedR)*43758.5453); }
 float segD(vec2 p,vec2 a,vec2 b){ vec2 pa=p-a,ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.); return length(pa-ba*h); }
+// 硬邊裂紋：Voronoi 格子的邊（F2－F1 很小＝在兩格交界上）→ 直線、有角的碎裂紋，不是軟軟的雜訊線
+float vorE(vec2 x){ vec2 n=floor(x),f=fract(x); float d1=8.,d2=8.;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 c=n+g;
+    vec2 o=vec2(hh(dot(c,vec2(7.1,113.3))),hh(dot(c,vec2(57.7,13.9))+3.))*.85+.075; float d=length(g+o-f);
+    if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; }
+  return d2-d1; }
 void main(){
   float r=length(vP); if(r>1.) discard;
   float px=max(fwidth(r),1e-5);
@@ -312,20 +319,49 @@ void main(){
   float nk=1.; if(uNearOn>.5&&uNear.y>0.) nk=smoothstep(uNear.x,uNear.y,vD);
   vec3 col=mix(vec3(1.,.42,.1),vec3(1.,.8,.48),I*I*.5)*I*uA*uHB;
   float al=I*uA*.72;
-  // 地面受光（柔、淡）＋焦痕（把底下壓暗）
+  // 地面受光（柔、淡）
   float gl=exp(-r*r*4.5)*uGlow*smoothstep(1.,.55,r);
   col+=vec3(1.,.4,.1)*gl*.32;
-  float sc=uScorch*smoothstep(.98,.3,r)*(.5+.5*vn(vec3(p*6.,uSeedR)));
-  al=al+sc*.6*(1.-al);
+  // 2026-12-10 地面焦痕（2 號風格）：硬邊鋸齒的焦黑地面＋斷續的灰邊＋發光的硬邊碎裂紋與放射裂縫＋燒進地裡的符文刻線（法陣消失後還在發紅、慢慢冷卻）
+  //   用不跟著法陣旋轉的座標 vP（地上的痕跡不會轉）；法陣本身畫在焦痕上面
+  if(uScorch>.001){
+    vec2 q=vP; float an=atan(q.y,q.x);
+    float sid=floor((an/6.2831853+.5)*17.);
+    float E=uSF*(.9+(hh(sid+3.)-.5)*.16+(vn(vec3(q*3.5,uSeedR))-.5)*.12);   // 鋸齒邊界：一段一段直的（硬邊），不是軟的圓
+    float burn=1.-smoothstep(E-.006-px,E,r);
+    float soot=burn*(.84+.16*vn(vec3(q*10.,uSeedR+2.)));
+    float ar=r-E; float ash=step(0.,ar)*(1.-smoothstep(.0,.04,ar))*step(.45,vn(vec3(q*38.,uSeedR+6.)))*.7   // 斷續的灰邊（硬邊小塊）
+      +burn*smoothstep(E*.82,E,r)*.35;
+    float heat=uEmb*(.55+.6*vn(vec3(q*1.6,uSeedR+11.)));
+    float lw=.0035;
+    float cr=0.;
+    if(uLo<.5){ float ce=vorE(q*5.5+uSeedR*1.7); cr=(1.-smoothstep(.034,.034+fwidth(ce)*1.4,ce))*step(.34,vn(vec3(q*2.2,uSeedR+9.))); }   // 手機省掉 Voronoi（只留放射裂縫）
+    float rd=1e3;
+    for(int k=0;k<7;k++){ float fk=float(k); float a0=(fk+hh(fk+5.)*.7)*.8975979; float L=E*(.5+.45*hh(fk*3.1+1.));
+      vec2 m=vec2(cos(a0+.12),sin(a0+.12))*L*.55; rd=min(rd,min(segD(q,vec2(cos(a0),sin(a0))*.05,m),segD(q,m,vec2(cos(a0-.05),sin(a0-.05))*L))); }
+    float fis=LN(rd,lw);
+    cr=max(cr*smoothstep(E,E*.6,r),fis)*burn;
+    // 燒進地裡的符文刻線：法陣的七芒星＋內圈燒進地面（跟法陣重疊；法陣淡掉後刻線停住、還在發紅慢慢冷卻）
+    float eg=0.;
+    if(uStar>.5){ float ce_=cos(uEgA), se_=sin(uEgA); vec2 pe=vec2(ce_*q.x-se_*q.y,se_*q.x+ce_*q.y); float dm=1e3;
+      for(int k=0;k<7;k++){ float a0=float(k)*.8975979, a1=float(k+3)*.8975979; dm=min(dm,segD(pe,vec2(cos(a0),sin(a0))*.70,vec2(cos(a1),sin(a1))*.70)); }
+      eg=max(LN(dm,.0045),LN(abs(r-.34),.004)*.8)*burn; }
+    vec3 hc=mix(vec3(.5,.05,.01),vec3(1.,.36,.06),smoothstep(.2,.7,heat)); hc=mix(hc,vec3(1.,.72,.36),smoothstep(.9,1.1,heat));
+    float ge=cr*smoothstep(.05,.3,heat)*heat*2.3+eg*heat*1.8*(1.-uA*.7);
+    float sa=soot*.9, aa=ash*.42*(1.-sa);
+    vec3 sc=vec3(.012,.01,.009)*sa+vec3(.33,.31,.29)*aa+hc*ge;
+    float sca=clamp(sa+aa,0.,1.);
+    col+=sc*uScorch*(1.-al); al+=sca*uScorch*(1.-al);
+  }
   gl_FragColor=vec4(col,clamp(al,0.,1.))*nk;
 }`;
-function makeRune({ order = 9, star = 1, inner = 0, hb = 1, seed = 1, nr = 30 } = {}) {
-  const u = { uT: { value: 0 }, uA: { value: 1 }, uRev: { value: 1 }, uGlow: { value: 0 }, uScorch: { value: 0 }, uStar: { value: star }, uHB: { value: hb }, uSpin: { value: 0 }, uInner: { value: inner }, uSeedR: { value: (seed * 3.7) % 11 }, uNR: { value: nr },
+function makeRune({ order = 9, star = 1, inner = 0, hb = 1, seed = 1, nr = 30, mob = false } = {}) {
+  const u = { uT: { value: 0 }, uA: { value: 1 }, uRev: { value: 1 }, uGlow: { value: 0 }, uScorch: { value: 0 }, uSF: { value: .8 }, uEmb: { value: 0 }, uLo: { value: mob ? 1 : 0 }, uEgA: { value: 0 }, uStar: { value: star }, uHB: { value: hb }, uSpin: { value: 0 }, uInner: { value: inner }, uSeedR: { value: (seed * 3.7) % 11 }, uNR: { value: nr },
     uUp: { value: new THREE.Vector3(0, 1, 0) }, uR: { value: 1 }, uLift: { value: .012 }, uNear: { value: new THREE.Vector2(0, 0) }, uNearOn: { value: 0 } };
   let s = poolGet('R');
   if (s) { resetU(s.u, u); resetMesh(s.mesh, order); return s; }
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: RUNE_VS, fragmentShader: RUNE_FS, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // 2026-12-10：貼地不閃
   const mesh = new THREE.Mesh(QUAD, mat); mesh.frustumCulled = false; mesh.renderOrder = order; nearOnHook(mesh, u);
   s = { mesh, mat, u, _fs: mat.fragmentShader, _in: false };
   s.dispose = () => poolPut('R', s, () => {});
@@ -564,6 +600,10 @@ export function createExplosion(opts = {}) {
   const sk = mobile ? null : makeSparks({ count: 28, mode: 1, seed: seed + 5, order: 12, size: .006, stretch: .2, spd: 4.6, life: .28, grav: 0, rad: .04, maxL: 70, hb });
   inner.add(sh.mesh, sp.mesh, db.mesh); if (sk) inner.add(sk.mesh);
   const parts = [sh, sp, db, sk]; setNear(parts, near);
+  // 2026-12-10：打在地上（有給 opts.floor＝本物件座標的地面高度）才留焦痕：用同一個法陣著色器、只畫焦痕（不畫法陣線）
+  const fl = typeof opts.floor === 'number' && opts.scorch !== false ? Math.min(0, opts.floor) : null;
+  const gs = fl !== null ? makeRune({ order: 9, star: 0, hb, seed, nr: 20, mob: mobile }) : null;
+  if (gs) { gs.u.uA.value = 0; gs.u.uR.value = .95; obj.add(gs.mesh); }
   let age = 0; const upL = new THREE.Vector3(), wp = new THREE.Vector3(), wsc = new THREE.Vector3();
   // 同 classic：VR／森林世界縮放上限 1.2；手機直式佔畫面 > 20% 整團縮小
   const portraitFit = () => {
@@ -585,9 +625,11 @@ export function createExplosion(opts = {}) {
       toLocal(sh.mesh, WUP, upL);
       for (const s of parts) if (s) { s.u.uT.value = age; s.u.uUp.value.copy(upL); }
       sh.mesh.visible = age < .78;
+      if (gs) { const g = gs.u, ik = inner.scale.x; g.uUp.value.copy(upL); g.uT.value = age; g.uR.value = .95 * ik; g.uLift.value = fl * ik + .012;
+        g.uScorch.value = sstep(0, .06, age) * (1 - sstep(.58, .8, age)); g.uSF.value = .85 * easeOut(age / .25); g.uEmb.value = 1 - .55 * sstep(.2, .8, age); g.uGlow.value = .9 * (1 - sstep(.1, .6, age)); }
       return age < .8;
     },
-    dispose() { for (const s of parts) if (s) s.dispose(); },
+    dispose() { for (const s of parts) if (s) s.dispose(); if (gs) gs.dispose(); },
   };
 }
 
@@ -606,7 +648,7 @@ export function createNova(opts = {}) {
     const rr = d > R ? R / (d * th) : 9, frac = Math.PI * rr * rr / (4 * LASTCAM.aspect);
     if (frac > .22) inner.scale.setScalar(Math.max(.35, Math.sqrt(.22 / frac)));
   };
-  const rune = makeRune({ order: 9, star: 1, hb, seed, nr: 34 }); rune.u.uR.value = RR * 1.08 / .78; rune.u.uSpin.value = .12;
+  const rune = makeRune({ order: 9, star: 1, hb, seed, nr: 34, mob: mobile }); rune.u.uR.value = RR * 1.08 / .78; rune.u.uSpin.value = .12;
   const sh = makeShards({ mob: mobile, count: 56, mode: 2, seed, order: 10, size: 1.0, wid: .13, thin: .5, rad: RR, heat: 1.1, cs: 16, flow: .6, hb });
   const sp = makeSparks({ mob: mobile, count: mobile ? 30 : 60, mode: 1, seed, order: 12, size: .013, stretch: .05, spd: 3.2, life: 1, grav: 1.4, rad: .3, delay: .1, hb });
   const db = makeDebris({ mob: mobile, count: mobile ? 8 : 18, seed, size: .05, spd: 2.6, life: 1.05, grav: 2.4, rad: .2 });
@@ -623,7 +665,8 @@ export function createNova(opts = {}) {
       const wave = .2 + (RR * 1.05 - .2) * easeOut(age / .8);
       sh.u.uK.value = wave; sh.u.uDis.value = sstep(.5, 1.05, age); sh.u.uHeat.value = 1.15 - .35 * sstep(.3, 1, age);
       const ru = rune.u; ru.uRev.value = easeOut(age / .32); ru.uA.value = 1 - sstep(.8, 1.12, age);
-      ru.uGlow.value = (1 - sstep(.15, 1, age)) * 1.1 + .25; ru.uScorch.value = sstep(.05, .35, age) * (1 - sstep(.9, 1.15, age));
+      ru.uGlow.value = (1 - sstep(.15, 1, age)) * 1.1 + .25; ru.uScorch.value = sstep(.03, .2, age) * (1 - sstep(.85, 1.15, age));
+      ru.uSF.value = Math.min(.8, (wave + .1) / ru.uR.value); ru.uEgA.value = ru.uSpin.value * Math.min(age, 1.12); ru.uEmb.value = 1 - .6 * sstep(.35, 1.1, age);   // 2026-12-10：焦痕跟著衝擊波往外擴，最後 0.3 秒淡出
       for (const s of [sp, db, sk]) if (s) { s.u.uFloor.value = -.35; s.mesh.position.copy(upL).multiplyScalar(.35); }
       sh.mesh.visible = age < 1.1;
       return age < 1.15;
@@ -637,7 +680,7 @@ export function createPillar(opts = {}) {
   const { mobile = false, seed = 5, scale = 1 } = opts, hb = opts.hb ?? 1, near = nearOpt(opts, [.8, 2]);
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const H = 3, Rd = .36;
-  const rune = makeRune({ order: 9, star: 1, hb, seed, nr: 24 }); rune.u.uR.value = Rd * 2.8 / .78; rune.u.uSpin.value = -.4;
+  const rune = makeRune({ order: 9, star: 1, hb, seed, nr: 24, mob: mobile }); rune.u.uR.value = Rd * 2.8 / .78; rune.u.uSpin.value = -.4;
   const sh = makeShards({ mob: mobile, count: 46, mode: 3, seed, order: 10, size: H, wid: .17, thin: .55, rad: Rd, heat: 1.1, cs: 9, flow: 1.2, hb });
   const em = makeSparks({ mob: mobile, count: mobile ? 24 : 50, mode: 2, seed, order: 12, size: .011, stretch: .03, spd: .45, rad: Rd * 1.1, len: H * 1.1, life: H * 1.2, hb });
   obj.add(rune.mesh, sh.mesh, em.mesh); const parts = [rune, sh, em]; setNear(parts, near);
@@ -650,7 +693,8 @@ export function createPillar(opts = {}) {
       const top = easeOut(age / .32), end = sstep(1.45, 2, age);
       for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); }
       sh.u.uDis.value = end; sh.u.uHeat.value = 1.15 - .3 * sstep(.4, 1.6, age);
-      const ru = rune.u; ru.uRev.value = easeOut(age / .22); ru.uA.value = 1 - end; ru.uGlow.value = (1.2 - .4 * sstep(.3, 1.4, age)) * (1 - end); ru.uScorch.value = sstep(.05, .4, age) * (1 - sstep(1.7, 2.05, age));
+      const ru = rune.u; ru.uRev.value = easeOut(age / .22); ru.uA.value = 1 - end; ru.uGlow.value = (1.2 - .4 * sstep(.3, 1.4, age)) * (1 - end); ru.uScorch.value = sstep(.03, .25, age) * (1 - sstep(1.5, 2.05, age));
+      ru.uSF.value = .74 * easeOut(age / .35); ru.uEgA.value = ru.uSpin.value * Math.min(age, 2); ru.uEmb.value = 1 - .65 * sstep(1.1, 2.05, age);   // 2026-12-10：柱腳焦痕
       em.u.uLife.value = H * top * 1.2;
       sh.mesh.visible = age < 2.02; em.mesh.visible = age < 2;
       return age < 2.05;
@@ -664,7 +708,7 @@ export function createVortex(opts = {}) {
   const { mobile = false, seed = 6, scale = 1 } = opts, hb = opts.hb ?? 1, near = nearOpt(opts, [.8, 2]);
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const H = 2.2, R1 = .64;
-  const rune = makeRune({ order: 9, star: 1, hb, seed, nr: 26 }); rune.u.uR.value = R1 * 1.5 / .78; rune.u.uSpin.value = 1.1;
+  const rune = makeRune({ order: 9, star: 1, hb, seed, nr: 26, mob: mobile }); rune.u.uR.value = R1 * 1.5 / .78; rune.u.uSpin.value = 1.1;
   const sh = makeShards({ mob: mobile, count: 64, mode: 4, seed, order: 10, size: .5, wid: .085, thin: .4, rad: R1, len: H, heat: .95, cs: 15, hb });
   const em = makeSparks({ mob: mobile, count: mobile ? 24 : 50, mode: 3, seed, order: 12, size: .01, stretch: .015, spd: .5, rad: R1 * 1.2, len: H, hb });
   obj.add(rune.mesh, sh.mesh, em.mesh); const parts = [rune, sh, em]; setNear(parts, near);
@@ -679,7 +723,8 @@ export function createVortex(opts = {}) {
       const S = Math.max(.08, grow * (1 - .85 * col)), off = H * .45 * (1 - S);
       for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); }
       sh.u.uK.value = S; sh.u.uK2.value = sstep(.6, TC, age) * .3 + col * .9;
-      const ru = rune.u; ru.uRev.value = easeOut(age / .4); ru.uA.value = 1 - sstep(1.7, TC, age); ru.uGlow.value = (.6 + .5 * sstep(.6, TC, age)) * (1 - col * .7); ru.uScorch.value = sstep(.1, .6, age) * (1 - sstep(TC, TC + .8, age));
+      const ru = rune.u; ru.uRev.value = easeOut(age / .4); ru.uA.value = 1 - sstep(1.7, TC, age); ru.uGlow.value = (.6 + .5 * sstep(.6, TC, age)) * (1 - col * .7); ru.uScorch.value = sstep(.05, .4, age) * (1 - sstep(TC, TC + .8, age));
+      ru.uSF.value = .74 * easeOut(age / .6); ru.uEgA.value = ru.uSpin.value * Math.min(age, TC); ru.uEmb.value = 1 - .6 * sstep(TC - .2, TC + .8, age);   // 2026-12-10：漩渦腳下焦痕
       em.mesh.position.copy(upL).multiplyScalar(off); em.u.uRad.value = R1 * 1.2 * S; em.u.uLen.value = H * S;
       sh.mesh.visible = age < TC + .02; em.mesh.visible = age < TC; rune.mesh.visible = age < TC + .8;
       if (age >= TC && !boom) { boom = createExplosion({ mobile, seed: seed + 11, hb }); boom.obj.scale.setScalar(1.7); obj.add(boom.obj); }

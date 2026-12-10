@@ -499,38 +499,60 @@ function glow(col, op, ro) {
 // 效能：亮度是 0 的光球整顆不畫（加 0 上去本來就沒差）
 const glowOp = (s, v) => { s.material.opacity = v; s.visible = v > 0; };
 
-// ---------------- 地面霜花圓盤（XZ 平面） ----------------
-const DISC_VS = `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+// ---------------- 地面霜花圓盤（XZ 平面）：結霜的地面 ----------------
+// 2026-12-10 規則改成允許地面效果 → 真的畫出來：貼地平面（離地 0.012、polygonOffset、做深度測試＝不會蓋到怪物）
+//   樹枝狀白藍霜花＋霜霧底色＋會隨視角閃的晶體反光；退去＝霜一塊一塊融掉（雜訊門檻往上推，不是整片一起變淡）
+//   uMob＝1：手機只算兩層霜紋、不算細紋與反光（uniform 分支，同一個 program）；uNear＝近鏡頭淡出（autoNear 會填）
 const DISC_FS = `
-uniform float uT, uOp, uR, uMax, uEdge;
-varying vec2 vP;
+uniform float uT, uOp, uR, uMax, uEdge, uNear, uMob;
+varying vec2 vP; varying vec3 vW;
 ${NOISE}
 void main(){
-  float r = length(vP), an = atan(vP.y, vP.x);
-  if (r > uR + .08 * uMax) discard;
-  vec3 pp = vec3(vP * 2.2 / uMax * 2., 1.7);
-  // 樹枝狀霜紋：放射方向的稜線雜訊 + 細分枝
-  float n1 = vn(vec3(cos(an), sin(an), 0.) * 11. + vec3(0., 0., r / uMax * 1.6));
-  float br = pow(1. - abs(n1 * 2. - 1.), 16.) * smoothstep(.0, .3, r / uMax);
-  float n2v = vn(pp * 5.5 + 5.), br2 = pow(1. - abs(n2v * 2. - 1.), 22.) * .7;
-  float n3 = vn(pp * 9. + 11.), fine = pow(1. - abs(n3 * 2. - 1.), 9.) * .6;
-  float speck = smoothstep(.7, .95, vn(pp * 22.));
-  float inner = smoothstep(uR, uR * .2, r);
-  float edge = exp(-abs(r - uR) / (.035 * uMax)) * uEdge;
-  float a = (br * .55 + br2 * .45 + fine * .35 + speck * .25) * (.35 + .65 * smoothstep(0., .5, inner)) + .1 * inner + edge * .7;
-  a *= smoothstep(uR + .06 * uMax, uR - .02 * uMax, r) * uOp;
-  a = clamp(a, 0., 1.);
-  vec3 c = mix(vec3(.55, .78, .95), vec3(.95, .99, 1.), clamp(br + br2 + edge, 0., 1.));
-  if (a < .003) discard;
-  gl_FragColor = vec4(c * a, a * .85);
+  float r = length(vP), an = atan(vP.y, vP.x), rn = r / uMax;
+  vec3 pp = vec3(vP * 4.4 / uMax, 1.7);
+  float bn = vn(vec3(vP * 2.2 / uMax, 3.1));   // 邊界不是正圓：霜往外長得不整齊
+  float R = uR * (.9 + .2 * bn);
+  if (r > R + .06 * uMax) discard;
+  float nf = uNear > 0. ? smoothstep(uNear * .45, uNear, distance(cameraPosition, vW)) : 1.;
+  // 退去：霜一塊一塊融掉（patch 低的先消失、外圈先退）
+  float patchN = vn(pp * .9 + 7.) * .8 + .2 * (1. - rn), ret = 1. - uOp;
+  float keep = smoothstep(ret * .95 - .1, ret * .95 + .04, patchN);
+  float vis = smoothstep(R + .05 * uMax, R - .03 * uMax, r) * keep * nf;
+  if (vis < .003) discard;
+  // 霜：斑駁的白霜殼（大塊亮、小塊薄）＋多層稜線＝主霜脈、往旁邊長的細分枝、最細的冰針；越細的層只長在霜殼上
+  float fb = vn(pp * 1.3 + 2.) * .6 + vn(pp * 3.1 + 9.) * .4;
+  float crust = smoothstep(.32, .78, fb);
+  float r1 = 1. - abs(vn(pp * 2.6 + 4.) * 2. - 1.), v1 = pow(r1, 12.);
+  float v2 = pow(1. - abs(vn(pp * 6.5 + r1 * 1.5 + 5.) * 2. - 1.), 16.) * smoothstep(.55, .95, r1 + crust * .3);
+  float br = v1 * .7, br2 = v2 * .65, fine = 0., speck = 0., glint = 0.;
+  if (uMob < .5) {
+    float wa = an + (vn(pp * 1.6 + 3.) - .5) * 2.2;
+    vec2 cw = vec2(cos(wa), sin(wa)); float nd = vn(vec3(cw * 26., rn * 90.)) * .5 + vn(vec3(cw * 52. + 7., rn * 160.)) * .5;   // 細冰針：順著霜往外長的方向拉長的細紋
+    fine = pow(smoothstep(.5, .95, nd), 2.) * crust * .7 + pow(1. - abs(vn(pp * 15. + 11.) * 2. - 1.), 20.) * .4 * crust;
+    speck = smoothstep(.72, .96, vn(pp * 26.)) * (.3 + .7 * crust);
+    // 晶體反光：細格子裡少數幾顆小晶面，亮度隨視角與時間閃（像陽光下的霜）
+    vec2 gc = vP / uMax * 46.; vec2 gi = floor(gc), gf = fract(gc) - .5;
+    float h = h21(gi), h2 = h21(gi + 17.3);
+    vec3 V = viewDirW(vW);
+    float tw = pow(max(0., sin(h * 40. + dot(V, vec3(h2 - .5, 1., h - .5)) * 26. + uT * (2. + 4. * h2))), 10.);
+    glint = step(.84, h) * smoothstep(.2, .0, length(gf - (vec2(h2, h) - .5) * .5)) * tw * (.4 + .6 * crust);
+  }
+  float inner = smoothstep(R, R * .2, r);
+  float edge = exp(-abs(r - R) / (.035 * uMax)) * uEdge;
+  float pat = br + br2 + fine + speck * .3;
+  float a = pat * (.3 + .7 * crust) * (.5 + .5 * smoothstep(0., .5, inner)) + crust * (.16 + .18 * inner) + .05 + edge * .55;
+  a = clamp(a * vis, 0., 1.);
+  vec3 c = mix(vec3(.68, .83, .96), vec3(.96, .99, 1.), clamp(pat + edge, 0., 1.));
+  vec3 col = c * a + vec3(.9, .97, 1.) * glint * vis * 1.4;
+  gl_FragColor = vec4(col, a * .6);   // 透明度比亮度低一點＝白霜蓋在地上是「變亮」，不會把地面塗成一片灰
 }`;
-function frostDisc(maxR, ro, seg) {
+function frostDisc(maxR, ro, seg, mobile) {
   const g = geoC('disc' + maxR + '|' + seg, () => { const g = new THREE.CircleGeometry(maxR * 1.1, seg); g.rotateX(-Math.PI / 2);
-    // 旋轉後 position.xy 不再是平面座標，改用自訂：重新放回 xz 對應
-    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.003); return g; });
-  return fxMesh('DISC', g, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: 0 }, uMax: { value: maxR }, uEdge: { value: 1 } },
-    vertexShader: `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: DISC_FS, ...PREMUL, side: THREE.DoubleSide }),
-    u => { u.uT.value = 0; u.uOp.value = 1; u.uR.value = 0; u.uMax.value = maxR; u.uEdge.value = 1; }, ro);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.012); return g; });   // 離地 0.012（再加 polygonOffset，不會跟地面閃爍）
+  return fxMesh('DISC', g, () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 1 }, uR: { value: 0 }, uMax: { value: maxR }, uEdge: { value: 1 }, uNear: { value: 0 }, uMob: { value: 0 } },
+    vertexShader: `varying vec2 vP; varying vec3 vW; void main(){ vP = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: DISC_FS, ...PREMUL,
+    depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    u => { u.uT.value = 0; u.uOp.value = 1; u.uR.value = 0; u.uMax.value = maxR; u.uEdge.value = 1; u.uNear.value = 0; u.uMob.value = mobile ? 1 : 0; }, ro);
 }
 
 // ---------------- 平面霜環（XZ 平面；放射狀霜紋、內緣最亮） ----------------
@@ -812,7 +834,7 @@ export function createNova(opts = {}) { CUR_MOB = !!opts.mobile;
   const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30, dur = opts.dur ?? 1.0, R = 2.2;
   const obj = new THREE.Group(); obj.scale.setScalar(s);
   const r = mulberry32(opts.seed ?? 321);
-  const disc = frostDisc(R, ro, mobile ? 48 : 96); obj.add(disc); disc.traverse(o => o.layers.set(31));   /* 不畫地面的霜（招式不影響地表） */
+  const disc = frostDisc(R, ro - 2, mobile ? 48 : 96, mobile); obj.add(disc);   // 地面結霜（2026-12-10 起真的畫出來）
   const sh3 = shell(ro + 1, mobile); obj.add(sh3);
   const fl = glow(0xd8f2ff, 1, ro + 12); fl.position.y = .3; obj.add(fl);
   // 冰刺：4 圈
@@ -877,7 +899,7 @@ export function createPillar(opts = {}) { CUR_MOB = !!opts.mobile;
     const m = makeIce(cv[i], ro + 4 + (i % 3) * 3, { mobile, ns: .55, frost: 1.1 }); m.position.set(o.x, -.05, o.z);
     if (o.tilt) m.quaternion.setFromAxisAngle(new V3(-Math.sin(o.a), 0, Math.cos(o.a)), -o.tilt);
     m.userData.base = m.quaternion.clone(); obj.add(m); return m; });
-  const disc = frostDisc(1.6, ro, mobile ? 40 : 80); obj.add(disc); disc.traverse(o => o.layers.set(31));
+  const disc = frostDisc(1.6, ro - 2, mobile ? 40 : 80, mobile); obj.add(disc);   // 地面結霜（2026-12-10 起真的畫出來）
   // fx1：底部一圈往外斜張開的冰刺（像概念圖冰柱根部炸開的一叢冰晶），跟晶柱一起刺出來
   const nBs = mobile ? 8 : 18, bsp = makeShards('sp52', () => spikeGeo(52), nBs, ro + 3, { mobile, frost: 1.2 }); obj.add(bsp.obj); bsp.mats.forEach(m => m.uniforms.uGlow.value = .6);
   const BS = Array.from({ length: nBs }, (_, i) => { const a = i / nBs * 6.28 + r() * .5, d = .3 + r() * .45, tilt = .55 + r() * .5;

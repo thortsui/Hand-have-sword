@@ -148,3 +148,20 @@ def tri_count(obj):
 
 def save(path):
     bpy.ops.wm.save_as_mainfile(filepath=path)
+
+
+# ---- 角色設定檔：環境變數 CHAR（例如 01、03）→ cfg_<CHAR>.py 的 CFG ----
+def char_id():
+    return os.environ.get("CHAR", "01")
+
+
+def load_cfg():
+    import importlib
+    if SRC not in sys.path:
+        sys.path.insert(0, SRC)
+    return importlib.import_module("cfg_" + char_id()).CFG
+
+
+def work(cfg, step):
+    """中間檔路徑：src/work/<檔名代號>_<step>.blend"""
+    return os.path.join(SRC, "work", cfg["file"] + "_" + step + ".blend")

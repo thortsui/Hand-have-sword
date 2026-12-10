@@ -173,7 +173,7 @@ void main(){ ${HALF_T} if(vA<.004) discard; float d=length(vUv); float m=exp(-d*
 }
 
 // keepMat＝這組被重用過：材質不呼叫 dispose（重用過的材質身上掛著好幾種場景狀態的 program，一釋放會全部被刪、下次重編），只釋放幾何，材質直接放掉讓 GC 收
-function disposeAll(obj, keepMat = false) { obj.traverse((o) => { if (o.material && !keepMat) o.material.dispose(); if (o.geometry && o.geometry !== ICO && o.geometry !== QUAD && o.geometry !== QUADM) o.geometry.dispose(); }); }
+function disposeAll(obj, keepMat = false) { obj.traverse((o) => { if (o.material && !keepMat) o.material.dispose(); if (o.geometry && o.geometry !== ICO && o.geometry !== QUAD && o.geometry !== QUADM && o.geometry !== GND_GEO) o.geometry.dispose(); }); }
 // 畫面高度（像素）：細管最細寬度用；遊戲的 fx3dVH() 會呼叫 setViewportHeight（V0.1.28 補上這個匯出）
 const VH = { value: 720 };
 export function setViewportHeight(h) { VH.value = h; }
@@ -610,6 +610,44 @@ function buildBolt(mob) {
 function faceTo(g, n) { if (n) g.quaternion.setFromUnitVectors(_Zp, _v.copy(n).normalize()); }
 function upTo(g, n) { if (n) g.quaternion.setFromUnitVectors(_Y, _v.copy(n).normalize()); }
 
+// ---------------------------------------------------------------- 地面痕跡（2026-12-10 追加）：硬邊的墨黑放射刮痕（uSw>0 變螺旋掃痕）＋刮痕裡會冷卻的細光絲＋淡淡的符文圈
+//   貼地平面（離地 0.015、polygonOffset），一個 draw call；全模組共用同一份幾何與同一支著色器（只差 uniform）→ 整個模組只多 1 個 program
+//   刮痕＝不透明度（墨黑、輪廓硬），光只在細芯與符文線上、而且很快冷卻；手機 uMob＝1：刮痕少一些、不畫符文刻度（同一支著色器）
+const GND_GEO = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+const GND_V = /* glsl */`varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const GND_F = /* glsl */`${NZ}
+uniform float uA; uniform float uF; uniform float uSw; uniform float uSd; uniform float uMob; uniform float uGl; varying vec2 vP;
+float lw(float d,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,d); }
+void main(){
+  float r=length(vP); if(r>1.||uA<=0.) discard;
+  float an=atan(vP.y,vP.x); float F=max(uF,.02), q=r/F;
+  float n0=vn(vec3(cos(an)*2.,sin(an)*2.,uSd));
+  float ph=an+uSw*log(max(r,.06));                                  // uSw＝0 放射、>0 螺旋
+  float N=uMob>.5?30.:46.; float x=ph/6.2832*N+.5; float ci=floor(x); float fx=fract(x)-.5;
+  float k0=h1(ci+uSd*7.), k1=h1(ci*1.7+uSd*3.+3.), k2=h1(ci*2.3+uSd*5.+5.), k3=h1(ci*3.1+uSd*11.+7.);
+  float d=abs(fx-(k0-.5)*.55)/N*6.2832*r;                            // 到這一格刮痕中線的距離
+  float r0=.12+.5*k1, r1=min(r0+.2+.55*k2,1.02);
+  float s=clamp((q-r0)/(r1-r0),0.,1.); float on=step(r0,q)*step(q,r1)*step(.22,k3);
+  float w=(.0035+.009*k3)*pow(sin(3.1416*s),.6);                     // 兩頭尖、中間寬的刃痕
+  float aa=fwidth(d)+1e-4;
+  float sc=lw(d,w,aa)*on, core=lw(d,w*.3,aa)*on*step(.42,k0), rim=max(lw(d,w*2.2,aa)-lw(d,w*1.1,aa),0.)*on;   // rim：刮痕兩側被翻起的淡灰邊（暗地面上讀得出輪廓）
+  // 淡淡的符文圈：兩條細線＋中間一格一格的刻痕（前緣掃過才出現）
+  float aR=fwidth(r)+1e-4, rv=smoothstep(.9,.97,F);
+  float rg=max(lw(abs(r-.84),.0035,aR),lw(abs(r-.9),.0025,aR))*rv, tk=0.;
+  if(uMob<.5){ float u=an/6.2832*56.; float cj=floor(u), fu=fract(u); float dd=min(fu,1.-fu)/56.*6.2832*r;
+    tk=lw(dd,.0035,fwidth(dd)+1e-4)*step(.845,r)*step(r,.895)*step(.45,h1(cj+uSd*13.))*rv;
+    float m=step(.857,r)*step(r,.883)*step(.7,h1(cj*1.9+uSd)); tk=max(tk,m*lw(abs(fu-.5),.18,fwidth(fu)+1e-4)*.8*rv); }
+  float wash=.1*smoothstep(1.,.35,q)*smoothstep(F*(.92+.1*n0)+.01,F*(.92+.1*n0)-.01,r);   // 一層很淡的墨色（輪廓是硬邊）
+  vec3 c=WCOL*(core*1.2*uGl+(rg+tk)*(.12+.5*uGl))+vec3(.5,.55,.53)*rim*.1;
+  float a=min(sc*.72+core*.2*uGl+(rg+tk)*.32+wash,.85);
+  gl_FragColor=vec4(knee(c)*uA,a*uA); }`;
+function ground(parent, { sw = 0, sd = 0, mob = false, ro = 0 } = {}) {
+  const u = { uA: U(0), uF: U(0.1), uSw: U(sw), uSd: U(sd), uMob: U(mob ? 1 : 0), uGl: U(1) };
+  const m = mesh(GND_GEO, mat(GND_V, GND_F, u, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), ro, parent);
+  m.position.y = 0.015; m.visible = false;
+  return { u, m, set(R, a, f, gl) { m.scale.set(R, 1, R); u.uA.value = a; u.uF.value = f; u.uGl.value = gl; m.visible = a > 0.003; } };
+}
+
 // ================================================================ 3. 命中爆炸（約 0.5 秒）：兩道彎月斬弧旋開＋黑碎片往外炸（速度拉長）＋捲曲的細光絲＋短促小閃光＋亮灰燼
 export function createExplosion(opts = {}) { return fxMake('boom', opts, buildExplosion); }
 function buildExplosion(mob) {
@@ -702,6 +740,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   const flash = puffs(g, { n: 1, seed: 56, ro: 9, mode: 1, col: [0.75, 0.95, 0.88], em: 1.2, occ: 0.1, uniforms: PU,
     glsl: /* glsl */`uniform float uP; uniform float uRR;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,.25,0.); sz=.35+.9*uP; a=exp(-uP*12.); }` });
+  const gd = ground(g, { sd: 2.3, mob });   // 地面：彎月刃掃過的硬邊放射刮痕＋淡符文圈
   const all = [ring, sh, ash, flash, { u: RU }, { u: BU }];
   return {
     inner,
@@ -716,6 +755,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,.
       BU.uRev.value = 1.1 * sstep(0, 0.2, p); BU.uA.value = 1 - sstep(0.5, 0.9, p); bm.visible = BU.uA.value > 0;
       ring.u.uR.value = R * 0.95; ring.u.ur.value = 0.1 + 0.18 * e; ring.u.uA.value = fade; ring.u.uH.value = 1.6;
       flash.meshes[0].visible = p < 0.5;
+      gd.set(2.5, sstep(0, 0.06, p) * (1 - sstep(0.72, 1, p)), R / 2.5, 0.25 + 0.75 * (1 - sstep(0.25, 0.8, p)));
       return t < D;
     },
   };
@@ -774,6 +814,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   pos=vec3(cos(th)*rad+o.x,h*uHt,sin(th)*rad+o.y); sz=.006+.009*r.w; a=uA*smoothstep(0.,.1,h)*smoothstep(1.,.75,h); }` });
   const RU = runeU({ uRev: U(0) });
   const rune = mesh(runeGeo([{ ri: 0.62, ro: 0.82, n: 16, sd: 0.6 }, { ri: 0.98, ro: 1.02, n: 0, sd: 0.1 }], mob ? 56 : 80, 'xz'), runeMat(RU), 2, inner); rune.position.y = 0.02;
+  const gd = ground(inner, { sw: 1.4, sd: 4.1, mob });   // 地面：龍捲柱底下的螺旋刮痕＋淡符文圈
   const all = [hel, sh, ash, { u: RU }, { u: LU }];
   return {
     inner,
@@ -784,6 +825,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
       const out = 1 - sstep(0.8, 1, p); FU.uRw.value = 1 + 0.35 * sstep(0.75, 1, p);
       LU.uA.value = 0.85 * out * sstep(0, 0.05, p); PU.uA.value = out;
       RU.uRev.value = 1.05 * sstep(0, 0.25, p); RU.uA.value = out; RU.uRot.value = 0.12 * t; rune.scale.setScalar(FU.uRw.value);
+      gd.set(1.35 * FU.uRw.value, sstep(0, 0.1, p) * (1 - sstep(0.75, 1, p)), 0.3 + 0.7 * sstep(0, 0.4, p), 0.35 + 0.65 * out);
       return t < D;
     },
   };
@@ -846,14 +888,18 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   const core = puffs(pl, { n: 1, seed: 77, ro: 9, mode: 1, col: [0.72, 0.95, 0.86], em: 1.1, occ: 0.15, uniforms: { uS: U(0.2), uG: U(0) },
     glsl: /* glsl */`uniform float uS; uniform float uG;
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){ pos=vec3(0.,0.,-.6); sz=uS; a=uG; }` });
+  const gd = ground(inner, { sw: 1.8, sd: 6.7, mob }); let gR = 1.8;   // 地面：被吸進去的螺旋刮痕（不跟著盤面轉，永遠平躺在地上）
   const all = [inflow, sh, ash, core, { u: RU }, ...disks.map((u) => ({ u }))];
   let boom = null;
   return {
     inner,
-    init(o, op) { obj = o; opts = op; D = op.duration ?? 2.8; TC = D - 0.5; PU.uPr.value = 1 / TC; boom = null; obj.scale.setScalar(op.scale ?? 1); faceTo(pl, op.normal || (op.dir ? _v.copy(op.dir).negate() : null)); },
+    init(o, op) { obj = o; opts = op; D = op.duration ?? 2.8; TC = D - 0.5; PU.uPr.value = 1 / TC; boom = null; obj.scale.setScalar(op.scale ?? 1); faceTo(pl, op.normal || (op.dir ? _v.copy(op.dir).negate() : null));
+      // 盤面平躺（法線朝上）：痕跡就在盤面底下；盤面直立（遊戲裡面向鏡頭、森林會把底部抬到地面）：痕跡放在盤面最下緣（不低於原本的包圍盒 -1.9，抬高量不變）
+      const n = op.normal || op.dir, flat = !n || Math.abs(n.y) > 0.7 * n.length(); gR = flat ? 1.8 : 1.4; gd.m.position.y = flat ? 0.015 : -1.885; },
     end() { if (boom) { boom.dispose(); pl.remove(boom.obj); boom = null; } },
     update(t, dt) {
       setT(all, t); const p = clamp01(t / TC); PU.uP.value = p; autoNear(obj, opts);
+      gd.set(gR, sstep(0, 0.5, t) * (1 - sstep(D * 0.75, D, t)), 0.25 + 0.75 * sstep(0, 1.6, t), 0.5 + 0.5 * sstep(TC - 0.2, TC, t) * (1 - sstep(TC, D, t)));
       const intro = sstep(0, 0.35, t);
       const col = sstep(TC - 0.18, TC, t);
       sw.scale.setScalar(1 - 0.97 * col); sw.rotation.z = -col * 2.5;
@@ -932,6 +978,7 @@ vec3 curve(float s,float id,float sd,out float w,out float a){
 void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
   float th=r.x*6.283; float tt=uP*.75; float rad=tt*(2.+3.*r.z); pos=vec3(cos(th)*rad,max(0.,(1.+2.5*r.y)*tt-4.*tt*tt)+.02,sin(th)*rad);
   sz=.006+.009*r.w; a=(1.-smoothstep(.6,1.,uP)); }` });
+  const gd = ground(land, { sd: 8.9, mob });   // 地面：落地炸開的硬邊放射刮痕＋淡符文圈
   const all = [lines, ring, spray, sh, ash, { u: RS }, { u: GR }];
   const pos = new THREE.Vector3();
   const init = (o, op, h) => {
@@ -955,6 +1002,7 @@ void puffP(float id,vec4 r,out vec3 pos,out float sz,out float a){
       const p = clamp01(tl / TL), ee = 1 - Math.pow(1 - p, 3); PU.uP.value = p; PU.uRR.value = 0.3 + 2.3 * ee;
       grg.scale.setScalar(0.4 + 2.1 * ee); GR.uRev.value = 1.05 * sstep(0, 0.2, p); GR.uA.value = 1 - sstep(0.6, 1, p); GR.uRot.value = 0.2 * tl;
       ring.u.uR.value = 0.3 + 2.1 * ee; ring.u.ur.value = 0.1 + 0.16 * ee; ring.u.uA.value = sstep(0, 0.05, p) * (1 - sstep(0.45, 1, p));
+      gd.set(2.7, sstep(0, 0.05, p) * (1 - sstep(0.72, 1, p)), (0.3 + 2.3 * ee) / 2.7, 0.25 + 0.75 * (1 - sstep(0.2, 0.8, p)));
     }
     return t < TF + TL;
   };
