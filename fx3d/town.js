@@ -87,8 +87,42 @@ function sprite(tex, col, size, add = true) {
   m.scale.setScalar(size); return m;
 }
 
+
+// ---------- V0.3.2 寫實人物（assets/models/chars/NN-*.glb，fx3d/chars.js 的 loadChar）----------
+// 舊的人形照樣建立、照樣被劇情移動／轉向／放倒；寫實模型載好後「跟著舊人形走」：每格複製位置與旋轉、舊人形的網格藏起來
+//   （userData.keep 的子物件不藏，例如她手上的音樂盒）。有在移動＝播 walk，停下＝idle；也可以外部呼叫 act(key, 動作)
+function charSwapper(loadChar, mobile) {
+  const list = []; let dead = false; const tmp = new V3();
+  function add(key, a, id) {
+    if (!loadChar || !a) return;
+    loadChar(id, { mobile }).then(c => {
+      if (dead) { c.dispose(); return; }
+      (a.obj.parent || a.obj).add(c.obj);
+      const hide = o => { if (o.userData.keep) return; if (o.isMesh || o.isSprite) o.visible = false; for (const k of o.children) hide(k); };
+      hide(a.obj);
+      list.push({ key, a, c, last: a.obj.position.clone(), mv: 0, force: null });
+    }).catch(e => console.warn('char', id, e));
+  }
+  function update(dt) {
+    for (const e of list) {
+      const { a, c } = e;
+      c.obj.position.copy(a.obj.position); c.obj.quaternion.copy(a.obj.quaternion); c.obj.visible = a.obj.visible;
+      const sp = dt > 0 ? tmp.subVectors(a.obj.position, e.last).setY(0).length() / dt : 0; e.last.copy(a.obj.position);
+      e.mv += ((sp > 0.25 ? 1 : 0) - e.mv) * Math.min(1, dt * 6);
+      const want = e.force || (e.mv > 0.5 ? 'walk' : 'idle');
+      if (c.current !== want) c.play(want, { fade: 0.3, loop: want !== 'wave' });
+      if (want === 'walk' && c.actions.walk) c.actions.walk.timeScale = Math.max(0.5, Math.min(1.6, sp / 1.3));
+      c.update(dt);
+    }
+  }
+  function act(key, name, sec) { for (const e of list) if (e.key === key) { e.force = name; if (sec) setTimeout(() => { if (e.force === name) e.force = null; }, sec * 1000); } }
+  function dispose() { dead = true; for (const e of list) e.c.dispose(); list.length = 0; }
+  return { add, update, act, dispose, list };
+}
+const CHAR_OF = { baker: '04-baker', flower: '05-flower-girl', crafter: '06-crafter', fiancee: '03-fiancee', victim: '03-fiancee' };
+
 // ================= 城鎮 =================
-export function buildTown({ mobile = false, createAvatar, glbUrl = null } = {}) {
+export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadChar = null } = {}) {
   let disposed = false; const winMats = [], lampMats = [];
   seed = 11;
   const root = new THREE.Group(); root.name = 'town';
@@ -332,15 +366,20 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null } = {}) 
     if (time === 'night') for (const e of embers) { e.position.y += e.userData.v * dt; e.position.x += Math.sin(T * 2 + e.userData.v * 9) * 0.2 * dt; if (e.position.y > 3.3) e.position.y = 0; }
     for (const a of Object.values(npc)) if (a) a.update(dt);
     if (mirrorMe) mirrorMe.update(dt);
+    chars.update(dt);
   }
-  function dispose() { disposed = true; root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isMesh && glbRoot && o.material && o.material.map) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m[k] && m[k].dispose(); }); for (const a of Object.values(npc)) a && a.dispose && a.dispose(); mirrorMe && mirrorMe.dispose(); root.removeFromParent(); }
+  function dispose() { disposed = true; chars.dispose(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isMesh && glbRoot && o.material && o.material.map) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m[k] && m[k].dispose(); }); for (const a of Object.values(npc)) a && a.dispose && a.dispose(); mirrorMe && mirrorMe.dispose(); root.removeFromParent(); }
   // V0.1.37（使用者：第一幕的教學要把對應的屬性球丟過去）：每個任務要丟中的東西（城鎮座標，root 在原點）
   const targets = { oven: new V3(0.9, 0.95, -3.0), leaves: new V3(40.6, 0.3, -1.2), step: new V3(43.4, 0.25, -2.85), musicbox: new V3(80, 1.08, -4.2), frost: new V3(116.5, 0.8, -2.6) };
-  return { root, background, fog, spots, targets, fx, setTime, update, npc, mirrorMe, dispose, keepers, glbReady, bunting, MAT };
+  // 寫實人物：舊人形都建好之後才換（她手上的音樂盒 handBox 不藏）
+  handBox.userData.keep = true;
+  const chars = charSwapper(loadChar, mobile);
+  for (const [k, id] of Object.entries(CHAR_OF)) chars.add(k, npc[k], id);
+  return { root, background, fog, spots, targets, fx, setTime, update, npc, mirrorMe, dispose, keepers, glbReady, bunting, MAT, chars };
 }
 
 // ================= 城門＋萬年玄冰＋連印法陣（放在森林裡，玩家背後）=================
-export function buildGate({ createAvatar, mobile = false, z = 3 } = {}) {
+export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null } = {}) {
   seed = 23;
   const root = new THREE.Group(); root.name = 'storyGate'; root.position.set(0, 0, z);
   const st = M({ color: 0xb8b0a4, map: stoneTex() }), dk = M({ color: 0x6a625a }), wd = M({ color: 0xffffff, map: woodTex() }), iron = M({ color: 0x2a2a2e, metalness: 0.6, roughness: 0.5 });
@@ -388,6 +427,7 @@ export function buildGate({ createAvatar, mobile = false, z = 3 } = {}) {
       if (t > 0.9) { const u = ease((t - 0.9) / 2); doorL.rotation.y = 1.3 * u; doorR.rotation.y = -1.3 * u; }
       if (t > 4.5) { ice.visible = false; for (const s of steam) s.visible = false; ICE.state = 'gone'; } }
     if (guard) guard.update(dt);
+    gchars.update(dt);
   }
   const iceApi = {
     get state() { return ICE.state; },
@@ -396,8 +436,9 @@ export function buildGate({ createAvatar, mobile = false, z = 3 } = {}) {
     slice() { ICE.state = 'slice'; ICE.t = 0; },
     reset() { ice.visible = false; ICE.state = 'none'; doorL.rotation.y = doorR.rotation.y = 0; for (const s of steam) s.visible = false; },
   };
-  function dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); guard && guard.dispose(); root.removeFromParent(); }
-  return { root, guard, doors: [doorL, doorR], ice: iceApi, runes: { add: runeAdd, clear: runeClear }, update, dispose };
+  function dispose() { gchars.dispose(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); guard && guard.dispose(); root.removeFromParent(); }
+  const gchars = charSwapper(loadChar, mobile); gchars.add('guard', guard, '13-guard');   // 寫實守衛（長槍背在背上：舊人形手上的長槍一起藏）
+  return { root, guard, chars: gchars, doors: [doorL, doorR], ice: iceApi, runes: { add: runeAdd, clear: runeClear }, update, dispose };
 }
 
 // ================= 回溯時鐘（2D 畫布，黑白灰白）=================

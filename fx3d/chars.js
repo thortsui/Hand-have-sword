@@ -55,6 +55,7 @@ function makeSpring(root) {
       b.getWorldQuaternion(qW); want.copy(j.restDir).applyQuaternion(qW).multiplyScalar(j.len).add(wp);
       if (!j.init) { j.tip.copy(want); j.vel.set(0, 0, 0); j.wPrev.copy(want); j.init = true; continue; }
       j.wVel.subVectors(want, j.wPrev).divideScalar(dt); j.wPrev.copy(want);   // 動畫給的尾端本身的速度（身體在走、在轉）
+      if (j.wVel.lengthSq() > 64) { j.tip.copy(want); j.vel.set(0, 0, 0); j.wVel.set(0, 0, 0); continue; }   // 每秒超過 8 m＝瞬間移動（換場景、白光跳位）：布直接歸位，不要整片甩出去
       // 彈簧：往動畫位置拉、往下垂、阻尼；之後把尾端拉回骨頭長度
       d.subVectors(want, j.tip).multiplyScalar(SPRING.stiff);
       d.y -= SPRING.grav;

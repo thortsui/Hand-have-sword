@@ -14,6 +14,7 @@ let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return (se
 const FONT = '"Noto Serif TC","Songti TC","PingFang TC",serif';
 
 // 老闆探頭時說的話（對話泡泡）
+const NPC_OF = { bakery: 'baker', flower: 'flower', crafter: 'crafter' };
 const CALLS = ['法師大人！早安！', '慶典快樂！', '法師大人，等等來幫個忙！', '今天的新貨，進來看看！', '法師大人，我這邊也拜託您！', '祝您今晚愉快！'];
 
 function bubbleTex(text) {
@@ -75,7 +76,7 @@ export function buildTitle({ town, createAvatar, handPoints, loadChar, mobile = 
   // V0.3.1 寫實主角（assets/models/chars/01-hero.glb，fx3d/chars.js）：載好就換掉舊的人形；載不到就繼續用舊的
   let hero = null, heroAct = '', waveT = 0;
   if (loadChar) loadChar('01-hero', { mobile }).then(h => { if (disposed) { h.dispose(); return; } hero = h; scene.add(h.obj); me.obj.visible = false; animeify(h.obj, made); }).catch(e => console.warn('hero glb', e));
-  let disposed = false;
+  let disposed = false, toonT = 1;
   const P0 = new V3(44, 0, 1.2), IDLE_X = 7.5, SPEED = 1.15;
   const st = { pos: P0.clone(), yaw: Math.PI / 2, t: 0, phase: 'walk', path: null, done: null, fade: 0, wave: 0, look: 0 };
   const handsBuf = [null, null];
@@ -119,6 +120,8 @@ export function buildTitle({ town, createAvatar, handPoints, loadChar, mobile = 
       const cand = ks.filter(k => !used.has(k.id) && !pool.some(q => q.k === k) && (dir ? (st.pos.x - k.p.x) > 2 && (st.pos.x - k.p.x) < 12 : Math.abs(k.p.x - st.pos.x) < 8));
       if (!cand.length) continue;
       const k = cand[0]; used.add(k.id); if (used.size > 40) used.clear();
+      const nk = NPC_OF[k.id];   // V0.3.2：這間店的老闆是城鎮裡的寫實人物（麵包師、賣花少女、老工匠）→ 叫他揮手，不另外放探頭的人
+      if (nk && town.chars && town.chars.list.some(e => e.key === nk)) { town.chars.act(nk, 'wave', 2.2); continue; }
       p.k = k; p.t = 0; p.life = 4.5 + rnd() * 1.5;
       const line = k.id === 'bakery' && st.phase !== 'walk' ? '歡迎光臨！' : CALLS[callN++ % CALLS.length];
       if (p.tex) p.tex.dispose(); const b = bubbleTex(line); p.tex = b.t; p.bub.material.map = b.t; p.bub.material.needsUpdate = true; p.bub.scale.set(0.42 * b.a, 0.42, 1);
@@ -226,6 +229,7 @@ export function buildTitle({ town, createAvatar, handPoints, loadChar, mobile = 
     confTick(dt); moteTick(dt);
     if (town.bunting) town.bunting.position.y = Math.sin(st.t * 1.1) * 0.03;
     if (town.update) town.update(dt);
+    toonT -= dt; if (toonT <= 0) { toonT = 1; toonAll(); }   // 寫實人物是陸續載進來的：每秒補一次動漫風材質（已轉過的會跳過）
     camTick(dt, aspect);
     api.fade = st.fade;
   }
