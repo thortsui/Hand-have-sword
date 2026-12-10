@@ -158,3 +158,45 @@ def dilate(img, mask, it=6):
         new = (~m) & (cnt > 0)
         img[new] = acc[new] / cnt[new][:, None]; m |= new
     return img
+
+
+def hair_lock_texture(name, w=512, h=1024, seed=17, strands=140, tip_spread=0.13, base=(0.013, 0.012, 0.015),
+                      hi_col=(0.12, 0.12, 0.135), band=(0.66, 0.07), band2=(0.36, 0.05, 0.45)):
+    """V0.3.3 髮片貼圖：左右各一束尖髮（u 0～0.5、0.5～1），v=1 髮根、v=0 髮尾。
+    髮絲從髮根散開、往髮尾收攏成尖；髮尾長短不一、透明漸層；兩條各向異性高光帶（每根髮絲位置略偏移）；
+    髮根與髮束邊緣稍暗（假 AO）。回傳 bpy image（PNG，含 alpha）。"""
+    r = np.random.default_rng(seed)
+    alpha = np.zeros((h, w), np.float32); shade = np.zeros((h, w), np.float32); hoff = np.zeros((h, w), np.float32)
+    vv = (np.arange(h)[:, None] + 0.5) / h                       # 0（髮尾）..1（髮根）
+    x = np.arange(w)[None, :].astype(np.float32)
+    lw = w / 2
+    for lock in range(2):
+        cx = lw * (lock + 0.5)
+        for k in range(strands):
+            xr = cx + r.uniform(-0.47, 0.47) * lw                # 髮根位置
+            xt = cx + r.normal(0, tip_spread) * lw                     # 髮尾收攏的位置
+            vend = r.uniform(0.0, 0.42) if r.random() < 0.8 else r.uniform(0.3, 0.6)
+            t = np.clip((vv - vend) / max(1e-3, 1 - vend), 0, 1)  # 0 = 這根的髮尾、1 = 髮根
+            curve = t ** r.uniform(0.6, 1.1)
+            wav = r.uniform(0, 6.28); amp = r.uniform(0, 2.5)
+            xc = xt + (xr - xt) * curve + amp * np.sin(vv * r.uniform(6, 14) + wav)
+            sw = r.uniform(1.0, 2.0) * (0.6 + 0.4 * t)
+            dist = np.abs(x - xc)
+            fade = np.clip((vv - vend) / 0.10, 0, 1)             # 髮尾透明漸層
+            a_ = np.clip((sw - dist) / 0.7 + 0.5, 0, 1) * fade
+            m = a_ > alpha
+            alpha = np.where(m, a_, alpha)
+            shade = np.where(m, r.uniform(0.55, 1.35), shade)
+            hoff = np.where(m, r.normal(0, 0.035), hoff)
+    # 髮根附近比較密（不要透出頭皮太多）
+    root = np.clip((vv - 0.82) / 0.12, 0, 1)
+    dens = np.clip(np.abs(((x % lw) - lw / 2) / (lw / 2)), 0, 1)
+    alpha = np.maximum(alpha, root * (1 - dens ** 4) * 0.9)
+    edge = 1 - 0.35 * dens ** 2                                   # 髮束邊緣暗一點
+    ao = 0.55 + 0.45 * np.clip((1 - vv) / 0.35 + 0.3, 0, 1)        # 髮根暗
+    b1 = np.exp(-((vv - band[0] - hoff) / band[1]) ** 2)
+    b2 = np.exp(-((vv - band2[0] - hoff * 1.5) / band2[1]) ** 2) * band2[2]
+    spec = (b1 + b2) * shade * edge
+    col = np.array(base)[None, None, :] * (0.65 + 0.5 * shade[..., None]) * (ao * edge)[..., None] \
+        + spec[..., None] * np.array(hi_col)[None, None, :]
+    return save_img(np.dstack([col, alpha]), name, alpha=True)

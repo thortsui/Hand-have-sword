@@ -27,7 +27,7 @@ def principled(name, base=None, base_color=(0.8, 0.8, 0.8, 1), rough=0.6, metal=
                normal=None, normal_strength=1.0, emission=None, emission_strength=1.0,
                alpha_from_base=False, rough_img=None, metal_img=None, sheen=0.0,
                sheen_tint=(1, 1, 1, 1), sheen_rough=0.5, tint=None, blend="OPAQUE", normal_scale=None,
-               alpha_clip=False, subsurface=0.0, sss_radius=(1.0, 0.35, 0.2), coat=0.0, spec_tint=None):
+               alpha_clip=False, subsurface=0.0, sss_radius=(1.0, 0.35, 0.2), coat=0.0, spec_tint=None, spec=None, coat_rough=0.03):
     """建立一個只有 Principled BSDF + 貼圖的材質。base/normal/emission 可以是 bpy image 或路徑。"""
     def img(x, noncolor=False):
         if x is None:
@@ -58,8 +58,12 @@ def principled(name, base=None, base_color=(0.8, 0.8, 0.8, 1), rough=0.6, metal=
         b.inputs["Subsurface Scale"].default_value = 0.01
     if coat > 0:
         b.inputs["Coat Weight"].default_value = coat
-        b.inputs["Coat Roughness"].default_value = 0.03
+        b.inputs["Coat Roughness"].default_value = coat_rough
     m.use_backface_culling = False
+    if spec is not None:                       # 匯出成 KHR_materials_specular（r01：頭髮反光弱一點、不灰）
+        b.inputs["Specular IOR Level"].default_value = spec
+    if spec_tint is not None:
+        b.inputs["Specular Tint"].default_value = spec_tint
     if sheen > 0:
         b.inputs["Sheen Weight"].default_value = sheen
         b.inputs["Sheen Tint"].default_value = sheen_tint
@@ -165,3 +169,59 @@ def load_cfg():
 def work(cfg, step):
     """中間檔路徑：src/work/<檔名代號>_<step>.blend"""
     return os.path.join(SRC, "work", cfg["file"] + "_" + step + ".blend")
+
+
+def brow_shape(bp, ax, side=None):
+    """臉部循環 r02：畫在臉部貼圖上的眉毛形狀（瀏海也用它對齊眉毛上緣）。
+    bp＝cfg["brow_paint"]；ax＝|x|（公尺）。回傳 (中心線相對眼睛高度, 半寬, s)，s＝0 眉頭 → 1 眉尾；超出範圍 s 會 <0 或 >1。
+    平直、尾端微微上揚；前中段寬 2*hw、尾端收到 2*hw_tail。
+    臉部循環 r06：bp 有 arch 而且給了 side（"R"＝角色右 +X、"L"）→ 微弧形（照概念圖特徵點，左右各自設定）：
+      上緣從眉頭（zc＋hw）二次曲線升到眉峰 (xp, top)（眉峰處斜率 0），再二次曲線降到眉尾 x1（眉尾中心 zt）；
+      眉頭到眉峰的粗細照 r05（hw → hw_tail 在 x0～x1_ref 線性），眉峰到眉尾漸細到眉峰的 tail_k 倍。"""
+    A = bp.get("arch")
+    if A and side in ("R", "L"):
+        # r07：眉頭 x0 可以左右各自（a["x0"]，往鼻樑延伸）；粗細仍照原本的 bp["x0"] 算（延伸出去的眉頭一樣粗、眉峰眉尾粗細不變）
+        a = A[side]; x0 = a.get("x0", bp["x0"]); x1 = a["x1"]; xp = a["xp"]; xw0 = bp["x0"]
+        s = (ax - x0) / (x1 - x0)
+        cx = min(x1, max(x0, ax))
+        hw_old = lambda x: bp["hw"] + (bp["hw_tail"] - bp["hw"]) * min(1.0, max(0.0, (x - xw0) / (A.get("x1_ref", bp["x1"]) - xw0)))
+        hwp = hw_old(xp); hwt = hwp * A.get("tail_k", 0.4)
+        top_h = bp["zc"] + hw_old(x0); top_p = a["top"]; top_1 = a["zt"] + hwt
+        if cx <= xp:
+            t = (cx - x0) / (xp - x0)
+            hw = hw_old(cx)
+            top = top_h + (top_p - top_h) * (1 - (1 - t) ** 2)
+        else:
+            u = (cx - xp) / (x1 - xp)
+            hw = hwp + (hwt - hwp) * u ** A.get("taper_pow", 1.0)
+            top = top_p - (top_p - top_1) * u ** A.get("fall_pow", 2.0)
+        zc = top - hw
+        sc = min(1.0, max(0.0, s))
+        hr = bp.get("head_round", 0.0)
+        if hr and sc < hr:
+            hw *= 0.6 + 0.4 * math.sqrt(sc / hr)
+        return zc, hw, s
+    s = (ax - bp["x0"]) / (bp["x1"] - bp["x0"])
+    sc = min(1.0, max(0.0, s))
+    r0, r1 = bp.get("rise_s", (0.6, 1.0))
+    u = min(1.0, max(0.0, (sc - r0) / (r1 - r0)))
+    zc = bp["zc"] + bp.get("slope", 0.0) * sc + bp.get("rise", 0.002) * u * u
+    t0 = bp.get("taper_s", 0.6)
+    v = min(1.0, max(0.0, (sc - t0) / (1 - t0)))
+    hw = bp["hw"] + (bp["hw_tail"] - bp["hw"]) * v ** bp.get("taper_pow", 1.0)
+    hr = bp.get("head_round", 0.0)                       # r03：眉頭頭端圓一點（不要方塊切口）
+    if hr and sc < hr:
+        hw *= 0.6 + 0.4 * math.sqrt(sc / hr)
+    return zc, hw, s
+
+
+def brow_x0(bp, side=None):
+    """r07：眉頭 |x|（arch 模式可以左右不同）"""
+    A = bp.get("arch")
+    return A[side].get("x0", bp["x0"]) if A and side in ("R", "L") else bp["x0"]
+
+
+def brow_x1(bp, side=None):
+    """r06：眉尾 |x|（arch 模式左右不同）"""
+    A = bp.get("arch")
+    return A[side]["x1"] if A and side in ("R", "L") else bp["x1"]

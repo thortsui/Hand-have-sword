@@ -44,7 +44,7 @@ for name, blend, script, extra in STEPS[i0:i1 + 1]:
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     for line in r.stdout.splitlines():
         if not line.startswith(("[INFO", "[DEBUG", "Fra:", "Warning: Path")):
-            if any(k in line for k in ("Error", "rror", "DONE", "三角形", "骨頭", "動作", "匯出", "鏈", "檢查", "眼", "眉", "身高", "修正", "精修", "!!", "速度", "步態")):
+            if any(k in line for k in ("Error", "rror", "DONE", "三角形", "骨頭", "動作", "匯出", "鏈", "檢查", "眼", "眉", "身高", "修正", "精修", "!!", "速度", "步態", "嘴", "瀏海", "下巴", "下顎", "唇", "套圖")):
                 print("  ", line)
     if r.returncode != 0 or "Traceback" in r.stdout + r.stderr:
         print(r.stdout[-2000:]); print(r.stderr[-3000:]); sys.exit(1)

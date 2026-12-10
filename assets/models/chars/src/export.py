@@ -5,6 +5,7 @@
 #   預算不夠時依序減：身體其他部分（手、前臂）→ decimate_tiers 第 1 組（被蓋住較多的衣服）→ 第 2 組 → 其他所有物件
 #   髮片減面會破：手機版改成「隔一片刪一片」，實心底層頭髮另外減面
 import bpy, bmesh, os, sys, math
+from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
@@ -79,11 +80,20 @@ if variant == "mobile" and hair is not None:
                 for g2 in e.link_faces:
                     if g2.index not in seen: stack.append(g2)
         islands.append(isl)
-    kill = [f for k, isl in enumerate(islands) if k % 2 == 1 for f in isl]
+    keep = CFG.get("hair_keep_m", 0.5)
+    fz = CFG.get("hair_keep_front_m")          # (z 上限, y 下限)：額前瀏海整片保留，手機版也不稀
+    def _front(isl):
+        return fz and min(v.co.z for f in isl for v in f.verts) < fz[0] and min(v.co.y for f in isl for v in f.verts) > fz[1]
+    kill = []; acc = 0.0; nkill = 0
+    for isl in islands:
+        if _front(isl): continue
+        acc += 1 - keep
+        if acc >= 1.0:
+            acc -= 1.0; kill.extend(isl); nkill += 1
     bmesh.ops.delete(bm, geom=kill, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(hair.data); bm.free()
-    print("手機版髮片", len(islands), "→", len(islands) - len(islands) // 2)
+    print("手機版髮片", len(islands), "→", len(islands) - nkill)
     base_i = {i for i, m in enumerate(hair.data.materials) if m and not m.name.startswith("M_hair_cards")}
     decimate_sel(hair, lambda p: p.material_index in base_i, CFG.get("hair_base_ratio_m", 0.5))
 
@@ -125,6 +135,30 @@ for im in bpy.data.images:
         print("縮圖", im.name, TEX_MAX)
     if variant == "mobile" and im.users and im.size[0] > 512 and ("weave" in im.name or "leather_n" in im.name):
         im.scale(512, 512)
+
+# 臉部循環 r03：髮片法線改成「從頭中心往外」為主（k）＋髮片本身法線（1-k）→ 整頭像一團體積在受光，
+# 側面髮片不會因為補光掠射角反成一大片灰白（glTF 會帶自訂法線匯出）
+hn = CFG.get("hair_radial_normals")
+if hn and hair is not None:
+    ci = {i for i, m in enumerate(hair.data.materials) if m and m.name.startswith("M_hair_cards")}
+    hb_ = rig.data.bones["head"]
+    hc_ = rig.matrix_world @ hb_.head_local.lerp(hb_.tail_local, 0.45) + Vector(hn.get("offset", (0.0, 0.0, 0.0)))
+    me = hair.data; mw = hair.matrix_world; m3 = mw.to_3x3(); inv3 = m3.inverted()
+    nl = []
+    for p in me.polygons:
+        for li in p.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index]
+            if p.material_index in ci:
+                # 用頂點法線（同一個頂點各面一樣）→ glTF 不會因為法線不同把頂點拆開
+                fn = (m3 @ v.normal).normalized()
+                r = mw @ v.co - hc_; r.z *= hn.get("zs", 0.7); r.normalize()
+                f2 = fn if fn.dot(r) >= 0 else -fn
+                n = (r * hn.get("k", 0.75) + f2 * (1 - hn.get("k", 0.75))).normalized()
+                nl.append((inv3 @ n).normalized())
+            else:
+                nl.append(me.loops[li].normal.copy())
+    me.normals_split_custom_set(nl)
+    print("髮片自訂法線（往外）", sum(1 for p in me.polygons if p.material_index in ci), "面")
 
 rig.animation_data.action = None
 for tr in rig.animation_data.nla_tracks:

@@ -1,0 +1,27 @@
+{
+  "_說明": "概念圖特徵點（512x512 畫面像素，u 從左、v 從上）。正面：_R＝角色右邊＝畫面左邊。側面：臉朝畫面左。r05 手動估、用格線放大圖校正。conf＜1 的點只量不拿來雕刻。r06 加側面 nasion（鼻根：膚色輪廓最凹處，v 156～204 每 3 px 量，u 最大 76 在 v 178）。",
+  "front": {
+    "pupil_R": [162, 174], "pupil_L": [328, 174],
+    "eye_out_R": [127, 180], "eye_in_R": [197, 181], "eye_in_L": [295, 180], "eye_out_L": [375, 175],
+    "brow_head_R": [212, 142], "brow_peak_R": [160, 123], "brow_tail_R": [108, 138],
+    "brow_head_L": [282, 140], "brow_peak_L": [335, 120], "brow_tail_L": [392, 132],
+    "nose_tip": [247, 272], "ala_R": [205, 287], "ala_L": [295, 287],
+    "mouth_R": [187, 360], "mouth_L": [312, 360], "mouth_center": [247, 357],
+    "lip_peak_R": [232, 342], "lip_peak_L": [267, 342],
+    "lower_lip": [247, 390], "chin_bottom": [247, 467],
+    "gonion_R": [107, 380], "gonion_L": [395, 372],
+    "hairline": [250, 45],
+    "ear_top_R": [10, 155], "ear_bot_R": [65, 285], "ear_top_L": [482, 150], "ear_bot_L": [430, 280]
+  },
+  "side": {
+    "pupil": [120, 169], "eye_out": [142, 167], "nasion": [76, 178],
+    "brow_head": [75, 132], "brow_peak": [115, 120], "brow_tail": [165, 128],
+    "nose_tip": [39, 257], "ala": [102, 260],
+    "mouth": [120, 332], "mouth_center": [75, 327], "lip_peak": [69, 315], "lower_lip": [87, 360],
+    "chin_front": [97, 400], "chin_bottom": [130, 432],
+    "gonion": [295, 352],
+    "hairline": [65, 107],
+    "ear_top": [360, 127], "ear_bot": [325, 262]
+  },
+  "conf": {"hairline": 0.3, "gonion_R": 0.6, "gonion_L": 0.6, "gonion": 0.6, "brow_peak_R": 0.7, "brow_peak_L": 0.7, "brow_peak": 0.6, "brow_tail": 0.6, "nasion": 0.8}
+}

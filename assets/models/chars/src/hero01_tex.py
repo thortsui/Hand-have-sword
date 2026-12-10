@@ -164,12 +164,19 @@ sk = sk * (0.97 + 0.06 * noise(sw, 24, 21, 4)[..., None]).astype(np.float32)
 # 偏暖的膚色（模擬次表面散射的紅潤感，暗部更暖）
 lum_ = sk.mean(2, keepdims=True)
 sk = sk * np.array([1.05, 0.99, 0.93], dtype=np.float32) + (1 - lum_) * np.array([0.025, 0.0, -0.01], dtype=np.float32)
+# 臉部循環 r03：膚色整體調暗、降彩度（不要那麼橘）：亮度 ×skin_grade.lum、彩度 ×skin_grade.sat（全身＋臉一起，接縫不會跳）
+_sg = CFG.get("skin_grade")
+if _sg:
+    _m = sk.mean(2, keepdims=True)
+    sk = np.clip((_m + (sk - _m) * _sg.get("sat", 1.0)) * _sg.get("lum", 1.0), 0, 1).astype(np.float32)
 SKIN = save_img(sk, "hero01_skin_c", fmt="JPEG")
 # V0.3.2：頭部拆成獨立 2048 臉部貼圖（facetex.py），頭部面改用材質槽 1
 from facetex import make_face_texture
+_lipm = {i for i, m in enumerate(body.data.materials) if m and m.name.lower().endswith("lips")}
+LIP_POLYS = [p.index for p in body.data.polygons if p.material_index in _lipm]      # V0.3.3：唇形用 MPFB 的嘴唇面
 for p in body.data.polygons:
     p.material_index = 0
-FACE = make_face_texture(body, sk, CFG, "hero01", res=2048, eyes=O("eyes"))
+FACE = make_face_texture(body, sk, CFG, "hero01", res=2048, eyes=O("eyes"), lip_polys=LIP_POLYS, hair=bpy.data.objects.get(NAME + "_hair"))
 
 
 # ================= 2) 布料滾邊貼圖 =================
@@ -312,6 +319,8 @@ assign(O("boot_metal"), [M["gold"], M["gold"], M["belt"]])
 
 # MPFB 的眼睛、眉毛、睫毛、頭髮 → 換成簡單材質
 for key in ("eyes", "eyebrows", "eyelashes", "hair"):
+    if bpy.data.objects.get(NAME + "_" + key) is None:
+        continue                     # 臉部循環 r02：眉毛改畫在臉部貼圖上，眉毛網格已刪
     ob = O(key)
     ims = [im for m in ob.data.materials if m for im in images_in_material(m)]
     diff = next((im for im in ims if "norm" not in im.name.lower()), None)
@@ -320,7 +329,10 @@ for key in ("eyes", "eyebrows", "eyelashes", "hair"):
         for slot in ob.material_slots:
             src_m = slot.material
             if src_m.name.startswith("HAIRGEN"):
-                mats.append(principled("M_hair_cards", hair_card_texture(), rough=CFG.get("hair_card_rough", 0.42), alpha_from_base=True, alpha_clip=0.3, blend="CLIP"))
+                # V0.3.3：髮片貼圖改成「尖髮束」（texlib.hair_lock_texture：細髮絲、髮尾收尖透明、兩條各向異性高光帶）
+                htex = hair_lock_texture("hero01_hair_cards_c", **CFG.get("hair_lock_tex", {})) if CFG.get("hair_cap") else hair_card_texture()
+                mats.append(principled("M_hair_cards", htex, rough=CFG.get("hair_card_rough", 0.42), alpha_from_base=True, alpha_clip=0.3, blend="CLIP",
+                                      spec=CFG.get("hair_spec"), spec_tint=CFG.get("hair_spec_tint")))
                 continue
             im = next((x for x in images_in_material(src_m) if "norm" not in x.name.lower()), None)
             im.reload(); hw, hh = im.size
@@ -328,12 +340,12 @@ for key in ("eyes", "eyebrows", "eyelashes", "hair"):
             yy = np.linspace(0, 1, hh)[:, None]
             strand = noise(hw, 96, 91, 2)[0][None, :] * 0.6 + noise(hw, 24, 92, 2)[1][None, :] * 0.4   # 只沿 x 變化 = 直髮絲
             band = np.exp(-((yy - 0.62 - 0.05 * (strand - 0.5)) / 0.07) ** 2) * (0.4 + 0.6 * strand) * CFG.get("hair_base_band", 1.0)  # 各向異性高光帶
-            base = np.array([0.016, 0.015, 0.018])
-            colr = base[None, None, :] * (0.6 + 0.9 * strand[..., None]) + band[..., None] * np.array([0.11, 0.105, 0.12])
+            base = np.array(CFG.get("hair_base_col", (0.016, 0.015, 0.018)))
+            colr = base[None, None, :] * (0.6 + 0.9 * strand[..., None]) + band[..., None] * np.array(CFG.get("hair_base_hi", (0.11, 0.105, 0.12)))
             colr = np.broadcast_to(colr, (hh, hw, 3))
             if src_m.name.startswith("HAIRBASE"):
                 hi = save_img(np.array(colr), "hero01_hair_base_c", fmt="JPEG")
-                mats.append(principled("M_hair_base", hi, rough=CFG.get("hair_base_rough", 0.58)))
+                mats.append(principled("M_hair_base", hi, rough=CFG.get("hair_base_rough", 0.58), spec=CFG.get("hair_spec"), spec_tint=CFG.get("hair_spec_tint")))
             else:
                 hi = save_img(np.dstack([colr, px[..., 3]]), "hero01_" + src_m.name.lower() + "_c", alpha=True)
                 mats.append(principled("M_" + src_m.name.lower(), hi, rough=0.36, alpha_from_base=True, alpha_clip=0.3, blend="CLIP"))
@@ -364,6 +376,14 @@ for key in ("eyes", "eyebrows", "eyelashes", "hair"):
         lum = rgb.mean(2)
         iris = np.clip((sat - 0.25) / 0.2, 0, 1) * (lum < 0.55)
         iris_col = np.array(CFG.get("eye_iris", (0.075, 0.045, 0.028))) * (0.5 + 1.6 * lum[..., None])
+        _it = CFG.get("eye_iris_mean")
+        if _it:   # r03：虹膜平均色對準指定的深棕（#3a2418），兩眼共用同一張貼圖
+            _pl = CFG.get("eye_pupil_lum", 0.16)
+            _mk = (iris > 0.5) & (lum > _pl * 1.2)
+            if _mk.any():
+                _mean = iris_col[_mk].mean(0)
+                iris_col = iris_col * (np.array(_it) / np.maximum(_mean, 1e-4))[None, None, :]
+                print("虹膜平均色 %s → %s" % (np.round(_mean, 3), _it))
         sc_ = CFG.get("eye_sclera")
         if sc_:   # V0.3.2：鞏膜乾淨偏白（只留一點亮度變化）
             sclera = np.clip((sc_ * 0.85 + 0.15 * lum[..., None]) * np.array([1.0, 0.985, 0.96]), 0, 0.95)
@@ -371,10 +391,37 @@ for key in ("eyes", "eyebrows", "eyelashes", "hair"):
             sclera = np.clip(lum[..., None] * np.array([1.0, 0.985, 0.96]) * 1.05, 0, 0.9)
         out = sclera * (1 - iris[..., None]) + iris_col * iris[..., None]
         if sc_:   # 瞳孔（原圖最暗的部分）保持黑色，不能被當成鞏膜
-            pup = np.clip((0.16 - lum) / 0.06, 0, 1)[..., None]
+            pl = CFG.get("eye_pupil_lum", 0.16); pup = np.clip((pl - lum) / (pl * 0.375), 0, 1)[..., None]
             out = out * (1 - pup) + np.array([0.008, 0.007, 0.007]) * pup
+        cl = CFG.get("eye_catchlight")
+        if cl:
+            # V0.3.3：眼神光——在 3D 上找瞳孔正前方往上、往側偏的點，換算成 UV 畫一個柔邊亮點（兩眼同方向）
+            ome = ob.data; uvd = ome.uv_layers.active.data
+            ebm = bmesh.new(); ebm.from_mesh(ome); ebm.transform(ob.matrix_world); ebm.faces.ensure_lookup_table()
+            etree = BVHTree.FromBMesh(ebm); euv = ebm.loops.layers.uv.active
+            for sg in (1, -1):
+                sv = [ob.matrix_world @ v.co for v in ome.vertices if v.co.x * sg > 0]
+                cen = sum(sv, Vector()) / len(sv)
+                front = max(sv, key=lambda p: p.y)
+                rad = max((p - cen).length for p in sv)
+                for (dx, dz, rr, a0) in cl:                          # (往角色右 m, 往上 m, 半徑 m, 強度)
+                    tgt = front + Vector((dx, 0.0, dz))
+                    hit, nor, fi, d = etree.find_nearest(cen + (tgt - cen).normalized() * rad)
+                    f = ebm.faces[fi]
+                    vs = [l.vert.co for l in f.loops]; uvs = [Vector((*l[euv].uv, 0)) for l in f.loops]
+                    u = barycentric_transform(hit, vs[0], vs[1], vs[2], uvs[0], uvs[1], uvs[2])
+                    # 公尺 → 像素：用這個面的 3D 邊長／UV 邊長
+                    s3 = (vs[1] - vs[0]).length; s2 = (uvs[1] - uvs[0]).length * ew
+                    rpx = max(1.5, rr * s2 / max(s3, 1e-6))
+                    px, py = u.x * ew, u.y * eh
+                    yy_, xx_ = np.mgrid[0:eh, 0:ew]
+                    a = np.clip((rpx - np.hypot(xx_ - px, yy_ - py)) / (rpx * 0.45), 0, 1) * a0
+                    out = out * (1 - a[..., None]) + np.array([0.97, 0.97, 0.96])[None, None, :] * a[..., None]
+                    print("眼神光", sg, "uv", round(u.x, 3), round(u.y, 3), "半徑 px", round(rpx, 1))
+            ebm.free()
         eye_im = save_img(out, "hero01_eye_c", fmt="JPEG")
-        m = principled("M_eyes", eye_im, rough=0.06, coat=1.0)
+        _ec = CFG.get("eye_gloss", dict(rough=0.06, coat=1.0, coat_rough=0.03))   # r03：反光弱一點（補光在虹膜上反成一大塊灰）
+        m = principled("M_eyes", eye_im, rough=_ec["rough"], coat=_ec["coat"], coat_rough=_ec.get("coat_rough", 0.03), spec=_ec.get("spec"))
     assign(ob, [m])
     for p in ob.data.polygons:
         p.material_index = 0
