@@ -20,7 +20,7 @@ const ARGS = (process.env.GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan
     let on = true, lt = performance.now(); const f = () => { const n = performance.now(); fr.push(n - lt); lt = n; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f);
     const W = ms => new Promise(r => setTimeout(r, ms)); await W(600); const base = fr.length;
     const name = D('(SKILLS.find(s => s.el === 1 && /神/.test(s.name) && s.kind === "pillar") || SKILLS.find(s => /神/.test(s.name))).name');
-    if (has) for (let n = 1; n <= 5; n++) { D(`(() => { const p = MON.vr && VR.cam ? space.worldToLocal(VR.cam.localToWorld(new V3(0.05, -0.05, -0.7))) : new V3(0.02, 0, 0), q = MON.vr && VR.cam ? space.worldToLocal(VR.cam.localToWorld(new V3(0.17, -0.05, -0.7))) : new V3(0.1, 0, 0); STACK.force = { i: 0, el: 1, n: ${n}, p, d: p.distanceTo(q) }; })()`); await W(300); }
+    if (has) for (let n = 1; n <= 8; n++) { D(`(() => { const p = MON.vr && VR.cam ? space.worldToLocal(VR.cam.localToWorld(new V3(0.05, -0.05, -0.7))) : new V3(0.02, 0, 0), q = MON.vr && VR.cam ? space.worldToLocal(VR.cam.localToWorld(new V3(0.17, -0.05, -0.7))) : new V3(0.1, 0, 0); STACK.force = { i: 0, el: 1, n: ${n}, p, d: p.distanceTo(q) }; })()`); await W(300); }
     else await W(1500);
     const before = fr.slice(base); const c0 = fr.length; if (has) D('STACK.force = null');
     const r = __sim.castName(name, 0, 0); await W(2500); on = false;

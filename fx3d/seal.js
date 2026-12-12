@@ -603,6 +603,25 @@ function buildPalmSeal(el, el2, mobile, ord) {
   };
 }
 
+// ============================================================== 連印疊陣的一圈（2026-12-12，使用者：「用之前的那種法陣 多個屬性 往外多一圈」）
+// 跟手心法印外圈同一種畫法（粗圓＋方折符字帶＋暗描邊＋元素色柔光），只是中間空的、做成一條環帶，遊戲一圈圈往外套：
+//   環帶外緣半徑 0.4875、內緣 0.415（平面邊長 1）→ 下一圈放大 1.175 倍剛好接在外面。
+// createStackRing({ el, mobile }) → { obj, set(el, op, t) }；所有圈共用一張貼圖、同一支著色器（每圈自己的材質只為了顏色、透明度）
+function stackRingTex(mobile) {
+  const N = mobile ? 256 : 512;
+  return canvasTex(`stk|${N}`, N, g => {
+    g.circ(0.972, 15); g.circ(0.84, 9);
+    for (let k = 0; k < 24; k++) g.at(k / 24 * TAU, 0.906, () => runeG(g, k * 5 + 2, 0.08, 10));
+  }, [12, 3, 14, 14, 0.6]);
+}
+export function createStackRing(opts = {}) {
+  const m = slMat(stackRingTex(!!opts.mobile), COL[Math.max(0, Math.min(5, opts.el | 0))], { sw: 0.5 });
+  m.depthTest = true;   // 照深度測試：手背遮罩擋得住（疊陣在手臂後面）
+  const obj = new THREE.Mesh(PLANE1, m); obj.frustumCulled = false;
+  const U = m.uniforms;
+  return { obj, set(el, op, t) { U.uCol.value.setHex(COL[Math.max(0, Math.min(5, el | 0))]); U.uOp.value = op; U.uT.value = t; U.uDark.value = 0.8; } };
+}
+
 // ============================================================== 結界／光之盾的大法陣（給 index.html 的 makeSeal 用）
 // createWardSeal({ el: 0 火 1 冰 2 雷 3 風 4 土 5 金（光之盾）, mobile, order, ground?, sigLo? })
 //   → { obj, ring, star, inner, update(t, age, fade, dt), dispose() }
