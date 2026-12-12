@@ -1478,6 +1478,9 @@
   3. 總紀錄：`docs/experiments/MODELING_EXPERIMENTS.md`（50 種方法：有效 12、部分有效 17、無效 21，含失敗原因、重跑指令、檔案地圖）；`collect.py` 重新產表。遊戲版 13 隻怪物的建模腳本從暫存搬進 `assets/models/src_monsters/`。
   - 這次只 commit 文字紀錄、程式、結果數字和網頁圖；模型與網格檔（glb、npz）留在本機和 DGX。
   - 連結確認：對照網頁（私人）臉部 https://claude.ai/artifact/6MdR4PzpEtckkhNYsUtisn 、怪物場景 https://claude.ai/artifact/Gb4iZMsFkUGG1q4oTyU4iW 已發布。
+- 2026-12-13：版本 V0.3.7：遊戲版 15 隻怪物換成實驗後的新模型（使用者選「怪物換新模型」，看過遊戲內對照後選「全部上版 V0.3.7」）。蝙蝠的配件修正、史萊姆王／冰晶刺蝟／殭屍鼴鼠的對稱剪影變形是 agent 另加的候選，使用者一併同意上版。從原模型、剪影驅動變形、部位比例差異軸、色塊轉移和它們的疊加版裡，每隻選 DGX 評分最高、而且沒有翻面／部位被埋／左右歪一邊的版本：bench 平均 55.2→60.7。遊戲程式沒改：節點名、材質、三角形數不變（不會多編著色器），部位樞紐跟著變形搬、腳照樣著地。DGX 實測 15 隻都載得到、錯誤 0、動作與 AI 行為新舊一樣、效能（p50、最慢一格）沒差。舊模型備份在 `old/V0.3.6/assets/models/`。詳細：`assets/models/bench/methods/swap-v1/NOTES.md`、`docs/experiments/MODELING_EXPERIMENTS.md` 6.5 節。
+  - 連結確認：見下一筆。
+  - 連結確認：沒有新的公開連結（線上版要等上版才會換模型）。
 
 ## 技能列表
 

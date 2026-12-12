@@ -752,6 +752,19 @@ radial-dem（表示法，被 sh-geoid 用到）、drainage-check（水文校正�
 6. **plaza、cottage 的 skyline-layout 版本**建議不採用（總分 −0.2、−0.1）。
 7. 想讓配置方法有用的話，要不要改建模腳本把房子、道具輸出成獨立物件。
 
+### 6.5 換進遊戲（swap-v1）
+
+2026-12-13，使用者選「怪物換新模型」（sil-deform＋color-krig）。遊戲版 15 隻全部換好、實測完，**還沒 commit／上版**（版本號沒改）。詳細：`assets/models/bench/methods/swap-v1/NOTES.md`。
+
+- **做法**：把 color-krig 的 COLOR_0 搬到 sil-deform／part-axes 的 GLB 上（先確認 JSON、頂點數、索引、非顏色屬性逐位元組一致，24 組全部可疊），疊完重新在 DGX 打分。每隻從「原模型、sil、part、ck、sil+ck、part+ck」裡選總分最高、而且通過檢查的：翻面（同 sil-deform guard 門檻）、部位被埋（6 方向 z-buffer 每個節點的可見像素）、左右對稱（鏡像配對頂點 P95 ≤ 3% 身高）、參考視角以外 2 個角度、遊戲內截圖。
+- **意外發現**（多做了 3 種候選來修）：①**sil-deform 15 隻全部左右不對稱**（P95 2.4～11% 身高；只看一個斜視角），knight、mole 在遊戲裡看得出歪一邊；mirror 平面鏡片被彎（法線轉 10～14°，胸口金色反光不見）；jiangshi 袍子前鼓 6.7 cm 蓋住補子 → 做了 **sil-sym**（位移場左右平均），分數保留大部分（mole 78.4→77.4），但薄片多的翻面變多。②**part-axes 的 carry 會把配件留在原處**：bat 眼睛／鼻子／尖牙埋進頭裡、mimic 正面的鎖埋進箱子、mole 鼻子 → bat 用 **part+ck+fix**（頭上配件用頭的仿射重放）修好，分數 58.4→61.0。③color-krig 把 jiangshi 的補子染成袍子色。
+- **結果**：15 隻全換（沒有退回），bench 平均 **55.2→60.7（+5.5）**。part 系列 11 隻（part 5、part+ck 5、part+ck+fix 1）、sil 系列 4 隻（sil-sym：boss；sil-sym+ck：icehog、mole；sil+ck：mimic）。進步最多 bat +11.7、fairy +10.2、icehog +9.4、eboss +8.9、mole +8.8；最少 knight +1.0。
+- **遊戲相容**：節點、材質、屬性集合、三角形數全部不變 → glbmon 的快取 key 不變、實測 newProgs 0。**樞紐跟著變形搬**（每個節點就近 16 個頂點的位移內插；slime／boss 的 body 不搬，果凍彈跳要用）；part-axes 縮短腿的 3 隻（jiangshi、skeleton、mirror）整隻往下平移回原著地高度。模型網址帶 `?v=APP_VER`，上版換號就會抓新檔。
+- **實測**（DGX `hand-variants-test/game-t13`）：15 種全載到、錯誤 0；四種姿勢的動作節點數、5 秒 AI 行為新舊完全一樣；效能（森林、鏡頭打怪各 3～6 次）p50 16～17 ms 新舊一樣、最慢一格同範圍、newProgs 0；完整回歸（t11-d 那套＋stack、tutorial-nomon）全部通過（劇情、標題第一次載入逾時，重跑新舊都過）。
+- **退回**：`old/V0.3.6/assets/models/<id>.glb` 複製回 `assets/models/`。
+- **注意**：本機換成新模型後，`dgx.sh push`／`score` 會把新模型當「原模型」推上 DGX bench → 這次每次都推回舊檔；上版後 bench 的原模型要改指 `old/V0.3.6/` 或重建 baseline。
+- **對照圖**：`docs/experiments/scratch_backup/monswap/<id>.jpg`（舊｜新 遊戲內近照＋四種姿勢）；其他角度 `swap-v1/work/off/final/sheet1.jpg`、`sheet2.jpg`。
+
 ---
 
 ## 7. 檔案地圖
