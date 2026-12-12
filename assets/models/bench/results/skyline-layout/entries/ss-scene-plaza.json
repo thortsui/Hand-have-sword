@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-plaza",
+ "name": "劇情場景・廣場",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "skyline-layout",
+ "model": "assets/models/bench/methods/skyline-layout/out/ss-scene-plaza.glb",
+ "tris": 59738,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:08:41",
+ "view": {
+  "loc": [
+   -3.25,
+   -5.0,
+   1.775
+  ],
+  "yaw": -10.0,
+  "pitch": 1.25,
+  "lens": 19.0,
+  "fit_obj": 0.8046
+ },
+ "camera": {
+  "loc": [
+   -3.25,
+   -5.0,
+   1.775
+  ],
+  "target": [
+   -3.0764,
+   -4.0154,
+   1.7968
+  ],
+  "lens": 19.0
+ },
+ "concept": "assets/concept/story-souls/scene-plaza.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.6913805393461686,
+  "depth_rho": 0.9063110011777452,
+  "struct": 0.8558751057044874,
+  "hist_inter": 0.41243489583333337,
+  "de_grid": 7.24023824275758,
+  "dL": -2.691855794667415,
+  "db": -3.6540173698470726,
+  "edge_c": 0.09878351539225422,
+  "edge_r": 0.06880585898709037,
+  "edge_ratio": 0.6965317919075145,
+  "sky_frac": 0.05991994598765432,
+  "sub": {
+   "lay": 0.8189675655769477,
+   "rho": 0.9063110011777452,
+   "struct": 0.6396877642612186,
+   "col": 0.615714469882197,
+   "det": 0.6965317919075145
+  },
+  "total": 72.2993614578553
+ }
+}

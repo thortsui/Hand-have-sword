@@ -1,0 +1,107 @@
+{
+ "id": "mirror",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(thigh|calf|mirror_th)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "腿長：比原本小／短 5%"
+  },
+  {
+   "label": "軀幹長度",
+   "kind": "scale",
+   "parts": "^(spine|chestframe|rib|mirror_chest|mirror_belly)",
+   "u": -0.75,
+   "value": 0.8459,
+   "text": "軀幹長度：比原本小／短 15%"
+  },
+  {
+   "label": "胸寬",
+   "kind": "scale",
+   "parts": "^(chestframe|rib|mirror_chest)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "胸寬：比原本大／長 12%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(skull|jaw|eye)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭大小：不變"
+  },
+  {
+   "label": "肩距",
+   "kind": "spread",
+   "parts": "^(shoulder|mirror_sh|upper|forearm|fist|mirror_arm)",
+   "u": -0.25,
+   "value": -0.0125,
+   "text": "肩距：每邊往內 1.2% 身高"
+  },
+  {
+   "label": "上臂長度",
+   "kind": "scale",
+   "parts": "^upper",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "上臂長度：比原本小／短 5%"
+  },
+  {
+   "label": "前臂長度",
+   "kind": "scale",
+   "parts": "^(forearm|mirror_arm)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "前臂長度：比原本小／短 5%"
+  },
+  {
+   "label": "拳頭大小",
+   "kind": "scale",
+   "parts": "^fist",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "拳頭大小：不變"
+  },
+  {
+   "label": "肩球大小",
+   "kind": "scale",
+   "parts": "^(shoulder|mirror_sh)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "肩球大小：不變"
+  },
+  {
+   "label": "四肢粗細",
+   "kind": "scale",
+   "parts": "^(upper|forearm|thigh|calf)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "四肢粗細：比原本大／長 6%"
+  },
+  {
+   "label": "骨盆寬度",
+   "kind": "scale",
+   "parts": "^hips",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "骨盆寬度：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.5165876777250977,
+  "p90": 6.442352540027595,
+  "prop": 0.09998163071007729,
+  "geo": 39.056196256221476
+ },
+ "new": {
+  "iou": 0.5854730990998223,
+  "p90": 5.592898852842326,
+  "prop": 0.09079758681968922,
+  "geo": 42.43141477916787
+ },
+ "evals": 133
+}

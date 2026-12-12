@@ -1,0 +1,408 @@
+{
+ "id": "jiangshi",
+ "align_iou": 0.7043,
+ "stations": 150,
+ "tris": 634,
+ "parts": 43,
+ "parts_skipped": 3,
+ "mean_abs_loggain": 5.7562,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 25.0,
+  "gain_max": 6.0
+ },
+ "parts_stats": [
+  {
+   "part": "cuff_l",
+   "n": 20,
+   "st": 10,
+   "trend": [
+    4.26,
+    -21.912,
+    -10.554
+   ],
+   "conf_mean": 0.959
+  },
+  {
+   "part": "hand_l.001",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    -30.214,
+    6.221,
+    -1.408
+   ],
+   "conf_mean": 0.962
+  },
+  {
+   "part": "nail_l0",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.445
+  },
+  {
+   "part": "nail_l1",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.448
+  },
+  {
+   "part": "nail_l2",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.446
+  },
+  {
+   "part": "nail_l3",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.453
+  },
+  {
+   "part": "sleeve_l",
+   "n": 20,
+   "st": 6,
+   "trend": [
+    20.599,
+    -1.322,
+    10.123
+   ],
+   "conf_mean": 0.895
+  },
+  {
+   "part": "cuff_r",
+   "n": 20,
+   "st": 9,
+   "trend": [
+    8.208,
+    -21.159,
+    -8.649
+   ],
+   "conf_mean": 0.955
+  },
+  {
+   "part": "hand_r.001",
+   "n": 12,
+   "st": 6,
+   "trend": [
+    -28.543,
+    8.239,
+    -1.072
+   ],
+   "conf_mean": 0.971
+  },
+  {
+   "part": "nail_r0",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.478
+  },
+  {
+   "part": "nail_r1",
+   "n": 6,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.493
+  },
+  {
+   "part": "nail_r2",
+   "n": 6,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.495
+  },
+  {
+   "part": "nail_r3",
+   "n": 6,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.491
+  },
+  {
+   "part": "sleeve_r",
+   "n": 20,
+   "st": 6,
+   "trend": [
+    7.943,
+    -1.327,
+    6.488
+   ],
+   "conf_mean": 0.895
+  },
+  {
+   "part": "badge",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    -9.077,
+    -3.683,
+    -21.624
+   ],
+   "conf_mean": 0.93
+  },
+  {
+   "part": "badge_in",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    5.128,
+    -21.566,
+    -10.451
+   ],
+   "conf_mean": 0.954
+  },
+  {
+   "part": "beads",
+   "n": 12,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.426
+  },
+  {
+   "part": "collar.001",
+   "n": 28,
+   "st": 12,
+   "trend": [
+    -0.772,
+    -19.77,
+    -9.12
+   ],
+   "conf_mean": 0.941
+  },
+  {
+   "part": "eye_l.011",
+   "skip": true,
+   "n": 20,
+   "st": 0
+  },
+  {
+   "part": "eye_r.011",
+   "skip": true,
+   "n": 20,
+   "st": 4
+  },
+  {
+   "part": "face.003",
+   "n": 20,
+   "st": 8,
+   "trend": [
+    3.789,
+    6.015,
+    3.875
+   ],
+   "conf_mean": 0.926
+  },
+  {
+   "part": "fang0",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.451
+  },
+  {
+   "part": "fang2",
+   "n": 6,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.451
+  },
+  {
+   "part": "hat_bead",
+   "n": 20,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.386
+  },
+  {
+   "part": "hat_brim",
+   "n": 36,
+   "st": 5,
+   "trend": [
+    19.764,
+    -0.429,
+    7.432
+   ],
+   "conf_mean": 0.791
+  },
+  {
+   "part": "hat_crown",
+   "n": 18,
+   "st": 3,
+   "trend": [
+    -0.034,
+    -22.133,
+    -7.145
+   ],
+   "conf_mean": 0.892
+  },
+  {
+   "part": "mouth.002",
+   "skip": true,
+   "n": 12,
+   "st": 5
+  },
+  {
+   "part": "queue",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.44
+  },
+  {
+   "part": "socket_l.001",
+   "n": 20,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.469
+  },
+  {
+   "part": "socket_r.001",
+   "n": 20,
+   "st": 9,
+   "trend": [
+    17.721,
+    3.02,
+    3.978
+   ],
+   "conf_mean": 0.989
+  },
+  {
+   "part": "talisman_ink0",
+   "n": 12,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.483
+  },
+  {
+   "part": "talisman_ink1",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    23.682,
+    -23.594,
+    -0.743
+   ],
+   "conf_mean": 0.989
+  },
+  {
+   "part": "talisman_ink2",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.49
+  },
+  {
+   "part": "talisman_ink3",
+   "n": 12,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.49
+  },
+  {
+   "part": "talisman_inkv",
+   "n": 12,
+   "st": 3,
+   "trend": [
+    23.679,
+    -20.253,
+    -1.086
+   ],
+   "conf_mean": 0.968
+  },
+  {
+   "part": "talisman_paper",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    -4.714,
+    3.701,
+    -21.455
+   ],
+   "conf_mean": 0.942
+  },
+  {
+   "part": "robe_up",
+   "n": 28,
+   "st": 11,
+   "trend": [
+    5.021,
+    -1.628,
+    9.182
+   ],
+   "conf_mean": 0.845
+  },
+  {
+   "part": "hem",
+   "n": 28,
+   "st": 6,
+   "trend": [
+    -2.799,
+    -24.133,
+    -9.381
+   ],
+   "conf_mean": 0.813
+  },
+  {
+   "part": "shoe_l",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.439
+  },
+  {
+   "part": "sole_l",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.441
+  },
+  {
+   "part": "shoe_r",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    13.742,
+    -0.149,
+    4.507
+   ],
+   "conf_mean": 0.931
+  },
+  {
+   "part": "sole_r",
+   "n": 12,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.435
+  },
+  {
+   "part": "robe_low",
+   "n": 28,
+   "st": 8,
+   "trend": [
+    4.937,
+    -1.918,
+    9.787
+   ],
+   "conf_mean": 0.774
+  }
+ ]
+}

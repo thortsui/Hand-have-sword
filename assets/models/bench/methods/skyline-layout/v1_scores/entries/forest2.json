@@ -1,0 +1,58 @@
+{
+ "id": "forest2",
+ "name": "遊戲森林（forest2.js）",
+ "group": "場景（遊戲森林，程式生成）",
+ "kind": "scene",
+ "tag": "skyline-layout",
+ "model": "assets/models/bench/methods/skyline-layout/out/forest2.glb",
+ "tris": 97024,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:58:07",
+ "view": {
+  "loc": [
+   -4.75,
+   -2.0,
+   3.05
+  ],
+  "yaw": 20.0,
+  "pitch": -5.0,
+  "lens": 16.0,
+  "fit_obj": 0.6318
+ },
+ "camera": {
+  "loc": [
+   -4.75,
+   -2.0,
+   3.05
+  ],
+  "target": [
+   -5.0907,
+   -1.0639,
+   2.9628
+  ],
+  "lens": 16.0
+ },
+ "concept": "assets/concept/ref-lowpoly-souls-scene.jpg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.5033329199037168,
+  "depth_rho": 0.7760553088714883,
+  "struct": 0.755036320588633,
+  "hist_inter": 0.4287832754629629,
+  "de_grid": 12.413766558074459,
+  "dL": 6.95381680974619,
+  "db": -0.775889928225985,
+  "edge_c": 0.030002482621648462,
+  "edge_r": 0.022765640516385303,
+  "edge_ratio": 0.7587918907736864,
+  "sky_frac": 0.21997974537037038,
+  "sub": {
+   "lay": 0.5055548665061946,
+   "rho": 0.7760553088714883,
+   "struct": 0.3875908014715826,
+   "col": 0.5592195557555507,
+   "det": 0.7587918907736864
+  },
+  "total": 56.396022905562226
+ }
+}

@@ -1,0 +1,71 @@
+Asaro 頭像大面（asaro-planes）— 2026-12-12，Claude
+====================================================
+程式：src/face_more_asaro-planes.py（純 numpy／scipy；face_more_gt、face_more_hillshade、face_more_krig 只 import，沒改）
+DGX：~/projects/face-more（compose 服務 fm）輸出 work/out/asaro-planes/；貼膚色算圖 ~/projects/sword-chars-blender/workspace/facemore/asaro/
+本資料夾：gt_test_m00.json、gt_test_krig.json（驗收組完整指標）、sweep_s1.json、sweep_s2.json（調整組掃描）、hero_info.json、
+  hero_asaro-planes_head.obj（主角結果頭頸，模型座標 mm）、gt_keep.npz／hero_keep.npz（畫圖用）、numbers.json、renders/（貼膚色原圖）
+網頁圖：scratchpad/facesite/img/asaro-planes_proc.jpg（過程）、asaro-planes_skin.jpg（主角貼膚色，上排修正後、下排修正前）
+沒有改共用 src、GLB、facesite/index.html；沒有 commit。
+
+一、方法（一步一步）
+ 1. 底網格：中性模板 m00，或 krig 的結果（krig 已經把標點、側面剖面、3/4 輪廓固定好）→ 正面 1 mm 高度格。
+ 2. 分面：用標點分 9 條高度帶（額上、額中、眉帶、眼帶、顴上、顴下、上唇、口帶、頦）；橫向分「中央帶」（鼻子／眉間／頦中）、
+    「正面」「側面」（看底網格法線的側向分量 |n_x| 是否 < 0.5），左右分開；鼻子中央帶再分鼻背／左右鼻側。
+    唇面、眉面（眉帶的正面區）排除；小於 40 格的面不量。GT 頭約 40 面、主角 43 面（比 Asaro 的 ~30 面細一點）。
+ 3. 光：hillshade 的 2 階球諧（9 係數，Huber 穩健）每張照片各擬合一次，每輪用新形狀重新擬合。
+ 4. 每一面、每張照片取「整面平均」的亮度殘差 r̄＝mean(I−S)，線性化 r̄ ≈ mean(∂S/∂p)·δp ＋ mean(∂S/∂q)·δq；
+    3 張照片（正面、±25°）→ 3 個方程、2 個未知數（過定），加脊先驗 ρ。主角另外每一面加一個膚色倍數 δa（3 個未知數，剛好定）。
+ 5. 每一面的 (δp, δq) 鋪成梯度場（面界羽化 3 mm）→ Poisson 最小平方積分成 δD（ROI 外圈 δD＝0、薄板正則、拉回底網格）。
+ 6. 外迴圈 6 輪；δD 沿 Y 加到底網格最前面那層頂點（hillshade 的 apply_mesh），限幅 ±8 mm。
+
+二、對應（雕塑）
+ - Asaro 頭像：把頭簡化成平面，每一面只有一個方向，「面的轉折」決定立體感。這裡把「每一面朝哪」當成觀測量，
+   一面只量 2 個數、用整面的平均亮度 → 理論上比 hillshade 逐格量穩，不怕痣、毛孔、眉影。
+
+三、參數（調整組 t01～t04 掃描，FM_CAM=ba；sweep_s1／s2）
+ - 基準（不改）：固定點 0.96／3.46、中線 4.84、正面深度 2.25／6.48／6.64
+ - ρ＝0.02：固定 0.80／3.22、中線 5.41（變差）、面 2.56／6.95；大面坡度誤差 0.47 ＞ 真值差 0.28 → 解出來的方向比不改還錯
+ - ρ＝0.5（採用）：固定 0.92／3.26、中線 4.73、面 2.09／6.42／6.57；誤差 0.285 ≈ 真值差 0.283（等於什麼都沒量到）
+ - ρ＝2：改動更小、結果更接近基準。羽化 6 mm、|n_x| 0.35 分界：差不多。
+ - 只用正面一張：每一面只有 1 個方程 → 不解（δD＝0）。
+ - 不重擬光（relight＝0）：很糟（中線 6.11，大面誤差 1.18）；光被形狀差拉歪後，每一面都被推錯。
+ - 診斷「光用真值形狀擬合」（oracle，光完全正確）：大面方向相關也只有 0.29～0.31，誤差仍大（0.71～1.49）
+   → 瓶頸不在光照擬合，而在「整面平均亮度」本身不足以決定面的方向（見五）。
+
+四、標準答案誤差（驗收組 v01～v04，FM_CAM=ba、不做 ICP，face_more_gt.evaluate；mm）
+                              固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+   asaro-planes（從中性模板）  1.53／3.93         4.17       1.95／6.48／5.77
+   asaro-planes（疊在 krig）   1.35／3.49         2.12       1.55／3.83／4.93
+   中性模型                    1.72／3.59         4.10       2.07／6.36／5.76
+   krig                        1.27／3.14         2.08       1.58／4.00／4.96
+   點深度工具 h03              1.0／3.0           2.0        —
+   ict3dmm                     0.55／2.5          1.4        1.2／3.0
+ - 細節 RMS（減掉 σ8 平滑）：從模板 1.359（模板 1.378）；疊 krig 1.397（krig 1.409）。
+ - 每一面解出的方向跟真值（真值平均坡度 − 底平均坡度）的相關：0.32；誤差 0.225～0.227 ≈ 真值差 0.228～0.231。
+ - 解讀：固定點中位數、正面深度中位數小幅變好，但 P90 和中線變差，正負互抵；疊在 krig 上也沒有贏 krig。
+   所有指標都輸給點深度工具和 ict3dmm。
+
+五、為什麼量不到
+ - 標準答案算圖是 Workbench 棚燈（多盞包覆很寬的燈，跟著相機轉）：亮度對法線的變化很平，一面整體轉 10° 亮度只差幾 %，
+   跟球諧擬合的殘差（3～8%）同一量級。
+ - 「整面平均」把面內的曲率資訊平均掉了；同時，面的平均亮度差有一部分會被 9 個球諧係數吸收（面的法線張成的空間跟球諧低階重疊）。
+ - 3/4 照片用「底網格」的位置去取亮度，真臉跟底網格差幾 mm 時，取到的是旁邊的像素（視差），面平均也跟著偏。
+ - 主角：AI 照片每一面膚色（化妝、紅暈、鬍渣陰影）不同，一定要加膚色倍數；加了之後 3 個方程 3 個未知數，大部分亮度差都被膚色吸收，
+   δD RMS 只有 0.17 mm（範圍 −0.63～+0.51 mm）。三張照片估出的光方向也不一致（正面 φ−2° θ2°、q34L φ7° θ16°、q34R φ−28° θ23°）。
+
+六、主角
+ - 底＝krig 主角結果（face_more/krig/hero.npz），views front,q34L,q34R，ρ 0.5、每一面膚色倍數（ρ_a 0.05）。
+ - 貼膚色算圖：face_skin_render.py（kind=ict、統一膚色 sRGB 181,132,107、同一套燈光鏡頭；網格先扣掉眼高差 1585.442−1597.5 mm），
+   上排修正後、下排 krig 原樣；兩排幾乎看不出差別。
+
+七、結論
+ - 在標準答案上，Asaro 大面的方向用「整面平均亮度」量不出來（相關 0.32，誤差跟要修的量一樣大），改善在雜訊範圍內、正負互抵。
+ - 不建議放進主角流程。大面方向還是交給 krig／ict3dmm 這類幾何方法；光度類方法（hillshade、本方法）最多只能補細節。
+ - 如果要再試：改用 Cycles 物理太陽光的標準答案算圖（shadow-height 做過）看看物理光下面平均是否有訊號；或只量少數大而平的面（額、頰）。
+
+重跑：
+ cd ~/projects/face-more && ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm \
+   python -u -X utf8 /fm/src/face_more_asaro-planes.py gt --heads v01,v02,v03,v04 --rho 0.5 [--base krig] --tag test_m00
+ 掃描：... sweep --heads t01,t02,t03,t04 --grid "rho=0.1;rho=0.5;oracle=1" --tag s1
+ 主角：先把 face_more/krig/hero.npz 放到 work/out/asaro-planes/in_krig_hero.npz，再 ... hero --base krig --rho 0.5 --alb 1
+ 圖（本機）：python src/face_more_asaro-planes.py fig face_more/asaro-planes <facesite/img>

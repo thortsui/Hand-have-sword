@@ -1,0 +1,80 @@
+方法 ens-assim：系集卡爾曼同化＋Gaspari-Cohn 局地化（氣象 EnKF）（2026-12-12，Claude）
+=====================================================================================
+第 5 批「統計同化」三種方法之一（共用核心 src/face_more_assim5.py，跟 gp-posterior、sh-geoid 只差在先驗共變異數 P）。
+不用任何神經網路；ICT-FaceKit（MIT）只當族群統計。沒改既有共用 src、GLB、facesite/index.html；沒 commit。
+
+一、原理（氣象資料同化套到人臉）
+- 背景場（first guess）＝ICT 中性臉。背景誤差共變異數＝「系集」的樣本共變異數：ICT 身分係數 w~N(0,1) 隨機抽 Ne 顆頭，
+  每顆的頂點位移就是一個系集成員 → P_e＝A Aᵀ（A＝距平／√(Ne−1)）。共變異數帶「人臉知識」（鼻寬變 → 鼻翼溝跟著變）。
+- 局地化：有限系集會在遠距離產生假相關（鼻尖跟耳朵亂相關）。用 Gaspari-Cohn 5 次緊支撐函數 ρ(d)（半寬 c，2c 以外＝0）做 Schur 積
+  ρ∘P_e：截掉遠距離相關，同時讓共變異數變成高秩 → 允許超出 PCA 的局部變化（這是跟 ict3dmm 硬 PCA 的差別）。
+- 分析：Kalman 增益 K＝(ρ∘P)Hᵀ(H(ρ∘P)Hᵀ＋R)⁻¹，分析場＝背景＋K·(觀測−預報)。觀測空間的 HPHᵀ 用「觀測位置之間的 ρ」局地化（標準 EnKF 做法）。
+- 非線性（剪影輪廓點會變）：同化 10 輪，每輪重新線性化（確定性 EnKF＋切線觀測算子；等價於迭代 EnKF／IEKF 的平均更新）。
+
+二、實作要點（src/face_more_assim5.py 的 PriorEns；入口 src/face_more_ens-assim.py）
+- 狀態：模板每個頂點的 3D 位移＋4 台相機微調（相機部分先驗解析對角，不用系集抽樣，避免假的「相機－形狀」相關）。
+- 觀測（同 ict3dmm／gp-posterior）：特徵點重投影＋每列剪影最外點（σ_sil 15 px、gate 20；Lee 用 gate 40）。
+- (ρ∘P)Hᵀα 不形成大矩陣：δ(x)＝Σ_e A_e(x)·Σ_j ρ(x,loc_j) α_j (HA)_je，分塊 3000 頂點計算。
+- 系集種子 0；解完 gauge 點相似對齊回模型座標。
+- proc 圖 ⑦：鼻尖頂點前後方向跟全臉的相關，未局地化 vs 局地化（存在 hero_extra.npz 的 corr_raw／corr_loc）。
+
+三、參數（調整組 t01～t08，BA 相機；eval_tune_ba_*.json）
+                          固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+  c0（不局地化，Ne150）     0.48／2.34         1.48       1.06／3.18／4.42
+  c30                       0.89／4.07         2.19       1.65／4.38／4.77
+  c45                       0.75／3.62         2.04       1.49／3.99／4.49
+  c60  ← 選用               0.65／3.52         1.89       1.33／3.67／4.45
+  Ne300 c45                 0.72／3.63         2.02       1.48／3.94／4.39
+  Ne100 c45                 0.74／3.73         2.08       1.49／3.98／4.26
+  - 局地化越強（c 越小）在 ICT 頭上越差：ICT 頭的真共變異數就是全域的 PCA，截掉長距離相關＝丟掉真資訊。
+  - Ne 100／150／300 差別在 0.1 mm 內 → 局地化後抽樣雜訊不是瓶頸。
+  - 選 c60：SURVEY2 建議範圍 30～60 mm 裡 ICT 上最好的；c0 只是「抽樣版 PCA」（跟 ict3dmm 同一個先驗），當參照。
+  失敗／不採用：c30（固定點 P90 4.1，局部太自由，剪影雜訊變形狀）；主角上 10 輪後每輪仍跳 ~4 mm（局地化共變異數＋輪廓點重選，
+    IEKF 沒有完全收斂），沒有加阻尼（gp-posterior 試過阻尼 0.5 分數不變）。
+
+四、正式數字（驗收組 v01～v04，FM_CAM=ba、不做 ICP；eval_test_ba_main.json）
+                              固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+  ens-assim（c60）              0.86／2.61         1.33       1.43／3.28／4.76
+    不局地化 c0                 0.62／2.21         1.52       1.34／3.37／4.60
+  ict3dmm                       0.55／2.5          1.4        1.2／3.0／4.6
+  krig                          1.3／3.1           2.1        1.6／4.0／5.0
+  點深度工具 h03                1.0／3.0           2.0        （點籠面 RMS ~3.9）
+  中性模型（不量）              1.72／3.59         4.10       2.07／6.36
+  ★ 偏樂觀：系集跟標準答案頭都是從 ICT 身分空間抽出來的。
+  LeePerrySmith 掃描頭（lee_eval_ba.json／lee_eval_true.json；gate 40）：
+                     真相機（參考）                        BA 解出相機（正式）
+                     固定       中線   正面 中/P90/RMS     固定       中線   正面 中/P90/RMS   偏
+    c60（選用）      1.13／5.66 0.64   1.70／6.55／7.77     2.42／3.26 4.92   3.44／7.19／7.84  −3.9
+    c0               1.02／5.83 0.71   1.37／5.80／5.11     1.95／4.49 4.78   3.36／7.00／8.84  −3.8
+    c30              1.33／3.48 0.62   2.72／6.81／7.10     1.52／2.86 4.60   4.11／7.33／8.31  −4.4
+    c45              1.13／5.16 0.57   2.04／6.75／7.83     2.34／2.83 5.05   3.81／7.25／8.03  −4.1
+    中性模型         1.71／3.11 4.18   4.48／8.15／7.55     2.47／3.43 3.92   4.29／7.76／7.37  −4.4
+    ict3dmm（舊）    0.91／6.38 0.68   1.14／5.32／7.67     3.32／4.91 5.56   3.97／7.48／9.66
+    krig（舊）       1.52／3.48 0.92   2.33／6.35／6.44     2.89／3.48 7.01   4.56／9.37／8.05
+
+五、結論與原因
+- ICT 頭上：比中性模型、krig、點深度工具好（正面 1.43／3.28、中線 1.33），但比 ict3dmm／gp-posterior 略差；局地化在 ICT 頭上只會扣分。
+- Lee 真相機：局地化也沒幫上忙——c60 正面 1.70／6.55，比不局地化 c0（1.37／5.80）差；中線 0.6 跟 ict3dmm 同級。
+  原因：局地化截掉的是「長距離的真人臉相關」（Lee 的臉也遵守），換到的局部自由度主要被剪影雜訊用掉；剪影只約束輪廓，
+  臉中央（眼窩、嘴角）沒有觀測，局地化後那裡回到背景場，反而少了 PCA 帶過去的資訊。
+- Lee BA 相機：所有方法都被相機座標系偏移 ~4 mm 蓋過（同 ict3dmm/NOTES）；本方法固定點 P90 3.26、正面中位 3.44 比 ict3dmm 好。
+- 跟 gp-posterior 比：同樣想「PCA 外加局部自由度」，GP 的做法（PCA＋小的平滑核，相加）比 EnKF 的做法（局地化截相關，相乘）好。
+- 結果是 ICT 拓樸，進遊戲需 harmonic-transfer。
+
+六、主角
+- hero.npz（ICT 拓樸）、hero_extra.npz（X0、d、先驗／後驗 σ、觀測、3 個系集成員、鼻尖相關圖）、hero_fit.json。
+- χ² 2118 → 315；沿法線位移 −19.8～+10.6 mm；後驗 σ 中位 2.36 mm（先驗 3.77）；相機微調轉 7～8°（最後 gauge 對齊回主角座標）。
+
+七、路徑
+- 程式：src/face_more_assim5.py（核心）、src/face_more_ens-assim.py（入口）、src/face_more_assim5_figs.py（網頁圖）
+- 資料：face_more/ens-assim/（eval_tune_ba_*.json、eval_test_ba_main.json、eval_test_ba_c0.json、lee_eval_{ba,true}.json、eval_summary.json、
+  hero.npz、hero_extra.npz、hero_fit.json、logs/）；算圖 face_more/skin_a5/ens-assim__a__*.png
+- 網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\ens-assim_proc.jpg、ens-assim_skin.jpg
+- DGX：~/projects/face-more/work/out/ens-assim/（gt_*／lee_*.npz 網格沒拉回）；dgx_out/＝協調者先拉的舊快照
+
+八、重跑指令（DGX；共用部分見 gp-posterior/NOTES.txt 第八節）
+  R="$HOME/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8"
+  $R /fm/src/face_more_ens-assim.py gt --set tune --iters 10 --grid "c0:cloc=0;c30:cloc=30;c45:cloc=45;c60:cloc=60;n300c45:ne=300,cloc=45;n100c45:ne=100,cloc=45"
+  $R /fm/src/face_more_ens-assim.py gt --set test --iters 10 --grid "main:cloc=60;c0:cloc=0"
+  for c in ba true; do ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=$c fm python -X utf8 /fm/src/face_more_ens-assim.py lee --iters 10 --gate 40 --grid "c0:cloc=0;c30:cloc=30;c45:cloc=45;c60:cloc=60"; done
+  $R /fm/src/face_more_ens-assim.py hero --iters 10 --cloc 60

@@ -1,0 +1,18 @@
+  t01 完成（7 s）
+  t02 完成（14 s）
+  t03 完成（25 s）
+  t04 完成（34 s）
+  t05 完成（45 s）
+  t06 完成（52 s）
+  t07 完成（61 s）
+  t08 完成（73 s）
+== 調整組（t01,t02,t03,t04,t05,t06,t07,t08）==
+設定               固定中   固定P90   中線RMS   中線P90    臉面RMS      臉面中    臉面P90    剖面RMS      全頭中    全頭P90     臉頂點中   臉頂點P90
+exact_L1        3.22    8.71    1.71    2.36     3.69     2.06     5.62     0.95     2.47     8.95     2.51     8.20
+exact_L2        2.20    8.09    0.92    0.88     3.28     1.55     4.91     0.28     2.15     9.26     2.10     8.72
+model           1.36    5.30    4.34    6.69     7.16     2.84     7.56    12.64     3.65    12.32     2.71    10.26
+oracle          0.33    2.03    0.83    0.61     0.74     0.07     0.41     0.33     0.14     5.98     0.17     7.13
+real_L1         3.12    8.66    2.28    4.18     3.98     2.07     5.92     1.50     2.63     9.23     2.61     8.64
+real_L2         2.04    8.29    1.60    2.08     3.54     1.61     5.07     1.10     2.32     9.45     2.19     9.06
+  每點 real_L2 |ΔY| 平均： eye_out_R 1.7  eye_in_R 3.9  eye_in_L 3.4  eye_out_L 1.7  mouth_R 3.1  mouth_L 3.3  lip_peak_R 0.5  lip_peak_L 0.6  ala_R 4.1  ala_L 4.0  tragus_R 8.5  tragus_L 7.3  ear_bot_R 5.0  ear_bot_L 9.2  g 0.6  nasion 0.6  prn 0.8  sn 2.3  ls 0.6  sto 2.6  li 0.8  sl 1.0  pg 0.6
+  每點 模型   |ΔY| 平均： eye_out_R 0.8  eye_in_R 0.7  eye_in_L 1.0  eye_out_L 0.9  mouth_R 4.0  mouth_L 4.2  lip_peak_R 3.0  lip_peak_L 3.0  ala_R 2.2  ala_L 2.2  tragus_R 1.8  tragus_L 1.9  ear_bot_R 3.5  ear_bot_L 3.6  g 4.7  nasion 4.9  prn 5.3  sn 2.7  ls 3.0  sto 3.1  li 3.0  sl 2.4  pg 3.3

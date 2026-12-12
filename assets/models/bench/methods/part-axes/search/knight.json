@@ -1,0 +1,107 @@
+{
+ "id": "knight",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(thigh|knee|greave)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腿長：不變"
+  },
+  {
+   "label": "軀幹長度",
+   "kind": "scale",
+   "parts": "^(chest|waist|belt)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "軀幹長度：不變"
+  },
+  {
+   "label": "胸寬",
+   "kind": "scale",
+   "parts": "^(chest|waist|belt|skirt)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "胸寬：不變"
+  },
+  {
+   "label": "頭盔大小",
+   "kind": "scale",
+   "parts": "^(helm|helmtop|visor|crest)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭盔大小：不變"
+  },
+  {
+   "label": "肩甲大小",
+   "kind": "scale",
+   "parts": "^pauldron",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "肩甲大小：不變"
+  },
+  {
+   "label": "肩距（手臂往外）",
+   "kind": "spread",
+   "parts": "^(pauldron|upperarm|vambrace|gauntlet|shield|blade|fuller|grip|guard|pommel)",
+   "u": 0.25,
+   "value": 0.0125,
+   "text": "肩距（手臂往外）：每邊往外 1.2% 身高"
+  },
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^(upperarm|vambrace)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂長度：不變"
+  },
+  {
+   "label": "劍長",
+   "kind": "scale",
+   "parts": "^(blade|fuller)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "劍長：不變"
+  },
+  {
+   "label": "盾牌大小",
+   "kind": "scale",
+   "parts": "^shield",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "盾牌大小：不變"
+  },
+  {
+   "label": "披風長度",
+   "kind": "scale",
+   "parts": "^cape",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "披風長度：比原本大／長 6%"
+  },
+  {
+   "label": "裙甲長度",
+   "kind": "scale",
+   "parts": "^(skirt|tabard|tasset)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "裙甲長度：比原本大／長 12%"
+  }
+ ],
+ "base": {
+  "iou": 0.5600682064795939,
+  "p90": 10.147225553460263,
+  "prop": 0.19489223394230315,
+  "geo": 31.91020894381239
+ },
+ "new": {
+  "iou": 0.5420088439671296,
+  "p90": 9.858929268846845,
+  "prop": 0.175428195743944,
+  "geo": 32.62992626296984
+ },
+ "evals": 104
+}

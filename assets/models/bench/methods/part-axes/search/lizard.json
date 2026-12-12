@@ -1,0 +1,107 @@
+{
+ "id": "lizard",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "身體長度",
+   "kind": "scale",
+   "parts": "^(torso|belly|crack_\\d|dorsal)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "身體長度：比原本小／短 5%"
+  },
+  {
+   "label": "身體粗細",
+   "kind": "scale",
+   "parts": "^(torso|belly|crack_\\d)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "身體粗細：比原本大／長 12%"
+  },
+  {
+   "label": "尾巴長度",
+   "kind": "scale",
+   "parts": "^tailm",
+   "u": -0.125,
+   "value": 0.9647,
+   "text": "尾巴長度：比原本小／短 4%"
+  },
+  {
+   "label": "尾巴粗細",
+   "kind": "scale",
+   "parts": "^tailm",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "尾巴粗細：比原本大／長 6%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(skull|jawm|eye|horn|crack_t)",
+   "u": 0.875,
+   "value": 1.2156,
+   "text": "頭大小：比原本大／長 22%"
+  },
+  {
+   "label": "脖子長度",
+   "kind": "scale",
+   "parts": "^neckm",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "脖子長度：不變"
+  },
+  {
+   "label": "頭部高度",
+   "kind": "move",
+   "parts": "^(neckm|skull|jawm|eye|horn|crack_t)",
+   "u": -0.25,
+   "value": -0.015,
+   "text": "頭部高度：往下移 1.5% 身高"
+  },
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(legu|legl)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腿長：不變"
+  },
+  {
+   "label": "腿張開（腳往外）",
+   "kind": "spread",
+   "parts": "^(legu|legl|foot|claw)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "腿張開（腳往外）：不變"
+  },
+  {
+   "label": "背棘高度",
+   "kind": "scale",
+   "parts": "^dorsal",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "背棘高度：不變"
+  },
+  {
+   "label": "角長度",
+   "kind": "scale",
+   "parts": "^horn",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "角長度：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.6353516024599458,
+  "p90": 15.625,
+  "prop": 0.17622167691939583,
+  "geo": 29.624464227828582
+ },
+ "new": {
+  "iou": 0.664476189306368,
+  "p90": 12.180973939190476,
+  "prop": 0.1796926348963605,
+  "geo": 33.76867999518254
+ },
+ "evals": 114
+}

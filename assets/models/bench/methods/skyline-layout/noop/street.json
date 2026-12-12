@@ -1,0 +1,27 @@
+{
+ "job": {
+  "ids": [
+   "street-bakery",
+   "street-flower",
+   "street-lane",
+   "street-cottage",
+   "street-gate"
+  ],
+  "model": "assets/models/street/street.glb",
+  "out": "assets/models/bench/methods/skyline-layout/noop/street.glb",
+  "log": "assets/models/bench/methods/skyline-layout/noop/street.json",
+  "noop": true,
+  "iters": 25,
+  "max_disp": 2.5,
+  "dup": false,
+  "road_band": [
+   -5.4,
+   4.5
+  ],
+  "corridor": false,
+  "lam": 0.004
+ },
+ "ops": [],
+ "units": [],
+ "fixed": []
+}

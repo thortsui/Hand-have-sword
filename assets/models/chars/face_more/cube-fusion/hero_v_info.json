@@ -1,0 +1,86 @@
+{
+ "src": {
+  "ict3dmm": {
+   "med": 0.44,
+   "absmed": 4.27,
+   "hit": 0.903
+  },
+  "krig": {
+   "med": -0.0,
+   "absmed": 1.41,
+   "hit": 0.996
+  },
+  "featcurve": {
+   "med": -0.57,
+   "absmed": 1.16,
+   "hit": 0.99
+  },
+  "slice": {
+   "med": 3.16,
+   "absmed": 5.27,
+   "hit": 0.804
+  },
+  "pn": {
+   "med": -0.58,
+   "absmed": 4.29,
+   "hit": 0.946
+  },
+  "hv": {
+   "med": 0.25,
+   "absmed": 4.73,
+   "hit": 0.895
+  },
+  "btin": {
+   "med": -0.0,
+   "absmed": 0.78,
+   "hit": 0.995
+  },
+  "hillshade": {
+   "med": 0.0,
+   "absmed": 0.0,
+   "hit": 0.998
+  }
+ },
+ "res": {
+  "gls": {
+   "dn_min": -11.56,
+   "dn_max": 11.75,
+   "dn_absmed_sel": 1.38,
+   "wmean": {
+    "ict3dmm": 0.47,
+    "krig": 0.012,
+    "featcurve": 0.191,
+    "slice": 0.009,
+    "pn": 0.005,
+    "hv": 0.058,
+    "btin": 0.082,
+    "hillshade": 0.077,
+    "model": 0.009
+   }
+  }
+ },
+ "opts": {
+  "sig_s": 8.0,
+  "floor": 0.3,
+  "k": 2.5,
+  "ratio": 1.5,
+  "ref_it": 20.0,
+  "sel": "cube",
+  "bias": 0,
+  "srcs": "ict3dmm,krig,featcurve,slice,pn,hv,btin,hillshade",
+  "model": 1,
+  "shrink": 0.2,
+  "wclip": 0.05
+ },
+ "names": [
+  "ict3dmm",
+  "krig",
+  "featcurve",
+  "slice",
+  "pn",
+  "hv",
+  "btin",
+  "hillshade",
+  "model"
+ ]
+}

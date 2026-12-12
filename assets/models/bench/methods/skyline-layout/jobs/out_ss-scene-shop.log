@@ -1,0 +1,72 @@
+time="2026-12-12T23:12:42+08:00" level=warning msg="No services to build"
+time="2026-12-12T23:12:42+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-638aa3109b64 Creating 
+ Container sword-bench-blender-run-638aa3109b64 Created 
+23:12:43 | INFO: Data are loaded, start creating Blender stuff
+23:12:43 | INFO: Blender create Mesh node ground
+23:12:43 | INFO: Blender create Mesh node floor
+23:12:43 | INFO: Blender create Mesh node walls
+23:12:43 | INFO: Blender create Mesh node glow_windows
+23:12:43 | INFO: Blender create Mesh node shelves
+23:12:43 | INFO: Blender create Mesh node shelf_items
+23:12:43 | INFO: Blender create Mesh node glow_candles
+23:12:43 | INFO: Blender create Mesh node counter
+23:12:43 | INFO: Blender create Mesh node musicbox
+23:12:43 | INFO: Blender create Mesh node musicbox_lid
+23:12:43 | INFO: Blender create Mesh node counter_items
+23:12:43 | INFO: Blender create Mesh node props
+23:12:43 | INFO: Blender create Mesh node glow_lanterns
+23:12:43 | INFO: glTF import finished in 0.04s
+[skyline] 單元 4 個，固定三角形 10178，總三角形 17158，上限 24021
+[skyline] 起始目標 0.8145 [{'lm': 0.6593583112606688, 'rho': 0.8768699385828098, 'sky': 0.0}]
+[skyline] 看得到／在視野附近的單元 3 個
+[skyline]   候選 48 個，不合法：{'位移上限': 4, '地面不平／在屋簷下': 2, '撞到其他物件': 2}
+[skyline] 第 0 輪 move props#4 增益 0.0028 → J 0.8181（0 秒）
+[skyline]   候選 48 個，不合法：{'位移上限': 5, '地面不平／在屋簷下': 2, '撞到其他物件': 1}
+[skyline] 第 1 輪 move props#3 增益 0.0015 → J 0.8200（0 秒）
+[skyline]   候選 48 個，不合法：{'位移上限': 6, '地面不平／在屋簷下': 3, '撞到其他物件': 1}
+[skyline] 第 2 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:12:43 | INFO: Starting glTF 2.0 export
+23:12:43 | INFO: Extracting primitive: ground
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Extracting primitive: floor
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: walls
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 4
+23:12:43 | INFO: Extracting primitive: glow_windows
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Extracting primitive: shelves
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: shelf_items
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 7
+23:12:43 | INFO: Extracting primitive: glow_candles
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Extracting primitive: counter
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: musicbox
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: musicbox_lid
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: counter_items
+23:12:43 | INFO: Primitives created: 5
+23:12:43 | INFO: Extracting primitive: props
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 7
+23:12:43 | INFO: Extracting primitive: glow_lanterns
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Finished glTF 2.0 export in 0.20885610580444336 s
+
+[skyline] 完成：J 0.8145 → 0.8200，動作 2 個，三角形 17158 → 17158
+Blender 4.3.2
+
+Blender quit

@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-bakery",
+ "name": "劇情場景・麵包店",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "skyline-noop",
+ "model": "assets/models/bench/methods/skyline-layout/noop/ss-scene-bakery.glb",
+ "tris": 57175,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:49:54",
+ "view": {
+  "loc": [
+   0.0,
+   -4.5,
+   2.075
+  ],
+  "yaw": 0.0,
+  "pitch": 1.88,
+  "lens": 24.0,
+  "fit_obj": 0.7108
+ },
+ "camera": {
+  "loc": [
+   0.0,
+   -4.5,
+   2.075
+  ],
+  "target": [
+   0.0,
+   -3.5005,
+   2.1078
+  ],
+  "lens": 24.0
+ },
+ "concept": "assets/concept/story-souls/scene-bakery.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.5942399004566961,
+  "depth_rho": 0.7990342729812909,
+  "struct": 0.8956534383198176,
+  "hist_inter": 0.5012297453703703,
+  "de_grid": 9.426035349396349,
+  "dL": -9.986178808204276,
+  "db": -2.9065886509431813,
+  "edge_c": 0.1041335650446872,
+  "edge_r": 0.07399453823237338,
+  "edge_ratio": 0.7105733698891404,
+  "sky_frac": 0.03460165895061729,
+  "sub": {
+   "lay": 0.6570665007611601,
+   "rho": 0.7990342729812909,
+   "struct": 0.739133595799544,
+   "col": 0.6327894308177309,
+   "det": 0.7105733698891404
+  },
+  "total": 69.28426515316258
+ }
+}

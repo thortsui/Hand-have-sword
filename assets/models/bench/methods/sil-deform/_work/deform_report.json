@@ -1,0 +1,3532 @@
+{
+ "bat": {
+  "id": "bat",
+  "model": "assets/models/bat.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/bat.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -70.0,
+   "elev": -1.25,
+   "lens": 80,
+   "fit_iou": 0.5747
+  },
+  "cam_err": 1.7674108615750583e-05,
+  "sanity_iou_vs_cycles": 0.9759172317857764,
+  "align": {
+   "iou": 0.5545645754964901,
+   "s": 1.9104224830141594,
+   "tx": -215.07218297541104,
+   "ty": -353.6485806007138
+  },
+  "iou_before": 0.5619651219118359,
+  "iou_after": 0.6196874605113517,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.5619651219118359
+   },
+   {
+    "it": 1,
+    "iou": 0.5918969680708345,
+    "alpha": 0.7,
+    "det_total": 0.682,
+    "n_model": 478,
+    "n_normal": 285,
+    "n_concept": 377,
+    "dropped": 193
+   },
+   {
+    "it": 2,
+    "iou": 0.6121465968586387,
+    "alpha": 0.49,
+    "det_total": 0.549,
+    "n_model": 479,
+    "n_normal": 301,
+    "n_concept": 393,
+    "dropped": 178
+   },
+   {
+    "it": 3,
+    "iou": 0.6196874605113517,
+    "alpha": 0.24,
+    "det_total": 0.508,
+    "n_model": 451,
+    "n_normal": 304,
+    "n_concept": 397,
+    "dropped": 147
+   }
+  ],
+  "det2_min": 0.508366427133493,
+  "det3_min": 0.42913403820869384,
+  "det3_p01": 0.46485445063086844,
+  "k_mean": 0.9834015034999205,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.000792393026941363,
+  "area_ratio_p01": 0.5597209152153777,
+  "area_ratio_p99": 1.6592337579051848,
+  "edge_ratio_min": 0.6266465456307981,
+  "edge_ratio_max": 1.7521484442403108,
+  "size_before": [
+   5.161073250553406,
+   0.8743209354579449,
+   1.9398441951761423
+  ],
+  "size_after": [
+   5.13467642288337,
+   0.8862122379887944,
+   1.9460438471736738
+  ],
+  "size_change": [
+   -0.005114600469428576,
+   0.013600615115799908,
+   0.0031959535786165727
+  ],
+  "disp_mean": 0.0063435874894933394,
+  "disp_max": 0.05145708861471973,
+  "tris": 1262,
+  "verts": 3786,
+  "first_try": {
+   "iou_before": 0.5619651219118359,
+   "iou_after": 0.6905126328164859,
+   "flip_frac": 0.006339144215530904,
+   "edge_ratio_max": 3.373867598652616,
+   "edge_ratio_min": 0.3686138612418579,
+   "size_change": [
+    0.017596981137528056,
+    -0.017418174627102267,
+    0.00927032066765987
+   ],
+   "det3_min": 0.25870046168151634
+  },
+  "first_fail": [
+   "翻面 0.63%"
+  ],
+  "status": "safe",
+  "flip_area_frac": 0.0001555743068353544
+ },
+ "ss-bat": {
+  "id": "ss-bat",
+  "model": "assets/models/story-souls/monsters/bat_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-bat.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 0.0,
+   "elev": 15,
+   "lens": 50,
+   "fit_iou": 0.6345
+  },
+  "cam_err": 2.3697238793474185e-05,
+  "sanity_iou_vs_cycles": 0.9832689832689833,
+  "align": {
+   "iou": 0.6207513416815582,
+   "s": 0.8616690143039935,
+   "tx": -5.100632747107966,
+   "ty": -64.0342047883639
+  },
+  "iou_before": 0.623287317098392,
+  "iou_after": 0.7167527437056165,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.623287317098392
+   },
+   {
+    "it": 1,
+    "iou": 0.6758602435150873,
+    "alpha": 1.0,
+    "det_total": 0.693,
+    "n_model": 483,
+    "n_normal": 370,
+    "n_concept": 533,
+    "dropped": 113
+   },
+   {
+    "it": 2,
+    "iou": 0.7081288384691715,
+    "alpha": 0.7,
+    "det_total": 0.545,
+    "n_model": 491,
+    "n_normal": 399,
+    "n_concept": 547,
+    "dropped": 92
+   },
+   {
+    "it": 3,
+    "iou": 0.7167527437056165,
+    "alpha": 0.24,
+    "det_total": 0.51,
+    "n_model": 492,
+    "n_normal": 418,
+    "n_concept": 557,
+    "dropped": 74
+   }
+  ],
+  "det2_min": 0.5095023183114051,
+  "det3_min": 0.43273389811671364,
+  "det3_p01": 0.46518064446806123,
+  "k_mean": 1.0424069768787354,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0023112480739599386,
+  "flip_area_frac": 0.0005277218878529771,
+  "area_ratio_p01": 0.5406839150468922,
+  "area_ratio_p99": 1.7592527233599775,
+  "edge_ratio_min": 0.5977300260136258,
+  "edge_ratio_max": 1.541814464429498,
+  "size_before": [
+   2.578860580921173,
+   0.633614556863904,
+   1.2714769840240479
+  ],
+  "size_after": [
+   2.5356631375285117,
+   0.6436787988199622,
+   1.323340327017822
+  ],
+  "size_change": [
+   -0.016750592766527572,
+   0.015883855329763108,
+   0.04078984019799847
+  ],
+  "disp_mean": 0.02937972512712956,
+  "disp_max": 0.052603296278066335,
+  "tris": 2608,
+  "verts": 6288,
+  "first_try": {
+   "iou_before": 0.623287317098392,
+   "iou_after": 0.7539397891533529,
+   "flip_frac": 0.0034668721109399076,
+   "edge_ratio_max": 2.0881262459397645,
+   "edge_ratio_min": 0.38416818785668067,
+   "size_change": [
+    -0.017991652649579692,
+    0.05497429601795645,
+    0.08977380111760658
+   ],
+   "det3_min": 0.25657403470386897
+  },
+  "first_fail": [
+   "翻面面積 0.19%"
+  ],
+  "status": "safe"
+ },
+ "crow": {
+  "id": "crow",
+  "model": "assets/models/crow.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/crow.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 70.0,
+   "elev": 30,
+   "lens": 50,
+   "fit_iou": 0.5593
+  },
+  "cam_err": 4.710273338703885e-05,
+  "sanity_iou_vs_cycles": 0.9744908627106594,
+  "align": {
+   "iou": 0.5471264367815905,
+   "s": 1.0226422050603405,
+   "tx": -153.52231310966403,
+   "ty": -98.05742745415625
+  },
+  "iou_before": 0.5489908131552884,
+  "iou_after": 0.632256679901277,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.5489908131552884
+   },
+   {
+    "it": 1,
+    "iou": 0.5886140172854194,
+    "alpha": 0.7,
+    "det_total": 0.556,
+    "n_model": 566,
+    "n_normal": 314,
+    "n_concept": 350,
+    "dropped": 252
+   },
+   {
+    "it": 2,
+    "iou": 0.6161282297330917,
+    "alpha": 0.7,
+    "det_total": 0.388,
+    "n_model": 561,
+    "n_normal": 348,
+    "n_concept": 357,
+    "dropped": 213
+   },
+   {
+    "it": 3,
+    "iou": 0.6293516334262635,
+    "alpha": 0.7,
+    "det_total": 0.311,
+    "n_model": 536,
+    "n_normal": 333,
+    "n_concept": 362,
+    "dropped": 203
+   },
+   {
+    "it": 4,
+    "iou": 0.632256679901277,
+    "alpha": 0.118,
+    "det_total": 0.3,
+    "n_model": 528,
+    "n_normal": 333,
+    "n_concept": 364,
+    "dropped": 195
+   }
+  ],
+  "det2_min": 0.3001397652665511,
+  "det3_min": 0.2550510265189946,
+  "det3_p01": 0.2635193186473713,
+  "k_mean": 0.9809734644897065,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.3973354994536329,
+  "area_ratio_p99": 1.8247106490983254,
+  "edge_ratio_min": 0.4704986772351464,
+  "edge_ratio_max": 1.788049432963214,
+  "size_before": [
+   2.363034000082625,
+   1.133891361780913,
+   0.5384591961200047
+  ],
+  "size_after": [
+   2.3865573762199594,
+   1.1288868037225486,
+   0.543318639747377
+  ],
+  "size_change": [
+   0.009954734522022113,
+   -0.004413613355784052,
+   0.009024720280363274
+  ],
+  "disp_mean": 0.016363545579049538,
+  "disp_max": 0.042948700455686606,
+  "tris": 1290,
+  "verts": 3844,
+  "sec": 4.4,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "slime": {
+  "id": "slime",
+  "model": "assets/models/slime.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/slime.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -51.25,
+   "elev": 30,
+   "lens": 50,
+   "fit_iou": 0.9045
+  },
+  "cam_err": 4.4751375411600236e-05,
+  "sanity_iou_vs_cycles": 0.9950802745328285,
+  "align": {
+   "iou": 0.9032844781917553,
+   "s": 1.0599596100569362,
+   "tx": -94.67275379199594,
+   "ty": -94.4735752628709
+  },
+  "iou_before": 0.9019853304182242,
+  "iou_after": 0.9209189268221362,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.9019853304182242
+   },
+   {
+    "it": 1,
+    "iou": 0.9209189268221362,
+    "alpha": 1.0,
+    "det_total": 0.697,
+    "n_model": 291,
+    "n_normal": 264,
+    "n_concept": 260,
+    "dropped": 27
+   },
+   {
+    "it": 2,
+    "iou": 0.9196320728421444,
+    "alpha": 1.0,
+    "det_total": 0.502,
+    "n_model": 293,
+    "n_normal": 274,
+    "n_concept": 260,
+    "dropped": 19
+   }
+  ],
+  "det2_min": 0.6970467408997796,
+  "det3_min": 0.6034117085459073,
+  "det3_p01": 0.6474761740816719,
+  "k_mean": 1.005461246230612,
+  "k_min": 0.85,
+  "k_max": 1.1097788211398942,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.793369674435663,
+  "area_ratio_p99": 1.21658790113358,
+  "edge_ratio_min": 0.8320674886555846,
+  "edge_ratio_max": 1.1988816313980306,
+  "size_before": [
+   1.9209604263305664,
+   1.8222240582108498,
+   1.5920500755310059
+  ],
+  "size_after": [
+   1.866168572329875,
+   1.80429602096958,
+   1.6115665668259314
+  ],
+  "size_change": [
+   -0.028523156047183695,
+   -0.009838547109773388,
+   0.01225871698063008
+  ],
+  "disp_mean": 0.004263055377110608,
+  "disp_max": 0.01709423445269427,
+  "tris": 200,
+  "verts": 600,
+  "sec": 1.3,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "boss": {
+  "id": "boss",
+  "model": "assets/models/boss.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/boss.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 41.25,
+   "elev": 21.25,
+   "lens": 50,
+   "fit_iou": 0.829
+  },
+  "cam_err": 3.699376052868075e-05,
+  "sanity_iou_vs_cycles": 0.9907346264960792,
+  "align": {
+   "iou": 0.825563260311423,
+   "s": 0.8737035329255416,
+   "tx": -62.20947741020876,
+   "ty": -54.33864834545258
+  },
+  "iou_before": 0.8251239194463734,
+  "iou_after": 0.9045233644859814,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.8251239194463734
+   },
+   {
+    "it": 1,
+    "iou": 0.8778185761107963,
+    "alpha": 1.0,
+    "det_total": 0.609,
+    "n_model": 361,
+    "n_normal": 256,
+    "n_concept": 266,
+    "dropped": 105
+   },
+   {
+    "it": 2,
+    "iou": 0.8967462901742438,
+    "alpha": 1.0,
+    "det_total": 0.42,
+    "n_model": 350,
+    "n_normal": 269,
+    "n_concept": 269,
+    "dropped": 81
+   },
+   {
+    "it": 3,
+    "iou": 0.9045233644859814,
+    "alpha": 1.0,
+    "det_total": 0.32,
+    "n_model": 343,
+    "n_normal": 264,
+    "n_concept": 275,
+    "dropped": 79
+   },
+   {
+    "it": 4,
+    "iou": 0.9050134555965315,
+    "alpha": 0.168,
+    "det_total": 0.305,
+    "n_model": 343,
+    "n_normal": 277,
+    "n_concept": 277,
+    "dropped": 66
+   }
+  ],
+  "det2_min": 0.32010583913268503,
+  "det3_min": 0.27020027439546085,
+  "det3_p01": 0.44021366193453293,
+  "k_mean": 0.9977632423743649,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.5528291494710256,
+  "area_ratio_p99": 2.1216975132945346,
+  "edge_ratio_min": 0.43074666807580764,
+  "edge_ratio_max": 2.2063927994251866,
+  "size_before": [
+   2.1407662630081177,
+   2.0315942764282227,
+   2.2504906270342993
+  ],
+  "size_after": [
+   2.1771142563618744,
+   2.0937861755678133,
+   2.2285764368684893
+  ],
+  "size_change": [
+   0.016978964019491727,
+   0.030612361858456838,
+   -0.009737516745265684
+  ],
+  "disp_mean": 0.014560469644950004,
+  "disp_max": 0.05059173643749616,
+  "tris": 1654,
+  "verts": 4962,
+  "sec": 3.5,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "golem": {
+  "id": "golem",
+  "model": "assets/models/golem.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/golem.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -48.75,
+   "elev": -5,
+   "lens": 50,
+   "fit_iou": 0.6536
+  },
+  "cam_err": 4.875799537362724e-05,
+  "sanity_iou_vs_cycles": 0.9914622577585038,
+  "align": {
+   "iou": 0.6437384768117815,
+   "s": 0.8356990453696062,
+   "tx": -81.38353780687916,
+   "ty": -48.94143313447023
+  },
+  "iou_before": 0.6451786269906373,
+  "iou_after": 0.732866187227242,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.6451786269906373
+   },
+   {
+    "it": 1,
+    "iou": 0.6850097110234831,
+    "alpha": 1.0,
+    "det_total": 0.73,
+    "n_model": 347,
+    "n_normal": 254,
+    "n_concept": 377,
+    "dropped": 93
+   },
+   {
+    "it": 2,
+    "iou": 0.7213514667317192,
+    "alpha": 1.0,
+    "det_total": 0.579,
+    "n_model": 348,
+    "n_normal": 283,
+    "n_concept": 390,
+    "dropped": 65
+   },
+   {
+    "it": 3,
+    "iou": 0.732866187227242,
+    "alpha": 0.7,
+    "det_total": 0.503,
+    "n_model": 364,
+    "n_normal": 312,
+    "n_concept": 403,
+    "dropped": 52
+   }
+  ],
+  "det2_min": 0.5034511876037759,
+  "det3_min": 0.41627904073621125,
+  "det3_p01": 0.43785342215115175,
+  "k_mean": 0.9820412022216012,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.008284600389863547,
+  "area_ratio_p01": 0.509713909889575,
+  "area_ratio_p99": 2.216552471595422,
+  "edge_ratio_min": 0.5170344788134663,
+  "edge_ratio_max": 2.6471305387548747,
+  "size_before": [
+   2.3339300751686096,
+   1.5319962772056792,
+   1.9695508949892881
+  ],
+  "size_after": [
+   2.2828056779553894,
+   1.3884594835038393,
+   2.1572427194073636
+  ],
+  "size_change": [
+   -0.02190485385879737,
+   -0.09369265176260566,
+   0.09529676277753474
+  ],
+  "disp_mean": 0.038226969618537866,
+  "disp_max": 0.066690100885733,
+  "tris": 2052,
+  "verts": 6156,
+  "first_try": {
+   "iou_before": 0.6451786269906373,
+   "iou_after": 0.7740158958633206,
+   "flip_frac": 0.014132553606237816,
+   "edge_ratio_max": 6.006338500514985,
+   "edge_ratio_min": 0.4028424086787732,
+   "size_change": [
+    -0.021048863741897406,
+    -0.11125988372822537,
+    0.16634628284453856
+   ],
+   "det3_min": 0.2580952884806244
+  },
+  "first_fail": [
+   "翻面 1.41%",
+   "邊長伸長 6.0 倍"
+  ],
+  "status": "reverted",
+  "revert_reason": [
+   "翻面 1.41%",
+   "邊長伸長 6.0 倍",
+   "翻面 0.83%"
+  ]
+ },
+ "eboss": {
+  "id": "eboss",
+  "model": "assets/models/eboss.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/eboss.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 25.0,
+   "elev": 0,
+   "lens": 50,
+   "fit_iou": 0.641
+  },
+  "cam_err": 4.687188340124493e-05,
+  "sanity_iou_vs_cycles": 0.982688130829181,
+  "align": {
+   "iou": 0.6333433512745381,
+   "s": 0.9859534272315941,
+   "tx": -100.65468446533342,
+   "ty": -119.06434014906122
+  },
+  "iou_before": 0.6325925522944265,
+  "iou_after": 0.7687133289871392,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.6325925522944265
+   },
+   {
+    "it": 1,
+    "iou": 0.6991994549480497,
+    "alpha": 1.0,
+    "det_total": 0.631,
+    "n_model": 544,
+    "n_normal": 388,
+    "n_concept": 526,
+    "dropped": 156
+   },
+   {
+    "it": 2,
+    "iou": 0.7415126835391307,
+    "alpha": 1.0,
+    "det_total": 0.455,
+    "n_model": 565,
+    "n_normal": 429,
+    "n_concept": 541,
+    "dropped": 136
+   },
+   {
+    "it": 3,
+    "iou": 0.7687133289871392,
+    "alpha": 1.0,
+    "det_total": 0.301,
+    "n_model": 587,
+    "n_normal": 457,
+    "n_concept": 541,
+    "dropped": 130
+   }
+  ],
+  "det2_min": 0.30070337737328556,
+  "det3_min": 0.26048744622082926,
+  "det3_p01": 0.3041598882815823,
+  "k_mean": 0.99137032111237,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.001883745963401507,
+  "area_ratio_p01": 0.425599790555756,
+  "area_ratio_p99": 2.352526410401184,
+  "edge_ratio_min": 0.41993065247532735,
+  "edge_ratio_max": 2.345741206875591,
+  "size_before": [
+   3.008519567583029,
+   2.6673534834400554,
+   2.586488416235778
+  ],
+  "size_after": [
+   2.817521114662216,
+   2.7767751734758113,
+   2.731512668567496
+  ],
+  "size_change": [
+   -0.06348586028119363,
+   0.041022568142950355,
+   0.05606994078201888
+  ],
+  "disp_mean": 0.0464865079510116,
+  "disp_max": 0.0750407235765419,
+  "tris": 3716,
+  "verts": 11143,
+  "sec": 6.1,
+  "status": "ok",
+  "flip_area_frac": 0.0008870973716943711
+ },
+ "icehog": {
+  "id": "icehog",
+  "model": "assets/models/icehog.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/icehog.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 31.25,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.697
+  },
+  "cam_err": 4.937850430986046e-05,
+  "sanity_iou_vs_cycles": 0.9842328885348204,
+  "align": {
+   "iou": 0.6982340341827885,
+   "s": 1.1371551184328537,
+   "tx": -104.02700685237386,
+   "ty": -141.00222170267776
+  },
+  "iou_before": 0.696911575597742,
+  "iou_after": 0.8005397674847758,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.696911575597742
+   },
+   {
+    "it": 1,
+    "iou": 0.7387285039650717,
+    "alpha": 1.0,
+    "det_total": 0.67,
+    "n_model": 597,
+    "n_normal": 403,
+    "n_concept": 522,
+    "dropped": 194
+   },
+   {
+    "it": 2,
+    "iou": 0.7709352909189777,
+    "alpha": 1.0,
+    "det_total": 0.524,
+    "n_model": 560,
+    "n_normal": 412,
+    "n_concept": 529,
+    "dropped": 148
+   },
+   {
+    "it": 3,
+    "iou": 0.7898530825209392,
+    "alpha": 1.0,
+    "det_total": 0.387,
+    "n_model": 523,
+    "n_normal": 404,
+    "n_concept": 535,
+    "dropped": 119
+   },
+   {
+    "it": 4,
+    "iou": 0.8005397674847758,
+    "alpha": 0.7,
+    "det_total": 0.307,
+    "n_model": 505,
+    "n_normal": 412,
+    "n_concept": 535,
+    "dropped": 93
+   }
+  ],
+  "det2_min": 0.30673019250080874,
+  "det3_min": 0.26088464226470676,
+  "det3_p01": 0.3602188251820885,
+  "k_mean": 1.0024322410312767,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0019011406844106464,
+  "area_ratio_p01": 0.5071044540664151,
+  "area_ratio_p99": 2.125397994874181,
+  "edge_ratio_min": 0.5668253182224584,
+  "edge_ratio_max": 1.9267087507240834,
+  "size_before": [
+   0.8689758570028054,
+   1.052828296970839,
+   0.8737246688014649
+  ],
+  "size_after": [
+   0.856153249955276,
+   1.0355681950545044,
+   0.8681307887071253
+  ],
+  "size_change": [
+   -0.014755999196290781,
+   -0.01639403306882492,
+   -0.006402337365629118
+  ],
+  "disp_mean": 0.016646458651582794,
+  "disp_max": 0.04852902562090162,
+  "tris": 526,
+  "verts": 1576,
+  "sec": 3.4,
+  "status": "ok",
+  "flip_area_frac": 0.0004174931572385456
+ },
+ "knight": {
+  "id": "knight",
+  "model": "assets/models/knight.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/knight.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -3.75,
+   "elev": 28.75,
+   "lens": 50,
+   "fit_iou": 0.574
+  },
+  "cam_err": 4.212714217599611e-05,
+  "sanity_iou_vs_cycles": 0.9841967034957435,
+  "align": {
+   "iou": 0.5600682064795939,
+   "s": 0.6809003609930144,
+   "tx": 20.15212197742946,
+   "ty": 13.895951243318223
+  },
+  "iou_before": 0.5751329274870925,
+  "iou_after": 0.667553865652725,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.5751329274870925
+   },
+   {
+    "it": 1,
+    "iou": 0.6174385823600483,
+    "alpha": 0.7,
+    "det_total": 0.65,
+    "n_model": 331,
+    "n_normal": 258,
+    "n_concept": 320,
+    "dropped": 73
+   },
+   {
+    "it": 2,
+    "iou": 0.6493452504676782,
+    "alpha": 0.7,
+    "det_total": 0.411,
+    "n_model": 314,
+    "n_normal": 254,
+    "n_concept": 322,
+    "dropped": 60
+   },
+   {
+    "it": 3,
+    "iou": 0.667553865652725,
+    "alpha": 0.49,
+    "det_total": 0.307,
+    "n_model": 322,
+    "n_normal": 260,
+    "n_concept": 325,
+    "dropped": 62
+   }
+  ],
+  "det2_min": 0.3073943006827885,
+  "det3_min": 0.26019725757143214,
+  "det3_p01": 0.26788724497365485,
+  "k_mean": 0.9477458503608484,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.37433953232692646,
+  "area_ratio_p99": 1.867055910755074,
+  "edge_ratio_min": 0.4726790093613079,
+  "edge_ratio_max": 1.662398177481808,
+  "size_before": [
+   1.0984608410084453,
+   0.6218658573925495,
+   2.2089967328108786
+  ],
+  "size_after": [
+   1.086085663279733,
+   0.650001994473993,
+   2.1262474835842156
+  ],
+  "size_change": [
+   -0.011265925253512998,
+   0.045244704701134175,
+   -0.037460104851023135
+  ],
+  "disp_mean": 0.030010832059683783,
+  "disp_max": 0.06382145523553322,
+  "tris": 2338,
+  "verts": 7001,
+  "sec": 4.1,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "fairy": {
+  "id": "fairy",
+  "model": "assets/models/fairy.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/fairy.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 11.25,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.3461
+  },
+  "cam_err": 1.0603128374420123e-05,
+  "sanity_iou_vs_cycles": 0.9718332121518667,
+  "align": {
+   "iou": 0.34678341301183885,
+   "s": 0.9973436312005292,
+   "tx": -102.84464454846173,
+   "ty": -156.31698112377822
+  },
+  "iou_before": 0.35455614785894835,
+  "iou_after": 0.40744891576313597,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.35455614785894835
+   },
+   {
+    "it": 1,
+    "iou": 0.36824873096446703,
+    "alpha": 0.7,
+    "det_total": 0.686,
+    "n_model": 412,
+    "n_normal": 246,
+    "n_concept": 523,
+    "dropped": 166
+   },
+   {
+    "it": 2,
+    "iou": 0.38471235978182566,
+    "alpha": 1.0,
+    "det_total": 0.441,
+    "n_model": 409,
+    "n_normal": 250,
+    "n_concept": 543,
+    "dropped": 159
+   },
+   {
+    "it": 3,
+    "iou": 0.399942935698908,
+    "alpha": 1.0,
+    "det_total": 0.333,
+    "n_model": 418,
+    "n_normal": 256,
+    "n_concept": 566,
+    "dropped": 162
+   },
+   {
+    "it": 4,
+    "iou": 0.40744891576313597,
+    "alpha": 0.343,
+    "det_total": 0.307,
+    "n_model": 448,
+    "n_normal": 289,
+    "n_concept": 580,
+    "dropped": 159
+   }
+  ],
+  "det2_min": 0.3071240586114173,
+  "det3_min": 0.258601065117385,
+  "det3_p01": 0.2738296934627974,
+  "k_mean": 1.029834214355423,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.37648867476014447,
+  "area_ratio_p99": 2.9434806206641286,
+  "edge_ratio_min": 0.5170974272643027,
+  "edge_ratio_max": 2.092646097626534,
+  "size_before": [
+   0.6196115136361074,
+   0.24134288784128757,
+   0.9817394252322154
+  ],
+  "size_after": [
+   0.6041412433151057,
+   0.28524637897479455,
+   0.9755038833918492
+  ],
+  "size_change": [
+   -0.02496769343457894,
+   0.18191334133027737,
+   -0.006351524325195812
+  ],
+  "disp_mean": 0.020791670121089647,
+  "disp_max": 0.05075253831768845,
+  "tris": 1110,
+  "verts": 3306,
+  "sec": 3.9,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "lizard": {
+  "id": "lizard",
+  "model": "assets/models/lizard.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/lizard.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 55.0,
+   "elev": 26.25,
+   "lens": 50,
+   "fit_iou": 0.6426
+  },
+  "cam_err": 4.56583350438855e-05,
+  "sanity_iou_vs_cycles": 0.9789048789048789,
+  "align": {
+   "iou": 0.6353516024599458,
+   "s": 1.5822150816910296,
+   "tx": 3.855552975297371,
+   "ty": -257.20103261161296
+  },
+  "iou_before": 0.6391631236338305,
+  "iou_after": 0.7255126418475015,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.6391631236338305
+   },
+   {
+    "it": 1,
+    "iou": 0.6697213048829529,
+    "alpha": 0.7,
+    "det_total": 0.795,
+    "n_model": 934,
+    "n_normal": 470,
+    "n_concept": 605,
+    "dropped": 464
+   },
+   {
+    "it": 2,
+    "iou": 0.698414065479779,
+    "alpha": 0.7,
+    "det_total": 0.556,
+    "n_model": 945,
+    "n_normal": 495,
+    "n_concept": 617,
+    "dropped": 450
+   },
+   {
+    "it": 3,
+    "iou": 0.7172470258401459,
+    "alpha": 0.7,
+    "det_total": 0.377,
+    "n_model": 935,
+    "n_normal": 508,
+    "n_concept": 621,
+    "dropped": 427
+   },
+   {
+    "it": 4,
+    "iou": 0.7255126418475015,
+    "alpha": 0.343,
+    "det_total": 0.308,
+    "n_model": 953,
+    "n_normal": 534,
+    "n_concept": 624,
+    "dropped": 419
+   }
+  ],
+  "det2_min": 0.3083361477945483,
+  "det3_min": 0.26462798030960555,
+  "det3_p01": 0.44919171616953657,
+  "k_mean": 1.0131556007183957,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.5409170764168421,
+  "area_ratio_p99": 1.9853414623702337,
+  "edge_ratio_min": 0.6014739262430334,
+  "edge_ratio_max": 2.542919157645915,
+  "size_before": [
+   0.97175083309412,
+   2.393445915833032,
+   1.054873812470637
+  ],
+  "size_after": [
+   0.9737878863546521,
+   2.3987453909719214,
+   1.0559010202381374
+  ],
+  "size_change": [
+   0.0020962711748298,
+   0.0022141612241297626,
+   0.0009737731237204894
+  ],
+  "disp_mean": 0.021172404207852706,
+  "disp_max": 0.043585339630592884,
+  "tris": 1498,
+  "verts": 4488,
+  "sec": 7.5,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "mole": {
+  "id": "mole",
+  "model": "assets/models/mole.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/mole.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -2.5,
+   "elev": -10,
+   "lens": 80,
+   "fit_iou": 0.7418
+  },
+  "cam_err": 3.4461140717034766e-05,
+  "sanity_iou_vs_cycles": 0.9899077906048065,
+  "align": {
+   "iou": 0.7359063634343149,
+   "s": 1.0850924270413866,
+   "tx": -63.99746579817253,
+   "ty": -111.98356242733553
+  },
+  "iou_before": 0.7437813245547521,
+  "iou_after": 0.832886805090422,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7437813245547521
+   },
+   {
+    "it": 1,
+    "iou": 0.7904701979178583,
+    "alpha": 1.0,
+    "det_total": 0.662,
+    "n_model": 406,
+    "n_normal": 312,
+    "n_concept": 412,
+    "dropped": 94
+   },
+   {
+    "it": 2,
+    "iou": 0.8199765899336715,
+    "alpha": 1.0,
+    "det_total": 0.4,
+    "n_model": 362,
+    "n_normal": 316,
+    "n_concept": 421,
+    "dropped": 46
+   },
+   {
+    "it": 3,
+    "iou": 0.8286140674704473,
+    "alpha": 0.49,
+    "det_total": 0.327,
+    "n_model": 350,
+    "n_normal": 316,
+    "n_concept": 422,
+    "dropped": 34
+   },
+   {
+    "it": 4,
+    "iou": 0.832886805090422,
+    "alpha": 0.24,
+    "det_total": 0.301,
+    "n_model": 348,
+    "n_normal": 312,
+    "n_concept": 424,
+    "dropped": 36
+   }
+  ],
+  "det2_min": 0.3008450569237662,
+  "det3_min": 0.25219621524477565,
+  "det3_p01": 0.26268685406236125,
+  "k_mean": 0.9656516956684227,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.3838579539259042,
+  "area_ratio_p99": 1.641901671013565,
+  "edge_ratio_min": 0.5173179036882083,
+  "edge_ratio_max": 1.8108319638636345,
+  "size_before": [
+   1.4045742377638817,
+   1.429195463426364,
+   1.1439644026459808
+  ],
+  "size_after": [
+   1.4701101830896768,
+   1.5854650586370598,
+   1.1263965121493213
+  ],
+  "size_change": [
+   0.046658940171172336,
+   0.10934095385109455,
+   -0.015357025494871168
+  ],
+  "disp_mean": 0.023158972428490958,
+  "disp_max": 0.06220231973299192,
+  "tris": 1520,
+  "verts": 4552,
+  "sec": 5.8,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "mirror": {
+  "id": "mirror",
+  "model": "assets/models/mirror.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/mirror.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 1.25,
+   "elev": -10,
+   "lens": 30,
+   "fit_iou": 0.5362
+  },
+  "cam_err": 3.6125166255618346e-05,
+  "sanity_iou_vs_cycles": 0.9651054301175592,
+  "align": {
+   "iou": 0.5165876777250977,
+   "s": 0.8907100034383887,
+   "tx": -100.04403518373915,
+   "ty": -40.66553214493888
+  },
+  "iou_before": 0.517842918591684,
+  "iou_after": 0.6972080756638778,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.517842918591684
+   },
+   {
+    "it": 1,
+    "iou": 0.5965676121232616,
+    "alpha": 0.7,
+    "det_total": 0.727,
+    "n_model": 532,
+    "n_normal": 374,
+    "n_concept": 454,
+    "dropped": 158
+   },
+   {
+    "it": 2,
+    "iou": 0.6639020712289884,
+    "alpha": 1.0,
+    "det_total": 0.475,
+    "n_model": 539,
+    "n_normal": 398,
+    "n_concept": 454,
+    "dropped": 141
+   },
+   {
+    "it": 3,
+    "iou": 0.6920430886213451,
+    "alpha": 1.0,
+    "det_total": 0.328,
+    "n_model": 538,
+    "n_normal": 410,
+    "n_concept": 454,
+    "dropped": 128
+   },
+   {
+    "it": 4,
+    "iou": 0.6972080756638778,
+    "alpha": 0.24,
+    "det_total": 0.302,
+    "n_model": 542,
+    "n_normal": 430,
+    "n_concept": 454,
+    "dropped": 112
+   }
+  ],
+  "det2_min": 0.30190211440302556,
+  "det3_min": 0.254493234924826,
+  "det3_p01": 0.2693053568885554,
+  "k_mean": 0.9533552283357015,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.41134369568319074,
+  "area_ratio_p99": 1.9949216843645734,
+  "edge_ratio_min": 0.4818785819225541,
+  "edge_ratio_max": 1.7459873139466606,
+  "size_before": [
+   1.0221465237102878,
+   0.5035854902225412,
+   2.3498911830197544
+  ],
+  "size_after": [
+   1.025958644218596,
+   0.5821633664187704,
+   2.2544236268186917
+  ],
+  "size_change": [
+   0.003729524505420745,
+   0.15603681544022363,
+   -0.04062637320864415
+  ],
+  "disp_mean": 0.016384663703607354,
+  "disp_max": 0.04624441365457882,
+  "tris": 476,
+  "verts": 1419,
+  "sec": 2.8,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "mimic": {
+  "id": "mimic",
+  "model": "assets/models/mimic.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/mimic.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -70.0,
+   "elev": 16.25,
+   "lens": 50,
+   "fit_iou": 0.8155
+  },
+  "cam_err": 4.276188715923723e-05,
+  "sanity_iou_vs_cycles": 0.9922217980530635,
+  "align": {
+   "iou": 0.8150510874708492,
+   "s": 0.9021303669709219,
+   "tx": -0.18920486474812037,
+   "ty": -40.1454532203102
+  },
+  "iou_before": 0.8141790914334656,
+  "iou_after": 0.8238170040771661,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.8141790914334656
+   },
+   {
+    "it": 1,
+    "iou": 0.8238170040771661,
+    "alpha": 0.7,
+    "det_total": 0.667,
+    "n_model": 345,
+    "n_normal": 272,
+    "n_concept": 396,
+    "dropped": 73
+   },
+   {
+    "it": 2,
+    "iou": 0.8181146025878003,
+    "alpha": 1.0,
+    "det_total": 0.49,
+    "n_model": 349,
+    "n_normal": 277,
+    "n_concept": 395,
+    "dropped": 72
+   }
+  ],
+  "det2_min": 0.6674864440663044,
+  "det3_min": 0.5738083904403408,
+  "det3_p01": 0.6126200992360009,
+  "k_mean": 0.9967238522391516,
+  "k_min": 0.85,
+  "k_max": 1.1099721020719517,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.7258859722562702,
+  "area_ratio_p99": 1.2286013631775252,
+  "edge_ratio_min": 0.8099940275053085,
+  "edge_ratio_max": 1.2560051453579566,
+  "size_before": [
+   0.9510052226376219,
+   0.7185443195591936,
+   0.9339186042041168
+  ],
+  "size_after": [
+   0.9631231872583166,
+   0.737237592310815,
+   0.9468897702999051
+  ],
+  "size_change": [
+   0.01274226926649824,
+   0.026015476349585676,
+   0.013888968521879264
+  ],
+  "disp_mean": 0.005808448149140673,
+  "disp_max": 0.042774073371383406,
+  "tris": 1422,
+  "verts": 4262,
+  "sec": 2.3,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "skeleton": {
+  "id": "skeleton",
+  "model": "assets/models/skeleton.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/skeleton.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -15.0,
+   "elev": 30,
+   "lens": 50,
+   "fit_iou": 0.4681
+  },
+  "cam_err": 3.882567161239692e-05,
+  "sanity_iou_vs_cycles": 0.9658569500674764,
+  "align": {
+   "iou": 0.4378118733385982,
+   "s": 0.8112894182205529,
+   "tx": -24.042835475780464,
+   "ty": -4.01510374260576
+  },
+  "iou_before": 0.4624942049142327,
+  "iou_after": 0.603051932069899,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.4624942049142327
+   },
+   {
+    "it": 1,
+    "iou": 0.5088503996954701,
+    "alpha": 1.0,
+    "det_total": 0.599,
+    "n_model": 468,
+    "n_normal": 282,
+    "n_concept": 414,
+    "dropped": 186
+   },
+   {
+    "it": 2,
+    "iou": 0.5504820633289287,
+    "alpha": 0.7,
+    "det_total": 0.407,
+    "n_model": 482,
+    "n_normal": 312,
+    "n_concept": 423,
+    "dropped": 170
+   },
+   {
+    "it": 3,
+    "iou": 0.6003041004512458,
+    "alpha": 0.49,
+    "det_total": 0.313,
+    "n_model": 480,
+    "n_normal": 330,
+    "n_concept": 430,
+    "dropped": 150
+   },
+   {
+    "it": 4,
+    "iou": 0.603051932069899,
+    "alpha": 0.082,
+    "det_total": 0.302,
+    "n_model": 412,
+    "n_normal": 300,
+    "n_concept": 434,
+    "dropped": 112
+   }
+  ],
+  "det2_min": 0.3016745659443662,
+  "det3_min": 0.2553965369094706,
+  "det3_p01": 0.2772224407210756,
+  "k_mean": 0.9893397859665336,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.4717728392715323,
+  "area_ratio_p99": 1.9106137933704328,
+  "edge_ratio_min": 0.571207349015762,
+  "edge_ratio_max": 1.9461290997901957,
+  "size_before": [
+   0.7199999913573265,
+   0.7654119453110144,
+   1.5800000168383121
+  ],
+  "size_after": [
+   0.7783733788871183,
+   0.7406990935479736,
+   1.5472172411231826
+  ],
+  "size_change": [
+   0.081074150320124,
+   -0.03228699514612243,
+   -0.020748592003644428
+  ],
+  "disp_mean": 0.023788374141500836,
+  "disp_max": 0.06487575863667097,
+  "tris": 713,
+  "verts": 2137,
+  "sec": 4.7,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "jiangshi": {
+  "id": "jiangshi",
+  "model": "assets/models/jiangshi.glb",
+  "out": "/work/assets/models/bench/methods/sil-deform/jiangshi.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 41.25,
+   "elev": 15,
+   "lens": 50,
+   "fit_iou": 0.7218
+  },
+  "cam_err": 4.927939231258449e-05,
+  "sanity_iou_vs_cycles": 0.9840603429872625,
+  "align": {
+   "iou": 0.7066576086956041,
+   "s": 0.6374481286814423,
+   "tx": -35.403278022291516,
+   "ty": 16.469855634348477
+  },
+  "iou_before": 0.7108246726953705,
+  "iou_after": 0.7798140945349067,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7108246726953705
+   },
+   {
+    "it": 1,
+    "iou": 0.756719879929049,
+    "alpha": 1.0,
+    "det_total": 0.607,
+    "n_model": 221,
+    "n_normal": 212,
+    "n_concept": 307,
+    "dropped": 9
+   },
+   {
+    "it": 2,
+    "iou": 0.7660273605150214,
+    "alpha": 1.0,
+    "det_total": 0.576,
+    "n_model": 215,
+    "n_normal": 213,
+    "n_concept": 307,
+    "dropped": 2
+   },
+   {
+    "it": 3,
+    "iou": 0.7710264790235444,
+    "alpha": 1.0,
+    "det_total": 0.542,
+    "n_model": 217,
+    "n_normal": 215,
+    "n_concept": 307,
+    "dropped": 2
+   },
+   {
+    "it": 4,
+    "iou": 0.7764690224262993,
+    "alpha": 1.0,
+    "det_total": 0.514,
+    "n_model": 214,
+    "n_normal": 213,
+    "n_concept": 307,
+    "dropped": 1
+   },
+   {
+    "it": 5,
+    "iou": 0.7798140945349067,
+    "alpha": 1.0,
+    "det_total": 0.507,
+    "n_model": 215,
+    "n_normal": 214,
+    "n_concept": 307,
+    "dropped": 1
+   }
+  ],
+  "det2_min": 0.5072643056020948,
+  "det3_min": 0.42943015236332854,
+  "det3_p01": 0.4323993549589799,
+  "k_mean": 0.9919814182173472,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.53921926121173,
+  "area_ratio_p99": 2.1646238507865667,
+  "edge_ratio_min": 0.5775294666162024,
+  "edge_ratio_max": 2.1665785438644303,
+  "size_before": [
+   0.538564071059227,
+   0.7601865583437879,
+   1.9709999589249492
+  ],
+  "size_after": [
+   0.6087976339138463,
+   0.782072540508898,
+   1.925120806551213
+  ],
+  "size_change": [
+   0.13040892742155386,
+   0.02879027776128118,
+   -0.02327709453568949
+  ],
+  "disp_mean": 0.01544853751612981,
+  "disp_max": 0.05700756814419754,
+  "tris": 634,
+  "verts": 1883,
+  "sec": 3.1,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "ss-slime": {
+  "id": "ss-slime",
+  "model": "assets/models/story-souls/monsters/slime_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-slime.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 55.0,
+   "elev": 7.5,
+   "lens": 50,
+   "fit_iou": 0.9016
+  },
+  "cam_err": 3.255483287434302e-05,
+  "sanity_iou_vs_cycles": 0.9944971184234987,
+  "align": {
+   "iou": 0.903536327730304,
+   "s": 0.9819142395005372,
+   "tx": -32.32725640570513,
+   "ty": -90.54021987100643
+  },
+  "iou_before": 0.9037168986667646,
+  "iou_after": 0.9776112305263358,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.9037168986667646
+   },
+   {
+    "it": 1,
+    "iou": 0.9512066464459976,
+    "alpha": 1.0,
+    "det_total": 0.671,
+    "n_model": 281,
+    "n_normal": 276,
+    "n_concept": 318,
+    "dropped": 5
+   },
+   {
+    "it": 2,
+    "iou": 0.9682461210830544,
+    "alpha": 1.0,
+    "det_total": 0.48,
+    "n_model": 296,
+    "n_normal": 293,
+    "n_concept": 318,
+    "dropped": 3
+   },
+   {
+    "it": 3,
+    "iou": 0.9733166087006101,
+    "alpha": 1.0,
+    "det_total": 0.454,
+    "n_model": 303,
+    "n_normal": 302,
+    "n_concept": 318,
+    "dropped": 1
+   },
+   {
+    "it": 4,
+    "iou": 0.9765699288729983,
+    "alpha": 1.0,
+    "det_total": 0.441,
+    "n_model": 307,
+    "n_normal": 307,
+    "n_concept": 318,
+    "dropped": 0
+   },
+   {
+    "it": 5,
+    "iou": 0.9776112305263358,
+    "alpha": 1.0,
+    "det_total": 0.432,
+    "n_model": 309,
+    "n_normal": 308,
+    "n_concept": 318,
+    "dropped": 1
+   }
+  ],
+  "det2_min": 0.43184905390279327,
+  "det3_min": 0.35843661415202616,
+  "det3_p01": 0.5131780870380868,
+  "k_mean": 1.0007558331538517,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0003274394237066143,
+  "area_ratio_p01": 0.638387909815255,
+  "area_ratio_p99": 1.7326722000530321,
+  "edge_ratio_min": 0.470650057528545,
+  "edge_ratio_max": 1.6600899366422661,
+  "size_before": [
+   1.3432212471961975,
+   1.378222405910492,
+   0.9358999729156494
+  ],
+  "size_after": [
+   1.3407678794094187,
+   1.4767788470002354,
+   1.0428055420769722
+  ],
+  "size_change": [
+   -0.0018264807766404934,
+   0.07150982357207747,
+   0.11422755877241375
+  ],
+  "disp_mean": 0.02842901085738696,
+  "disp_max": 0.05587121363345598,
+  "tris": 3054,
+  "verts": 7098,
+  "sec": 6.5,
+  "status": "ok",
+  "flip_area_frac": 0.00018407995514771504
+ },
+ "ss-boss": {
+  "id": "ss-boss",
+  "model": "assets/models/story-souls/monsters/boss_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-boss.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -16.25,
+   "elev": 7.5,
+   "lens": 50,
+   "fit_iou": 0.8648
+  },
+  "cam_err": 3.3292329433720624e-05,
+  "sanity_iou_vs_cycles": 0.9903547557840617,
+  "align": {
+   "iou": 0.8595161824809266,
+   "s": 0.9278671938993056,
+   "tx": -41.17574423590858,
+   "ty": -83.96467581930057
+  },
+  "iou_before": 0.8581432220558443,
+  "iou_after": 0.9318377520960798,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.8581432220558443
+   },
+   {
+    "it": 1,
+    "iou": 0.898093447905478,
+    "alpha": 1.0,
+    "det_total": 0.704,
+    "n_model": 386,
+    "n_normal": 293,
+    "n_concept": 363,
+    "dropped": 93
+   },
+   {
+    "it": 2,
+    "iou": 0.9164998312900686,
+    "alpha": 1.0,
+    "det_total": 0.502,
+    "n_model": 387,
+    "n_normal": 325,
+    "n_concept": 363,
+    "dropped": 62
+   },
+   {
+    "it": 3,
+    "iou": 0.9269213381555154,
+    "alpha": 0.7,
+    "det_total": 0.375,
+    "n_model": 383,
+    "n_normal": 348,
+    "n_concept": 363,
+    "dropped": 35
+   },
+   {
+    "it": 4,
+    "iou": 0.9318377520960798,
+    "alpha": 0.49,
+    "det_total": 0.306,
+    "n_model": 366,
+    "n_normal": 335,
+    "n_concept": 363,
+    "dropped": 31
+   },
+   {
+    "it": 5,
+    "iou": 0.9322575527502663,
+    "alpha": 0.082,
+    "det_total": 0.3,
+    "n_model": 369,
+    "n_normal": 341,
+    "n_concept": 363,
+    "dropped": 28
+   }
+  ],
+  "det2_min": 0.30593564822120434,
+  "det3_min": 0.25349731737469233,
+  "det3_p01": 0.3962142723411608,
+  "k_mean": 1.0039904124663803,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0004748338081671415,
+  "area_ratio_p01": 0.5814484291267098,
+  "area_ratio_p99": 1.8140627674655339,
+  "edge_ratio_min": 0.42088199262214954,
+  "edge_ratio_max": 2.7728861760899917,
+  "size_before": [
+   3.620560646057129,
+   3.6829986572265625,
+   3.1715598106384277
+  ],
+  "size_after": [
+   3.9505303739933937,
+   3.6917569622615147,
+   3.219425912315191
+  ],
+  "size_change": [
+   0.09113774362421156,
+   0.0023780364453207525,
+   0.015092290397994423
+  ],
+  "disp_mean": 0.023673324356738808,
+  "disp_max": 0.07340540588707274,
+  "tris": 4212,
+  "verts": 10212,
+  "sec": 9.7,
+  "status": "ok",
+  "flip_area_frac": 0.00013968976895871004
+ },
+ "ss-golem": {
+  "id": "ss-golem",
+  "model": "assets/models/story-souls/monsters/golem_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-golem.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 30.0,
+   "elev": -3.75,
+   "lens": 50,
+   "fit_iou": 0.7281
+  },
+  "cam_err": 4.541718765282976e-05,
+  "sanity_iou_vs_cycles": 0.9844097087774358,
+  "align": {
+   "iou": 0.7042374255728123,
+   "s": 0.8315432623330752,
+   "tx": -54.51995361939967,
+   "ty": -36.05396388112857
+  },
+  "iou_before": 0.7068394861705821,
+  "iou_after": 0.8896812482052264,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7068394861705821
+   },
+   {
+    "it": 1,
+    "iou": 0.8150624417966045,
+    "alpha": 1.0,
+    "det_total": 0.633,
+    "n_model": 667,
+    "n_normal": 516,
+    "n_concept": 519,
+    "dropped": 151
+   },
+   {
+    "it": 2,
+    "iou": 0.8616478701242727,
+    "alpha": 1.0,
+    "det_total": 0.442,
+    "n_model": 675,
+    "n_normal": 555,
+    "n_concept": 519,
+    "dropped": 120
+   },
+   {
+    "it": 3,
+    "iou": 0.8839716922488404,
+    "alpha": 1.0,
+    "det_total": 0.344,
+    "n_model": 660,
+    "n_normal": 572,
+    "n_concept": 519,
+    "dropped": 88
+   },
+   {
+    "it": 4,
+    "iou": 0.8896812482052264,
+    "alpha": 0.343,
+    "det_total": 0.306,
+    "n_model": 639,
+    "n_normal": 576,
+    "n_concept": 519,
+    "dropped": 63
+   },
+   {
+    "it": 5,
+    "iou": 0.8901193522925686,
+    "alpha": 0.082,
+    "det_total": 0.3,
+    "n_model": 626,
+    "n_normal": 568,
+    "n_concept": 519,
+    "dropped": 58
+   }
+  ],
+  "det2_min": 0.3056277528446993,
+  "det3_min": 0.2613532696242225,
+  "det3_p01": 0.34106596631108954,
+  "k_mean": 1.0467495967597915,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.48815489893564085,
+  "area_ratio_p99": 2.2940099599871617,
+  "edge_ratio_min": 0.47080064402693483,
+  "edge_ratio_max": 2.1557681580992014,
+  "size_before": [
+   2.2765932083129883,
+   0.984903484582901,
+   1.794736921787262
+  ],
+  "size_after": [
+   2.201836550265973,
+   1.1550589160876341,
+   1.952813621447461
+  ],
+  "size_change": [
+   -0.032837073296204666,
+   0.1727635592403174,
+   0.08807792258643721
+  ],
+  "disp_mean": 0.02595624719121676,
+  "disp_max": 0.08634746871886423,
+  "tris": 3652,
+  "verts": 10618,
+  "sec": 9.3,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "ss-eboss": {
+  "id": "ss-eboss",
+  "model": "assets/models/story-souls/monsters/eboss_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-eboss.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 13.75,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.7044
+  },
+  "cam_err": 3.8790099685714896e-05,
+  "sanity_iou_vs_cycles": 0.9820143030245432,
+  "align": {
+   "iou": 0.6882464750772876,
+   "s": 0.8108841014047284,
+   "tx": -54.70865014476209,
+   "ty": -32.75470819954097
+  },
+  "iou_before": 0.691594071727571,
+  "iou_after": 0.8141995709398736,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.691594071727571
+   },
+   {
+    "it": 1,
+    "iou": 0.7460413427765302,
+    "alpha": 0.7,
+    "det_total": 0.66,
+    "n_model": 648,
+    "n_normal": 533,
+    "n_concept": 522,
+    "dropped": 115
+   },
+   {
+    "it": 2,
+    "iou": 0.795905958654236,
+    "alpha": 1.0,
+    "det_total": 0.386,
+    "n_model": 641,
+    "n_normal": 544,
+    "n_concept": 532,
+    "dropped": 97
+   },
+   {
+    "it": 3,
+    "iou": 0.81011301072153,
+    "alpha": 0.49,
+    "det_total": 0.32,
+    "n_model": 599,
+    "n_normal": 534,
+    "n_concept": 532,
+    "dropped": 65
+   },
+   {
+    "it": 4,
+    "iou": 0.8141995709398736,
+    "alpha": 0.168,
+    "det_total": 0.301,
+    "n_model": 611,
+    "n_normal": 552,
+    "n_concept": 532,
+    "dropped": 59
+   }
+  ],
+  "det2_min": 0.3011735609769761,
+  "det3_min": 0.25942846068356346,
+  "det3_p01": 0.4092665327246389,
+  "k_mean": 1.03723557213216,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.5249223320424113,
+  "area_ratio_p99": 2.06702346957971,
+  "edge_ratio_min": 0.518333066095285,
+  "edge_ratio_max": 2.6296634402026426,
+  "size_before": [
+   3.9660532474517822,
+   3.479848861694336,
+   3.937491774559021
+  ],
+  "size_after": [
+   3.7851878955704557,
+   3.468619069252745,
+   4.451462314364411
+  ],
+  "size_change": [
+   -0.04560335946007121,
+   -0.00322709200540483,
+   0.1305324732679478
+  ],
+  "disp_mean": 0.02916337082333514,
+  "disp_max": 0.08348843573522771,
+  "tris": 5946,
+  "verts": 15804,
+  "sec": 12.0,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "ss-icehog": {
+  "id": "ss-icehog",
+  "model": "assets/models/story-souls/monsters/icehog_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-icehog.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 37.5,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.7828
+  },
+  "cam_err": 4.411531643847694e-05,
+  "sanity_iou_vs_cycles": 0.9895486331849969,
+  "align": {
+   "iou": 0.7784269957983023,
+   "s": 1.0173599346112974,
+   "tx": -77.3085810187321,
+   "ty": -99.02737391614241
+  },
+  "iou_before": 0.7787948964432404,
+  "iou_after": 0.8824152542372882,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7787948964432404
+   },
+   {
+    "it": 1,
+    "iou": 0.8289328561460373,
+    "alpha": 1.0,
+    "det_total": 0.634,
+    "n_model": 457,
+    "n_normal": 414,
+    "n_concept": 586,
+    "dropped": 43
+   },
+   {
+    "it": 2,
+    "iou": 0.8613280358039914,
+    "alpha": 1.0,
+    "det_total": 0.404,
+    "n_model": 444,
+    "n_normal": 415,
+    "n_concept": 586,
+    "dropped": 29
+   },
+   {
+    "it": 3,
+    "iou": 0.8783094318808604,
+    "alpha": 1.0,
+    "det_total": 0.315,
+    "n_model": 442,
+    "n_normal": 422,
+    "n_concept": 586,
+    "dropped": 20
+   },
+   {
+    "it": 4,
+    "iou": 0.8824152542372882,
+    "alpha": 0.343,
+    "det_total": 0.302,
+    "n_model": 456,
+    "n_normal": 442,
+    "n_concept": 586,
+    "dropped": 14
+   }
+  ],
+  "det2_min": 0.30155147339526367,
+  "det3_min": 0.25666494366283227,
+  "det3_p01": 0.3503584660510501,
+  "k_mean": 1.0070636865952831,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0007423904974016332,
+  "area_ratio_p01": 0.4179976523758538,
+  "area_ratio_p99": 1.9702973450974084,
+  "edge_ratio_min": 0.37065463022731504,
+  "edge_ratio_max": 2.1911516178724226,
+  "size_before": [
+   0.6692881286144257,
+   1.1062034964561462,
+   0.8542343080043793
+  ],
+  "size_after": [
+   0.6752336702821122,
+   1.0755789608585868,
+   0.8443047614916211
+  ],
+  "size_change": [
+   0.008883381332334572,
+   -0.027684359790643098,
+   -0.011623914445622163
+  ],
+  "disp_mean": 0.01589218887659811,
+  "disp_max": 0.054282358737096165,
+  "tris": 2694,
+  "verts": 6590,
+  "sec": 7.6,
+  "status": "ok",
+  "flip_area_frac": 0.00020668657104701155
+ },
+ "ss-crow": {
+  "id": "ss-crow",
+  "model": "assets/models/story-souls/monsters/crow_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-crow.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 65.0,
+   "elev": 2.5,
+   "lens": 50,
+   "fit_iou": 0.5823
+  },
+  "cam_err": 4.640576564751697e-05,
+  "sanity_iou_vs_cycles": 0.9681321923871349,
+  "align": {
+   "iou": 0.5826823344055477,
+   "s": 1.52030027281642,
+   "tx": -216.8995401855826,
+   "ty": -212.8555205594791
+  },
+  "iou_before": 0.5840624183860016,
+  "iou_after": 0.6842086785563826,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.5840624183860016
+   },
+   {
+    "it": 1,
+    "iou": 0.6321247012086322,
+    "alpha": 1.0,
+    "det_total": 0.623,
+    "n_model": 550,
+    "n_normal": 414,
+    "n_concept": 607,
+    "dropped": 136
+   },
+   {
+    "it": 2,
+    "iou": 0.6678015564202334,
+    "alpha": 1.0,
+    "det_total": 0.414,
+    "n_model": 554,
+    "n_normal": 419,
+    "n_concept": 631,
+    "dropped": 135
+   },
+   {
+    "it": 3,
+    "iou": 0.6803553938715545,
+    "alpha": 0.7,
+    "det_total": 0.32,
+    "n_model": 548,
+    "n_normal": 441,
+    "n_concept": 651,
+    "dropped": 107
+   },
+   {
+    "it": 4,
+    "iou": 0.6842086785563826,
+    "alpha": 0.24,
+    "det_total": 0.3,
+    "n_model": 538,
+    "n_normal": 447,
+    "n_concept": 665,
+    "dropped": 91
+   }
+  ],
+  "det2_min": 0.30008020860096457,
+  "det3_min": 0.2563561858313329,
+  "det3_p01": 0.3079011029158839,
+  "k_mean": 0.9822635626988884,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.002018454440599769,
+  "area_ratio_p01": 0.4251297020352964,
+  "area_ratio_p99": 1.827717401208863,
+  "edge_ratio_min": 0.43056987894334275,
+  "edge_ratio_max": 1.9153374891120833,
+  "size_before": [
+   2.484630987048149,
+   0.9789966344833374,
+   0.9796670377254486
+  ],
+  "size_after": [
+   2.5092114986481167,
+   0.8939579309629939,
+   0.9052932043066353
+  ],
+  "size_change": [
+   0.009893023039678983,
+   -0.08686312140921959,
+   -0.07591746027455559
+  ],
+  "disp_mean": 0.022326940755800596,
+  "disp_max": 0.05649258514041831,
+  "tris": 3468,
+  "verts": 9718,
+  "sec": 10.2,
+  "status": "ok",
+  "flip_area_frac": 0.0002808679287307103
+ },
+ "ss-knight": {
+  "id": "ss-knight",
+  "model": "assets/models/story-souls/monsters/knight_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-knight.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -15.0,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.7082
+  },
+  "cam_err": 3.549471261266035e-05,
+  "sanity_iou_vs_cycles": 0.9844639123415293,
+  "align": {
+   "iou": 0.689723738207019,
+   "s": 0.7200020273530816,
+   "tx": -48.02074474465181,
+   "ty": -26.31997140197268
+  },
+  "iou_before": 0.7286002861711978,
+  "iou_after": 0.8087630219732119,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7286002861711978
+   },
+   {
+    "it": 1,
+    "iou": 0.7914932362122789,
+    "alpha": 1.0,
+    "det_total": 0.622,
+    "n_model": 249,
+    "n_normal": 238,
+    "n_concept": 341,
+    "dropped": 11
+   },
+   {
+    "it": 2,
+    "iou": 0.8066759996500131,
+    "alpha": 0.49,
+    "det_total": 0.518,
+    "n_model": 247,
+    "n_normal": 241,
+    "n_concept": 348,
+    "dropped": 6
+   },
+   {
+    "it": 3,
+    "iou": 0.8087630219732119,
+    "alpha": 0.118,
+    "det_total": 0.5,
+    "n_model": 237,
+    "n_normal": 232,
+    "n_concept": 349,
+    "dropped": 5
+   }
+  ],
+  "det2_min": 0.500115513316174,
+  "det3_min": 0.4256718504304017,
+  "det3_p01": 0.44607540283579544,
+  "k_mean": 1.0189772556259131,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0019181585677749361,
+  "flip_area_frac": 3.679433157424524e-06,
+  "area_ratio_p01": 0.5574686296436518,
+  "area_ratio_p99": 1.7267176089300105,
+  "edge_ratio_min": 0.6553647623764195,
+  "edge_ratio_max": 1.473449977583598,
+  "size_before": [
+   1.1053742617368698,
+   1.5257894918322563,
+   2.1861854791641235
+  ],
+  "size_after": [
+   1.1650237372289922,
+   1.5272619688605347,
+   2.1796296302965827
+  ],
+  "size_change": [
+   0.053963148552414575,
+   0.0009650590963961037,
+   -0.0029987615094979603
+  ],
+  "disp_mean": 0.012101594711609298,
+  "disp_max": 0.03499580684425065,
+  "tris": 3128,
+  "verts": 6726,
+  "first_try": {
+   "iou_before": 0.7286002861711978,
+   "iou_after": 0.8314471573694528,
+   "flip_frac": 0.003516624040920716,
+   "edge_ratio_max": 1.8237255693153844,
+   "edge_ratio_min": 0.5660617311057985,
+   "size_change": [
+    0.09369421989376359,
+    0.009079831354913193,
+    -0.0035268865127416893
+   ],
+   "det3_min": 0.3086347778491997
+  },
+  "first_fail": [
+   "人工看圖判定重做"
+  ],
+  "status": "reverted",
+  "revert_reason": [
+   "人工看圖判定退回"
+  ]
+ },
+ "ss-fairy": {
+  "id": "ss-fairy",
+  "model": "assets/models/story-souls/monsters/fairy_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-fairy.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 15.0,
+   "elev": 30,
+   "lens": 30,
+   "fit_iou": 0.5751
+  },
+  "cam_err": 3.414051965489051e-05,
+  "sanity_iou_vs_cycles": 0.9644337230160203,
+  "align": {
+   "iou": 0.5659544039707005,
+   "s": 0.7516265021716231,
+   "tx": -67.95229473147958,
+   "ty": 6.2828973241560675
+  },
+  "iou_before": 0.5831283099120137,
+  "iou_after": 0.6391497775580821,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.5831283099120137
+   },
+   {
+    "it": 1,
+    "iou": 0.6018454340668862,
+    "alpha": 1.0,
+    "det_total": 0.657,
+    "n_model": 509,
+    "n_normal": 389,
+    "n_concept": 582,
+    "dropped": 120
+   },
+   {
+    "it": 2,
+    "iou": 0.6154526557870064,
+    "alpha": 1.0,
+    "det_total": 0.391,
+    "n_model": 518,
+    "n_normal": 412,
+    "n_concept": 585,
+    "dropped": 106
+   },
+   {
+    "it": 3,
+    "iou": 0.6323878657525653,
+    "alpha": 1.0,
+    "det_total": 0.307,
+    "n_model": 521,
+    "n_normal": 422,
+    "n_concept": 587,
+    "dropped": 99
+   },
+   {
+    "it": 4,
+    "iou": 0.636788006643027,
+    "alpha": 0.168,
+    "det_total": 0.302,
+    "n_model": 523,
+    "n_normal": 436,
+    "n_concept": 588,
+    "dropped": 87
+   },
+   {
+    "it": 5,
+    "iou": 0.6391497775580821,
+    "alpha": 0.082,
+    "det_total": 0.3,
+    "n_model": 520,
+    "n_normal": 443,
+    "n_concept": 587,
+    "dropped": 77
+   }
+  ],
+  "det2_min": 0.3001029390565815,
+  "det3_min": 0.25335301130165394,
+  "det3_p01": 0.2666584346171884,
+  "k_mean": 0.9345815980608927,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.34101645225348526,
+  "area_ratio_p99": 1.9475139019422418,
+  "edge_ratio_min": 0.2919681809700295,
+  "edge_ratio_max": 1.8278407382017405,
+  "size_before": [
+   0.662732906639576,
+   0.393528513610363,
+   1.0438852310180664
+  ],
+  "size_after": [
+   0.7182729410390851,
+   0.399755908831536,
+   1.0301185395787096
+  ],
+  "size_change": [
+   0.08380455209494264,
+   0.015824508277788585,
+   -0.013187935828856023
+  ],
+  "disp_mean": 0.026832718037977966,
+  "disp_max": 0.0840346301069616,
+  "tris": 5572,
+  "verts": 12150,
+  "sec": 11.4,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "ss-lizard": {
+  "id": "ss-lizard",
+  "model": "assets/models/story-souls/monsters/lizard_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-lizard.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 40.0,
+   "elev": 2.5,
+   "lens": 50,
+   "fit_iou": 0.6673
+  },
+  "cam_err": 4.426809442059643e-05,
+  "sanity_iou_vs_cycles": 0.9773511005151347,
+  "align": {
+   "iou": 0.6444020234799915,
+   "s": 1.260441749405413,
+   "tx": -66.6600087127766,
+   "ty": -157.21081459527343
+  },
+  "iou_before": 0.64426651415499,
+  "iou_after": 0.7830906492603608,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.64426651415499
+   },
+   {
+    "it": 1,
+    "iou": 0.6960473472838723,
+    "alpha": 0.7,
+    "det_total": 0.641,
+    "n_model": 703,
+    "n_normal": 511,
+    "n_concept": 630,
+    "dropped": 192
+   },
+   {
+    "it": 2,
+    "iou": 0.7354822550190744,
+    "alpha": 0.7,
+    "det_total": 0.455,
+    "n_model": 697,
+    "n_normal": 552,
+    "n_concept": 641,
+    "dropped": 145
+   },
+   {
+    "it": 3,
+    "iou": 0.7657449188167689,
+    "alpha": 0.7,
+    "det_total": 0.365,
+    "n_model": 696,
+    "n_normal": 567,
+    "n_concept": 647,
+    "dropped": 129
+   },
+   {
+    "it": 4,
+    "iou": 0.7801011739264752,
+    "alpha": 0.49,
+    "det_total": 0.314,
+    "n_model": 699,
+    "n_normal": 587,
+    "n_concept": 651,
+    "dropped": 112
+   },
+   {
+    "it": 5,
+    "iou": 0.7830906492603608,
+    "alpha": 0.082,
+    "det_total": 0.304,
+    "n_model": 712,
+    "n_normal": 605,
+    "n_concept": 652,
+    "dropped": 107
+   }
+  ],
+  "det2_min": 0.3035717297606593,
+  "det3_min": 0.25846165395194115,
+  "det3_p01": 0.4557568969288374,
+  "k_mean": 1.0530863657417484,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0006918819188191881,
+  "area_ratio_p01": 0.5297176120732129,
+  "area_ratio_p99": 2.390875269989208,
+  "edge_ratio_min": 0.391663642981605,
+  "edge_ratio_max": 3.256412537744911,
+  "size_before": [
+   1.0532333850860596,
+   2.5670748949050903,
+   0.9847691357135773
+  ],
+  "size_after": [
+   1.1208697715445473,
+   2.5994086502949756,
+   0.9868134162516708
+  ],
+  "size_change": [
+   0.06421785277245196,
+   0.012595563711077729,
+   0.0020758982628068523
+  ],
+  "disp_mean": 0.013176906868662751,
+  "disp_max": 0.04840727626651347,
+  "tris": 4336,
+  "verts": 9440,
+  "sec": 10.5,
+  "status": "ok",
+  "flip_area_frac": 0.0008204222822238246
+ },
+ "ss-mole": {
+  "id": "ss-mole",
+  "model": "assets/models/story-souls/monsters/mole_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-mole.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -6.25,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.7331
+  },
+  "cam_err": 4.50964117849062e-05,
+  "sanity_iou_vs_cycles": 0.9899805825242718,
+  "align": {
+   "iou": 0.7253696567792683,
+   "s": 1.1212881229382134,
+   "tx": -68.86873261062559,
+   "ty": -133.53925586956152
+  },
+  "iou_before": 0.7478308797382832,
+  "iou_after": 0.8253622519612367,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7478308797382832
+   },
+   {
+    "it": 1,
+    "iou": 0.7984534476755905,
+    "alpha": 1.0,
+    "det_total": 0.736,
+    "n_model": 311,
+    "n_normal": 280,
+    "n_concept": 531,
+    "dropped": 31
+   },
+   {
+    "it": 2,
+    "iou": 0.8253622519612367,
+    "alpha": 1.0,
+    "det_total": 0.565,
+    "n_model": 314,
+    "n_normal": 293,
+    "n_concept": 546,
+    "dropped": 21
+   },
+   {
+    "it": 3,
+    "iou": 0.8246077164482186,
+    "alpha": 0.7,
+    "det_total": 0.508,
+    "n_model": 328,
+    "n_normal": 310,
+    "n_concept": 552,
+    "dropped": 18
+   }
+  ],
+  "det2_min": 0.5646063889398444,
+  "det3_min": 0.4671587614156253,
+  "det3_p01": 0.5020104291584694,
+  "k_mean": 0.9562312235340434,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0002089427496865859,
+  "flip_area_frac": 0.0016670196725104705,
+  "area_ratio_p01": 0.5765879309694315,
+  "area_ratio_p99": 1.7432367925980752,
+  "edge_ratio_min": 0.47789468549986847,
+  "edge_ratio_max": 2.5070521122477367,
+  "size_before": [
+   1.3117651343345642,
+   1.5330996662378311,
+   1.0565872378647327
+  ],
+  "size_after": [
+   1.2573342578712245,
+   1.5409823853698406,
+   1.0353978526421403
+  ],
+  "size_change": [
+   -0.04149437657599542,
+   0.005141687331622347,
+   -0.020054553436982814
+  ],
+  "disp_mean": 0.018774796002374892,
+  "disp_max": 0.055189877880745336,
+  "tris": 4786,
+  "verts": 11330,
+  "first_try": {
+   "iou_before": 0.7478308797382832,
+   "iou_after": 0.84027522260652,
+   "flip_frac": 0.0010447137484329294,
+   "edge_ratio_max": 3.798631493591066,
+   "edge_ratio_min": 0.4337512502744026,
+   "size_change": [
+    -0.04818407547125303,
+    0.019227814645567998,
+    0.009676834647419197
+   ],
+   "det3_min": 0.27265940688251716
+  },
+  "first_fail": [
+   "翻面面積 0.19%"
+  ],
+  "status": "reverted",
+  "revert_reason": [
+   "翻面面積 0.19%",
+   "翻面面積 0.17%"
+  ]
+ },
+ "ss-skeleton": {
+  "id": "ss-skeleton",
+  "model": "assets/models/story-souls/monsters/skeleton_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-skeleton.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -32.5,
+   "elev": 30,
+   "lens": 50,
+   "fit_iou": 0.5041
+  },
+  "cam_err": 4.657232826721369e-05,
+  "sanity_iou_vs_cycles": 0.968214061237317,
+  "align": {
+   "iou": 0.4769985974754335,
+   "s": 0.8341240566840472,
+   "tx": -3.964379741594655,
+   "ty": -13.942837794188193
+  },
+  "iou_before": 0.49097055010187074,
+  "iou_after": 0.6004273504273504,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.49097055010187074
+   },
+   {
+    "it": 1,
+    "iou": 0.5458052544193769,
+    "alpha": 1.0,
+    "det_total": 0.75,
+    "n_model": 398,
+    "n_normal": 238,
+    "n_concept": 416,
+    "dropped": 160
+   },
+   {
+    "it": 2,
+    "iou": 0.5826385730887778,
+    "alpha": 1.0,
+    "det_total": 0.589,
+    "n_model": 401,
+    "n_normal": 248,
+    "n_concept": 427,
+    "dropped": 153
+   },
+   {
+    "it": 3,
+    "iou": 0.6004273504273504,
+    "alpha": 0.7,
+    "det_total": 0.519,
+    "n_model": 406,
+    "n_normal": 255,
+    "n_concept": 434,
+    "dropped": 151
+   }
+  ],
+  "det2_min": 0.518538531284099,
+  "det3_min": 0.44129777287182614,
+  "det3_p01": 0.44971700422098093,
+  "k_mean": 0.9917743259133375,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.00017229496898690558,
+  "flip_area_frac": 1.2790882833021791e-06,
+  "area_ratio_p01": 0.533706756596056,
+  "area_ratio_p99": 2.400780912036425,
+  "edge_ratio_min": 0.3708236914572043,
+  "edge_ratio_max": 2.2650100907255246,
+  "size_before": [
+   1.1534029692411423,
+   0.8783948868513107,
+   1.6883908808231354
+  ],
+  "size_after": [
+   1.1577950506255756,
+   0.8647853205964102,
+   1.6649669321373457
+  ],
+  "size_change": [
+   0.0038079331348721546,
+   -0.0154936765441398,
+   -0.013873534234187468
+  ],
+  "disp_mean": 0.021187153182573637,
+  "disp_max": 0.040986028946999764,
+  "tris": 5804,
+  "verts": 12759,
+  "first_try": {
+   "iou_before": 0.49097055010187074,
+   "iou_after": 0.682908783426699,
+   "flip_frac": 0.00034458993797381116,
+   "edge_ratio_max": 3.379424975204698,
+   "edge_ratio_min": 0.4610081140958427,
+   "size_change": [
+    0.07099422075437056,
+    0.004230401732401523,
+    -0.008676123232421507
+   ],
+   "det3_min": 0.3084697702259948
+  },
+  "first_fail": [
+   "翻面面積 0.12%"
+  ],
+  "status": "reverted",
+  "revert_reason": [
+   "人工看圖判定退回"
+  ]
+ },
+ "ss-mirror": {
+  "id": "ss-mirror",
+  "model": "assets/models/story-souls/monsters/mirror_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-mirror.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -1.25,
+   "elev": -10,
+   "lens": 50,
+   "fit_iou": 0.6586
+  },
+  "cam_err": 4.828581400423415e-05,
+  "sanity_iou_vs_cycles": 0.9786975809826735,
+  "align": {
+   "iou": 0.6517398825898117,
+   "s": 0.8171688143780219,
+   "tx": -71.76099577468963,
+   "ty": -18.596289887884353
+  },
+  "iou_before": 0.6522021090622004,
+  "iou_after": 0.796510543011756,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.6522021090622004
+   },
+   {
+    "it": 1,
+    "iou": 0.7273751965117313,
+    "alpha": 0.7,
+    "det_total": 0.669,
+    "n_model": 565,
+    "n_normal": 409,
+    "n_concept": 424,
+    "dropped": 156
+   },
+   {
+    "it": 2,
+    "iou": 0.7713797209415931,
+    "alpha": 0.7,
+    "det_total": 0.446,
+    "n_model": 543,
+    "n_normal": 413,
+    "n_concept": 424,
+    "dropped": 130
+   },
+   {
+    "it": 3,
+    "iou": 0.7946051651353365,
+    "alpha": 0.7,
+    "det_total": 0.317,
+    "n_model": 536,
+    "n_normal": 419,
+    "n_concept": 424,
+    "dropped": 117
+   },
+   {
+    "it": 4,
+    "iou": 0.796510543011756,
+    "alpha": 0.168,
+    "det_total": 0.302,
+    "n_model": 526,
+    "n_normal": 424,
+    "n_concept": 424,
+    "dropped": 102
+   }
+  ],
+  "det2_min": 0.30162189902305475,
+  "det3_min": 0.2547054416705898,
+  "det3_p01": 0.2837909992127597,
+  "k_mean": 0.9521488360019873,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "area_ratio_p01": 0.45771064120787314,
+  "area_ratio_p99": 1.6260070234692525,
+  "edge_ratio_min": 0.5332239474362779,
+  "edge_ratio_max": 1.5622462412221176,
+  "size_before": [
+   1.3799699544906616,
+   0.516074925661087,
+   2.328011631965637
+  ],
+  "size_after": [
+   1.4012180458806287,
+   0.5409376027904855,
+   2.263296991332314
+  ],
+  "size_change": [
+   0.01539750290998887,
+   0.04817648735316804,
+   -0.027798246256476755
+  ],
+  "disp_mean": 0.014495335128515722,
+  "disp_max": 0.05212114485627747,
+  "tris": 5376,
+  "verts": 12430,
+  "sec": 10.0,
+  "status": "ok",
+  "flip_area_frac": 0.0
+ },
+ "ss-mimic": {
+  "id": "ss-mimic",
+  "model": "assets/models/story-souls/monsters/mimic_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-mimic.glb",
+  "params": {
+   "iters": 5,
+   "cap": 0.1,
+   "search": 0.12,
+   "step": 0.04,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.3,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": -70.0,
+   "elev": 7.5,
+   "lens": 50,
+   "fit_iou": 0.7841
+  },
+  "cam_err": 8.97757194140425e-06,
+  "sanity_iou_vs_cycles": 0.9918079881382633,
+  "align": {
+   "iou": 0.7835673624288276,
+   "s": 0.95403074644638,
+   "tx": -26.99782442544526,
+   "ty": -84.39002840285741
+  },
+  "iou_before": 0.7828713171248959,
+  "iou_after": 0.8740032223196623,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7828713171248959
+   },
+   {
+    "it": 1,
+    "iou": 0.8224147371714643,
+    "alpha": 1.0,
+    "det_total": 0.628,
+    "n_model": 390,
+    "n_normal": 299,
+    "n_concept": 450,
+    "dropped": 91
+   },
+   {
+    "it": 2,
+    "iou": 0.8529529690068561,
+    "alpha": 1.0,
+    "det_total": 0.454,
+    "n_model": 381,
+    "n_normal": 305,
+    "n_concept": 461,
+    "dropped": 76
+   },
+   {
+    "it": 3,
+    "iou": 0.869992272339041,
+    "alpha": 1.0,
+    "det_total": 0.331,
+    "n_model": 403,
+    "n_normal": 342,
+    "n_concept": 471,
+    "dropped": 61
+   },
+   {
+    "it": 4,
+    "iou": 0.8740032223196623,
+    "alpha": 0.343,
+    "det_total": 0.302,
+    "n_model": 395,
+    "n_normal": 353,
+    "n_concept": 478,
+    "dropped": 42
+   }
+  ],
+  "det2_min": 0.3022710666168422,
+  "det3_min": 0.25665764940463875,
+  "det3_p01": 0.3067317976824195,
+  "k_mean": 0.9830418451512063,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.00017325017325017325,
+  "area_ratio_p01": 0.38337056691935967,
+  "area_ratio_p99": 1.857193783447616,
+  "edge_ratio_min": 0.36462125874281776,
+  "edge_ratio_max": 2.532813280143202,
+  "size_before": [
+   1.2651697397232056,
+   0.8051697015762329,
+   0.8335999846458435
+  ],
+  "size_after": [
+   1.2933948098838002,
+   0.8285379589998653,
+   0.8832500506778399
+  ],
+  "size_change": [
+   0.022309314927789536,
+   0.029022772935799468,
+   0.059561020809147935
+  ],
+  "disp_mean": 0.03331787409732871,
+  "disp_max": 0.07498994245007146,
+  "tris": 5772,
+  "verts": 12832,
+  "sec": 10.0,
+  "status": "ok",
+  "flip_area_frac": 7.877972282040021e-05
+ },
+ "ss-jiangshi": {
+  "id": "ss-jiangshi",
+  "model": "assets/models/story-souls/monsters/jiangshi_tex.gltf",
+  "out": "/work/assets/models/bench/methods/sil-deform/ss-jiangshi.glb",
+  "params": {
+   "iters": 3,
+   "cap": 0.05,
+   "search": 0.12,
+   "step": 0.03,
+   "smooth_px": 6.0,
+   "anchor_depth": 0.1,
+   "det_min": 0.55,
+   "kmin": 0.85,
+   "kmax": 1.2,
+   "depth": "ratio",
+   "det_total_min": 0.5,
+   "tps_smooth": 3000.0,
+   "anchor_smooth": 40.0,
+   "sample_cell": 4
+  },
+  "view": {
+   "yaw": 32.5,
+   "elev": -7.5,
+   "lens": 50,
+   "fit_iou": 0.7874
+  },
+  "cam_err": 3.109836488823792e-05,
+  "sanity_iou_vs_cycles": 0.981672974342164,
+  "align": {
+   "iou": 0.7720671132037421,
+   "s": 0.6225872968221954,
+   "tx": -28.715436637711946,
+   "ty": 7.85028030054761
+  },
+  "iou_before": 0.7755169018706924,
+  "iou_after": 0.8781937423145239,
+  "iters": [
+   {
+    "it": 0,
+    "iou": 0.7755169018706924
+   },
+   {
+    "it": 1,
+    "iou": 0.8470651588583737,
+    "alpha": 1.0,
+    "det_total": 0.709,
+    "n_model": 231,
+    "n_normal": 225,
+    "n_concept": 307,
+    "dropped": 6
+   },
+   {
+    "it": 2,
+    "iou": 0.8668709567585972,
+    "alpha": 1.0,
+    "det_total": 0.634,
+    "n_model": 234,
+    "n_normal": 234,
+    "n_concept": 307,
+    "dropped": 0
+   },
+   {
+    "it": 3,
+    "iou": 0.8781937423145239,
+    "alpha": 1.0,
+    "det_total": 0.616,
+    "n_model": 235,
+    "n_normal": 235,
+    "n_concept": 307,
+    "dropped": 0
+   }
+  ],
+  "det2_min": 0.6160238494887728,
+  "det3_min": 0.5169958427821727,
+  "det3_p01": 0.5362813209888495,
+  "k_mean": 1.0251316328809452,
+  "k_min": 0.85,
+  "k_max": 1.2,
+  "flip_frac": 0.0,
+  "flip_area_frac": 0.0,
+  "area_ratio_p01": 0.6061092137706469,
+  "area_ratio_p99": 1.6654285359664878,
+  "edge_ratio_min": 0.6644430315826354,
+  "edge_ratio_max": 1.4955144049628868,
+  "size_before": [
+   0.6429406404495239,
+   0.7681949734687805,
+   1.9730000346899033
+  ],
+  "size_after": [
+   0.7387811967551532,
+   0.8541591485724256,
+   1.9715024452566667
+  ],
+  "size_change": [
+   0.149065948356633,
+   0.11190411037900216,
+   -0.0007590417673114525
+  ],
+  "disp_mean": 0.013096524345871064,
+  "disp_max": 0.04201868575105449,
+  "tris": 4622,
+  "verts": 9989,
+  "first_try": {
+   "iou_before": 0.7755169018706924,
+   "iou_after": 0.8856810563043032,
+   "flip_frac": 0.0,
+   "edge_ratio_max": 1.8184258815945564,
+   "edge_ratio_min": 0.6131446740478972,
+   "size_change": [
+    0.17280827874637983,
+    0.13994810035506133,
+    0.0023714963506311637
+   ],
+   "det3_min": 0.5147049665994033
+  },
+  "first_fail": [
+   "人工看圖判定重做"
+  ],
+  "status": "safe"
+ }
+}

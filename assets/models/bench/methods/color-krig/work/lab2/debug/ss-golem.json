@@ -1,0 +1,134 @@
+{
+ "id": "ss-golem",
+ "align_iou": 0.7004,
+ "stations": 805,
+ "tris": 3652,
+ "parts": 12,
+ "parts_skipped": 6,
+ "mean_abs_loggain": 4.796,
+ "clipped_frac": 0.0002,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 25.0,
+  "gain_max": 6.0,
+  "keep_contrast": true,
+  "contrast_max": 2.5
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 1204,
+   "st": 225,
+   "trend": [
+    8.002,
+    -0.129,
+    2.811
+   ],
+   "conf_mean": 0.854
+  },
+  {
+   "part": "arm_l",
+   "n": 634,
+   "st": 136,
+   "trend": [
+    6.79,
+    0.499,
+    2.728
+   ],
+   "conf_mean": 0.904
+  },
+  {
+   "part": "glow_arm_l",
+   "skip": true,
+   "n": 48,
+   "st": 13
+  },
+  {
+   "part": "arm_r",
+   "n": 640,
+   "st": 130,
+   "trend": [
+    3.382,
+    0.02,
+    1.959
+   ],
+   "conf_mean": 0.907
+  },
+  {
+   "part": "glow_arm_r",
+   "skip": true,
+   "n": 48,
+   "st": 11
+  },
+  {
+   "part": "glow_chest",
+   "skip": true,
+   "n": 108,
+   "st": 36
+  },
+  {
+   "part": "head",
+   "n": 102,
+   "st": 32,
+   "trend": [
+    19.997,
+    -0.293,
+    4.07
+   ],
+   "conf_mean": 0.949
+  },
+  {
+   "part": "glow_eyes",
+   "skip": true,
+   "n": 32,
+   "st": 9
+  },
+  {
+   "part": "leg_l",
+   "n": 392,
+   "st": 114,
+   "trend": [
+    0.593,
+    0.383,
+    0.901
+   ],
+   "conf_mean": 0.933
+  },
+  {
+   "part": "glow_leg_l",
+   "skip": true,
+   "n": 24,
+   "st": 7
+  },
+  {
+   "part": "leg_r",
+   "n": 396,
+   "st": 80,
+   "trend": [
+    5.756,
+    0.331,
+    2.434
+   ],
+   "conf_mean": 0.905
+  },
+  {
+   "part": "glow_leg_r",
+   "skip": true,
+   "n": 24,
+   "st": 7
+  }
+ ]
+}

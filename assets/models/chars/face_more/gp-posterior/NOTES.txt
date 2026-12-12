@@ -1,0 +1,89 @@
+方法 gp-posterior：高斯過程形狀模型的後驗（GPMM posterior，醫學統計形狀模型 Lüthi 2017）（2026-12-12，Claude）
+=====================================================================================================
+第 5 批「統計同化」三種方法之一（另外兩種：ens-assim、sh-geoid；三者共用同一個核心，只差在先驗共變異數 P）。
+不用任何神經網路；ICT-FaceKit（MIT）只當「人臉族群統計」。沒改既有共用 src、GLB、facesite/index.html；沒 commit。
+
+一、原理
+- 把「主角的臉」當成一個高斯過程：每個模板頂點的 3D 位移 δ(x) ~ GP(0, k)，
+    k(x,x′) ＝ Σ_k b_k(x) b_k(x)ᵀ（ICT 100 個身分模態；= ict3dmm 的 PCA 先驗，低秩）
+            ＋ σ²·exp(−|x−x′|²/ℓ²)·I₃（3D 向量高斯核：允許 PCA 空間外的局部差異）。
+- 觀測（4 張照片）是 δ 的（線性化）函數：特徵點重投影＋每列剪影最外點。高斯條件化得到後驗平均（主角臉）與每個頂點的後驗變異數。
+- Woodbury／觀測空間形式：只解「觀測數 m × m」的方程（m ≈ 1000～1400），不必碰 80,000 維的頂點共變異數。
+- 地理對應：大地測量的「最小平方配置（least-squares collocation）」——訊號共變異數＋觀測，同一套公式。
+
+二、實作要點（src/face_more_assim5.py 的 PriorGP；入口 src/face_more_gp-posterior.py）
+- 模板＝ICT 中性臉，用 gauge 點（眼角、鼻翼、嘴角、sn）相似放到模型座標；身分模態一起轉。
+- 狀態 z＝[δ（N×3）, 4 台相機微調 q（每台：旋轉 3、log 縮放、平移 2，先驗 σ 0.05 rad／3%／20 px）]。
+- 觀測產生器沿用 ict3dmm：特徵點（σ＝標點 σ）＋剪影（側面眉上 20 mm～下巴、正面鼻翼～下巴左右、3/4 眼睛～下巴臉那一側；每 2 px 一列；
+  網格「三角形邊與水平線交點」的最外點；σ_sil 15 px；截尾 gate 20 px，Lee 用 40 跟 ict3dmm 的 Lee 一樣）。
+- 迭代觀測空間更新（IEKF／增量 3D-Var 等價）：z_{i+1}＝P Hᵢᵀ (Hᵢ P Hᵢᵀ＋R)⁻¹ (Hᵢ zᵢ − rᵢ)，每輪重新找剪影輪廓生成點、重新線性化，10 輪。
+- 解完一樣用 gauge 點相似對齊回模型座標（跟 ict3dmm 相同）。
+- 後驗 σ：沿模板法線 σ_n²＝nᵀP_vv n − u S⁻¹ uᵀ（u＝nᵀ(PHᵀ)_v），存在 hero_extra.npz，畫在 proc 圖 ④。
+- 驗證核心正確：核關掉（sk=0）時 t01 結果跟 ict3dmm 完全一樣（固定 0.52／0.92、中線 2.62、面 1.03／4.14）。
+
+三、參數（調整組 t01～t08，BA 相機；eval_tune_ba_*.json）
+                       固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+  pca（只有 PCA）       0.47／2.52         1.34       0.93／2.80／4.08
+  s05l30（σ0.5 ℓ30）    0.53／2.49         1.37       0.99／2.84／4.25
+  s1l20                 0.66／2.44         1.46       1.07／2.96／4.92
+  s1l40  ← 選用         0.54／2.43         1.40       1.02／2.89／4.32
+  s2l40                 0.60／2.45         1.49       1.13／3.12／4.59
+  s1l40 阻尼 0.5        0.55／2.42         1.41       1.02／2.88／4.41
+  ★ ICT 頭本身就在 PCA 空間，任何額外自由度在 ICT 頭上一定稍差；選 s1l40 是「事先合理＋ICT 上幾乎不吃虧」的折衷，Lee 只當外部測試，不拿來選參數。
+  失敗／不採用：s1l20、s2l40（局部核太自由 → 把剪影雜訊當形狀，正面 RMS 變大）；只用核不用 PCA（t01 單顆：1.32／2.67、中線 4.1、面 2.05／5.07，
+    遠比 PCA 差 → 人臉知識主要在 PCA 共變異數裡）。加核後 IEKF 每輪會在 ~1 mm 內來回跳（剪影輪廓點每輪重選），阻尼 0.5 沒有改善分數。
+
+四、正式數字（驗收組 v01～v04，FM_CAM=ba、不做 ICP，face_more_gt.evaluate；eval_test_ba_main.json）
+                              固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+  gp-posterior（s1l40）         0.60／2.55         1.49       1.21／3.00／4.36
+    只用 PCA（=ict3dmm 的先驗）  0.54／2.45         1.41       1.21／2.96／4.65
+  ict3dmm                       0.55／2.5          1.4        1.2／3.0／4.6
+  krig                          1.3／3.1           2.1        1.6／4.0／5.0
+  點深度工具 h03                1.0／3.0           2.0        （點籠面 RMS ~3.9）
+  中性模型（不量）              1.72／3.59         4.10       2.07／6.36
+  ★ 偏樂觀：標準答案頭是 ICT 身分空間抽出來的，先驗跟答案同分布。
+  LeePerrySmith 掃描頭（不在 ICT 空間；lee_eval_ba.json／lee_eval_true.json；gate 40）：
+                          真相機（參考）                         BA 解出相機（正式）
+                          固定       中線   正面 中/P90/RMS      固定       中線   正面 中/P90/RMS   偏
+    s1l40（選用）         1.16／6.03 0.64   1.23／5.82／4.73      2.35／3.33 5.72   2.71／8.35／8.04  −3.6
+    pca                   1.53／5.49 0.72   1.34／5.86／5.27      3.69／5.30 5.36   4.89／7.37／11.1  −5.6
+    s05l30                1.30／5.55 0.68   1.31／5.89／4.83      1.76／3.42 4.51   3.15／7.00／8.48  −3.7
+    s1l20                 0.89／6.06 0.58   1.57／5.56／5.48      2.47／4.56 6.26   4.25／8.41／6.45  −4.6
+    s2l40                 1.40／4.43 0.60   1.20／5.54／5.07      2.51／4.21 5.98   3.33／8.45／9.45  −4.0
+    中性模型              1.71／3.11 4.18   4.48／8.15／7.55      2.47／3.43 3.92   4.29／7.76／7.37  −4.4
+    ict3dmm（舊）         0.91／6.38 0.68   1.14／5.32／7.67      3.32／4.91 5.56   3.97／7.48／9.66
+    krig（舊）            1.52／3.48 0.92   2.33／6.35／6.44      2.89／3.48 7.01   4.56／9.37／8.05
+
+五、結論與原因
+- ICT 頭上跟 ict3dmm 同級（0.60／2.55、中線 1.5、面 1.2／3.0），比點深度工具、krig、中性模型都好；加核在 ICT 頭上略差是預期（答案就在 PCA 空間）。
+- Lee 真相機：正面 RMS 4.73（ict3dmm 7.67、只用 PCA 5.27）——核把 PCA 外的局部差異補上，整臉 RMS 明顯降，中位數同級。
+- Lee BA 相機：所有方法都被相機座標系偏移 ~4～5 mm 蓋過（同 ict3dmm/NOTES），本方法正面中位 2.71 比模型 4.29、ict3dmm 3.97 好，但 P90 8.35 沒贏。
+- 附帶得到不確定度：主角後驗 σ 中位 1.65 mm（先驗 4.02）。
+- 結果是 ICT 拓樸，要進遊戲得再做 harmonic-transfer（轉 MPFB 拓樸）。
+
+六、主角
+- hero.npz（ICT 拓樸 26719 頂點，模型座標 mm，TP）；hero_extra.npz（模板 X0、位移 d、皮膚頂點、先驗／後驗 σ、法線、最後一輪觀測位置／種類／殘差）；
+  hero_fit.json（參數、每輪 χ²、相機微調 q）。χ² 2118 → 328（10 輪）；相機微調轉 7～8°（跟 ict3dmm 一樣大，最後 gauge 對齊回主角座標）。
+- 沿法線位移 −39.5～+10 mm；大的負值在後腦／脖子（ICT 那裡的族群變異大、照片沒約束），臉部在 ±10 mm 內。
+
+七、路徑
+- 程式：src/face_more_assim5.py（核心）、src/face_more_gp-posterior.py（入口）、src/face_more_assim5_figs.py（網頁圖）
+- 資料：face_more/gp-posterior/（eval_tune_ba_*.json、eval_test_ba_main.json、eval_test_ba_pca.json、lee_eval_ba.json、lee_eval_true.json、
+  eval_summary.json、hero.npz、hero_extra.npz、hero_fit.json、logs/（全部 log＋run_scripts.sh））
+- 算圖：face_more/skin_a5/gp-posterior__a__{front,q34,side}.png
+- 網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\gp-posterior_proc.jpg、gp-posterior_skin.jpg
+- DGX：~/projects/face-more/work/out/gp-posterior/（另有 gt_t01_*／gt_v01_*／lee_*.npz 網格，沒拉回）
+- dgx_out/：協調者先拉回的部分快照（較舊，以本資料夾的檔為準）
+
+八、重跑指令（DGX）
+  scp src/face_more_assim5.py src/face_more_gp-posterior.py dgx:projects/face-more/work/src/
+  cd ~/projects/face-more
+  R="$HOME/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8"
+  $R /fm/src/face_more_gp-posterior.py gt --set tune --iters 10 --grid "pca:sk=0;s05l30:sk=0.5,ell=30;s1l20:sk=1,ell=20;s1l40:sk=1,ell=40;s2l40:sk=2,ell=40;s1l40d:sk=1,ell=40,damp=0.5"
+  $R /fm/src/face_more_gp-posterior.py gt --set test --iters 10 --grid "main:sk=1,ell=40;pca:sk=0"
+  for c in ba true; do ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=$c fm python -X utf8 /fm/src/face_more_gp-posterior.py lee --iters 10 --gate 40 --grid "pca:sk=0;s05l30:sk=0.5,ell=30;s1l20:sk=1,ell=20;s1l40:sk=1,ell=40;s2l40:sk=2,ell=40"; done
+  $R /fm/src/face_more_gp-posterior.py hero --iters 10 --sk 1 --ell 40
+  膚色算圖（sword-chars-blender）：cp out/<key>/hero.npz → workspace/fm_a5/in/<key>_hero.npz，
+    ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T -e FS_VT=Standard -e FS_EXPO=-1.0 -e FS_RES=1000 -e FS_SAMPLES=128 -e FS_THREADS=8 blender blender-run -b --factory-startup --python /work/faceskin/src/face_skin_render.py -- /work/fm_a5/jobs.json /work/fm_a5/out
+  網頁圖（本機）：python <scratchpad>/local_run.py python -X utf8 src/face_more_assim5_figs.py proc <scratchpad>/facesite/img
+                   python <scratchpad>/local_run.py python -X utf8 src/face_more_assim5_figs.py skin face_more/skin_a5 <scratchpad>/facesite/img

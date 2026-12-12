@@ -1,0 +1,151 @@
+{
+ "id": "ss-eboss",
+ "align_iou": 0.6856,
+ "stations": 970,
+ "tris": 5946,
+ "parts": 15,
+ "parts_skipped": 8,
+ "mean_abs_loggain": 0.4448,
+ "clipped_frac": 0.0021,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 1700,
+   "st": 287,
+   "trend": [
+    0.34,
+    0.368,
+    0.305
+   ],
+   "conf_mean": 0.888
+  },
+  {
+   "part": "arm_l",
+   "n": 772,
+   "st": 110,
+   "trend": [
+    0.269,
+    0.227,
+    0.185
+   ],
+   "conf_mean": 0.908
+  },
+  {
+   "part": "arm_r",
+   "n": 782,
+   "st": 147,
+   "trend": [
+    0.013,
+    -0.007,
+    -0.039
+   ],
+   "conf_mean": 0.933
+  },
+  {
+   "part": "crys_earth",
+   "skip": true,
+   "n": 90,
+   "st": 37
+  },
+  {
+   "part": "crys_fire",
+   "skip": true,
+   "n": 72,
+   "st": 10
+  },
+  {
+   "part": "crys_ice",
+   "skip": true,
+   "n": 72,
+   "st": 12
+  },
+  {
+   "part": "crys_thunder",
+   "skip": true,
+   "n": 54,
+   "st": 21
+  },
+  {
+   "part": "crys_wind",
+   "skip": true,
+   "n": 54,
+   "st": 12
+  },
+  {
+   "part": "head",
+   "n": 252,
+   "st": 58,
+   "trend": [
+    0.083,
+    0.19,
+    0.093
+   ],
+   "conf_mean": 0.935
+  },
+  {
+   "part": "glow_eyes",
+   "skip": true,
+   "n": 24,
+   "st": 10
+  },
+  {
+   "part": "leg_l",
+   "n": 392,
+   "st": 93,
+   "trend": [
+    -0.249,
+    -0.254,
+    -0.228
+   ],
+   "conf_mean": 0.942
+  },
+  {
+   "part": "leg_r",
+   "n": 390,
+   "st": 93,
+   "trend": [
+    0.127,
+    0.074,
+    0.064
+   ],
+   "conf_mean": 0.942
+  },
+  {
+   "part": "crys_orbit",
+   "skip": true,
+   "n": 84,
+   "st": 5
+  },
+  {
+   "part": "runering",
+   "skip": true,
+   "n": 504,
+   "st": 25
+  },
+  {
+   "part": "ringstones",
+   "n": 704,
+   "st": 36,
+   "trend": [
+    -0.279,
+    -0.111,
+    0.09
+   ],
+   "conf_mean": 0.852
+  }
+ ]
+}

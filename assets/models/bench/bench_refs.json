@@ -1,0 +1,1229 @@
+{
+ "version": "bench-1",
+ "entries": [
+  {
+   "id": "slime",
+   "name": "史萊姆",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "blob",
+   "model": "assets/models/slime.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_slime2.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    200,
+    660,
+    400,
+    860
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切（三色史萊姆取中間白色那隻；遊戲裡顏色由程式另外上）；模型本身是灰色，遊戲裡顏色由程式上（史萊姆半透明果凍材質），顏色分數偏低是正常的",
+   "alt_concepts": []
+  },
+  {
+   "id": "boss",
+   "name": "史萊姆王",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "blob",
+   "model": "assets/models/boss.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_slime2.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    560,
+    450,
+    915,
+    850
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切；模型本身是灰色，遊戲裡顏色由程式上（史萊姆半透明果凍材質），顏色分數偏低是正常的",
+   "alt_concepts": []
+  },
+  {
+   "id": "bat",
+   "name": "蝙蝠",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "flyer",
+   "model": "assets/models/bat.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_bat.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    790,
+    466,
+    1275,
+    790
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "golem",
+   "name": "岩石魔像",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/golem.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_golem.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    1200,
+    266,
+    1645,
+    850
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "eboss",
+   "name": "元素魔像",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/eboss.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_eboss.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    1630,
+    176,
+    2166,
+    845
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "icehog",
+   "name": "冰晶刺蝟",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "quad",
+   "model": "assets/models/icehog.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_icehog.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    2150,
+    530,
+    2515,
+    855
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/ice-hedgehog.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "crow",
+   "name": "骷髏烏鴉",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "flyer",
+   "model": "assets/models/crow.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_crow.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    2498,
+    552,
+    2712,
+    850
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/skeleton-crow.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "knight",
+   "name": "暗影騎士",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/knight.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_knight.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    268,
+    884,
+    730,
+    1425
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/shadow-knight.jpg",
+    "assets/concept/shadow-knight-ABC.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "fairy",
+   "name": "治療精靈",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/fairy.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_fairy.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    750,
+    1086,
+    1012,
+    1350
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/heal-fairy.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "lizard",
+   "name": "火焰蜥蜴",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "quad",
+   "model": "assets/models/lizard.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_lizard.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    978,
+    1094,
+    1542,
+    1410
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/fire-lizard.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "mole",
+   "name": "殭屍鼴鼠",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "quad",
+   "model": "assets/models/mole.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_mole.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    1518,
+    1094,
+    1962,
+    1422
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/zombie-mole.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "mirror",
+   "name": "鏡面魔像",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/mirror.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_mirror2.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    1906,
+    830,
+    2282,
+    1422
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/mirror-golem.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "mimic",
+   "name": "寶箱怪",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "object",
+   "model": "assets/models/mimic.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/all_lowpoly.py → build_mimic.py（＋bmon.py、bmon_rock.py）",
+   "concept": "assets/concept/ref-monster-lineup.jpg",
+   "crop": [
+    2246,
+    1034,
+    2730,
+    1418
+   ],
+   "concept_status": "lineup",
+   "concept_note": "V0.1.27 低多邊形魂系的怪物總表 ref-monster-lineup.jpg 裁切",
+   "alt_concepts": [
+    "assets/concept/mimic-chest.jpg",
+    "assets/concept/monsters-v0125-lowpoly.jpg"
+   ]
+  },
+  {
+   "id": "skeleton",
+   "name": "骷髏士兵",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/skeleton.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/build_skeleton.py（＋bmon.py）",
+   "concept": "assets/concept/story-souls/mon-skeleton.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "沒有遊戲版專屬概念圖（V0.1.28 才加，ref-monster-lineup 裡沒有）；暫時借用劇情黑魂版 mon-skeleton.jpeg，分數只供參考",
+   "alt_concepts": []
+  },
+  {
+   "id": "jiangshi",
+   "name": "殭屍",
+   "group": "怪物（遊戲用）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/jiangshi.glb",
+   "script": "C:/Users/ethan/AppData/Local/Temp/claude/s/102817539298/scratchpad/build_jiangshi.py（＋bmon.py）",
+   "concept": "assets/concept/story-souls/mon-jiangshi.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "沒有遊戲版專屬概念圖（V0.1.28 才加，ref-monster-lineup 裡沒有）；暫時借用劇情黑魂版 mon-jiangshi.jpeg，分數只供參考",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-slime",
+   "name": "劇情史萊姆",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "blob",
+   "model": "assets/models/story-souls/monsters/slime_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/slime.glb",
+   "script": "assets/models/story-souls/src/slime.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-slime.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-boss",
+   "name": "劇情史萊姆王",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "blob",
+   "model": "assets/models/story-souls/monsters/boss_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/boss.glb",
+   "script": "assets/models/story-souls/src/boss.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-boss.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-bat",
+   "name": "劇情蝙蝠",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "flyer",
+   "model": "assets/models/story-souls/monsters/bat_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/bat.glb",
+   "script": "assets/models/story-souls/src/bat.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-bat.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-golem",
+   "name": "劇情岩石魔像",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/golem_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/golem.glb",
+   "script": "assets/models/story-souls/src/golem.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-golem.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-eboss",
+   "name": "劇情元素魔像",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/eboss_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/eboss.glb",
+   "script": "assets/models/story-souls/src/eboss.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-eboss.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-icehog",
+   "name": "劇情冰晶刺蝟",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "quad",
+   "model": "assets/models/story-souls/monsters/icehog_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/icehog.glb",
+   "script": "assets/models/story-souls/src/icehog.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-icehog.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-crow",
+   "name": "劇情骷髏烏鴉",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "flyer",
+   "model": "assets/models/story-souls/monsters/crow_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/crow.glb",
+   "script": "assets/models/story-souls/src/crow.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-crow.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-knight",
+   "name": "劇情暗影騎士",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/knight_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/knight.glb",
+   "script": "assets/models/story-souls/src/knight.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-knight.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-fairy",
+   "name": "劇情治療精靈",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/fairy_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/fairy.glb",
+   "script": "assets/models/story-souls/src/fairy.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-fairy.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-lizard",
+   "name": "劇情火焰蜥蜴",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "quad",
+   "model": "assets/models/story-souls/monsters/lizard_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/lizard.glb",
+   "script": "assets/models/story-souls/src/lizard.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-lizard.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-mole",
+   "name": "劇情殭屍鼴鼠",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "quad",
+   "model": "assets/models/story-souls/monsters/mole_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/mole.glb",
+   "script": "assets/models/story-souls/src/mole.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-mole.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-mirror",
+   "name": "劇情鏡面魔像",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/mirror_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/mirror.glb",
+   "script": "assets/models/story-souls/src/mirror.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-mirror.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-mimic",
+   "name": "劇情寶箱怪",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "object",
+   "model": "assets/models/story-souls/monsters/mimic_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/mimic.glb",
+   "script": "assets/models/story-souls/src/mimic.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-mimic.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-skeleton",
+   "name": "劇情骷髏士兵",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/skeleton_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/skeleton.glb",
+   "script": "assets/models/story-souls/src/skeleton.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-skeleton.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-jiangshi",
+   "name": "劇情殭屍",
+   "group": "怪物（劇情黑魂版）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/monsters/jiangshi_tex.gltf",
+   "geo_model": "assets/models/story-souls/monsters/jiangshi.glb",
+   "script": "assets/models/story-souls/src/jiangshi.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/mon-jiangshi.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-hero-teen",
+   "name": "劇情主角少年",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/hero_teen_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/hero_teen.glb",
+   "script": "assets/models/story-souls/src/hero_teen.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-hero-ages.jpeg",
+   "crop": [
+    60,
+    200,
+    690,
+    1460
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-hero-young",
+   "name": "劇情主角青年",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/hero_young_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/hero_young.glb",
+   "script": "assets/models/story-souls/src/hero_young.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-hero-ages.jpeg",
+   "crop": [
+    700,
+    120,
+    1350,
+    1460
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-hero-middle",
+   "name": "劇情主角中年",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/hero_middle_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/hero_middle.glb",
+   "script": "assets/models/story-souls/src/hero_middle.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-hero-ages.jpeg",
+   "crop": [
+    1360,
+    150,
+    2020,
+    1460
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-hero-old",
+   "name": "劇情主角老年",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/hero_old_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/hero_old.glb",
+   "script": "assets/models/story-souls/src/hero_old.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-hero-ages.jpeg",
+   "crop": [
+    2030,
+    250,
+    2700,
+    1460
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-baker",
+   "name": "劇情麵包師",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/baker_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/baker.glb",
+   "script": "assets/models/story-souls/src/baker.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-villagers-guard.jpeg",
+   "crop": [
+    90,
+    40,
+    680,
+    1530
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-flower-girl",
+   "name": "劇情花店女孩",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/flower_girl_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/flower_girl.glb",
+   "script": "assets/models/story-souls/src/flower_girl.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-villagers-guard.jpeg",
+   "crop": [
+    670,
+    40,
+    1110,
+    1530
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-crafter",
+   "name": "劇情工藝匠",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/crafter_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/crafter.glb",
+   "script": "assets/models/story-souls/src/crafter.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-villagers-guard.jpeg",
+   "crop": [
+    1120,
+    40,
+    1630,
+    1530
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-fiancee",
+   "name": "劇情未婚妻",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/fiancee_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/fiancee.glb",
+   "script": "assets/models/story-souls/src/fiancee.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-villagers-guard.jpeg",
+   "crop": [
+    1640,
+    40,
+    2070,
+    1530
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-char-guard",
+   "name": "劇情衛兵",
+   "group": "人物（劇情黑魂版，附帶）",
+   "kind": "creature",
+   "cls": "biped",
+   "model": "assets/models/story-souls/characters/guard_tex.gltf",
+   "geo_model": "assets/models/story-souls/characters/guard.glb",
+   "script": "assets/models/story-souls/src/guard.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/char-villagers-guard.jpeg",
+   "crop": [
+    2010,
+    40,
+    2700,
+    1530
+   ],
+   "concept_status": "sheet",
+   "concept_note": "多人合照裁切",
+   "alt_concepts": []
+  },
+  {
+   "id": "ss-scene-bakery",
+   "name": "劇情場景・麵包店",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/bakery_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/bakery.glb",
+   "script": "assets/models/story-souls/src/bakery.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-bakery.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      -2.6,
+      -4.2,
+      3.0
+     ],
+     "target": [
+      0.4,
+      4.2,
+      1.7
+     ],
+     "lens": 20
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-cottage",
+   "name": "劇情場景・她的家",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/cottage_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/cottage.glb",
+   "script": "assets/models/story-souls/src/scene_cottage.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-cottage.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      -8.5,
+      -9.5,
+      4.5
+     ],
+     "target": [
+      0.5,
+      5.5,
+      2.2
+     ],
+     "lens": 24
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-forest",
+   "name": "劇情場景・森林",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/forest_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/forest.glb",
+   "script": "assets/models/story-souls/src/scene_forest.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-forest.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-gate",
+   "name": "劇情場景・城門",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/gate_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/gate.glb",
+   "script": "assets/models/story-souls/src/scene_gate.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-gate.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      9.5,
+      15.5,
+      4.5
+     ],
+     "target": [
+      0,
+      0.5,
+      3.8
+     ],
+     "lens": 30
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-lane",
+   "name": "劇情場景・林蔭小路",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/lane_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/lane.glb",
+   "script": "assets/models/story-souls/src/lane.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-lane.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      -3.2,
+      -4.6,
+      2.6
+     ],
+     "target": [
+      0.3,
+      7.0,
+      1.8
+     ],
+     "lens": 20
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-mirror",
+   "name": "劇情場景・鏡子房",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/mirror_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/mirror.glb",
+   "script": "assets/models/story-souls/src/scene_mirror.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-mirror.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      1.9,
+      -1.7,
+      1.8
+     ],
+     "target": [
+      -0.3,
+      1.6,
+      1.4
+     ],
+     "lens": 18
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-plaza",
+   "name": "劇情場景・廣場",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/plaza_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/plaza.glb",
+   "script": "assets/models/story-souls/src/plaza.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-plaza.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      -4.8,
+      -5.8,
+      4.2
+     ],
+     "target": [
+      0.2,
+      6.0,
+      1.2
+     ],
+     "lens": 20
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-shop",
+   "name": "劇情場景・工藝品店",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/shop_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/shop.glb",
+   "script": "assets/models/story-souls/src/shop.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-shop.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      -2.4,
+      -2.6,
+      2.7
+     ],
+     "target": [
+      0.4,
+      3.0,
+      1.3
+     ],
+     "lens": 18
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "ss-scene-tragedy",
+   "name": "劇情場景・悲劇現場",
+   "group": "場景（劇情黑魂版）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/story-souls/scenes/tragedy_tex.gltf",
+   "geo_model": "assets/models/story-souls/scenes/tragedy.glb",
+   "script": "assets/models/story-souls/src/scene_tragedy.py（貼圖 src/apply_tex.py）",
+   "concept": "assets/concept/story-souls/scene-tragedy.jpeg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "",
+   "cam0": [
+    {
+     "loc": [
+      -2.9,
+      -0.3,
+      2.7
+     ],
+     "target": [
+      1.0,
+      3.0,
+      0.6
+     ],
+     "lens": 18
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ]
+  },
+  {
+   "id": "street-bakery",
+   "name": "商店街・麵包店",
+   "group": "場景（商店街 street.glb）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/street/street.glb",
+   "script": "assets/models/street/src/build_street.py",
+   "concept": "assets/concept/story-souls/scene-bakery.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "商店街沒有專屬概念圖：借用劇情黑魂場景圖 scene-bakery（街道是白天慶典風，色調分數只供參考）；概念圖畫的不是這條街，所以不搜尋視角，固定用建模時的預覽相機（build_street 的 check_street.py）",
+   "cam0": [
+    {
+     "loc": [
+      0.5,
+      -4.0,
+      1.7
+     ],
+     "target": [
+      0.0,
+      4.5,
+      2.6
+     ],
+     "lens": 22
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ],
+   "fixed_view": true
+  },
+  {
+   "id": "street-flower",
+   "name": "商店街・花店石階",
+   "group": "場景（商店街 street.glb）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/street/street.glb",
+   "script": "assets/models/street/src/build_street.py",
+   "concept": "assets/concept/story-souls/scene-plaza.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "商店街沒有專屬概念圖：借用劇情黑魂場景圖 scene-plaza（街道是白天慶典風，色調分數只供參考）；概念圖畫的不是這條街，所以不搜尋視角，固定用建模時的預覽相機（build_street 的 check_street.py）",
+   "cam0": [
+    {
+     "loc": [
+      41.0,
+      -2.6,
+      1.8
+     ],
+     "target": [
+      40.8,
+      4.2,
+      0.8
+     ],
+     "lens": 22
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ],
+   "fixed_view": true
+  },
+  {
+   "id": "street-lane",
+   "name": "商店街・林蔭段枯木",
+   "group": "場景（商店街 street.glb）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/street/street.glb",
+   "script": "assets/models/street/src/build_street.py",
+   "concept": "assets/concept/story-souls/scene-lane.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "商店街沒有專屬概念圖：借用劇情黑魂場景圖 scene-lane（街道是白天慶典風，色調分數只供參考）；概念圖畫的不是這條街，所以不搜尋視角，固定用建模時的預覽相機（build_street 的 check_street.py）",
+   "cam0": [
+    {
+     "loc": [
+      112.5,
+      -3.6,
+      1.8
+     ],
+     "target": [
+      120,
+      -0.4,
+      0.6
+     ],
+     "lens": 26
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ],
+   "fixed_view": true
+  },
+  {
+   "id": "street-cottage",
+   "name": "商店街・她的家窗戶",
+   "group": "場景（商店街 street.glb）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/street/street.glb",
+   "script": "assets/models/street/src/build_street.py",
+   "concept": "assets/concept/story-souls/scene-cottage.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "商店街沒有專屬概念圖：借用劇情黑魂場景圖 scene-cottage（街道是白天慶典風，色調分數只供參考）；概念圖畫的不是這條街，所以不搜尋視角，固定用建模時的預覽相機（build_street 的 check_street.py）",
+   "cam0": [
+    {
+     "loc": [
+      160.9,
+      3.0,
+      1.55
+     ],
+     "target": [
+      160.8,
+      7.5,
+      1.35
+     ],
+     "lens": 28
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ],
+   "fixed_view": true
+  },
+  {
+   "id": "street-gate",
+   "name": "商店街・城門",
+   "group": "場景（商店街 street.glb）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/street/street.glb",
+   "script": "assets/models/street/src/build_street.py",
+   "concept": "assets/concept/story-souls/scene-gate.jpeg",
+   "crop": null,
+   "concept_status": "borrowed",
+   "concept_note": "商店街沒有專屬概念圖：借用劇情黑魂場景圖 scene-gate（街道是白天慶典風，色調分數只供參考）；概念圖畫的不是這條街，所以不搜尋視角，固定用建模時的預覽相機（build_street 的 check_street.py）",
+   "cam0": [
+    {
+     "loc": [
+      170,
+      -0.4,
+      2.0
+     ],
+     "target": [
+      190,
+      -0.4,
+      5.0
+     ],
+     "lens": 24
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    72,
+    74,
+    82
+   ],
+   "fixed_view": true
+  },
+  {
+   "id": "forest2",
+   "name": "遊戲森林（forest2.js）",
+   "group": "場景（遊戲森林，程式生成）",
+   "kind": "scene",
+   "cls": "scene",
+   "model": "assets/models/bench/gen/forest2.glb",
+   "script": "fx3d/forest2.js（three.js 執行時程式生成；評分用 tools/forest_export.js 匯出成 gen/forest2.glb）",
+   "concept": "assets/concept/ref-lowpoly-souls-scene.jpg",
+   "crop": null,
+   "concept_status": "own",
+   "concept_note": "V0.1.27 低多邊形魂系森林的風格參考圖（路往前延伸、兩側雲杉）",
+   "cam0": [
+    {
+     "loc": [
+      0,
+      -2,
+      1.6
+     ],
+     "target": [
+      0,
+      30,
+      1.6
+     ],
+     "lens": 20
+    }
+   ],
+   "alt_concepts": [],
+   "bg_srgb": [
+    62,
+    52,
+    64
+   ],
+   "fog": {
+    "color_srgb": [
+     39,
+     43,
+     52
+    ],
+    "near": 10,
+    "far": 88
+   }
+  }
+ ]
+}

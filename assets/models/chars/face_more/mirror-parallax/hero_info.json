@@ -1,0 +1,64 @@
+{
+ "opt": {
+  "step": 0.25,
+  "views": "q34L,q34R",
+  "iters": 4,
+  "nd": 96,
+  "block": 7,
+  "p1": 8,
+  "p2": 64,
+  "uniq": 5,
+  "lcn": 3.0,
+  "sm": 1.0,
+  "medk": 9,
+  "fill": 4.0,
+  "damp": 1.0,
+  "clip": 8.0,
+  "edge": 6.0,
+  "lim": 10.0,
+  "asym": 1.0,
+  "symfix": 1,
+  "minface": 0.2,
+  "tex": 0,
+  "xmax": 55.0,
+  "pyr": "4,2,1,1",
+  "gcp": 1
+ },
+ "info": {
+  "gcp": {
+   "a": 1.181,
+   "b": -0.1529,
+   "n": 10,
+   "resid_before": 1.711,
+   "resid_after": 1.286
+  },
+  "hist": [
+   {
+    "it": 0,
+    "valid": 0.652,
+    "step_rms": 3.512,
+    "bias_mm": 0.045
+   },
+   {
+    "it": 1,
+    "valid": 0.65,
+    "step_rms": 1.201,
+    "bias_mm": 0.189
+   },
+   {
+    "it": 2,
+    "valid": 0.544,
+    "step_rms": 1.203,
+    "bias_mm": 0.068
+   },
+   {
+    "it": 3,
+    "valid": 0.543,
+    "step_rms": 0.749,
+    "bias_mm": 0.082
+   }
+  ],
+  "sec": 3.9,
+  "asym_frac": 0.181
+ }
+}

@@ -1,0 +1,99 @@
+cube-fusion：多方法結果的「CUBE 多假設測深融合」＋ dem-fusion（σ 加權平均）＋ TSDF 3D 版＋相關誤差 GLS
+==========================================================================================
+2026-12-12，Claude（第 7 批）。程式：src/face_more_cube-fusion.py（DGX）、src/face_more_cube-fusion_fig.py（本機畫圖）。
+沒改任何既有共用 src、GLB；沒 commit。
+
+一、方法（地理對應）
+- 海測 CUBE（NOAA／UNH，Calder 2003）：同一格被很多條測線量到，每個量測有自己的不確定度（TPU）。CUBE 不直接平均：
+  每格保留幾個「深度假設」，新量測只更新跟它相容的假設（差 ≤ k·√(σ²+σ_h²)，卡爾曼更新），不相容就開新假設；
+  最後用「支持數（權重）」選假設，不明確時看鄰格（disambiguation）。
+- 套到臉：每一種已做好的方法＝一條「測線」。來源 8 種：ict3dmm、krig、featcurve（特徵曲線橡皮布）、slice（切面法）、
+  pn（剖面網）、hv（人體差異軸）、btin（斷裂線 TIN）、hillshade（暈渲比值）＋中性模型 m00（當先驗假設）。
+  ★ 全部重新在同一套設定下跑：face_more_gt.gt_case（FM_CAM=ba、7.6 px 標點→點深度工具 BA 相機、同一組雜訊種子）、同一顆頭；
+    切面法原本用自己的相機／真值錨點 → 改成用同一組 BA 相機與照片、錨點用標點三角測量（不用真值）。
+    各來源在驗收組的數字跟原作者報告的一致（例如 ict3dmm 0.73／1.73、1.49、1.30／2.89，原報告 0.67／1.84、1.55、1.40／3.24）。
+- 不確定度模型（像測深 TPU）：調整組 t01～t08，每個方法、每個頂點「沿真值法線的有號誤差」→ 誤差平方平均 → 3D 高斯 4 mm 平滑 → σ（下限 0.3）。
+  （ICT 標準答案頭跟模型 m00 同拓樸 26719 頂點，所以每個頂點都有真值；切面法不同拓樸，用模型頂點沿法線打射線找對應點。）
+  調整組評分一律「留一法」：σ 圖不含被評的那顆頭。
+- 三種組合（同一組 σ）：
+  dem-fusion：逐頂點 1/σ² 加權平均（CANDIDATES #15）。
+  CUBE：逐頂點依 σ 由小到大收量測，k=2.5 相容就併、不相容開新假設；選支持權重最大的，第一名／第二名 < 1.5 倍（不明確）時
+        選最接近「第一名結果沿網格鄰點平滑 20 次」的參考面的假設。
+  GLS（相關誤差最佳線性組合，BLUE）：發現所有方法共用同一組相機、同一張剪影，誤差高度相關，單純 1/σ² 會把同一個錯算好幾次；
+        改用調整組估「方法 × 方法」誤差共變異數 C（逐頂點乘積、3D 高斯 8 mm 平滑、往對角收縮 20%），權重 w＝C⁻¹1／1ᵀC⁻¹1（可為負）。
+- 正面 1 mm 深度格版（survey 原本的寫法）：各方法轉成正面深度格 D(x,z) → 同樣的 σ 格／CUBE／dem → 推回模型網格（只能沿 Y 推）。
+  ★ 這一步本身就損失很多：ict3dmm 單獨走一趟深度格，調整組 中線 1.43→2.22、正面 RMS 4.38→6.97（鼻底、唇下、眼周沿 Y 推跟不上）
+  → 主版本改成頂點空間；深度格版只留作比較。
+- TSDF 3D 版（KinectFusion）：每個來源整顆頭網格→截斷符號距離場（1 mm 體素、截斷 4 mm），權重＝該來源在最近頂點的 1/σ²，
+  模型當很弱的全域預設，marching cubes 取 0 面（含耳朵、後腦）。Open3D 不在容器裡（也不想加依賴）→ 自己用 cKDTree＋scikit-image 寫。
+
+二、參數（調整組留一法選；驗收組調整時沒看）
+- 頂點版：σ 平滑 4 mm（GLS 用 8 mm 較好）、σ 下限 0.3 mm、CUBE k=2.5、不明確比 1.5、參考面平滑 20 次；GLS 收縮 0.2。
+- 調整組（留一法）比較：dem 0.86／3.59、2.02、1.49／3.80；CUBE 0.79／3.45、2.09、1.50／3.82；GLS(σ8) 0.71／2.86、1.65、1.14／3.11；
+  ict3dmm 單獨 0.58／2.71、1.43、1.05／2.99 —— 調整組上沒有任何融合贏過 ict3dmm（ICT 頭在 ICT 空間，ict3dmm 偏樂觀）。
+- 「扣掉各方法在調整組的平均偏差」（bias=1）：固定點 P90 好一點、正面略差，不採用。
+
+三、標準答案誤差（驗收組 v01～v04；FM_CAM=ba、不做 ICP；face_more_gt.evaluate；mm）
+                                         固定點 中位／P90   中線 RMS   正面深度 中位／P90   正面 RMS
+  ★ GLS 相關誤差融合（8 方法＋模型，頂點） 0.76／2.19        1.36       1.11／2.85           4.09
+  CUBE 多假設融合（頂點）                  0.85／2.84        1.50       1.24／3.18           4.73
+  dem-fusion：σ 加權平均（頂點）          0.85／2.88        1.51       1.24／3.19           4.78
+  CUBE（正面 1 mm 深度格版）              0.95／3.01        2.02       1.27／3.25           5.55
+  dem-fusion（深度格版）                  0.95／3.01        1.94       1.28／3.28           5.16
+  TSDF 3D 版（1 mm 體素，加權同 dem）     0.92／3.39        3.47       1.26／3.51           4.29
+  GLS，不含 ICT 系（不用 ict3dmm、hv）     1.40／3.26        2.18       1.59／3.89           4.99
+  CUBE，不含 ICT 系                        1.42／3.27        2.35       1.68／4.01           5.27
+  ── 對照（同一次重跑）──
+  ict3dmm 單獨（最好的單一方法）           0.73／1.73        1.49       1.30／2.89           4.43
+  featcurve 單獨                           1.07／3.58        1.68       1.46／3.87           5.10
+  krig 單獨                                1.27／3.14        2.08       1.58／4.00           4.96
+  中性模型（不量）                         1.72／3.59        4.10       2.07／6.36           5.76
+  點深度工具 h03（GT_LOG）                 1.0／3.0          ~2.0       （點籠正面 RMS ~3.9，量法不同）
+  ★ 固定點量法：表面沿真值法線的距離（點深度工具是具名點 ΔY），只能跟同量法的中性模型直接比。
+- 其他：CUBE 有 ~44% 頂點出現兩個以上假設，但選出來的跟 dem 幾乎一樣（中線 1.50 vs 1.51）—— 各方法的錯是「一起錯」，
+  不是某一個方法在某一區獨自離群，CUBE 的多假設派不上用場。
+- LeePerrySmith 掃描頭（不在 ICT 空間；來源只有 ict3dmm、krig、btin、hillshade，切面法在 Lee 上錨點失敗）：
+    模型 2.47／3.43、3.92、4.29／7.76；dem／CUBE 3.15／4.46、5.39、4.00／7.39；GLS 3.22／4.54、5.62、3.95／7.47；
+    CUBE 不含 ICT 2.38／3.55、5.96、4.26／8.64。Lee 上所有方法（含單獨 ict3dmm 3.32／4.91、5.56）都輸模型，
+    原因是解出相機的基準偏 −4.4 mm（ict3dmm／inner-datum NOTES 同一個問題），融合救不回來。
+- 其他批次新完成的方法（最後檢查 face_more/ 有 NOTES.txt 的）：
+  併入 rim-poisson（第 1 批）、sliding-semilandmarks（第 4 批，slide=1,lam=0.3,fade1=50），同樣在 12 顆頭上用同一套 gt_case 重跑，共 10 個來源：
+    dem 0.74／2.11、1.45、1.17／2.94（RMS 4.37）；CUBE 0.73／2.11、1.45、1.17／2.91（4.37）；GLS 0.77／1.93、1.45、1.22／2.85（4.43）；
+    不含 ICT 系：GLS 1.40／3.26、2.18、1.59／3.89（跟 8 來源一樣，新來源權重 ~0）、CUBE 1.42／3.27、2.35、1.68／4.01。
+    調整組留一法 GLS 10 來源 0.68／3.07、1.53、1.15／3.20（8 來源 0.71／2.86、1.65、1.14／3.11）。
+    → 多兩個好來源讓 dem／CUBE 追上 GLS、固定點 P90 變好（1.93～2.11），但中線、正面 RMS 沒有比 8 來源 GLS（1.36、4.09）好，定案仍用 8 來源 GLS。
+  沒併入：asaro-planes、terminator-line（NOTES 結論是量不到／不成立，等於模型）、frontier-points（0 個前沿點）、inner-contours（沒幫助）、
+    tissue-stiffness、dental-arch（跟 krig 差 < 0.1）、conic-lofting、support-function（不如 krig）、harmonic-transfer（是拓樸轉換、不是新形狀）、
+    inner-datum（相機基準，不是新形狀）；第 5 批（ens-assim、gp-posterior、sh-geoid）和第 3 批（lines-fairing、nonparallel-contours）
+    在我結束時還沒有 NOTES.txt，沒併入（加入方法：run_src 加一段、collect --srcs <新 key>、vfuse --opts srcs=...）。
+
+四、主角
+- 各方法主角網格（DGX out/<方法>/hero*.npz；切面法用本機 face_slice/hero_L2.npz）→ 主角正式 MPFB 頭每個頂點沿自己的法線打射線取各方法的點；
+  σ／共變異數用標準答案 8 顆調整頭的（gauge 點相似變換＋最近頂點搬到主角頭）→ GLS（權重下限 −0.05，避免主角上共變異數接近奇異時權重爆掉）。
+- 各方法 vs 主角頭（沿法線，中位／|中位|）：ict3dmm +0.4／4.3、krig 0／1.4、featcurve −0.6／1.2、slice +3.2／5.3、pn −0.6／4.3、
+  hv +0.3／4.7、btin 0／0.8、hillshade 0／0。主角臉上 GLS 平均權重：ict3dmm 0.47、featcurve 0.19、btin 0.08、hillshade 0.08、hv 0.06，其餘 ~0。
+- 結果：只動臉（離選取區 10 mm 淡出），沿法線位移 −11.6～+11.8 mm、選取區 |中位| 1.4 mm。拓樸、UV 不變（同一個 MPFB 網格）。
+  主角 AI 照片不一致，各方法本來就互相差 4～5 mm，結果偏向 ict3dmm。只當參考，不取代正式主角。
+
+五、輸出
+- 本資料夾：NOTES.txt、numbers.json（網頁表格用）、src_summary.json（各來源重跑成績）、vfuse_final_test.json（頂點版正式）、
+  fuse_final_test.json（深度格版）、tsdf_final_test.json（TSDF）、vfuse_lee_test.json（Lee）、vfuse_t*_tune.json／fuse_tune1_tune.json（調整組）、
+  figdata_v01.npz（過程圖資料）、hero_vgls.npz（主角 GLS 結果，主角模型座標 mm，MPFB 頭網格）、hero_vcube.npz、hero_v_info.json。
+- DGX：~/projects/face-more/work/out/cube-fusion/（src/ 各來源 12 顆頭＋Lee 的網格／深度格／評分、gt/ 驗收組融合網格、hero/）；
+  算圖 ~/projects/sword-chars-blender/workspace/cf_skin/。
+- 網頁圖：scratchpad/facesite/img/cube-fusion_proc.jpg、cube-fusion_skin.jpg（上排正式主角、下排 GLS 融合，統一膚色）。
+- 重跑：cd ~/projects/face-more
+    ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_more_cube-fusion.py collect --procs 6
+    ... face_more_cube-fusion.py vfuse --set test --tag final --save 1 --opts "sel=dem;sel=cube;sel=gls,sig_s=8"
+    ... face_more_cube-fusion.py fuse --set test --opts "sel=dem;sel=cube"         （深度格版）
+    ... face_more_cube-fusion.py tsdf --set test --opts "vox=1.0,trunc=4"          （TSDF）
+    ... face_more_cube-fusion.py herov --sels gls --opts sig_s=8,wclip=0.05       （主角）
+    本機圖：python C:/.../scratchpad/local_run.py python -X utf8 src/face_more_cube-fusion_fig.py proc face_more/cube-fusion <img>
+
+六、結論
+- 在 ICT 驗收組，GLS 相關誤差融合是目前所有方法裡最好的：中線 1.36（ict3dmm 1.49、點深度工具 ~2.0）、正面深度 1.11／2.85、
+  正面 RMS 4.09（ict3dmm 4.43）；只有固定點 P90 2.19 輸 ict3dmm 的 1.73。調整組（留一法）則還是輸 ict3dmm，差距在 ±0.2 mm 內，算持平。
+- 照原規畫的 CUBE、dem-fusion 只跟 ict3dmm 打平或略輸：方法之間的誤差高度相關（共用相機、共用剪影），多假設沒有東西可以分。
+  真正有用的是把「相關」算進去（GLS）。正面深度格版和 TSDF 都比頂點版差（格版損失中線，TSDF 把口裂、鼻底抹平：中線 3.47）。
+- 不含 ICT 系的融合（GLS 1.40／3.26、2.18、1.59／3.89）比 krig 好一點，但不如 featcurve 單獨的中線。
+- Lee 掃描頭上全部輸給模型（相機基準 −4.4 mm），融合不能解決基準問題。

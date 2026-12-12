@@ -1,0 +1,15 @@
+{"hero": "/work/faceskin/in/01-hero.glb",
+ "jobs": [
+  {"key": "sketch", "rows": [{"name": "a", "kind": "hero", "path": "/work/faceskin/in/01-hero.glb", "skin": "tex"}]},
+  {"key": "contour", "rows": [{"name": "a", "kind": "hero", "path": "/work/faceskin/in/01-hero_ct100.glb", "skin": "tex"}]},
+  {"key": "depth", "rows": [{"name": "a", "kind": "hero", "path": "/work/contour/assets/models/chars/glb_depth/01-hero_d100.glb", "skin": "tex"}]},
+  {"key": "trellis", "rows": [
+     {"name": "a", "kind": "trellis", "path": "/work/gen3d/assets/models/chars/face_3dgen/gen/t_front_s1.glb", "aln": "/work/faceskin/in/aln_t_front_s1.npz", "skin": "tex"},
+     {"name": "b", "kind": "trellis", "path": "/work/gen3d/assets/models/chars/face_3dgen/gen/t_front_s1.glb", "aln": "/work/faceskin/in/aln_t_front_s1.npz", "skin": "uniform"}]},
+  {"key": "wrap", "rows": [{"name": "a", "kind": "hero", "path": "/work/faceskin/in/01-hero_w_t_front_s1_100.glb", "skin": "tex"}]},
+  {"key": "nicp", "rows": [{"name": "a", "kind": "hero", "path": "/work/faceskin/in/01-hero_n_t_front_s1_100.glb", "skin": "tex"}]},
+  {"key": "pd", "rows": [{"name": "a", "kind": "glb", "path": "/work/faceskin/in/lowpoly_L1.glb", "skin": "uniform"}]},
+  {"key": "gt", "rows": [
+     {"name": "a", "kind": "ict", "path": "/work/pointdepth/face_pointdepth/gt_work/heads/t01.npz", "skin": "uniform"},
+     {"name": "b", "kind": "lee", "path": "/work/faceskin/in/LeePerrySmith.glb", "tex": "/work/faceskin/in/Map-COL.jpg", "skin": "tex", "rotz": 180, "flipv": true}]}
+ ]}

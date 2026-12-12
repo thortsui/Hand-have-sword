@@ -1,0 +1,87 @@
+方法 featcurve-rubbersheet：特徵曲線＋橡皮布變換（Laplacian／ARAP）
+（2026-12-12，Claude；沒有 commit；沒改任何既有共用 src、GLB、facesite/index.html）
+
+一、一句話
+在每張照片描出眼皮、唇線、口裂、鼻底、鼻樑、眉毛的特徵曲線（每條幾十到上百點）＋臉的外形剪影＋固定點，
+用「沿線滑動」的多視角約束三角化成 3D 曲線，再用位移的雙調和（Laplacian²）橡皮布把原本的模板頭網格拉過去。
+只動頂點位置 → 拓樸、UV、骨架權重、shape key 都不變（主角版直接套回 01-hero.glb，皮膚貼圖照用）。
+全部 numpy／scipy／opencv 自己寫，沒有任何學習模型。
+
+二、地理對應
+- 橡皮布變換（rubber-sheeting）：舊地圖接合校正時，先整體平移／仿射，再用控制點、控制線把局部拉到正確位置，
+  控制線之間的區域平滑跟著動（像拉一張橡皮布）。
+- 對應到臉：控制線＝照片描出的特徵曲線（眼裂、唇線、鼻底…）；控制點＝眼角、嘴角、鼻翼、耳等固定點；
+  外框＝剪影（側面中線、臉頰下顎輪廓、3/4 遠側輪廓）；橡皮布＝MPFB／ICT 模板頭網格。
+- 跟 breakline-tin（第 2 項）的差別：那個是重新建面，這個是「變形原本的網格」，所以遊戲需要的拓樸、骨架、UV 全部保留。
+
+三、做法（src/face_more_featcurve-rubbersheet.py）
+1. 模板曲線：
+   - 標準答案（ICT）：眼裂＝臉部網格眼洞的邊界環（切成上、下眼皮）；唇線上下、口裂、鼻底、鼻樑、眉毛＝iBUG 68 點的頂點之間走測地路徑。
+   - 主角（01-hero.glb 的 body，焊接 UV 縫後 6286 頂點）：眼裂用 hero01_eyeocc（貼在眼裂上的遮擋片）的邊界環找最近的皮膚頂點，
+     環上 x 最大／最小＝外／內眼角；唇線、口裂、鼻底、鼻樑＝model_points 的點（往下 12.4 mm，見六）之間走測地路徑。
+2. 描線：
+   - 標準答案：真值曲線投影到四張算圖（遮擋、背面的段落斷開），加「手描雜訊」：整條法向偏移 1.5 px＋平滑起伏 1.5 px（相關長度 20 px）＋抖動 0.8 px。
+     固定點沿用點深度工具的 7.6 px 標點（兩次平均的除以 √2）。
+   - 主角：半自動描線（不是 AI）：把模板曲線用相機投影到照片，沿法向 ±10 px 找最強的亮度邊緣，用動態規劃讓偏移平滑（snake）；
+     變形後再投影一次、±6 px 重描（第二遍）。檢查圖 hero/hero_traces_lap.jpg（綠＝描線、紫＝結果投影）。
+3. 剪影：照片前景遮罩（標準答案：跟灰背景差 >40；主角：每列左右邊背景色內插、色差 >28）。
+   每輪算「目前網格」在該相機下的外輪廓頂點，配到照片遮罩邊上最近的點，只約束沿輪廓法向（可以沿輪廓滑動）。
+   主角只用側面剪影（鼻根到下巴下 4 mm、耳屏前面）；正面、3/4 有頸部和衣服，下顎不是剪影。
+4. 求解（每輪一次稀疏線性最小平方，約 1～3 秒）：
+   E = λ_b‖L²(X − X0)‖²（位移雙調和＝橡皮布）＋ ε‖X − X0‖² ＋ Σ（描線法向距離／σ_線）² ＋ Σ（剪影法向距離／σ_剪）² ＋ Σ（固定點距離／σ_點）²
+   弱透視投影是線性的，所以整個是一個稀疏線性系統；對應點每輪重找（ICP 式），門檻前 3 輪 25 px、之後 8 px；
+   第 4 輪起用 Huber 穩健權重（殘差 > 2.5σ 降權）。共 12 輪。
+   相機：從 FM_CAM 給的相機開始，每輪用目前網格重解一次（旋轉、縮放、平移）＝相機與形狀交替的光束法平差。
+   最後（相機是估的時候）用 gauge 點（眼角、鼻翼、嘴角、鼻下點）相似對齊回模型座標，跟 GT_LOG 同一套規則。
+   另外做了 ARAP 模式（--mode arap）、整體仿射先行（affine=1，地圖接合的第一步）、膜項（lam_m），都沒有比較好。
+5. 主角：結果用後腦／頸後頂點相似對齊回原位（放回身體上）；src/face_more_featcurve-rubbersheet_bl.py 在 Blender 把位移套回
+   01-hero.glb（body 用位置對應，眼球、睫毛、眼部遮擋片、淚線、頭髮取最近 8 個模板頂點位移平均），另存 hero/01-hero_featcurve.glb。
+   再用 face_skin 同一套燈光鏡頭（Cycles 1000 px 128 樣本、Standard −1.0）算正面／3/4／側面。
+
+四、參數（最後採用）
+lap 模式，λ_b＝300（正規化後），ε＝0.001，σ_線＝2 px，σ_剪＝1.5 px，固定點 σ＝標點檔，Huber 2.5，12 輪，每輪重解相機。
+調整組 t01～t08（7.6 px 標點相機 FM_CAM=ba）：λ_b 300 vs 100 差不多；ε 調大（0.03～0.3）會變差（模板被拉回原位）；
+affine、huber、膜項都在雜訊內；不重解相機（cam_iters=0）中線 2.16→2.79 變差 → 保留重解。
+
+五、誤差（驗收組 v01～v04，調整過程沒看；mm）
+正式數字＝7.6 px 標點解相機（FM_CAM=ba、FM_ICP=0，對齊方式同 GT_LOG）：
+                     固定點（沿法線）中位／P90   中線 RMS   正面深度 中位／P90   曲線上（到真值線）中位／P90   臉部頂點 中位／P90
+  本方法              1.07 ／ 3.58               1.68       1.46 ／ 3.87          1.30 ／ 3.09                 2.04 ／ 3.95
+  模板不變形（ICT 中性）1.72 ／ 3.59               4.10       2.07 ／ 6.36          1.76 ／ 3.77                 2.33 ／ 4.60
+  點深度工具 h03       1.02 ／ 3.03（|ΔY|）       1.96       —                     —                            —
+理想相機（FM_CAM=true，只當參考，不是正式數字）：固定點 1.29／5.28、中線 0.30、正面深度 0.75／3.10、曲線 0.95／2.77、臉頂點 1.82／3.70
+  （v02 的耳垂點 P90 13.7：耳朵沒有描線也沒有剪影，雙調和外插把它帶歪）。
+說明：
+- 中線 1.68 mm 比點深度工具（1.96）好一點，比模型（4.10）好很多；理想相機下中線只剩 0.3 mm → 中線的誤差幾乎都是相機（7.6 px 標點解不準），不是方法本身。
+- 固定點中位數 1.07 跟點深度工具 1.0 一樣，P90 3.58 略差（指標不同：這裡是沿法線距離、包含耳朵）。
+- 曲線上中位數 1.30 mm（理想相機 0.95）→ 候選表寫的「線上約 1 mm」在理想相機成立，實際相機約 1.3 mm。
+- 缺點：沒描線、沒剪影的地方（額頭上半、頭頂、耳朵）位移是雙調和外插，會越外插越歪（過程圖 ⑦ 額頭變紅）；
+  加大 ε 或膜項能壓住外插，但會讓臉中央變差，沒找到兩全的設定。要用在主角，應該只取「臉中央」的位移（例如用遮罩漸弱到 0）。
+
+六、主角
+- 01-hero.glb 現在的臉比點深度工具的 model_points（相機座標系）平均低 12.4 mm（眼、鼻翼、嘴角都低），所以先只用固定點把相機對到模板，
+  曲線、剪影再接手；找對應頂點時把 model_points 往下 12.4 mm。
+- 結果：臉部頂點位移中位數 2.5 mm、P90 3.8、最大 7.1 mm；描線殘差中位數 1.2 px；第二遍重描時邊緣偏移中位數 2～6 px（AI 照片四張不一致、唇線邊緣弱）。
+- 皮膚：用主角自己的皮膚貼圖（拓樸、UV 沒變，所以貼圖直接能用），上排變形前、下排變形後。統一膚色版也有算（DGX featcurve/out/featcurve__b__*.png），沒放進網頁圖。
+
+七、輸出
+- 程式：src/face_more_featcurve-rubbersheet.py（gt／hero／figs）、src/face_more_featcurve-rubbersheet_bl.py（Blender 套位移、匯出 GLB）
+- 資料：face_more/featcurve-rubbersheet/
+    gt/summary.txt（每次調參一行）、gt/final_ba_test.json、gt/final_true_test.json（每顆頭每點誤差）
+    hero/hero_lap.npz（V0 模板、V 結果、T）、hero_lap.json（相機、每輪紀錄）、hero_lap.pkl（描線）、hero_traces_lap.jpg、01-hero_featcurve.glb
+    featcurve-rubbersheet_proc.jpg、featcurve-rubbersheet_skin.jpg（同網頁圖）
+- 網頁圖：scratchpad/facesite/img/featcurve-rubbersheet_proc.jpg、featcurve-rubbersheet_skin.jpg
+- DGX：~/projects/face-more/work/out/featcurve-rubbersheet/、~/projects/sword-chars-blender/workspace/featcurve/（GLB、算圖、jobs.json、run.sh）
+
+八、重跑
+  DGX：cd ~/projects/face-more
+    ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba -e FM_ICP=0 fm python -X utf8 /fm/src/face_more_featcurve-rubbersheet.py gt --set test --tag final_ba --opts lam_b=300,huber=2.5
+    docker compose run --rm -T fm python -X utf8 /fm/src/face_more_featcurve-rubbersheet.py hero --opts lam_b=300,huber=2.5
+    docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_more_featcurve-rubbersheet.py figs --opts lam_b=300,huber=2.5
+  Blender＋算圖：~/projects/facemethods_run.sh ~/projects/sword-chars-blender/workspace/featcurve/run.sh
+
+九、結論
+- 「描線＋剪影＋橡皮布」在標準答案上：中線、曲線、臉中央都比模板準，中線略勝點深度工具；固定點跟點深度工具打平。
+- 它的價值是「直接改原本的 MPFB 網格、拓樸／UV／骨架不變」，可以接在點深度工具或其他方法後面當最後一步。
+- 限制：①相機誤差是主要誤差來源（理想相機中線 0.3 vs 實際 1.7）；②沒描到的區域會外插歪，套到主角時應只取臉中央；
+  ③主角的描線是半自動找邊緣，AI 照片四張不一致，嘴唇邊緣弱，實際準度會比標準答案差。

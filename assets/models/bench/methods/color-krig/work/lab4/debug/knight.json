@@ -1,0 +1,447 @@
+{
+ "id": "knight",
+ "align_iou": 0.5575,
+ "stations": 431,
+ "tris": 2338,
+ "parts": 43,
+ "parts_skipped": 4,
+ "mean_abs_loggain": 3.0769,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 15.0,
+  "gain_max": 6.0,
+  "keep_contrast": true,
+  "contrast_max": 2.5,
+  "krige": true,
+  "shrink": 40.0
+ },
+ "parts_stats": [
+  {
+   "part": "gauntlet_l",
+   "n": 102,
+   "st": 17,
+   "trend": [
+    -2.31,
+    -0.576,
+    0.973
+   ],
+   "conf_mean": 0.942
+  },
+  {
+   "part": "shieldplate",
+   "n": 18,
+   "st": 5,
+   "trend": [
+    -0.14,
+    -0.618,
+    1.037
+   ],
+   "conf_mean": 0.906
+  },
+  {
+   "part": "shieldrune",
+   "skip": true,
+   "n": 12,
+   "st": 4
+  },
+  {
+   "part": "shieldrune2",
+   "skip": true,
+   "n": 12,
+   "st": 4
+  },
+  {
+   "part": "vambrace_l",
+   "n": 20,
+   "st": 5,
+   "trend": [
+    -0.278,
+    -0.425,
+    0.92
+   ],
+   "conf_mean": 0.902
+  },
+  {
+   "part": "pauldron0_l",
+   "n": 146,
+   "st": 33,
+   "trend": [
+    1.021,
+    -0.524,
+    0.846
+   ],
+   "conf_mean": 0.898
+  },
+  {
+   "part": "pauldron1_l",
+   "n": 146,
+   "st": 16,
+   "trend": [
+    1.434,
+    -0.466,
+    0.821
+   ],
+   "conf_mean": 0.863
+  },
+  {
+   "part": "pauldron2_l",
+   "n": 146,
+   "st": 15,
+   "trend": [
+    -1.087,
+    -0.514,
+    0.888
+   ],
+   "conf_mean": 0.873
+  },
+  {
+   "part": "upperarm_l",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    -0.495,
+    -0.431,
+    0.87
+   ],
+   "conf_mean": 0.913
+  },
+  {
+   "part": "gauntlet_r",
+   "n": 102,
+   "st": 37,
+   "trend": [
+    2.489,
+    -0.415,
+    0.604
+   ],
+   "conf_mean": 0.96
+  },
+  {
+   "part": "blade",
+   "n": 12,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.374
+  },
+  {
+   "part": "fuller",
+   "skip": true,
+   "n": 12,
+   "st": 0
+  },
+  {
+   "part": "grip",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    0.662,
+    -0.395,
+    0.693
+   ],
+   "conf_mean": 0.959
+  },
+  {
+   "part": "guard",
+   "n": 12,
+   "st": 6,
+   "trend": [
+    0.021,
+    -0.416,
+    0.769
+   ],
+   "conf_mean": 0.968
+  },
+  {
+   "part": "pommel",
+   "n": 16,
+   "st": 5,
+   "trend": [
+    -0.668,
+    -0.42,
+    0.798
+   ],
+   "conf_mean": 0.976
+  },
+  {
+   "part": "vambrace_r",
+   "n": 20,
+   "st": 9,
+   "trend": [
+    -0.012,
+    -0.363,
+    0.723
+   ],
+   "conf_mean": 0.938
+  },
+  {
+   "part": "pauldron0_r",
+   "n": 146,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.389
+  },
+  {
+   "part": "pauldron1_r",
+   "n": 146,
+   "st": 13,
+   "trend": [
+    -0.027,
+    -0.436,
+    0.74
+   ],
+   "conf_mean": 0.849
+  },
+  {
+   "part": "pauldron2_r",
+   "n": 146,
+   "st": 17,
+   "trend": [
+    -0.859,
+    -0.406,
+    0.665
+   ],
+   "conf_mean": 0.871
+  },
+  {
+   "part": "upperarm_r",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    -0.358,
+    -0.399,
+    0.78
+   ],
+   "conf_mean": 0.914
+  },
+  {
+   "part": "belt",
+   "n": 28,
+   "st": 13,
+   "trend": [
+    0.455,
+    -0.52,
+    0.737
+   ],
+   "conf_mean": 0.938
+  },
+  {
+   "part": "cape",
+   "n": 26,
+   "st": 7,
+   "trend": [
+    0.544,
+    -0.482,
+    0.852
+   ],
+   "conf_mean": 0.887
+  },
+  {
+   "part": "chest.002",
+   "n": 286,
+   "st": 100,
+   "trend": [
+    0.388,
+    -0.595,
+    1.004
+   ],
+   "conf_mean": 0.892
+  },
+  {
+   "part": "crest",
+   "n": 18,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.402
+  },
+  {
+   "part": "helm",
+   "n": 34,
+   "st": 10,
+   "trend": [
+    0.072,
+    -0.264,
+    0.61
+   ],
+   "conf_mean": 0.876
+  },
+  {
+   "part": "helmtop",
+   "n": 212,
+   "st": 21,
+   "trend": [
+    9.144,
+    15.771,
+    -15.765
+   ],
+   "conf_mean": 0.853
+  },
+  {
+   "part": "visor",
+   "skip": true,
+   "n": 12,
+   "st": 3
+  },
+  {
+   "part": "waist",
+   "n": 28,
+   "st": 13,
+   "trend": [
+    0.697,
+    -0.448,
+    1.001
+   ],
+   "conf_mean": 0.918
+  },
+  {
+   "part": "knee_l",
+   "n": 102,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.35
+  },
+  {
+   "part": "boot_l",
+   "n": 18,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.299
+  },
+  {
+   "part": "greave_l",
+   "n": 20,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.339
+  },
+  {
+   "part": "thigh_l.001",
+   "n": 20,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.375
+  },
+  {
+   "part": "knee_r",
+   "n": 102,
+   "st": 21,
+   "trend": [
+    1.468,
+    -0.513,
+    0.401
+   ],
+   "conf_mean": 0.946
+  },
+  {
+   "part": "boot_r",
+   "n": 18,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.415
+  },
+  {
+   "part": "greave_r",
+   "n": 20,
+   "st": 7,
+   "trend": [
+    0.596,
+    -0.425,
+    0.584
+   ],
+   "conf_mean": 0.909
+  },
+  {
+   "part": "thigh_r.001",
+   "n": 20,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.402
+  },
+  {
+   "part": "skirt",
+   "n": 28,
+   "st": 5,
+   "trend": [
+    -1.081,
+    -0.454,
+    0.881
+   ],
+   "conf_mean": 0.8
+  },
+  {
+   "part": "tabard0",
+   "n": 12,
+   "st": 3,
+   "trend": [
+    -0.526,
+    -0.488,
+    0.935
+   ],
+   "conf_mean": 0.937
+  },
+  {
+   "part": "tabard1",
+   "n": 12,
+   "st": 3,
+   "trend": [
+    -0.343,
+    -0.44,
+    0.733
+   ],
+   "conf_mean": 0.93
+  },
+  {
+   "part": "tabard2",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.475
+  },
+  {
+   "part": "tabard3",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    -0.524,
+    -0.449,
+    0.7
+   ],
+   "conf_mean": 0.943
+  },
+  {
+   "part": "tasset_l",
+   "n": 18,
+   "st": 6,
+   "trend": [
+    -0.537,
+    -0.44,
+    0.9
+   ],
+   "conf_mean": 0.928
+  },
+  {
+   "part": "tasset_r",
+   "n": 18,
+   "st": 3,
+   "trend": [
+    0.351,
+    -0.414,
+    0.77
+   ],
+   "conf_mean": 0.875
+  }
+ ]
+}

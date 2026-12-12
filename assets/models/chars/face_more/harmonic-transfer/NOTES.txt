@@ -1,0 +1,106 @@
+主角臉部建模新方法 key=harmonic-transfer：調和映射（圓盤參數化）＋特徵點 TPS 校正，把 ICT 拓樸的結果轉成 MPFB 拓樸
+================================================================================================
+日期：2026-12-12　執行：Claude　沒有 commit；沒改既有共用 src、既有 GLB、facesite/index.html。
+程式：src/face_more_harmonic-transfer.py（純 numpy／scipy；DGX face-more 容器，包 ~/projects/facemethods_run.sh）
+      gt（標準答案）、hero（主角）；網頁圖 figs／skin 在本機，圖的程式 src/face_more_b8_figs.py（第 8 批兩個 key 共用）
+調查文件：SURVEY2.md 第 8 批（候選表 #45）。
+
+一、要解決的問題
+  ict3dmm 是目前最準的方法，但輸出是 ICT 拓樸（26719 頂點），遊戲用的是 MPFB 拓樸（01-hero 頭頸 6360 頂點，有綁骨、貼圖 UV）。
+  要把「ICT 的臉形」搬到「MPFB 的網格」上，而且不能讓 MPFB 的唇線、眼瞼、鼻翼滑到別的地方。
+
+二、原理與地理對應
+  地圖投影＋橡皮膜校正（rubber-sheeting）。兩張不同測繪系統的地圖（ICT 網格、MPFB 網格）各自投影到同一個圓盤
+  （調和映射＝每個點是鄰點的加權平均，像等角投影一樣不會摺疊），再用同名控制點做 2D 薄板樣條（TPS）橡皮膜校正，讓兩張圖的「經緯度」對齊；
+  最後 MPFB 每個頂點到 ICT 圖上同一經緯度讀 3D 位置。
+
+三、實作要點（最後採用的版本）
+  0. 焊接：GLB 頂點在 UV 接縫是分開的（主角 74 個），先依位置焊接，轉完再拆回原順序。
+  1. 粗對：MPFB 同名點（眼角、嘴角、鼻翼、耳屏、耳垂、sn、鼻根、鼻尖、me、口裂）→ ICT 結果上同名的 iBUG 頂點，3D TPS（smoothing 1）。只當起點。
+     GT 驗證時 MPFB 起點＝主角 01-hero 頭頸，先用主角 model_points ↔ GT 模型點 TPS（smoothing 5）推到模型 m00 座標。
+  2. 切圓盤：兩個網格用同一個 3D 範圍（用 ICT 同名點定）：耳屏前 6 mm（YT）、鼻根上 40 mm、me 下 25 mm（ZB）；
+     「正面看不到」（同一 (x,z) 最前面的 Y 比它前 3 mm 以上）的面去掉；取含鼻尖的最大連通塊。內部洞（眼、嘴、鼻孔）加中心點扇形補起來。
+  3. 參數化：外邊界依 3D 弧長貼到單位圓（起點＝下巴正下方，方向統一成正面逆時針）；內部解平均值座標（Floater mean-value）調和映射（稀疏線性方程）。
+  4. 校正：18 個同名點（13 個具名點＋5 個中線半標點 g／ls／li／sl／pg；ICT 端半標點＝粗對後最近的 ICT 圓盤點）→ 2D TPS（smoothing 1e-5，外圓 24 點固定）。
+  5. 取樣：MPFB 圓盤頂點在 ICT 圓盤找所在三角形（重心座標，KD 樹找 24 個候選），取 ICT 3D 位置。落在補洞區的頂點 → ICT 圓盤最近點。
+  6. 臉附近的內面（MPFB 鼻孔裡、唇內緣、眼瞼內緣：正面看不到、離圓盤 < 15 mm）：跟附近圓盤頂點的位移走（反距離平方加權 8 鄰點）。
+  7. 其餘外圍：（同名點＋500 個圓盤對應點）3D TPS（smoothing 2）；離 ICT 表面 < 10 mm 且法線一致的頂點貼上 ICT 表面
+     （權重 clip((10−d)/4)×clip((cos−0.2)/0.3)）。耳朵區（|x| > 60 mm、me 上 20 mm 以上）只跟 TPS、不貼面。
+  8. 主角版多一步：離圓盤 25 mm 以內用轉換結果，25～60 mm smoothstep 漸變回原本 MPFB（後腦、脖子保持原形，頭髮、衣服才套得上）。
+  9. 評分網格：轉好的 MPFB 皮膚＋ICT 眼球＋「口腔袋」（ICT 嘴唇區整片往後退 4 mm，只會從 MPFB 嘴縫露出來）。
+     遊戲裡眼球、口腔本來就是獨立物件；MPFB 身體網格的嘴是開口，不補的話深度格會從嘴縫看穿到後腦（v01 嘴縫格 −50 mm）。
+  參數（環境變數）：HT_HOLE=closest（預設）／idw、HT_RIM=0（預設）／1、HT_BACK=-2（預設＝關）、HT_DEBUG=1 印圓盤與翻面分類。
+
+四、標準答案驗證（FM_CAM=ba、不用 ICP；驗收組 v01～v04；單位 mm）
+  輸入：ict3dmm（σ_sil 15、截尾 20，跟 ict3dmm/NOTES 同設定）在每顆頭的結果，由 inner-datum gt 重新擬合存成
+        face_more/inner-datum/ict/<頭>_ba.npz（數字跟 ict3dmm 原本 eval_test_ba_g20 完全一樣）。
+                               固定點 中位／P90   中線 RMS   正面深度 中位／P90
+  ICT 原拓樸（ict3dmm）        0.55／2.46         1.39       1.23／2.98
+  ★ 轉成 MPFB（本方法）        0.69／2.87         1.45       1.30／3.35
+  對照：TPS 粗對＋最近點投影   0.54／3.52         6.48       1.54／4.64
+  中性模型（不量）             1.72／3.59         4.10       2.07／6.36
+  點深度工具（GT_LOG h03）     1.0／3.0（具名點 ΔY，量法不同）  2.0
+  ★ 轉換損失（本方法 − ICT）：固定 +0.14／+0.41、中線 +0.06、正面深度 +0.07／+0.37
+    最近點投影的損失：        固定 −0.01／+1.06、中線 +5.09、正面深度 +0.31／+1.66
+  用 inner-datum 新相機的 ict3dmm 再轉：損失 固定 +0.14／+1.23、中線 +0.02、面 +0.13／+0.61（eval_test_innerrel.json）。
+  Lee 掃描頭（解出相機；ICT 結果本身被相機偏差拖累）：損失 固定 −1.54／−0.22、中線 +0.05、面 +0.23／+0.37
+    （固定點變好是因為 MPFB 耳朵比 ICT 擬合的耳朵接近 Lee）。eval_lee_ba.json。
+  3D 翻面三角形（轉後法線跟粗對 MPFB 反向）：v01 2043、v02 1213、v03 1029、v04 989、Lee 1227、主角 1174（共 12514 個三角形）。
+  每顆頭 3.3～4.2 秒。
+
+五、試過但沒採用的變體（都有實測）
+  a. 圓盤只到耳屏前 12 mm、me 下 12 mm，外圍貼面 6 mm（第一版）：v01 下巴下面、下顎邊 ±20～50 mm，中線損失 +0.34、正面 P90 +0.52 → 範圍放大。
+  b. 不補口腔袋：v01 嘴縫格看穿 −50 mm，正面 RMS 13 mm（ROI 內）。
+  c. 耳朵也貼 ICT 表面：v01 ear_bot_L 誤差 +8.45 mm（貼到 ICT 耳朵別的地方）→ 耳朵只跟 TPS 後 +0.40。
+  d. 所有外圍（含內面）都貼 ICT 表面：主角鼻孔、唇內緣被貼到外表面，算圖鼻下有拉扯 → 改成第 6 步（內面跟鄰點位移）。
+     「內面」第一次用「正面看不到」判斷，把整個後腦都算進去（外圍貼面只剩 50／248）→ 加「離圓盤 < 15 mm」。
+  e. HT_HOLE=idw（落洞頂點跟鄰點位移，不用最近點）：主角翻面 1013→998 沒少，固定點 P90 損失 0.40→1.26（眼角、嘴角就在洞緣上）→ 不用。
+  f. HT_BACK=0.0（背向的面不放進圓盤）：主角翻面 998→815，但驗收組固定點 P90 損失 0.40→1.02、面 P90 0.39→0.57 → 不用；HT_BACK=0.2 翻面 876。
+  g. HT_RIM=1（眼、嘴開口環各 16 點弧長對應當控制點）：主角翻面 815→1642、相對位移最大 61 mm，變差 → 不用（環的起點／方向或兩邊開口大小差太多，TPS 被拉扭）。
+
+六、結論（不誇大）
+  1. 數值上：轉換損失中位數、中線 ≤ 0.14 mm，達到「< 0.3 mm」；P90 0.37～0.41 mm 略超（嘴縫、眼瞼緣、下顎邊，以及 MPFB 臉部只有約 3500 頂點的弦高誤差）。
+     跟直接投影最近點比，中線損失從 +5.1 降到 +0.06 mm：最近點會把唇線、鼻樑兩側的頂點滑到錯的特徵上，調和映射＋控制點不會。
+  2. 但主角版看得到瑕疵：約 9%（1000 上下）的小三角形翻面，集中在眼瞼緣、鼻孔、上唇（MPFB 這裡三角形很密，0.6 mm² 等級），
+     貼膚色圖的鼻下、上唇有拉扯。原因：兩邊開口（眼、嘴、鼻孔）的形狀和大小不同，ICT 開口邊緣的面往內捲，
+     MPFB 邊緣的密三角形取樣到捲回去的面就翻面；正面深度格的評分看不出這種小摺疊，所以標準答案數字好、圖不好。
+  3. 用途：ICT 拓樸的結果（ict3dmm，之後 gp-posterior、ens-assim）可以用這支轉成遊戲網格，大面形狀精度幾乎不掉；
+     但要拿進遊戲前，開口附近還要修（見八）。
+
+七、主角
+  - 輸入：face_more/ict3dmm/hero.npz → 01-hero 頭頸 6360 頂點。圓盤 MPFB 3532／ICT 4976 頂點，參數域摺疊 1／0，取樣 3145、落洞 387、外圍貼面 215／1076；
+    翻面 1174；相對原本 MPFB 位移 中位 6.9、P90 16.0、最大 30.6 mm（ict3dmm 主角臉形跟現在的 MPFB 主角本來就差很多）。
+  - 輸出：01-hero_harmonic-transfer.glb（只改 01-hero 身體網格頭頸頂點位置／法線，其餘不動；寫法沿用 leveling 的 write_hero_glb）。
+
+八、問題／下一步
+  - 開口附近翻面（上面六.2）：下一步建議在開口環上做「曲線對曲線」對應時，先把兩邊開口環各自參數化成同一個小圓再對（不是在大圓盤上用 TPS 拉），
+    或轉完在開口 5 mm 帶做一次以 MPFB 原形為目標的拉普拉斯平滑（保留內面形狀）。
+  - 眼球、牙齒、眉毛等獨立物件沒有跟著移動（頭形改了 7 mm 等級，眼球要另外對到新眼窩）。
+  - 耳朵只跟 TPS（拓樸不同），耳朵形狀還是 MPFB 的。主角版外圍 25～60 mm 漸變回原形，頭殼不是 ICT 的。
+  - ict3dmm 主角結果本身是 AI 照片擬合（|w| 偏大），本方法只負責拓樸轉移，不改善臉形。
+
+九、輸出檔（全部在 face_more/harmonic-transfer/）
+  - eval_test_ba.json（驗收組正式數字；rows＝每顆頭 ict／harmonic／closest 三組指標，info＝圓盤大小、翻面數等）
+  - eval_test_innerrel.json（新相機版）、eval_lee_ba.json（Lee）
+  - gt_v01_ba.npz（v01 過程資料：Vn 轉後、Tm、Tw 焊接後三角形、Vi/Ti/TPi ICT、W0 粗對、uv_m／uv_i 圓盤座標、q 校正後、md、cm/ci/cn 控制點）
+  - hero_proc.npz（主角同上＋Vh 原本 MPFB）、hero_mpfb.npz（主角 MPFB 拓樸網格，模型座標 mm）、hero.txt
+  - 01-hero_harmonic-transfer.glb、skin/（貼膚色算圖原檔，本機 Blender 4.2 算）
+  - logs/（DGX 與本機每次執行的輸出，含五的各變體）
+  - 程式：src/face_more_harmonic-transfer.py、src/face_more_b8_figs.py
+  - 網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\harmonic-transfer_proc.jpg、harmonic-transfer_skin.jpg
+
+十、重跑（照抄）
+  先要有 ict3dmm 每顆頭結果（inner-datum gt 產生 DGX out/inner-datum/ict/<頭>_ba.npz、<頭>_innerrel.npz）：
+    cd ~/projects/face-more && ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_inner-datum.py gt --set test --tag test
+  驗收組：
+    cd ~/projects/face-more && ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_harmonic-transfer.py gt --heads v01,v02,v03,v04 --tag test
+    … 同上加 --var innerrel（新相機版）
+  Lee：… face_more_harmonic-transfer.py gt --heads lee --tag lee
+  主角：… face_more_harmonic-transfer.py hero
+  變體：加 -e HT_HOLE=idw ／ -e HT_BACK=0.0 ／ -e HT_RIM=1 ／ -e HT_DEBUG=1（docker compose run 的參數）
+  貼膚色算圖（本機）：
+    set FS_VT=Standard FS_EXPO=-1 FS_RES=1000 FS_SAMPLES=128 FS_THREADS=6，
+    python <scratchpad>/local_run.py "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe" -b --python src/face_skin_render.py -- <jobs.json> <out>
+    jobs.json：{"hero": "<專案>/assets/models/chars/01-hero.glb", "jobs": [{"key": "harmonic-transfer", "rows": [{"name": "a", "kind": "hero",
+               "path": "<專案>/assets/models/chars/face_more/harmonic-transfer/01-hero_harmonic-transfer.glb", "skin": "tex"}]}]}
+    算圖複製到 face_more/harmonic-transfer/skin/ 後：python -X utf8 src/face_more_harmonic-transfer.py skin ／ figs

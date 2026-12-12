@@ -1,0 +1,102 @@
+{
+ "opts": {
+  "it": 1,
+  "rad": 8.0,
+  "wr": 4.0,
+  "h": 1.25,
+  "sig": 1.0,
+  "dmax": 12.0,
+  "smooth": 10,
+  "views": "front+q34L+q34R+side",
+  "outer": 1,
+  "inner": 0,
+  "ivw": "q34L+q34R",
+  "isearch": 12.0,
+  "iprior": 8.0,
+  "irel": 2.0,
+  "icheek": 1,
+  "iw": 1.0,
+  "fp": 0,
+  "fpw": 3.0
+ },
+ "summary": {
+  "fixed_med": 0.91,
+  "fixed_p90": 3.28,
+  "mid_rms": 5.35,
+  "surf_med": 2.3,
+  "surf_p90": 6.47,
+  "surf_rms": 8.74,
+  "surf_bias": -1.57,
+  "cover": 1.0,
+  "model_fixed_med": 0.87,
+  "model_fixed_p90": 2.76,
+  "model_mid_rms": 6.26,
+  "model_surf_med": 2.16,
+  "model_surf_p90": 6.78,
+  "model_surf_rms": 6.69
+ },
+ "rows": [
+  {
+   "head": "t01",
+   "label": "rim-poisson",
+   "cover": 1.0,
+   "surf_med": 2.299092235654186,
+   "surf_p90": 6.466498653076417,
+   "surf_rms": 8.735439621171011,
+   "surf_bias": -1.5685773248259491,
+   "model_surf_med": 2.157141255274709,
+   "model_surf_p90": 6.782641632392186,
+   "model_surf_rms": 6.685807555803217,
+   "mid_rms": 5.346755958883934,
+   "mid_rows": 236,
+   "mid_rows_all": 237,
+   "model_mid_rms": 6.260051798514887,
+   "fixed_med": 0.908949127141903,
+   "fixed_p90": 3.2804864891492316,
+   "fixed_hit": 13,
+   "model_fixed_med": 0.8657541877561643,
+   "model_fixed_p90": 2.7644853357002117,
+   "fixed": {
+    "eye_out_R": -0.28,
+    "eye_in_R": 0.08,
+    "eye_in_L": 0.73,
+    "eye_out_L": 0.73,
+    "mouth_R": 3.4,
+    "mouth_L": 2.79,
+    "lip_peak_R": -0.91,
+    "lip_peak_L": -2.81,
+    "ala_R": -0.48,
+    "ala_L": -1.14,
+    "tragus_R": -1.37,
+    "tragus_L": -0.41,
+    "ear_bot_R": -3.92,
+    "ear_bot_L": null
+   },
+   "log": [
+    {
+     "outer": {
+      "front": [
+       238,
+       3.9751132893827865
+      ],
+      "q34L": [
+       125,
+       2.548542884529835
+      ],
+      "q34R": [
+       130,
+       3.1021940990311387
+      ],
+      "side": [
+       159,
+       2.759315789353833
+      ]
+     },
+     "move_med": 0.03846288257440361,
+     "move_max": 2.6990771944299206
+    }
+   ]
+  }
+ ],
+ "cam": "ba"
+}

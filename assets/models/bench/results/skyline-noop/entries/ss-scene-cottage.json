@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-cottage",
+ "name": "劇情場景・她的家",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "skyline-noop",
+ "model": "assets/models/bench/methods/skyline-layout/noop/ss-scene-cottage.glb",
+ "tris": 37682,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:59:54",
+ "view": {
+  "loc": [
+   -5.125,
+   -7.5,
+   1.625
+  ],
+  "yaw": -20.0,
+  "pitch": 0.0,
+  "lens": 20.0,
+  "fit_obj": 0.676
+ },
+ "camera": {
+  "loc": [
+   -5.125,
+   -7.5,
+   1.625
+  ],
+  "target": [
+   -4.783,
+   -6.5603,
+   1.625
+  ],
+  "lens": 20.0
+ },
+ "concept": "assets/concept/story-souls/scene-cottage.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.5334782661014531,
+  "depth_rho": 0.7596901957070116,
+  "struct": 0.9000301034821642,
+  "hist_inter": 0.22629726080246915,
+  "de_grid": 6.742933156280437,
+  "dL": 1.72508210714388,
+  "db": 4.113220046727015,
+  "edge_c": 0.03722691161866931,
+  "edge_r": 0.03057348560079444,
+  "edge_ratio": 0.8212737579193066,
+  "sky_frac": 0.21926842206790123,
+  "sub": {
+   "lay": 0.5557971101690885,
+   "rho": 0.7596901957070116,
+   "struct": 0.7500752587054105,
+   "col": 0.5288619659477292,
+   "det": 0.8212737579193066
+  },
+  "total": 64.37038242156554
+ }
+}

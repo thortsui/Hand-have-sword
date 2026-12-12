@@ -1,0 +1,61 @@
+22:55:53 | INFO: Data are loaded, start creating Blender stuff
+22:55:53 | INFO: Blender create Mesh node pelvis
+22:55:53 | INFO: Blender create Mesh node body
+22:55:53 | INFO: Blender create Mesh node arm_l
+22:55:53 | INFO: Blender create Mesh node fore_l
+22:55:53 | INFO: Blender create Mesh node shield
+22:55:53 | INFO: Blender create Mesh node arm_r
+22:55:53 | INFO: Blender create Mesh node fore_r
+22:55:53 | INFO: Blender create Mesh node sword
+22:55:53 | INFO: Blender create Mesh node head
+22:55:53 | INFO: Blender create Mesh node glow_eye_l
+22:55:53 | INFO: Blender create Mesh node glow_eye_r
+22:55:53 | INFO: Blender create Mesh node leg_l
+22:55:53 | INFO: Blender create Mesh node shin_l
+22:55:53 | INFO: Blender create Mesh node leg_r
+22:55:53 | INFO: Blender create Mesh node shin_r
+22:55:53 | INFO: glTF import finished in 0.02s
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:55:54 | INFO: Starting glTF 2.0 export
+22:55:54 | INFO: Extracting primitive: pelvis
+22:55:54 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:54 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:54 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:54 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:54 | INFO: Primitives created: 4
+22:55:54 | INFO: Extracting primitive: body
+22:55:54 | INFO: Primitives created: 3
+22:55:54 | INFO: Extracting primitive: arm_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: fore_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: shield
+22:55:54 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: arm_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: fore_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: sword
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: head
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: glow_eye_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: glow_eye_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: leg_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: shin_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: leg_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: shin_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Finished glTF 2.0 export in 0.09954714775085449 s
+
+[carve] {"runs": 50, "segs_front": 58, "seg_len_w": 1.71, "segs_mirror": 8, "side_cuts": 11, "snap_segs": 27, "id": "ss-skeleton", "tris0": 5804, "tris1": 6997, "segs_done": 63, "segs_total": 66, "verts_moved": 279, "wid": 0.026705270679889797, "diag": 2.2254392233241496, "nonmanifold0": 228, "nonmanifold1": 235, "degen0": 0, "degen1": 0, "gain": 3.0, "sel_len": 724.0999999999997, "n_lines": 39, "params": {"crease": 0.0, "rdp": 1.0, "snap": 1.5, "w": 0.012, "depth": 1.0, "ridge": 0.8, "cavity": 0.55, "mirror": 1, "cap": 1.45}}
+Blender 4.3.2
+
+Blender quit
+

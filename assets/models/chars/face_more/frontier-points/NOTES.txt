@@ -1,0 +1,49 @@
+方法 frontier-points：前沿點（Cipolla & Giblin）當新測站加進 krig（第 1 批「剪影的微分幾何」，2026-12-12，Claude）
+=====================================================================================================
+程式：src/face_more_frontier-points.py（驅動）、src/face_more_rimkit.py 的 frontier_points()／contour_extrema()／tri2()（第 1 批共用）。
+     krig 流程直接 import face_more_krig.py（唯讀，沒改）。沒改共用 src、既有 GLB、facesite/index.html；沒 commit。不用 AI。
+DGX：~/projects/face-more（fm 容器），輸出 work/out/frontier-points/；全部經 facemethods_run.sh。
+
+一、方法（一步一步）
+ ① 6 對視角（正×3/4左、正×3/4右、正×側、3/4左×3/4右、3/4左×側、3/4右×側）。弱透視相機下，一對視角的所有極平面互相平行，
+    法線 n＝normalize(d₁×d₂)。曲面上法線 ∥ n 的點同時在兩張的 rim 上＝前沿點，兩張剪影在那裡都跟同一個極平面相切。
+ ② 每張剪影輪廓（次像素、每 0.5 mm 一點、平滑）算 c＝n·X（射線上任一點都一樣，因為 n ⊥ 視線），找 c 的區域極值（突出度 ≥0.3～0.8 mm，
+    窗口 ±4 mm），外法線要跟 n 的投影平行（|cos|>0.85），去掉照片邊框（頭頂、脖子被裁掉的直線）。
+ ③ 兩張的極值 c 相差 <1.5 mm、外法線同號 → 配成一對，兩條射線中點三角測量；第三、四張投影要落在剪影內；離模板 <20 mm。
+ ④ σ：兩台相機各擾動（旋轉 0.4°、平移 1.5 px、尺度 0.4%）＋像素 1 px，蒙地卡羅 40 次的標準差；
+    測站 ΔY＝Y − 趨勢 Y(x,z)，σ²＝σY²＋(∂Y/∂z·σz)²＋(∂Y/∂x·σx)²＋0.5²，跟 krig 的測站（側面剖面、3/4 輪廓、標點）一起做殘差克利金
+    （krig 最佳參數 ℓx 15、ℓz 8、sill 4＋標點），跟不加的比較。
+
+二、地理對應
+ - 大地測量的「切線交會」：兩個測站各自對同一座山量地平線的切線方向，兩條切線交會的點就是山頂（不用在山頂立標）。
+ - 前沿點就是剪影版的交會點：不需要標點、不需要紋理，純幾何的真表面點。
+
+三、結果（標準答案，FM_CAM=ba、不做 ICP）
+ - 調整組 t01～t08（prom 0.3）：每顆頭前沿點 0 個。驗收組 v01～v04：0 個。主角：1 個（3/4 右×側，在下巴底下 z≈1492，離趨勢面 >15 mm，沒用）。
+ - 所以 krig＋前沿點＝krig（完全一樣）：
+                              固定點 中位／P90   中線 RMS   正面深度 中位／P90
+   krig＋前沿點（＝krig）     1.27／3.14         2.08       1.58／4.00
+   中性模型（不量）           1.72／3.59         4.10       2.07／6.36
+   點深度工具 h03             1.0／3.0           2.0        （點籠面 RMS ~3.9）
+   ict3dmm                    0.55／2.5          1.4        1.2／3.0
+   krig                       1.27／3.14         2.08       1.58／4.00
+ - 診斷（t01，未去邊框前）：每對視角的 |n·Z|＝0.999～1.000，極平面全是水平面。剪影上的 c 極值只有：照片上下邊框（頭頂、脖子被裁）、
+   正面剪影的兩個耳朵上緣和耳垂（只在正面是外剪影，3/4、側面看是在剪影裡面，配不到）。側面剖面沒有高度的區域極值（鼻子下緣是往後往下斜）。
+
+四、結論
+ - 前沿點在現在的照片組合下「幾何退化」：4 張照片全部繞垂直軸水平環繞，前沿點只會出現在「法線朝正上／正下、而且兩張都在外剪影」的地方，
+   臉上幾乎沒有這種點（頭頂被裁掉／主角是頭髮、下巴底接脖子）。所以這個方法拿不到新測站，對誤差完全沒有影響。
+ - 要讓它有用，需要有「上下」角度差的照片（例如俯拍 30°、仰拍 30° 各一張）：極平面會斜切過臉，鼻樑、顴骨、下巴前緣都會出前沿點。
+   主角照片是 AI 生成的，可以再生成俯拍／仰拍版本；但 GT 驗證也要多算兩張圖（要改 GT 算圖程式，本次沒做）。
+ - 程式已經完整（配對、三角測量、σ、進 krig），有新視角時直接加進 views 就能用。
+
+五、檔案
+ - eval_test.json（正式：每顆頭、krig vs krig＋fp、前沿點統計）、eval_tune.json
+ - hero/hero_frontier-points.npz（主角＝krig＋前沿點，實際等於 krig）、hero/hero_krig.npz、hero/hero_model.npz、hero/hero_fp.json、hero/hero_stations_*.npy
+ - frontier-points_proc.jpg、frontier-points_skin.jpg、renders/
+ - 網頁圖：scratchpad/facesite/img/frontier-points_proc.jpg、frontier-points_skin.jpg
+
+六、重跑
+  cd ~/projects/face-more
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_frontier-points.py gt --set test --opts prom=0.3 --tag test
+  （hero：gt --set test 換成 hero）

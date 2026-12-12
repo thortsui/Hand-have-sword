@@ -1,0 +1,21 @@
+# sil-deform（剪影驅動變形）在 DGX 跑變形用。正本在專案 assets/models/bench/methods/sil-deform/src/dgx/，
+# 複製到 DGX ~/projects/sword-bench-methods/sil-deform/。沿用 face-more:1 映像（只用它的 numpy／scipy／PIL，CPU），不常駐、無 port。
+# 工作目錄是 bench 的專案副本 ~/projects/sword-bench/workspace（dgx.sh push 推上去的）。
+#   docker compose run --rm -T deform python3 assets/models/bench/methods/sil-deform/src/sil_deform.py monsters
+services:
+  deform:
+    image: face-more:1
+    entrypoint: []
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+      PYTHONIOENCODING: utf-8
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "4"
+      BENCH_FONT: /fonts/NotoSansCJK-Regular.ttc
+    volumes:
+      - /home/ethan/projects/sword-bench/workspace:/work
+      - /usr/share/fonts/opentype/noto:/fonts:ro
+    working_dir: /work
+    mem_limit: 16g
+    cpus: 4

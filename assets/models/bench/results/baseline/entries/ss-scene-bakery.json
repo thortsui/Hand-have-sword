@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-bakery",
+ "name": "劇情場景・麵包店",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "baseline",
+ "model": "assets/models/story-souls/scenes/bakery_tex.gltf",
+ "tris": 57175,
+ "bench": "bench-1",
+ "time": "2026-12-12 14:23:36",
+ "view": {
+  "loc": [
+   0.0,
+   -4.5,
+   2.075
+  ],
+  "yaw": 0.0,
+  "pitch": 1.88,
+  "lens": 24.0,
+  "fit_obj": 0.7108
+ },
+ "camera": {
+  "loc": [
+   0.0,
+   -4.5,
+   2.075
+  ],
+  "target": [
+   0.0,
+   -3.5005,
+   2.1078
+  ],
+  "lens": 24.0
+ },
+ "concept": "assets/concept/story-souls/scene-bakery.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.5942399004566961,
+  "depth_rho": 0.7990342729812909,
+  "struct": 0.8956704444058208,
+  "hist_inter": 0.5012538580246914,
+  "de_grid": 9.426252734309681,
+  "dL": -9.986189609078693,
+  "db": -2.9064611288288074,
+  "edge_c": 0.1041335650446872,
+  "edge_r": 0.07399453823237338,
+  "edge_ratio": 0.7105733698891404,
+  "sky_frac": 0.03460165895061729,
+  "sub": {
+   "lay": 0.6570665007611601,
+   "rho": 0.7990342729812909,
+   "struct": 0.7391761110145519,
+   "col": 0.6327987698334747,
+   "det": 0.7105733698891404
+  },
+  "total": 69.28539562793506
+ }
+}

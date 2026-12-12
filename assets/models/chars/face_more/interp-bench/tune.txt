@@ -1,0 +1,524 @@
+interp-bench 調參數（調整組 8 顆頭 × 3 次雜訊；快速格點指標＝臉部正面深度 |ΔY| mm）403 秒
+中性模型（不量）：中 2.40／P90 6.41／RMS 7.47
+  pts      raw idw  {"p": 1}                                 中   5.46 P90  16.55 RMS  10.35
+  pts      raw idw  {"p": 2}                                 中   4.84 P90  15.12 RMS   9.72
+  pts      raw idw  {"p": 3}                                 中   4.87 P90  14.19 RMS   9.42
+  pts      raw idw  {"p": 4}                                 中   4.77 P90  13.97 RMS   9.21
+  pts      raw idw  {"p": 6}                                 中   4.82 P90  13.76 RMS   9.02
+  pts      raw nn   {}                                       中   3.53 P90  11.97 RMS   8.26
+  pts      raw mc   {"T": 0.0, "lam": 0.001}                 中   5.68 P90  20.13 RMS  11.63
+  pts      raw mc   {"T": 0.0, "lam": 0.01}                  中   3.31 P90   9.70 RMS   6.36
+  pts      raw mc   {"T": 0.0, "lam": 0.1}                   中   3.49 P90   9.92 RMS   6.65
+  pts      raw mc   {"T": 0.0, "lam": 1}                     中   3.45 P90  10.49 RMS   6.89
+  pts      raw mc   {"T": 0.0, "lam": 10}                    中   3.47 P90  14.93 RMS   8.59
+  pts      raw mc   {"T": 0.0, "lam": 100}                   中   5.68 P90  19.58 RMS  11.67
+  pts      raw mc   {"T": 0.0, "lam": 1000}                  中   7.49 P90  23.18 RMS  14.13
+  pts      raw ts   {"T": 0.1, "lam": 0.01}                  中   3.60 P90  12.55 RMS   8.33
+  pts      raw ts   {"T": 0.1, "lam": 0.1}                   中   3.74 P90  13.20 RMS   8.61
+  pts      raw ts   {"T": 0.1, "lam": 1}                     中   4.20 P90  15.73 RMS   9.80
+  pts      raw ts   {"T": 0.1, "lam": 10}                    中   5.94 P90  17.14 RMS  10.89
+  pts      raw ts   {"T": 0.1, "lam": 100}                   中   7.47 P90  16.74 RMS  11.35
+  pts      raw ts   {"T": 0.25, "lam": 0.01}                 中   3.82 P90  13.44 RMS   8.74
+  pts      raw ts   {"T": 0.25, "lam": 0.1}                  中   3.99 P90  14.38 RMS   9.15
+  pts      raw ts   {"T": 0.25, "lam": 1}                    中   4.73 P90  16.82 RMS  10.36
+  pts      raw ts   {"T": 0.25, "lam": 10}                   中   6.84 P90  16.87 RMS  11.11
+  pts      raw ts   {"T": 0.25, "lam": 100}                  中   7.61 P90  16.75 RMS  11.41
+  pts      raw ts   {"T": 0.5, "lam": 0.01}                  中   4.04 P90  14.16 RMS   9.07
+  pts      raw ts   {"T": 0.5, "lam": 0.1}                   中   4.24 P90  15.32 RMS   9.59
+  pts      raw ts   {"T": 0.5, "lam": 1}                     中   5.37 P90  17.15 RMS  10.66
+  pts      raw ts   {"T": 0.5, "lam": 10}                    中   7.26 P90  16.76 RMS  11.25
+  pts      raw ts   {"T": 0.5, "lam": 100}                   中   7.66 P90  16.75 RMS  11.44
+  pts      raw ts   {"T": 0.75, "lam": 0.01}                 中   4.25 P90  14.67 RMS   9.30
+  pts      raw ts   {"T": 0.75, "lam": 0.1}                  中   4.46 P90  15.88 RMS   9.86
+  pts      raw ts   {"T": 0.75, "lam": 1}                    中   5.78 P90  17.16 RMS  10.80
+  pts      raw ts   {"T": 0.75, "lam": 10}                   中   7.40 P90  16.74 RMS  11.31
+  pts      raw ts   {"T": 0.75, "lam": 100}                  中   7.67 P90  16.75 RMS  11.45
+  pts      raw tps  {"kernel": "thin_plate_spline", "smooth": 0.0} 中   3.41 P90  10.39 RMS   6.88
+  pts      raw tps  {"kernel": "thin_plate_spline", "smooth": 0.1} 中   3.41 P90  10.39 RMS   6.88
+  pts      raw tps  {"kernel": "thin_plate_spline", "smooth": 1} 中   3.41 P90  10.38 RMS   6.88
+  pts      raw tps  {"kernel": "thin_plate_spline", "smooth": 10} 中   3.43 P90  10.50 RMS   6.93
+  pts      raw tps  {"kernel": "thin_plate_spline", "smooth": 100} 中   3.30 P90  13.24 RMS   7.97
+  pts      raw tps  {"kernel": "thin_plate_spline", "smooth": 1000} 中   4.77 P90  18.23 RMS  10.64
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 0.1} 中   5.34 P90  19.10 RMS  11.21
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 1} 中   7.34 P90  22.86 RMS  13.95
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 10} 中   7.90 P90  24.07 RMS  14.66
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 0.1} 中   3.59 P90  15.35 RMS   8.99
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 1} 中   5.75 P90  20.05 RMS  12.06
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 10} 中   7.56 P90  23.44 RMS  14.28
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中   3.48 P90  13.13 RMS   8.20
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 1} 中   4.68 P90  18.08 RMS  10.78
+  pts      raw mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 10} 中   7.04 P90  22.50 RMS  13.71
+  pts      raw ok   {"model": "gau", "rng": 15, "sill": 4}   中   5.72 P90  15.47 RMS   9.95
+  pts      raw ok   {"model": "gau", "rng": 15, "sill": 16}  中   5.12 P90  14.91 RMS   9.58
+  pts      raw ok   {"model": "gau", "rng": 15, "sill": 64}  中   4.94 P90  14.75 RMS   9.50
+  pts      raw ok   {"model": "gau", "rng": 15, "sill": 400} 中   4.90 P90  14.72 RMS   9.49
+  pts      raw ok   {"model": "gau", "rng": 15, "sill": 1600} 中   4.90 P90  14.71 RMS   9.49
+  pts      raw ok   {"model": "gau", "rng": 30, "sill": 4}   中   3.76 P90  13.48 RMS   8.44
+  pts      raw ok   {"model": "gau", "rng": 30, "sill": 16}  中   3.48 P90  11.01 RMS   7.59
+  pts      raw ok   {"model": "gau", "rng": 30, "sill": 64}  中   3.21 P90  10.05 RMS   7.23
+  pts      raw ok   {"model": "gau", "rng": 30, "sill": 400} 中   3.20 P90   9.87 RMS   7.17
+  pts      raw ok   {"model": "gau", "rng": 30, "sill": 1600} 中   3.49 P90  10.09 RMS   7.33
+  pts      raw ok   {"model": "gau", "rng": 60, "sill": 4}   中   3.69 P90  13.86 RMS   8.65
+  pts      raw ok   {"model": "gau", "rng": 60, "sill": 16}  中   3.69 P90  12.53 RMS   7.98
+  pts      raw ok   {"model": "gau", "rng": 60, "sill": 64}  中   4.94 P90  12.34 RMS   8.19
+  pts      raw ok   {"model": "gau", "rng": 60, "sill": 400} 中   5.81 P90  15.43 RMS   9.76
+  pts      raw ok   {"model": "gau", "rng": 60, "sill": 1600} 中   6.17 P90  17.32 RMS  10.56
+  pts      raw ok   {"model": "gau", "rng": 120, "sill": 4}  中   4.99 P90  17.12 RMS  10.35
+  pts      raw ok   {"model": "gau", "rng": 120, "sill": 16} 中   4.11 P90  16.36 RMS   9.23
+  pts      raw ok   {"model": "gau", "rng": 120, "sill": 64} 中   3.25 P90  15.47 RMS   8.40
+  pts      raw ok   {"model": "gau", "rng": 120, "sill": 400} 中   3.62 P90  13.75 RMS   7.96
+  pts      raw ok   {"model": "gau", "rng": 120, "sill": 1600} 中   4.96 P90  14.40 RMS   9.09
+  pts      raw ok   {"model": "gau", "rng": 240, "sill": 4}  中   6.41 P90  19.78 RMS  12.26
+  pts      raw ok   {"model": "gau", "rng": 240, "sill": 16} 中   6.05 P90  19.54 RMS  11.88
+  pts      raw ok   {"model": "gau", "rng": 240, "sill": 64} 中   5.22 P90  18.27 RMS  10.51
+  pts      raw ok   {"model": "gau", "rng": 240, "sill": 400} 中   4.09 P90  16.55 RMS   9.01
+  pts      raw ok   {"model": "gau", "rng": 240, "sill": 1600} 中   3.29 P90  16.03 RMS   8.46
+  pts      raw ok   {"model": "exp", "rng": 15, "sill": 4}   中   6.62 P90  16.17 RMS  10.52
+  pts      raw ok   {"model": "exp", "rng": 15, "sill": 16}  中   6.15 P90  15.93 RMS  10.28
+  pts      raw ok   {"model": "exp", "rng": 15, "sill": 64}  中   6.03 P90  15.80 RMS  10.21
+  pts      raw ok   {"model": "exp", "rng": 15, "sill": 400} 中   6.00 P90  15.77 RMS  10.20
+  pts      raw ok   {"model": "exp", "rng": 15, "sill": 1600} 中   5.99 P90  15.76 RMS  10.20
+  pts      raw ok   {"model": "exp", "rng": 30, "sill": 4}   中   4.88 P90  14.89 RMS   9.36
+  pts      raw ok   {"model": "exp", "rng": 30, "sill": 16}  中   4.15 P90  13.86 RMS   8.74
+  pts      raw ok   {"model": "exp", "rng": 30, "sill": 64}  中   3.92 P90  13.38 RMS   8.51
+  pts      raw ok   {"model": "exp", "rng": 30, "sill": 400} 中   3.85 P90  13.20 RMS   8.45
+  pts      raw ok   {"model": "exp", "rng": 30, "sill": 1600} 中   3.84 P90  13.18 RMS   8.44
+  pts      raw ok   {"model": "exp", "rng": 60, "sill": 4}   中   3.93 P90  14.28 RMS   8.98
+  pts      raw ok   {"model": "exp", "rng": 60, "sill": 16}  中   3.51 P90  12.60 RMS   8.13
+  pts      raw ok   {"model": "exp", "rng": 60, "sill": 64}  中   3.36 P90  11.64 RMS   7.73
+  pts      raw ok   {"model": "exp", "rng": 60, "sill": 400} 中   3.30 P90  11.27 RMS   7.59
+  pts      raw ok   {"model": "exp", "rng": 60, "sill": 1600} 中   3.29 P90  11.21 RMS   7.57
+  pts      raw ok   {"model": "exp", "rng": 120, "sill": 4}  中   4.08 P90  14.91 RMS   9.37
+  pts      raw ok   {"model": "exp", "rng": 120, "sill": 16} 中   3.59 P90  13.06 RMS   8.34
+  pts      raw ok   {"model": "exp", "rng": 120, "sill": 64} 中   3.41 P90  11.63 RMS   7.68
+  pts      raw ok   {"model": "exp", "rng": 120, "sill": 400} 中   3.32 P90  10.99 RMS   7.43
+  pts      raw ok   {"model": "exp", "rng": 120, "sill": 1600} 中   3.30 P90  10.89 RMS   7.39
+  pts      raw ok   {"model": "exp", "rng": 240, "sill": 4}  中   4.48 P90  16.06 RMS  10.01
+  pts      raw ok   {"model": "exp", "rng": 240, "sill": 16} 中   3.81 P90  14.31 RMS   8.91
+  pts      raw ok   {"model": "exp", "rng": 240, "sill": 64} 中   3.49 P90  12.34 RMS   7.96
+  pts      raw ok   {"model": "exp", "rng": 240, "sill": 400} 中   3.32 P90  11.22 RMS   7.47
+  pts      raw ok   {"model": "exp", "rng": 240, "sill": 1600} 中   3.29 P90  11.04 RMS   7.39
+  pts      raw ok   {"model": "sph", "rng": 15, "sill": 4}   中   6.47 P90  16.22 RMS  10.52
+  pts      raw ok   {"model": "sph", "rng": 15, "sill": 16}  中   5.98 P90  15.96 RMS  10.33
+  pts      raw ok   {"model": "sph", "rng": 15, "sill": 64}  中   5.87 P90  15.89 RMS  10.29
+  pts      raw ok   {"model": "sph", "rng": 15, "sill": 400} 中   5.85 P90  15.88 RMS  10.29
+  pts      raw ok   {"model": "sph", "rng": 15, "sill": 1600} 中   5.85 P90  15.88 RMS  10.29
+  pts      raw ok   {"model": "sph", "rng": 30, "sill": 4}   中   4.32 P90  14.35 RMS   8.93
+  pts      raw ok   {"model": "sph", "rng": 30, "sill": 16}  中   3.63 P90  12.73 RMS   8.19
+  pts      raw ok   {"model": "sph", "rng": 30, "sill": 64}  中   3.45 P90  11.94 RMS   7.91
+  pts      raw ok   {"model": "sph", "rng": 30, "sill": 400} 中   3.40 P90  11.69 RMS   7.82
+  pts      raw ok   {"model": "sph", "rng": 30, "sill": 1600} 中   3.39 P90  11.65 RMS   7.80
+  pts      raw ok   {"model": "sph", "rng": 60, "sill": 4}   中   3.70 P90  13.41 RMS   8.54
+  pts      raw ok   {"model": "sph", "rng": 60, "sill": 16}  中   3.35 P90  11.77 RMS   7.65
+  pts      raw ok   {"model": "sph", "rng": 60, "sill": 64}  中   3.23 P90  10.59 RMS   7.20
+  pts      raw ok   {"model": "sph", "rng": 60, "sill": 400} 中   3.17 P90  10.16 RMS   7.05
+  pts      raw ok   {"model": "sph", "rng": 60, "sill": 1600} 中   3.16 P90  10.10 RMS   7.03
+  pts      raw ok   {"model": "sph", "rng": 120, "sill": 4}  中   4.41 P90  15.84 RMS   9.78
+  pts      raw ok   {"model": "sph", "rng": 120, "sill": 16} 中   3.68 P90  13.97 RMS   8.58
+  pts      raw ok   {"model": "sph", "rng": 120, "sill": 64} 中   3.35 P90  11.88 RMS   7.60
+  pts      raw ok   {"model": "sph", "rng": 120, "sill": 400} 中   3.19 P90  10.74 RMS   7.11
+  pts      raw ok   {"model": "sph", "rng": 120, "sill": 1600} 中   3.16 P90  10.55 RMS   7.03
+  pts      raw ok   {"model": "sph", "rng": 240, "sill": 4}  中   5.00 P90  17.35 RMS  10.75
+  pts      raw ok   {"model": "sph", "rng": 240, "sill": 16} 中   4.21 P90  15.90 RMS   9.68
+  pts      raw ok   {"model": "sph", "rng": 240, "sill": 64} 中   3.62 P90  13.54 RMS   8.46
+  pts      raw ok   {"model": "sph", "rng": 240, "sill": 400} 中   3.36 P90  11.65 RMS   7.61
+  pts      raw ok   {"model": "sph", "rng": 240, "sill": 1600} 中   3.29 P90  11.27 RMS   7.44
+  pts      res idw  {"p": 1}                                 中   2.82 P90   6.79 RMS   7.55
+  pts      res idw  {"p": 2}                                 中   2.50 P90   6.60 RMS   7.62
+  pts      res idw  {"p": 3}                                 中   2.32 P90   6.34 RMS   7.70
+  pts      res idw  {"p": 4}                                 中   2.24 P90   6.15 RMS   7.77
+  pts      res idw  {"p": 6}                                 中   2.19 P90   6.02 RMS   7.87
+  pts      res nn   {}                                       中   1.97 P90   5.53 RMS   7.32
+  pts      res mc   {"T": 0.0, "lam": 0.001}                 中   2.35 P90   6.84 RMS   8.00
+  pts      res mc   {"T": 0.0, "lam": 0.01}                  中   2.35 P90   7.04 RMS   8.04
+  pts      res mc   {"T": 0.0, "lam": 0.1}                   中   2.31 P90   6.81 RMS   7.90
+  pts      res mc   {"T": 0.0, "lam": 1}                     中   2.28 P90   6.88 RMS   7.79
+  pts      res mc   {"T": 0.0, "lam": 10}                    中   2.30 P90   6.87 RMS   7.65
+  pts      res mc   {"T": 0.0, "lam": 100}                   中   2.77 P90   6.74 RMS   7.62
+  pts      res mc   {"T": 0.0, "lam": 1000}                  中   3.21 P90   7.19 RMS   7.88
+  pts      res ts   {"T": 0.1, "lam": 0.01}                  中   2.12 P90   5.76 RMS   7.49
+  pts      res ts   {"T": 0.1, "lam": 0.1}                   中   2.14 P90   5.82 RMS   7.44
+  pts      res ts   {"T": 0.1, "lam": 1}                     中   2.37 P90   6.40 RMS   7.42
+  pts      res ts   {"T": 0.1, "lam": 10}                    中   2.78 P90   6.64 RMS   7.53
+  pts      res ts   {"T": 0.1, "lam": 100}                   中   2.94 P90   6.79 RMS   7.63
+  pts      res ts   {"T": 0.25, "lam": 0.01}                 中   2.14 P90   5.77 RMS   7.41
+  pts      res ts   {"T": 0.25, "lam": 0.1}                  中   2.21 P90   5.98 RMS   7.38
+  pts      res ts   {"T": 0.25, "lam": 1}                    中   2.58 P90   6.57 RMS   7.45
+  pts      res ts   {"T": 0.25, "lam": 10}                   中   2.87 P90   6.67 RMS   7.57
+  pts      res ts   {"T": 0.25, "lam": 100}                  中   2.96 P90   6.84 RMS   7.64
+  pts      res ts   {"T": 0.5, "lam": 0.01}                  中   2.18 P90   5.87 RMS   7.36
+  pts      res ts   {"T": 0.5, "lam": 0.1}                   中   2.31 P90   6.18 RMS   7.37
+  pts      res ts   {"T": 0.5, "lam": 1}                     中   2.70 P90   6.62 RMS   7.49
+  pts      res ts   {"T": 0.5, "lam": 10}                    中   2.92 P90   6.74 RMS   7.60
+  pts      res ts   {"T": 0.5, "lam": 100}                   中   2.96 P90   6.85 RMS   7.65
+  pts      res ts   {"T": 0.75, "lam": 0.01}                 中   2.22 P90   5.97 RMS   7.34
+  pts      res ts   {"T": 0.75, "lam": 0.1}                  中   2.40 P90   6.30 RMS   7.38
+  pts      res ts   {"T": 0.75, "lam": 1}                    中   2.76 P90   6.63 RMS   7.51
+  pts      res ts   {"T": 0.75, "lam": 10}                   中   2.94 P90   6.77 RMS   7.62
+  pts      res ts   {"T": 0.75, "lam": 100}                  中   2.96 P90   6.86 RMS   7.65
+  pts      res tps  {"kernel": "thin_plate_spline", "smooth": 0.0} 中   2.32 P90   6.88 RMS   8.00
+  pts      res tps  {"kernel": "thin_plate_spline", "smooth": 0.1} 中   2.32 P90   6.86 RMS   7.98
+  pts      res tps  {"kernel": "thin_plate_spline", "smooth": 1} 中   2.30 P90   6.72 RMS   7.91
+  pts      res tps  {"kernel": "thin_plate_spline", "smooth": 10} 中   2.26 P90   6.44 RMS   7.72
+  pts      res tps  {"kernel": "thin_plate_spline", "smooth": 100} 中   2.34 P90   7.00 RMS   7.75
+  pts      res tps  {"kernel": "thin_plate_spline", "smooth": 1000} 中   2.50 P90   6.73 RMS   7.52
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 0.1} 中   2.73 P90   6.78 RMS   7.61
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 1} 中   3.20 P90   7.18 RMS   7.87
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 10} 中   3.28 P90   7.29 RMS   7.93
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 0.1} 中   2.41 P90   7.04 RMS   7.72
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 1} 中   2.83 P90   6.84 RMS   7.64
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 10} 中   3.23 P90   7.21 RMS   7.89
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中   2.24 P90   6.38 RMS   7.62
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 1} 中   2.44 P90   6.73 RMS   7.51
+  pts      res mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 10} 中   3.13 P90   7.07 RMS   7.81
+  pts      res ok   {"model": "gau", "rng": 15, "sill": 4}   中   2.49 P90   6.47 RMS   7.49
+  pts      res ok   {"model": "gau", "rng": 15, "sill": 16}  中   2.44 P90   6.45 RMS   7.67
+  pts      res ok   {"model": "gau", "rng": 15, "sill": 64}  中   2.48 P90   6.56 RMS   7.98
+  pts      res ok   {"model": "gau", "rng": 15, "sill": 400} 中   2.51 P90   6.68 RMS   8.24
+  pts      res ok   {"model": "gau", "rng": 15, "sill": 1600} 中   2.52 P90   6.71 RMS   8.30
+  pts      res ok   {"model": "gau", "rng": 30, "sill": 4}   中   2.34 P90   6.52 RMS   7.54
+  pts      res ok   {"model": "gau", "rng": 30, "sill": 16}  中   2.37 P90   6.58 RMS   7.71
+  pts      res ok   {"model": "gau", "rng": 30, "sill": 64}  中   2.51 P90   7.88 RMS   8.22
+  pts      res ok   {"model": "gau", "rng": 30, "sill": 400} 中   3.67 P90  12.72 RMS  10.61
+  pts      res ok   {"model": "gau", "rng": 30, "sill": 1600} 中   5.81 P90  19.14 RMS  14.41
+  pts      res ok   {"model": "gau", "rng": 60, "sill": 4}   中   2.48 P90   7.25 RMS   7.68
+  pts      res ok   {"model": "gau", "rng": 60, "sill": 16}  中   2.88 P90   7.71 RMS   8.01
+  pts      res ok   {"model": "gau", "rng": 60, "sill": 64}  中   2.82 P90   8.38 RMS   8.23
+  pts      res ok   {"model": "gau", "rng": 60, "sill": 400} 中   3.40 P90  10.42 RMS   9.19
+  pts      res ok   {"model": "gau", "rng": 60, "sill": 1600} 中   5.52 P90  18.57 RMS  13.29
+  pts      res ok   {"model": "gau", "rng": 120, "sill": 4}  中   2.79 P90   6.81 RMS   7.63
+  pts      res ok   {"model": "gau", "rng": 120, "sill": 16} 中   2.48 P90   6.96 RMS   7.63
+  pts      res ok   {"model": "gau", "rng": 120, "sill": 64} 中   3.00 P90   7.99 RMS   8.14
+  pts      res ok   {"model": "gau", "rng": 120, "sill": 400} 中   4.03 P90  10.40 RMS   9.51
+  pts      res ok   {"model": "gau", "rng": 120, "sill": 1600} 中   4.11 P90  11.56 RMS  10.06
+  pts      res ok   {"model": "gau", "rng": 240, "sill": 4}  中   3.01 P90   6.89 RMS   7.71
+  pts      res ok   {"model": "gau", "rng": 240, "sill": 16} 中   3.00 P90   6.91 RMS   7.74
+  pts      res ok   {"model": "gau", "rng": 240, "sill": 64} 中   2.82 P90   6.72 RMS   7.66
+  pts      res ok   {"model": "gau", "rng": 240, "sill": 400} 中   2.40 P90   6.68 RMS   7.58
+  pts      res ok   {"model": "gau", "rng": 240, "sill": 1600} 中   2.89 P90   7.71 RMS   8.11
+  pts      res ok   {"model": "exp", "rng": 15, "sill": 4}   中   2.70 P90   6.62 RMS   7.46
+  pts      res ok   {"model": "exp", "rng": 15, "sill": 16}  中   2.56 P90   6.45 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 15, "sill": 64}  中   2.50 P90   6.37 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 15, "sill": 400} 中   2.48 P90   6.35 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 15, "sill": 1600} 中   2.48 P90   6.34 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 30, "sill": 4}   中   2.45 P90   6.45 RMS   7.41
+  pts      res ok   {"model": "exp", "rng": 30, "sill": 16}  中   2.30 P90   6.21 RMS   7.41
+  pts      res ok   {"model": "exp", "rng": 30, "sill": 64}  中   2.25 P90   6.08 RMS   7.42
+  pts      res ok   {"model": "exp", "rng": 30, "sill": 400} 中   2.24 P90   6.03 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 30, "sill": 1600} 中   2.24 P90   6.03 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 60, "sill": 4}   中   2.38 P90   6.54 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 60, "sill": 16}  中   2.20 P90   6.17 RMS   7.42
+  pts      res ok   {"model": "exp", "rng": 60, "sill": 64}  中   2.14 P90   5.93 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 60, "sill": 400} 中   2.13 P90   5.85 RMS   7.44
+  pts      res ok   {"model": "exp", "rng": 60, "sill": 1600} 中   2.12 P90   5.84 RMS   7.45
+  pts      res ok   {"model": "exp", "rng": 120, "sill": 4}  中   2.43 P90   6.66 RMS   7.46
+  pts      res ok   {"model": "exp", "rng": 120, "sill": 16} 中   2.19 P90   6.29 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 120, "sill": 64} 中   2.11 P90   5.95 RMS   7.43
+  pts      res ok   {"model": "exp", "rng": 120, "sill": 400} 中   2.08 P90   5.79 RMS   7.45
+  pts      res ok   {"model": "exp", "rng": 120, "sill": 1600} 中   2.08 P90   5.77 RMS   7.45
+  pts      res ok   {"model": "exp", "rng": 240, "sill": 4}  中   2.56 P90   6.72 RMS   7.49
+  pts      res ok   {"model": "exp", "rng": 240, "sill": 16} 中   2.25 P90   6.46 RMS   7.44
+  pts      res ok   {"model": "exp", "rng": 240, "sill": 64} 中   2.11 P90   6.05 RMS   7.42
+  pts      res ok   {"model": "exp", "rng": 240, "sill": 400} 中   2.07 P90   5.77 RMS   7.44
+  pts      res ok   {"model": "exp", "rng": 240, "sill": 1600} 中   2.07 P90   5.74 RMS   7.45
+  pts      res ok   {"model": "sph", "rng": 15, "sill": 4}   中   2.62 P90   6.58 RMS   7.48
+  pts      res ok   {"model": "sph", "rng": 15, "sill": 16}  中   2.52 P90   6.44 RMS   7.52
+  pts      res ok   {"model": "sph", "rng": 15, "sill": 64}  中   2.50 P90   6.42 RMS   7.57
+  pts      res ok   {"model": "sph", "rng": 15, "sill": 400} 中   2.50 P90   6.41 RMS   7.59
+  pts      res ok   {"model": "sph", "rng": 15, "sill": 1600} 中   2.50 P90   6.41 RMS   7.60
+  pts      res ok   {"model": "sph", "rng": 30, "sill": 4}   中   2.39 P90   6.54 RMS   7.48
+  pts      res ok   {"model": "sph", "rng": 30, "sill": 16}  中   2.32 P90   6.36 RMS   7.52
+  pts      res ok   {"model": "sph", "rng": 30, "sill": 64}  中   2.31 P90   6.31 RMS   7.57
+  pts      res ok   {"model": "sph", "rng": 30, "sill": 400} 中   2.31 P90   6.30 RMS   7.60
+  pts      res ok   {"model": "sph", "rng": 30, "sill": 1600} 中   2.32 P90   6.30 RMS   7.60
+  pts      res ok   {"model": "sph", "rng": 60, "sill": 4}   中   2.34 P90   6.90 RMS   7.53
+  pts      res ok   {"model": "sph", "rng": 60, "sill": 16}  中   2.31 P90   6.68 RMS   7.58
+  pts      res ok   {"model": "sph", "rng": 60, "sill": 64}  中   2.26 P90   6.44 RMS   7.58
+  pts      res ok   {"model": "sph", "rng": 60, "sill": 400} 中   2.25 P90   6.34 RMS   7.60
+  pts      res ok   {"model": "sph", "rng": 60, "sill": 1600} 中   2.25 P90   6.32 RMS   7.61
+  pts      res ok   {"model": "sph", "rng": 120, "sill": 4}  中   2.53 P90   6.70 RMS   7.49
+  pts      res ok   {"model": "sph", "rng": 120, "sill": 16} 中   2.21 P90   6.40 RMS   7.43
+  pts      res ok   {"model": "sph", "rng": 120, "sill": 64} 中   2.09 P90   5.99 RMS   7.43
+  pts      res ok   {"model": "sph", "rng": 120, "sill": 400} 中   2.05 P90   5.74 RMS   7.44
+  pts      res ok   {"model": "sph", "rng": 120, "sill": 1600} 中   2.05 P90   5.71 RMS   7.46
+  pts      res ok   {"model": "sph", "rng": 240, "sill": 4}  中   2.71 P90   6.73 RMS   7.54
+  pts      res ok   {"model": "sph", "rng": 240, "sill": 16} 中   2.38 P90   6.59 RMS   7.46
+  pts      res ok   {"model": "sph", "rng": 240, "sill": 64} 中   2.14 P90   6.20 RMS   7.42
+  pts      res ok   {"model": "sph", "rng": 240, "sill": 400} 中   2.06 P90   5.80 RMS   7.43
+  pts      res ok   {"model": "sph", "rng": 240, "sill": 1600} 中   2.05 P90   5.72 RMS   7.45
+  pts+prof raw idw  {"p": 1}                                 中  13.48 P90  23.33 RMS  16.19
+  pts+prof raw idw  {"p": 2}                                 中  12.09 P90  22.60 RMS  15.25
+  pts+prof raw idw  {"p": 3}                                 中   8.63 P90  21.88 RMS  14.03
+  pts+prof raw idw  {"p": 4}                                 中   6.00 P90  21.37 RMS  12.96
+  pts+prof raw idw  {"p": 6}                                 中   4.71 P90  20.37 RMS  11.54
+  pts+prof raw nn   {}                                       中   3.35 P90  11.31 RMS   7.86
+  pts+prof raw mc   {"T": 0.0, "lam": 0.001}                 中   5.40 P90  18.96 RMS  10.68
+  pts+prof raw mc   {"T": 0.0, "lam": 0.01}                  中   3.34 P90   9.54 RMS   6.23
+  pts+prof raw mc   {"T": 0.0, "lam": 0.1}                   中   3.41 P90   9.67 RMS   6.42
+  pts+prof raw mc   {"T": 0.0, "lam": 1}                     中   3.28 P90   9.37 RMS   6.35
+  pts+prof raw mc   {"T": 0.0, "lam": 10}                    中   3.34 P90   9.78 RMS   6.63
+  pts+prof raw mc   {"T": 0.0, "lam": 100}                   中   7.32 P90  14.97 RMS  10.26
+  pts+prof raw mc   {"T": 0.0, "lam": 1000}                  中  12.18 P90  21.64 RMS  14.79
+  pts+prof raw ts   {"T": 0.1, "lam": 0.01}                  中   3.57 P90  10.82 RMS   7.80
+  pts+prof raw ts   {"T": 0.1, "lam": 0.1}                   中   3.67 P90  10.97 RMS   7.94
+  pts+prof raw ts   {"T": 0.1, "lam": 1}                     中   4.73 P90  12.63 RMS   8.87
+  pts+prof raw ts   {"T": 0.1, "lam": 10}                    中   9.94 P90  18.68 RMS  12.93
+  pts+prof raw ts   {"T": 0.1, "lam": 100}                   中  12.89 P90  22.62 RMS  15.65
+  pts+prof raw ts   {"T": 0.25, "lam": 0.01}                 中   3.88 P90  11.63 RMS   8.23
+  pts+prof raw ts   {"T": 0.25, "lam": 0.1}                  中   4.14 P90  12.07 RMS   8.46
+  pts+prof raw ts   {"T": 0.25, "lam": 1}                    中   6.27 P90  14.88 RMS  10.29
+  pts+prof raw ts   {"T": 0.25, "lam": 10}                   中  11.51 P90  20.76 RMS  14.35
+  pts+prof raw ts   {"T": 0.25, "lam": 100}                  中  13.27 P90  23.12 RMS  16.04
+  pts+prof raw ts   {"T": 0.5, "lam": 0.01}                  中   4.32 P90  12.44 RMS   8.63
+  pts+prof raw ts   {"T": 0.5, "lam": 0.1}                   中   4.83 P90  13.08 RMS   9.04
+  pts+prof raw ts   {"T": 0.5, "lam": 1}                     中   8.21 P90  16.82 RMS  11.63
+  pts+prof raw ts   {"T": 0.5, "lam": 10}                    中  12.28 P90  21.85 RMS  15.10
+  pts+prof raw ts   {"T": 0.5, "lam": 100}                   中  13.44 P90  23.32 RMS  16.20
+  pts+prof raw ts   {"T": 0.75, "lam": 0.01}                 中   4.71 P90  13.00 RMS   8.95
+  pts+prof raw ts   {"T": 0.75, "lam": 0.1}                  中   5.39 P90  13.83 RMS   9.51
+  pts+prof raw ts   {"T": 0.75, "lam": 1}                    中   9.29 P90  17.97 RMS  12.43
+  pts+prof raw ts   {"T": 0.75, "lam": 10}                   中  12.63 P90  22.30 RMS  15.43
+  pts+prof raw ts   {"T": 0.75, "lam": 100}                  中  13.51 P90  23.40 RMS  16.26
+  pts+prof raw tps  {"kernel": "thin_plate_spline", "smooth": 0.0} 中   3.39 P90   9.94 RMS   6.55
+  pts+prof raw tps  {"kernel": "thin_plate_spline", "smooth": 0.1} 中   3.39 P90   9.94 RMS   6.54
+  pts+prof raw tps  {"kernel": "thin_plate_spline", "smooth": 1} 中   3.37 P90   9.93 RMS   6.54
+  pts+prof raw tps  {"kernel": "thin_plate_spline", "smooth": 10} 中   3.31 P90   9.82 RMS   6.50
+  pts+prof raw tps  {"kernel": "thin_plate_spline", "smooth": 100} 中   3.16 P90   9.35 RMS   6.45
+  pts+prof raw tps  {"kernel": "thin_plate_spline", "smooth": 1000} 中   5.45 P90  12.64 RMS   8.62
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 0.1} 中   7.07 P90  14.93 RMS   9.98
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 1} 中  11.66 P90  20.65 RMS  14.24
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 10} 中  13.25 P90  23.06 RMS  15.90
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 0.1} 中   3.54 P90  10.25 RMS   7.04
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 1} 中   7.38 P90  15.36 RMS  10.67
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 10} 中  12.05 P90  21.26 RMS  14.69
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中   3.25 P90  10.14 RMS   6.93
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 1} 中   4.98 P90  11.98 RMS   8.56
+  pts+prof raw mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 10} 中  10.43 P90  19.18 RMS  13.34
+  pts+prof raw ok   {"model": "gau", "rng": 15, "sill": 4}   中   6.15 P90  16.27 RMS  10.68
+  pts+prof raw ok   {"model": "gau", "rng": 15, "sill": 16}  中   5.03 P90  15.29 RMS   9.96
+  pts+prof raw ok   {"model": "gau", "rng": 15, "sill": 64}  中   4.80 P90  15.03 RMS   9.78
+  pts+prof raw ok   {"model": "gau", "rng": 15, "sill": 400} 中   4.79 P90  14.95 RMS   9.74
+  pts+prof raw ok   {"model": "gau", "rng": 15, "sill": 1600} 中   4.85 P90  14.94 RMS   9.74
+  pts+prof raw ok   {"model": "gau", "rng": 30, "sill": 4}   中   3.59 P90  11.02 RMS   7.82
+  pts+prof raw ok   {"model": "gau", "rng": 30, "sill": 16}  中   3.25 P90   9.62 RMS   7.23
+  pts+prof raw ok   {"model": "gau", "rng": 30, "sill": 64}  中   3.00 P90   9.50 RMS   7.03
+  pts+prof raw ok   {"model": "gau", "rng": 30, "sill": 400} 中   3.07 P90   9.60 RMS   7.03
+  pts+prof raw ok   {"model": "gau", "rng": 30, "sill": 1600} 中   3.42 P90  10.17 RMS   7.32
+  pts+prof raw ok   {"model": "gau", "rng": 60, "sill": 4}   中   4.27 P90  11.15 RMS   7.83
+  pts+prof raw ok   {"model": "gau", "rng": 60, "sill": 16}  中   3.85 P90  10.62 RMS   7.30
+  pts+prof raw ok   {"model": "gau", "rng": 60, "sill": 64}  中   4.82 P90  12.69 RMS   8.43
+  pts+prof raw ok   {"model": "gau", "rng": 60, "sill": 400} 中   5.99 P90  17.08 RMS  10.51
+  pts+prof raw ok   {"model": "gau", "rng": 60, "sill": 1600} 中   5.92 P90  21.82 RMS  12.33
+  pts+prof raw ok   {"model": "gau", "rng": 120, "sill": 4}  中   7.84 P90  15.69 RMS  10.58
+  pts+prof raw ok   {"model": "gau", "rng": 120, "sill": 16} 中   4.98 P90  13.32 RMS   8.38
+  pts+prof raw ok   {"model": "gau", "rng": 120, "sill": 64} 中   3.86 P90  12.22 RMS   7.49
+  pts+prof raw ok   {"model": "gau", "rng": 120, "sill": 400} 中   4.45 P90  11.79 RMS   7.88
+  pts+prof raw ok   {"model": "gau", "rng": 120, "sill": 1600} 中   5.70 P90  16.68 RMS  11.46
+  pts+prof raw ok   {"model": "gau", "rng": 240, "sill": 4}  中  12.25 P90  21.01 RMS  14.38
+  pts+prof raw ok   {"model": "gau", "rng": 240, "sill": 16} 中   9.94 P90  17.64 RMS  12.11
+  pts+prof raw ok   {"model": "gau", "rng": 240, "sill": 64} 中   6.68 P90  14.36 RMS   9.31
+  pts+prof raw ok   {"model": "gau", "rng": 240, "sill": 400} 中   4.02 P90  13.22 RMS   7.90
+  pts+prof raw ok   {"model": "gau", "rng": 240, "sill": 1600} 中   4.05 P90  12.90 RMS   7.64
+  pts+prof raw ok   {"model": "exp", "rng": 15, "sill": 4}   中   8.40 P90  17.96 RMS  12.07
+  pts+prof raw ok   {"model": "exp", "rng": 15, "sill": 16}  中   7.43 P90  16.98 RMS  11.34
+  pts+prof raw ok   {"model": "exp", "rng": 15, "sill": 64}  中   7.10 P90  16.69 RMS  11.11
+  pts+prof raw ok   {"model": "exp", "rng": 15, "sill": 400} 中   7.01 P90  16.60 RMS  11.04
+  pts+prof raw ok   {"model": "exp", "rng": 15, "sill": 1600} 中   6.99 P90  16.59 RMS  11.03
+  pts+prof raw ok   {"model": "exp", "rng": 30, "sill": 4}   中   5.59 P90  14.25 RMS   9.70
+  pts+prof raw ok   {"model": "exp", "rng": 30, "sill": 16}  中   4.39 P90  12.87 RMS   8.77
+  pts+prof raw ok   {"model": "exp", "rng": 30, "sill": 64}  中   4.04 P90  12.46 RMS   8.50
+  pts+prof raw ok   {"model": "exp", "rng": 30, "sill": 400} 中   3.95 P90  12.34 RMS   8.43
+  pts+prof raw ok   {"model": "exp", "rng": 30, "sill": 1600} 中   3.93 P90  12.33 RMS   8.42
+  pts+prof raw ok   {"model": "exp", "rng": 60, "sill": 4}   中   4.58 P90  12.01 RMS   8.54
+  pts+prof raw ok   {"model": "exp", "rng": 60, "sill": 16}  中   3.59 P90  10.32 RMS   7.57
+  pts+prof raw ok   {"model": "exp", "rng": 60, "sill": 64}  中   3.40 P90   9.90 RMS   7.33
+  pts+prof raw ok   {"model": "exp", "rng": 60, "sill": 400} 中   3.35 P90   9.83 RMS   7.26
+  pts+prof raw ok   {"model": "exp", "rng": 60, "sill": 1600} 中   3.34 P90   9.82 RMS   7.25
+  pts+prof raw ok   {"model": "exp", "rng": 120, "sill": 4}  中   4.98 P90  12.03 RMS   8.66
+  pts+prof raw ok   {"model": "exp", "rng": 120, "sill": 16} 中   3.70 P90   9.97 RMS   7.38
+  pts+prof raw ok   {"model": "exp", "rng": 120, "sill": 64} 中   3.40 P90   9.79 RMS   7.08
+  pts+prof raw ok   {"model": "exp", "rng": 120, "sill": 400} 中   3.32 P90   9.78 RMS   7.00
+  pts+prof raw ok   {"model": "exp", "rng": 120, "sill": 1600} 中   3.31 P90   9.78 RMS   6.99
+  pts+prof raw ok   {"model": "exp", "rng": 240, "sill": 4}  中   6.04 P90  13.45 RMS   9.57
+  pts+prof raw ok   {"model": "exp", "rng": 240, "sill": 16} 中   4.03 P90  10.36 RMS   7.63
+  pts+prof raw ok   {"model": "exp", "rng": 240, "sill": 64} 中   3.45 P90   9.92 RMS   7.08
+  pts+prof raw ok   {"model": "exp", "rng": 240, "sill": 400} 中   3.29 P90   9.90 RMS   6.95
+  pts+prof raw ok   {"model": "exp", "rng": 240, "sill": 1600} 中   3.26 P90   9.90 RMS   6.94
+  pts+prof raw ok   {"model": "sph", "rng": 15, "sill": 4}   中   7.89 P90  17.90 RMS  11.87
+  pts+prof raw ok   {"model": "sph", "rng": 15, "sill": 16}  中   6.76 P90  17.04 RMS  11.19
+  pts+prof raw ok   {"model": "sph", "rng": 15, "sill": 64}  中   6.43 P90  16.80 RMS  11.00
+  pts+prof raw ok   {"model": "sph", "rng": 15, "sill": 400} 中   6.34 P90  16.73 RMS  10.95
+  pts+prof raw ok   {"model": "sph", "rng": 15, "sill": 1600} 中   6.33 P90  16.72 RMS  10.94
+  pts+prof raw ok   {"model": "sph", "rng": 30, "sill": 4}   中   4.19 P90  13.02 RMS   8.74
+  pts+prof raw ok   {"model": "sph", "rng": 30, "sill": 16}  中   3.36 P90  11.55 RMS   7.92
+  pts+prof raw ok   {"model": "sph", "rng": 30, "sill": 64}  中   3.20 P90  11.09 RMS   7.70
+  pts+prof raw ok   {"model": "sph", "rng": 30, "sill": 400} 中   3.15 P90  10.95 RMS   7.64
+  pts+prof raw ok   {"model": "sph", "rng": 30, "sill": 1600} 中   3.15 P90  10.93 RMS   7.63
+  pts+prof raw ok   {"model": "sph", "rng": 60, "sill": 4}   中   4.19 P90  10.71 RMS   7.90
+  pts+prof raw ok   {"model": "sph", "rng": 60, "sill": 16}  中   3.49 P90   9.64 RMS   7.06
+  pts+prof raw ok   {"model": "sph", "rng": 60, "sill": 64}  中   3.28 P90   9.65 RMS   6.91
+  pts+prof raw ok   {"model": "sph", "rng": 60, "sill": 400} 中   3.20 P90   9.73 RMS   6.87
+  pts+prof raw ok   {"model": "sph", "rng": 60, "sill": 1600} 中   3.19 P90   9.74 RMS   6.87
+  pts+prof raw ok   {"model": "sph", "rng": 120, "sill": 4}  中   5.71 P90  12.63 RMS   8.95
+  pts+prof raw ok   {"model": "sph", "rng": 120, "sill": 16} 中   3.85 P90   9.92 RMS   7.15
+  pts+prof raw ok   {"model": "sph", "rng": 120, "sill": 64} 中   3.31 P90   9.48 RMS   6.69
+  pts+prof raw ok   {"model": "sph", "rng": 120, "sill": 400} 中   3.15 P90   9.46 RMS   6.60
+  pts+prof raw ok   {"model": "sph", "rng": 120, "sill": 1600} 中   3.13 P90   9.47 RMS   6.58
+  pts+prof raw ok   {"model": "sph", "rng": 240, "sill": 4}  中   7.53 P90  15.39 RMS  10.84
+  pts+prof raw ok   {"model": "sph", "rng": 240, "sill": 16} 中   4.72 P90  11.29 RMS   8.22
+  pts+prof raw ok   {"model": "sph", "rng": 240, "sill": 64} 中   3.60 P90  10.08 RMS   7.18
+  pts+prof raw ok   {"model": "sph", "rng": 240, "sill": 400} 中   3.28 P90   9.92 RMS   6.92
+  pts+prof raw ok   {"model": "sph", "rng": 240, "sill": 1600} 中   3.23 P90   9.92 RMS   6.89
+  pts+prof res idw  {"p": 1}                                 中   2.97 P90   6.42 RMS   7.31
+  pts+prof res idw  {"p": 2}                                 中   2.74 P90   6.29 RMS   6.99
+  pts+prof res idw  {"p": 3}                                 中   2.47 P90   6.17 RMS   6.77
+  pts+prof res idw  {"p": 4}                                 中   2.27 P90   6.00 RMS   6.62
+  pts+prof res idw  {"p": 6}                                 中   2.09 P90   5.81 RMS   6.45
+  pts+prof res nn   {}                                       中   2.01 P90   5.54 RMS   7.01
+  pts+prof res mc   {"T": 0.0, "lam": 0.001}                 中   3.50 P90  13.03 RMS  10.43
+  pts+prof res mc   {"T": 0.0, "lam": 0.01}                  中   3.36 P90  11.95 RMS   9.63
+  pts+prof res mc   {"T": 0.0, "lam": 0.1}                   中   2.71 P90   8.25 RMS   7.78
+  pts+prof res mc   {"T": 0.0, "lam": 1}                     中   2.28 P90   6.04 RMS   6.92
+  pts+prof res mc   {"T": 0.0, "lam": 10}                    中   2.02 P90   5.58 RMS   6.87
+  pts+prof res mc   {"T": 0.0, "lam": 100}                   中   2.38 P90   5.63 RMS   7.07
+  pts+prof res mc   {"T": 0.0, "lam": 1000}                  中   2.93 P90   6.15 RMS   7.39
+  pts+prof res ts   {"T": 0.1, "lam": 0.01}                  中   2.11 P90   5.67 RMS   6.84
+  pts+prof res ts   {"T": 0.1, "lam": 0.1}                   中   2.02 P90   5.43 RMS   6.64
+  pts+prof res ts   {"T": 0.1, "lam": 1}                     中   2.06 P90   5.43 RMS   6.75
+  pts+prof res ts   {"T": 0.1, "lam": 10}                    中   2.60 P90   5.91 RMS   7.14
+  pts+prof res ts   {"T": 0.1, "lam": 100}                   中   2.97 P90   6.36 RMS   7.45
+  pts+prof res ts   {"T": 0.25, "lam": 0.01}                 中   2.04 P90   5.47 RMS   6.66
+  pts+prof res ts   {"T": 0.25, "lam": 0.1}                  中   2.02 P90   5.40 RMS   6.62
+  pts+prof res ts   {"T": 0.25, "lam": 1}                    中   2.24 P90   5.53 RMS   6.84
+  pts+prof res ts   {"T": 0.25, "lam": 10}                   中   2.80 P90   6.11 RMS   7.27
+  pts+prof res ts   {"T": 0.25, "lam": 100}                  中   3.00 P90   6.48 RMS   7.51
+  pts+prof res ts   {"T": 0.5, "lam": 0.01}                  中   2.04 P90   5.41 RMS   6.63
+  pts+prof res ts   {"T": 0.5, "lam": 0.1}                   中   2.07 P90   5.42 RMS   6.66
+  pts+prof res ts   {"T": 0.5, "lam": 1}                     中   2.41 P90   5.70 RMS   6.95
+  pts+prof res ts   {"T": 0.5, "lam": 10}                    中   2.90 P90   6.23 RMS   7.36
+  pts+prof res ts   {"T": 0.5, "lam": 100}                   中   3.02 P90   6.55 RMS   7.54
+  pts+prof res ts   {"T": 0.75, "lam": 0.01}                 中   2.06 P90   5.42 RMS   6.65
+  pts+prof res ts   {"T": 0.75, "lam": 0.1}                  中   2.14 P90   5.46 RMS   6.70
+  pts+prof res ts   {"T": 0.75, "lam": 1}                    中   2.52 P90   5.82 RMS   7.03
+  pts+prof res ts   {"T": 0.75, "lam": 10}                   中   2.94 P90   6.31 RMS   7.41
+  pts+prof res ts   {"T": 0.75, "lam": 100}                  中   3.03 P90   6.57 RMS   7.55
+  pts+prof res tps  {"kernel": "thin_plate_spline", "smooth": 0.0} 中   3.38 P90  12.51 RMS  10.12
+  pts+prof res tps  {"kernel": "thin_plate_spline", "smooth": 0.1} 中   3.26 P90  11.74 RMS   9.71
+  pts+prof res tps  {"kernel": "thin_plate_spline", "smooth": 1} 中   2.82 P90   9.04 RMS   8.26
+  pts+prof res tps  {"kernel": "thin_plate_spline", "smooth": 10} 中   2.37 P90   6.35 RMS   7.02
+  pts+prof res tps  {"kernel": "thin_plate_spline", "smooth": 100} 中   2.04 P90   5.57 RMS   6.82
+  pts+prof res tps  {"kernel": "thin_plate_spline", "smooth": 1000} 中   2.18 P90   5.50 RMS   6.95
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 0.1} 中   2.37 P90   5.72 RMS   7.12
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 1} 中   2.88 P90   6.07 RMS   7.36
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.02, "smooth": 10} 中   3.08 P90   6.42 RMS   7.52
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 0.1} 中   2.09 P90   5.72 RMS   6.96
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 1} 中   2.40 P90   5.70 RMS   7.10
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.05, "smooth": 10} 中   2.91 P90   6.12 RMS   7.38
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中   2.09 P90   5.55 RMS   6.86
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 1} 中   2.11 P90   5.47 RMS   6.92
+  pts+prof res mq   {"kernel": "multiquadric", "eps": 0.1, "smooth": 10} 中   2.70 P90   5.93 RMS   7.25
+  pts+prof res ok   {"model": "gau", "rng": 15, "sill": 4}   中   2.31 P90   5.99 RMS   6.96
+  pts+prof res ok   {"model": "gau", "rng": 15, "sill": 16}  中   2.33 P90   6.05 RMS   7.08
+  pts+prof res ok   {"model": "gau", "rng": 15, "sill": 64}  中   2.42 P90   6.36 RMS   7.91
+  pts+prof res ok   {"model": "gau", "rng": 15, "sill": 400} 中   2.57 P90   7.43 RMS  11.14
+  pts+prof res ok   {"model": "gau", "rng": 15, "sill": 1600} 中   2.74 P90   8.90 RMS  15.42
+  pts+prof res ok   {"model": "gau", "rng": 30, "sill": 4}   中   2.25 P90   5.85 RMS   7.02
+  pts+prof res ok   {"model": "gau", "rng": 30, "sill": 16}  中   2.40 P90   6.16 RMS   7.15
+  pts+prof res ok   {"model": "gau", "rng": 30, "sill": 64}  中   2.65 P90   7.60 RMS   7.93
+  pts+prof res ok   {"model": "gau", "rng": 30, "sill": 400} 中   3.88 P90  16.81 RMS  13.78
+  pts+prof res ok   {"model": "gau", "rng": 30, "sill": 1600} 中   6.07 P90  34.67 RMS  26.10
+  pts+prof res ok   {"model": "gau", "rng": 60, "sill": 4}   中   2.20 P90   5.92 RMS   7.09
+  pts+prof res ok   {"model": "gau", "rng": 60, "sill": 16}  中   2.41 P90   6.18 RMS   7.18
+  pts+prof res ok   {"model": "gau", "rng": 60, "sill": 64}  中   2.80 P90   7.07 RMS   7.49
+  pts+prof res ok   {"model": "gau", "rng": 60, "sill": 400} 中   3.68 P90  11.61 RMS   9.32
+  pts+prof res ok   {"model": "gau", "rng": 60, "sill": 1600} 中   6.83 P90  24.34 RMS  15.36
+  pts+prof res ok   {"model": "gau", "rng": 120, "sill": 4}  中   2.55 P90   5.89 RMS   7.23
+  pts+prof res ok   {"model": "gau", "rng": 120, "sill": 16} 中   2.29 P90   5.87 RMS   7.16
+  pts+prof res ok   {"model": "gau", "rng": 120, "sill": 64} 中   2.41 P90   6.54 RMS   7.36
+  pts+prof res ok   {"model": "gau", "rng": 120, "sill": 400} 中   2.89 P90   7.97 RMS   7.79
+  pts+prof res ok   {"model": "gau", "rng": 120, "sill": 1600} 中   3.34 P90   9.55 RMS   8.40
+  pts+prof res ok   {"model": "gau", "rng": 240, "sill": 4}  中   3.05 P90   6.29 RMS   7.47
+  pts+prof res ok   {"model": "gau", "rng": 240, "sill": 16} 中   2.86 P90   6.04 RMS   7.36
+  pts+prof res ok   {"model": "gau", "rng": 240, "sill": 64} 中   2.59 P90   5.81 RMS   7.25
+  pts+prof res ok   {"model": "gau", "rng": 240, "sill": 400} 中   2.38 P90   5.86 RMS   7.21
+  pts+prof res ok   {"model": "gau", "rng": 240, "sill": 1600} 中   2.39 P90   6.50 RMS   7.44
+  pts+prof res ok   {"model": "exp", "rng": 15, "sill": 4}   中   2.42 P90   6.00 RMS   6.91
+  pts+prof res ok   {"model": "exp", "rng": 15, "sill": 16}  中   2.32 P90   5.92 RMS   6.83
+  pts+prof res ok   {"model": "exp", "rng": 15, "sill": 64}  中   2.30 P90   5.89 RMS   6.81
+  pts+prof res ok   {"model": "exp", "rng": 15, "sill": 400} 中   2.29 P90   5.88 RMS   6.81
+  pts+prof res ok   {"model": "exp", "rng": 15, "sill": 1600} 中   2.29 P90   5.88 RMS   6.81
+  pts+prof res ok   {"model": "exp", "rng": 30, "sill": 4}   中   2.20 P90   5.73 RMS   6.81
+  pts+prof res ok   {"model": "exp", "rng": 30, "sill": 16}  中   2.12 P90   5.65 RMS   6.73
+  pts+prof res ok   {"model": "exp", "rng": 30, "sill": 64}  中   2.11 P90   5.64 RMS   6.71
+  pts+prof res ok   {"model": "exp", "rng": 30, "sill": 400} 中   2.11 P90   5.65 RMS   6.72
+  pts+prof res ok   {"model": "exp", "rng": 30, "sill": 1600} 中   2.11 P90   5.65 RMS   6.72
+  pts+prof res ok   {"model": "exp", "rng": 60, "sill": 4}   中   2.11 P90   5.56 RMS   6.80
+  pts+prof res ok   {"model": "exp", "rng": 60, "sill": 16}  中   2.03 P90   5.51 RMS   6.69
+  pts+prof res ok   {"model": "exp", "rng": 60, "sill": 64}  中   2.04 P90   5.52 RMS   6.68
+  pts+prof res ok   {"model": "exp", "rng": 60, "sill": 400} 中   2.06 P90   5.55 RMS   6.70
+  pts+prof res ok   {"model": "exp", "rng": 60, "sill": 1600} 中   2.07 P90   5.56 RMS   6.71
+  pts+prof res ok   {"model": "exp", "rng": 120, "sill": 4}  中   2.13 P90   5.50 RMS   6.84
+  pts+prof res ok   {"model": "exp", "rng": 120, "sill": 16} 中   1.99 P90   5.42 RMS   6.69
+  pts+prof res ok   {"model": "exp", "rng": 120, "sill": 64} 中   1.99 P90   5.42 RMS   6.65
+  pts+prof res ok   {"model": "exp", "rng": 120, "sill": 400} 中   2.03 P90   5.48 RMS   6.69
+  pts+prof res ok   {"model": "exp", "rng": 120, "sill": 1600} 中   2.04 P90   5.52 RMS   6.71
+  pts+prof res ok   {"model": "exp", "rng": 240, "sill": 4}  中   2.25 P90   5.54 RMS   6.92
+  pts+prof res ok   {"model": "exp", "rng": 240, "sill": 16} 中   2.00 P90   5.38 RMS   6.73
+  pts+prof res ok   {"model": "exp", "rng": 240, "sill": 64} 中   1.96 P90   5.35 RMS   6.65
+  pts+prof res ok   {"model": "exp", "rng": 240, "sill": 400} 中   2.00 P90   5.42 RMS   6.66
+  pts+prof res ok   {"model": "exp", "rng": 240, "sill": 1600} 中   2.02 P90   5.48 RMS   6.69
+  pts+prof res ok   {"model": "sph", "rng": 15, "sill": 4}   中   2.42 P90   6.07 RMS   6.93
+  pts+prof res ok   {"model": "sph", "rng": 15, "sill": 16}  中   2.38 P90   6.02 RMS   6.87
+  pts+prof res ok   {"model": "sph", "rng": 15, "sill": 64}  中   2.37 P90   6.03 RMS   6.88
+  pts+prof res ok   {"model": "sph", "rng": 15, "sill": 400} 中   2.37 P90   6.04 RMS   6.90
+  pts+prof res ok   {"model": "sph", "rng": 15, "sill": 1600} 中   2.37 P90   6.04 RMS   6.91
+  pts+prof res ok   {"model": "sph", "rng": 30, "sill": 4}   中   2.22 P90   5.78 RMS   6.87
+  pts+prof res ok   {"model": "sph", "rng": 30, "sill": 16}  中   2.22 P90   5.76 RMS   6.80
+  pts+prof res ok   {"model": "sph", "rng": 30, "sill": 64}  中   2.26 P90   5.88 RMS   6.83
+  pts+prof res ok   {"model": "sph", "rng": 30, "sill": 400} 中   2.30 P90   5.98 RMS   6.90
+  pts+prof res ok   {"model": "sph", "rng": 30, "sill": 1600} 中   2.30 P90   6.02 RMS   6.92
+  pts+prof res ok   {"model": "sph", "rng": 60, "sill": 4}   中   2.08 P90   5.65 RMS   6.84
+  pts+prof res ok   {"model": "sph", "rng": 60, "sill": 16}  中   2.00 P90   5.66 RMS   6.74
+  pts+prof res ok   {"model": "sph", "rng": 60, "sill": 64}  中   2.03 P90   5.73 RMS   6.73
+  pts+prof res ok   {"model": "sph", "rng": 60, "sill": 400} 中   2.09 P90   5.87 RMS   6.78
+  pts+prof res ok   {"model": "sph", "rng": 60, "sill": 1600} 中   2.10 P90   5.93 RMS   6.81
+  pts+prof res ok   {"model": "sph", "rng": 120, "sill": 4}  中   2.21 P90   5.50 RMS   6.90
+  pts+prof res ok   {"model": "sph", "rng": 120, "sill": 16} 中   1.98 P90   5.34 RMS   6.73
+  pts+prof res ok   {"model": "sph", "rng": 120, "sill": 64} 中   1.95 P90   5.33 RMS   6.65
+  pts+prof res ok   {"model": "sph", "rng": 120, "sill": 400} 中   1.98 P90   5.41 RMS   6.67
+  pts+prof res ok   {"model": "sph", "rng": 120, "sill": 1600} 中   2.00 P90   5.49 RMS   6.70
+  pts+prof res ok   {"model": "sph", "rng": 240, "sill": 4}  中   2.41 P90   5.65 RMS   7.02
+  pts+prof res ok   {"model": "sph", "rng": 240, "sill": 16} 中   2.07 P90   5.36 RMS   6.79
+  pts+prof res ok   {"model": "sph", "rng": 240, "sill": 64} 中   1.95 P90   5.31 RMS   6.66
+  pts+prof res ok   {"model": "sph", "rng": 240, "sill": 400} 中   1.97 P90   5.35 RMS   6.64
+  pts+prof res ok   {"model": "sph", "rng": 240, "sill": 1600} 中   2.00 P90   5.43 RMS   6.67
+
+每法最佳參數（以 P90 選：RMS 被少數大誤差格主導，P90 比較穩）：
+  pts|raw|idw            {"p": 6}                                           中 4.82 P90 13.76 RMS 9.02
+  pts|raw|nn             {}                                                 中 3.53 P90 11.97 RMS 8.26
+  pts|raw|mc             {"T": 0.0, "lam": 0.01}                            中 3.31 P90 9.70 RMS 6.36
+  pts|raw|ts             {"T": 0.1, "lam": 0.01}                            中 3.60 P90 12.55 RMS 8.33
+  pts|raw|tps            {"kernel": "thin_plate_spline", "smooth": 1}       中 3.41 P90 10.38 RMS 6.88
+  pts|raw|mq             {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中 3.48 P90 13.13 RMS 8.20
+  pts|raw|ok             {"model": "gau", "rng": 30, "sill": 400}           中 3.20 P90 9.87 RMS 7.17
+  pts|res|idw            {"p": 6}                                           中 2.19 P90 6.02 RMS 7.87
+  pts|res|nn             {}                                                 中 1.97 P90 5.53 RMS 7.32
+  pts|res|mc             {"T": 0.0, "lam": 100}                             中 2.77 P90 6.74 RMS 7.62
+  pts|res|ts             {"T": 0.1, "lam": 0.01}                            中 2.12 P90 5.76 RMS 7.49
+  pts|res|tps            {"kernel": "thin_plate_spline", "smooth": 10}      中 2.26 P90 6.44 RMS 7.72
+  pts|res|mq             {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中 2.24 P90 6.38 RMS 7.62
+  pts|res|ok             {"model": "sph", "rng": 120, "sill": 1600}         中 2.05 P90 5.71 RMS 7.46
+  pts+prof|raw|idw       {"p": 6}                                           中 4.71 P90 20.37 RMS 11.54
+  pts+prof|raw|nn        {}                                                 中 3.35 P90 11.31 RMS 7.86
+  pts+prof|raw|mc        {"T": 0.0, "lam": 1}                               中 3.28 P90 9.37 RMS 6.35
+  pts+prof|raw|ts        {"T": 0.1, "lam": 0.01}                            中 3.57 P90 10.82 RMS 7.80
+  pts+prof|raw|tps       {"kernel": "thin_plate_spline", "smooth": 100}     中 3.16 P90 9.35 RMS 6.45
+  pts+prof|raw|mq        {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中 3.25 P90 10.14 RMS 6.93
+  pts+prof|raw|ok        {"model": "sph", "rng": 120, "sill": 400}          中 3.15 P90 9.46 RMS 6.60
+  pts+prof|res|idw       {"p": 6}                                           中 2.09 P90 5.81 RMS 6.45
+  pts+prof|res|nn        {}                                                 中 2.01 P90 5.54 RMS 7.01
+  pts+prof|res|mc        {"T": 0.0, "lam": 10}                              中 2.02 P90 5.58 RMS 6.87
+  pts+prof|res|ts        {"T": 0.25, "lam": 0.1}                            中 2.02 P90 5.40 RMS 6.62
+  pts+prof|res|tps       {"kernel": "thin_plate_spline", "smooth": 1000}    中 2.18 P90 5.50 RMS 6.95
+  pts+prof|res|mq        {"kernel": "multiquadric", "eps": 0.1, "smooth": 1} 中 2.11 P90 5.47 RMS 6.92
+  pts+prof|res|ok        {"model": "sph", "rng": 240, "sill": 64}           中 1.95 P90 5.31 RMS 6.66

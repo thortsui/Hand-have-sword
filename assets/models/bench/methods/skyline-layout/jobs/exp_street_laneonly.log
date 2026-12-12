@@ -1,0 +1,165 @@
+time="2026-12-12T22:50:31+08:00" level=warning msg="No services to build"
+time="2026-12-12T22:50:31+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-c972803fc24b Creating 
+ Container sword-bench-blender-run-c972803fc24b Created 
+22:50:32 | INFO: Data are loaded, start creating Blender stuff
+22:50:32 | INFO: Blender create Mesh node crate
+22:50:32 | INFO: Blender create Mesh node flower_stall
+22:50:32 | INFO: Blender create Mesh node gate_door_L
+22:50:32 | INFO: Blender create Mesh node gate_door_R
+22:50:32 | INFO: Blender create Mesh node lamp_1
+22:50:32 | INFO: Blender create Mesh node lamp_10
+22:50:32 | INFO: Blender create Mesh node lamp_2
+22:50:32 | INFO: Blender create Mesh node lamp_3
+22:50:32 | INFO: Blender create Mesh node lamp_4
+22:50:32 | INFO: Blender create Mesh node lamp_5
+22:50:32 | INFO: Blender create Mesh node lamp_6
+22:50:32 | INFO: Blender create Mesh node lamp_7
+22:50:32 | INFO: Blender create Mesh node lamp_8
+22:50:32 | INFO: Blender create Mesh node lamp_9
+22:50:32 | INFO: Blender create Mesh node log_L
+22:50:32 | INFO: Blender create Mesh node log_R
+22:50:32 | INFO: Blender create Mesh node oven
+22:50:32 | INFO: Blender create Mesh node stairs
+22:50:32 | INFO: Blender create Mesh node step_broken
+22:50:32 | INFO: Blender create Mesh node street_0
+22:50:32 | INFO: Blender create Mesh node street_1
+22:50:32 | INFO: Blender create Mesh node street_2
+22:50:32 | INFO: Blender create Mesh node street_3
+22:50:32 | INFO: Blender create Mesh node street_4
+22:50:32 | INFO: Blender create Mesh node street_5
+22:50:32 | INFO: Blender create Mesh node tree_proto
+22:50:33 | INFO: glTF import finished in 0.13s
+[skyline] 單元 33 個，固定三角形 47621，總三角形 76959，上限 107742
+[skyline] 起始目標 0.5668 [{'lm': 0.4644342092252631, 'rho': 0.6632994588668677, 'sky': 0.21064814814814814}]
+[skyline] 看得到／在視野附近的單元 14 個
+[skyline]   候選 278 個，不合法：{'地面不平／在屋簷下': 20, '位移上限': 60, '保護區': 3, '複製:保護區': 54}
+[skyline] 第 0 輪 move tree_4 增益 0.0051 → J 0.5738（0 秒）
+[skyline]   候選 278 個，不合法：{'地面不平／在屋簷下': 20, '位移上限': 61, '保護區': 2, '複製:保護區': 54}
+[skyline] 第 1 輪 scale tree_4 增益 0.0078 → J 0.5825（0 秒）
+[skyline]   候選 278 個，不合法：{'地面不平／在屋簷下': 20, '位移上限': 61, '保護區': 2, '複製:保護區': 54}
+[skyline] 第 2 輪 scale tree_4 增益 0.0022 → J 0.5857（1 秒）
+[skyline]   候選 278 個，不合法：{'地面不平／在屋簷下': 20, '位移上限': 61, '保護區': 2, '縮放範圍': 1, '複製:保護區': 54}
+[skyline] 第 3 輪 move tree_4 增益 0.0007 → J 0.5855（1 秒）
+[skyline]   候選 278 個，不合法：{'地面不平／在屋簷下': 19, '位移上限': 61, '保護區': 3, '縮放範圍': 1, '複製:保護區': 54}
+[skyline] 第 4 輪 move tree_4 增益 0.0017 → J 0.5875（1 秒）
+[skyline]   候選 278 個，不合法：{'地面不平／在屋簷下': 19, '位移上限': 61, '保護區': 3, '縮放範圍': 1, '複製:保護區': 54}
+[skyline] 第 5 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:50:34 | INFO: Starting glTF 2.0 export
+22:50:34 | INFO: Extracting primitive: crate
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: flower_stall
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | INFO: Primitives created: 9
+22:50:34 | INFO: Extracting primitive: gate_door_L
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: gate_door_R
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_1
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_10
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_2
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_3
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_4
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_5
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_6
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_7
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_8
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: lamp_9
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: log_L
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: log_R
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: oven
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | INFO: Primitives created: 3
+22:50:34 | INFO: Extracting primitive: stairs
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: step_broken
+22:50:34 | INFO: Primitives created: 2
+22:50:34 | INFO: Extracting primitive: street_0
+22:50:34 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | INFO: Primitives created: 44
+22:50:35 | INFO: Extracting primitive: street_1
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | INFO: Primitives created: 42
+22:50:35 | INFO: Extracting primitive: street_2
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | INFO: Primitives created: 44
+22:50:35 | INFO: Extracting primitive: street_3
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | INFO: Primitives created: 30
+22:50:35 | INFO: Extracting primitive: street_4
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:50:35 | INFO: Primitives created: 46
+22:50:35 | INFO: Extracting primitive: street_5
+22:50:35 | INFO: Primitives created: 25
+22:50:35 | INFO: Extracting primitive: tree_proto
+22:50:35 | INFO: Primitives created: 3
+22:50:35 | INFO: Finished glTF 2.0 export in 0.43360209465026855 s
+
+[skyline] 完成：J 0.5668 → 0.5875，動作 5 個，三角形 76959 → 76959
+Blender 4.3.2
+
+Blender quit

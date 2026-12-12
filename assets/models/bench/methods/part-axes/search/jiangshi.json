@@ -1,0 +1,99 @@
+{
+ "id": "jiangshi",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "下袍長度（腿長）",
+   "kind": "scale",
+   "parts": "^(robe_low)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "下袍長度（腿長）：比原本小／短 11%"
+  },
+  {
+   "label": "上身長度",
+   "kind": "scale",
+   "parts": "^(robe_up|badge|beads)",
+   "u": -0.75,
+   "value": 0.8459,
+   "text": "上身長度：比原本小／短 15%"
+  },
+  {
+   "label": "袍子寬度",
+   "kind": "scale",
+   "parts": "^(robe|hem)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "袍子寬度：比原本大／長 6%"
+  },
+  {
+   "label": "袍子下擺張開",
+   "kind": "taper",
+   "parts": "^(robe_low|hem)",
+   "u": 0.375,
+   "value": 0.1125,
+   "text": "袍子下擺張開：頂端比底端寬 11%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(face|eye|fang|mouth|socket|talisman|hat|collar)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭大小：不變"
+  },
+  {
+   "label": "帽子大小",
+   "kind": "scale",
+   "parts": "^hat",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "帽子大小：比原本小／短 5%"
+  },
+  {
+   "label": "手臂（袖子）長度",
+   "kind": "scale",
+   "parts": "^(sleeve)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂（袖子）長度：不變"
+  },
+  {
+   "label": "袖子粗細",
+   "kind": "scale",
+   "parts": "^(sleeve|cuff)",
+   "u": 0.125,
+   "value": 1.0283,
+   "text": "袖子粗細：比原本大／長 3%"
+  },
+  {
+   "label": "雙臂距離",
+   "kind": "spread",
+   "parts": "^(sleeve|cuff|hand|nail)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "雙臂距離：不變"
+  },
+  {
+   "label": "雙臂高度",
+   "kind": "move",
+   "parts": "^(sleeve|cuff|hand|nail)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "雙臂高度：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.7066576086956041,
+  "p90": 5.891805142342669,
+  "prop": 0.12206933785849312,
+  "geo": 44.204456225600794
+ },
+ "new": {
+  "iou": 0.7460940053604794,
+  "p90": 4.69562394117037,
+  "prop": 0.09361000430162769,
+  "geo": 48.006696004562635
+ },
+ "evals": 86
+}

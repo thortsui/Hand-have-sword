@@ -1,0 +1,285 @@
+{
+ "id": "mirror",
+ "align_iou": 0.5161,
+ "stations": 102,
+ "tris": 476,
+ "parts": 29,
+ "parts_skipped": 8,
+ "mean_abs_loggain": 2.3754,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 25.0,
+  "gain_max": 6.0
+ },
+ "parts_stats": [
+  {
+   "part": "fist_l.001",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    -16.51,
+    -0.955,
+    0.229
+   ],
+   "conf_mean": 0.919
+  },
+  {
+   "part": "forearm_l",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    -14.287,
+    -0.851,
+    0.371
+   ],
+   "conf_mean": 0.878
+  },
+  {
+   "part": "mirror_sh_l",
+   "skip": true,
+   "n": 20,
+   "st": 0
+  },
+  {
+   "part": "shoulder_l.001",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.419
+  },
+  {
+   "part": "upper_l.002",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    -4.473,
+    -1.181,
+    -1.852
+   ],
+   "conf_mean": 0.89
+  },
+  {
+   "part": "fist_r.001",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    -13.511,
+    -1.075,
+    -0.13
+   ],
+   "conf_mean": 0.907
+  },
+  {
+   "part": "forearm_r",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    -10.681,
+    -0.868,
+    -0.636
+   ],
+   "conf_mean": 0.888
+  },
+  {
+   "part": "mirror_arm_r",
+   "skip": true,
+   "n": 20,
+   "st": 4
+  },
+  {
+   "part": "mirror_sh_r",
+   "skip": true,
+   "n": 20,
+   "st": 0
+  },
+  {
+   "part": "shoulder_r.001",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.43
+  },
+  {
+   "part": "upper_r.002",
+   "n": 16,
+   "st": 5,
+   "trend": [
+    10.941,
+    -2.411,
+    -1.105
+   ],
+   "conf_mean": 0.913
+  },
+  {
+   "part": "chestframe",
+   "n": 20,
+   "st": 8,
+   "trend": [
+    26.716,
+    -2.181,
+    -2.401
+   ],
+   "conf_mean": 0.862
+  },
+  {
+   "part": "eye",
+   "skip": true,
+   "n": 12,
+   "st": 0
+  },
+  {
+   "part": "jaw.002",
+   "n": 12,
+   "st": 5,
+   "trend": [
+    -1.54,
+    -0.634,
+    -3.586
+   ],
+   "conf_mean": 0.968
+  },
+  {
+   "part": "skull.003",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    22.009,
+    -1.294,
+    -2.402
+   ],
+   "conf_mean": 0.876
+  },
+  {
+   "part": "mirror_belly",
+   "skip": true,
+   "n": 20,
+   "st": 8
+  },
+  {
+   "part": "mirror_chest",
+   "skip": true,
+   "n": 20,
+   "st": 8
+  },
+  {
+   "part": "ribL",
+   "n": 12,
+   "st": 3,
+   "trend": [
+    -10.095,
+    -0.363,
+    -1.414
+   ],
+   "conf_mean": 0.93
+  },
+  {
+   "part": "ribR",
+   "n": 12,
+   "st": 4,
+   "trend": [
+    8.289,
+    -0.823,
+    -0.47
+   ],
+   "conf_mean": 0.939
+  },
+  {
+   "part": "spine.001",
+   "n": 20,
+   "st": 6,
+   "trend": [
+    1.325,
+    -1.196,
+    -1.349
+   ],
+   "conf_mean": 0.862
+  },
+  {
+   "part": "hips",
+   "n": 16,
+   "st": 5,
+   "trend": [
+    -8.012,
+    -0.912,
+    0.091
+   ],
+   "conf_mean": 0.904
+  },
+  {
+   "part": "mirror_th_l",
+   "skip": true,
+   "n": 20,
+   "st": 4
+  },
+  {
+   "part": "calf_l",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.371
+  },
+  {
+   "part": "foot_l.003",
+   "n": 12,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.229
+  },
+  {
+   "part": "thigh_l.003",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    -11.786,
+    -1.017,
+    1.828
+   ],
+   "conf_mean": 0.878
+  },
+  {
+   "part": "mirror_th_r",
+   "skip": true,
+   "n": 20,
+   "st": 4
+  },
+  {
+   "part": "calf_r",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.273
+  },
+  {
+   "part": "foot_r.003",
+   "n": 12,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.187
+  },
+  {
+   "part": "thigh_r.003",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    -10.373,
+    -0.741,
+    1.4
+   ],
+   "conf_mean": 0.866
+  }
+ ]
+}

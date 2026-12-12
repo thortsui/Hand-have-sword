@@ -1,0 +1,59 @@
+{
+ "id": "street-gate",
+ "name": "商店街・城門",
+ "group": "場景（商店街 street.glb）",
+ "kind": "scene",
+ "tag": "baseline",
+ "model": "assets/models/street/street.glb",
+ "tris": 76959,
+ "bench": "bench-1",
+ "time": "2026-12-12 14:23:37",
+ "view": {
+  "loc": [
+   170.0,
+   -0.4,
+   2.0
+  ],
+  "yaw": -90.0,
+  "pitch": 8.53,
+  "lens": 24.0,
+  "fit_obj": null,
+  "fixed": true
+ },
+ "camera": {
+  "loc": [
+   170.0,
+   -0.4,
+   2.0
+  ],
+  "target": [
+   170.9889,
+   -0.4,
+   2.1483
+  ],
+  "lens": 24.0
+ },
+ "concept": "assets/concept/story-souls/scene-gate.jpeg",
+ "concept_status": "borrowed",
+ "scores": {
+  "layer_miou": 0.37703417623739033,
+  "depth_rho": 0.5206842909799905,
+  "struct": 0.8351302788972508,
+  "hist_inter": 0.41820987654320985,
+  "de_grid": 8.620396588924994,
+  "dL": 6.098625102424933,
+  "db": 1.8438150673485563,
+  "edge_c": 0.09332174776564052,
+  "edge_r": 0.08128103277060576,
+  "edge_ratio": 0.87097632349029,
+  "sky_frac": 0.03814621913580247,
+  "sub": {
+   "lay": 0.29505696039565055,
+   "rho": 0.5206842909799905,
+   "struct": 0.5878256972431269,
+   "col": 0.6013499809100424,
+   "det": 0.87097632349029
+  },
+  "total": 53.69346498165783
+ }
+}

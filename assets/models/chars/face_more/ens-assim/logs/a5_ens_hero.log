@@ -1,0 +1,17 @@
+time="2026-12-12T22:37:55+08:00" level=warning msg="No services to build"
+time="2026-12-12T22:37:55+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-f09a1cee6ba3 Creating 
+ Container face-more-fm-run-f09a1cee6ba3 Created 
+/work/src/face_pointdepth.py:200: RuntimeWarning: All-NaN slice encountered
+  self.prof = np.nanmax(np.where(np.abs(self.xs)[None, :] <= 30, self.Y, np.nan), axis=1)
+{'it': 0, 'm': 1040, 'nsil': 930, 'chi2': 2117.6, 'step': 16.369, 'dmax': 16.37}
+{'it': 1, 'm': 1224, 'nsil': 1114, 'chi2': 593.8, 'step': 4.183, 'dmax': 18.62}
+{'it': 2, 'm': 1275, 'nsil': 1165, 'chi2': 348.1, 'step': 5.901, 'dmax': 18.39}
+{'it': 3, 'm': 1283, 'nsil': 1173, 'chi2': 310.2, 'step': 3.57, 'dmax': 18.6}
+{'it': 4, 'm': 1285, 'nsil': 1175, 'chi2': 304.1, 'step': 2.242, 'dmax': 18.44}
+{'it': 5, 'm': 1286, 'nsil': 1176, 'chi2': 308.9, 'step': 3.55, 'dmax': 18.31}
+{'it': 6, 'm': 1286, 'nsil': 1176, 'chi2': 311.2, 'step': 2.75, 'dmax': 18.24}
+{'it': 7, 'm': 1287, 'nsil': 1177, 'chi2': 307.9, 'step': 1.788, 'dmax': 18.29}
+{'it': 8, 'm': 1287, 'nsil': 1177, 'chi2': 305.2, 'step': 4.257, 'dmax': 18.43}
+{'it': 9, 'm': 1288, 'nsil': 1178, 'chi2': 315.2, 'step': 4.245, 'dmax': 18.38}
+hero 完成；|δ| 最大 18.4 mm；後驗 σ 中位 2.36（先驗 3.77）

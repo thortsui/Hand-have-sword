@@ -1,0 +1,42 @@
+主角 01 臉部各建模方法：貼膚色重新算圖（2026-12-12）
+====================================================
+目的：網頁「主角臉部建模實驗室」的 8 種方法原本多是灰／白黏土，改成全部貼上正常膚色、同一套鏡頭燈光再算一次。
+沒改任何現有 GLB、共用 src；沒 commit。新程式只有 src/face_skin_render.py。
+
+一、程式
+- src/face_skin_render.py
+  - Blender 模式（DGX 容器）：blender -b --python src/face_skin_render.py -- <jobs.json> <輸出夾> [key,...]
+  - 拼圖模式（本機系統 python）：python src/face_skin_render.py compose face_skin/renders <網頁 img 資料夾>
+- face_skin/jobs.json：每種方法用哪個 mesh、哪種材質（DGX 路徑）。
+- face_skin/renders/：原始算圖（透明背景 PNG，<key>__<版本>__<front|q34|side>.png）＋ _hero_ref.json（鏡頭中心、皮膚中位色）。
+
+二、統一設定（所有方法一樣，含正式主角）
+- Cycles CPU、1000×1000、128 樣本（自適應），縮成 500 px 去雜訊（DGX 的 Blender 沒有 OpenImageDenoise）。
+- 色彩：Standard、曝光 −1.0（AgX／Filmic 會把膚色洗白；試過 AgX、AgX Punchy、Filmic、Standard −0.8／−1.3，量臉中央 RGB 後選這個）。
+- 燈：面光源固定在世界座標，主光左前上（方位 −35°、仰角 30°、110 W）、補光右前（50°、5°、35 W）、輪廓光右後上（150°、40°、70 W）；環境灰 0.2。
+- 鏡頭：120 mm、距離 1.25 m，對準正式主角 01-hero.glb 的頭部中心（頭頂下 115 mm）；正面 0°、3/4 35°、側面 90°。
+- 背景：拼圖時填 RGB (186,186,188)。
+- 皮膚：MPFB 的 GLB 沿用自己的 M_face／M_skin 貼圖，再加 SSS（Weight 0.2、半徑 1／0.35／0.2、Scale 4 mm）。
+  統一膚色＝主角臉部貼圖 hero01_face_c 的中位色 sRGB (181,132,107)＋同一組 SSS、粗糙度 0.5。
+
+三、每種方法用的 mesh
+1 打草稿建模法：assets/models/chars/01-hero.glb（正式主角），主角皮膚貼圖。
+2 Gemini 等高線圖：dgx_out/contour/.../glb_contour/01-hero_ct100.glb（雕 100%），主角皮膚貼圖。
+3 單眼深度模型：原本 GLB 沒做出來（12-11 匯出時 DGX 斷線）。這次在 DGX contour 工作區用 01-hero_d100body.blend 跑 clothes→export_m
+  出 glb_depth/01-hero_d100.glb（221 s，跑完 01-hero_body.blend 已還原 c2a，md5 14177b4c…），主角皮膚貼圖。
+4 TRELLIS.2 照片轉 3D：DGX gen3d 工作區 face_3dgen/gen/t_front_s1.glb，用 aln_t_front_s1.npz 的相似變換放到主角座標；
+  法線重算（生成網格面方向不一致）。兩版：自帶貼圖、統一膚色（上下兩排）。
+5 TRELLIS 法線貼合：face_3dgen/glb/01-hero_w_t_front_s1_100.glb，主角皮膚貼圖（以前死白是舊算圖燈太亮＋AgX，不是貼圖問題）。
+6 特徵點強化貼合（NICP）：face_3dgen/glb/01-hero_n_t_front_s1_100.glb，主角皮膚貼圖。
+7 照片點深度工具：face_pointdepth/lowpoly_L1.glb（照片點籠，77 頂點），統一膚色（拿掉 σ 頂點色）。
+8 標準答案比對訓練：DGX pointdepth 工作區 gt_work/heads/t01.npz（ICT 標準答案頭，英雄座標），統一膚色＋眼球淺灰；
+  另一排 LeePerrySmith.glb＋自帶 Map-COL.jpg（V 要翻轉；依頭頂下 60～240 mm 寬度縮放、頭頂與鼻尖對到主角）。
+  Lee 在 GT 迴圈其實沒用上（GT_LOG 第 9 節），只當貼圖參考。總表用 ICT 那排。
+
+四、輸出（網頁 img 資料夾）
+sketch_skin.jpg、contour_skin.jpg、depth_skin.jpg、trellis_skin.jpg（2 排）、wrap_skin.jpg、nicp_skin.jpg、pd_skin.jpg、gt_skin.jpg（2 排）、all_skin.jpg（8 排，左側中文方法名）。
+
+五、DGX
+- 工作區 ~/projects/sword-chars-blender/workspace/faceskin（in/ 輸入、out/ 算圖、out.log）。
+- 一次最多 2 個 Blender（深度 GLB 匯出＋算圖）；都用 docker compose run --rm，跑完沒有殘留容器。沒碰 wand-train。
+- Cycles 不需要 Xvfb，所以沒遇到 xvfb-run 卡住的問題。

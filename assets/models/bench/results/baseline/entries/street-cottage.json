@@ -1,0 +1,59 @@
+{
+ "id": "street-cottage",
+ "name": "商店街・她的家窗戶",
+ "group": "場景（商店街 street.glb）",
+ "kind": "scene",
+ "tag": "baseline",
+ "model": "assets/models/street/street.glb",
+ "tris": 76959,
+ "bench": "bench-1",
+ "time": "2026-12-12 14:23:37",
+ "view": {
+  "loc": [
+   160.9,
+   3.0,
+   1.55
+  ],
+  "yaw": 1.27,
+  "pitch": -2.54,
+  "lens": 28.0,
+  "fit_obj": null,
+  "fixed": true
+ },
+ "camera": {
+  "loc": [
+   160.9,
+   3.0,
+   1.55
+  ],
+  "target": [
+   160.8779,
+   3.9988,
+   1.5057
+  ],
+  "lens": 28.0
+ },
+ "concept": "assets/concept/story-souls/scene-cottage.jpeg",
+ "concept_status": "borrowed",
+ "scores": {
+  "layer_miou": 0.12769535284502045,
+  "depth_rho": -0.500913020035851,
+  "struct": 0.8353470950840496,
+  "hist_inter": 0.34332802854938277,
+  "de_grid": 17.990211181701085,
+  "dL": 2.492312692638812,
+  "db": 15.835070652155197,
+  "edge_c": 0.03722691161866931,
+  "edge_r": 0.10978152929493545,
+  "edge_ratio": 2.9489829943314443,
+  "sky_frac": 0.0,
+  "sub": {
+   "lay": 0.0,
+   "rho": 0.0,
+   "struct": 0.588367737710124,
+   "col": 0.44678637450342784,
+   "det": 0.3390999547715965
+  },
+  "total": 28.561945537021284
+ }
+}

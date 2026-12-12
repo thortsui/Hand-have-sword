@@ -1,0 +1,58 @@
+{
+ "id": "forest2",
+ "name": "遊戲森林（forest2.js）",
+ "group": "場景（遊戲森林，程式生成）",
+ "kind": "scene",
+ "tag": "tone-density",
+ "model": "assets/models/bench/methods/tone-density/forest2.glb",
+ "tris": 97975,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:25:09",
+ "view": {
+  "loc": [
+   -4.75,
+   -2.0,
+   3.05
+  ],
+  "yaw": 20.0,
+  "pitch": -5.0,
+  "lens": 16.0,
+  "fit_obj": 0.6318
+ },
+ "camera": {
+  "loc": [
+   -4.75,
+   -2.0,
+   3.05
+  ],
+  "target": [
+   -5.0907,
+   -1.0639,
+   2.9628
+  ],
+  "lens": 16.0
+ },
+ "concept": "assets/concept/ref-lowpoly-souls-scene.jpg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.48902489608387806,
+  "depth_rho": 0.7604010766398406,
+  "struct": 0.7657515523502766,
+  "hist_inter": 0.37543402777777773,
+  "de_grid": 12.406596532144174,
+  "dL": 9.334426239409648,
+  "db": -0.5491444633435658,
+  "edge_c": 0.030002482621648462,
+  "edge_r": 0.019463753723932473,
+  "edge_ratio": 0.6487381050889532,
+  "sky_frac": 0.280297550154321,
+  "sub": {
+   "lay": 0.4817081601397968,
+   "rho": 0.7604010766398406,
+   "struct": 0.4143788808756915,
+   "col": 0.5326345572370866,
+   "det": 0.6487381050889532
+  },
+  "total": 54.202715538608494
+ }
+}

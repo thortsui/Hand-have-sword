@@ -1,0 +1,190 @@
+{
+ "id": "ss-mimic",
+ "align_iou": 0.784,
+ "stations": 485,
+ "tris": 5772,
+ "parts": 19,
+ "parts_skipped": 2,
+ "mean_abs_loggain": 4.7472,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 25.0,
+  "gain_max": 6.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 1028,
+   "st": 73,
+   "trend": [
+    8.828,
+    -0.202,
+    1.389
+   ],
+   "conf_mean": 0.603
+  },
+  {
+   "part": "body",
+   "n": 539,
+   "st": 68,
+   "trend": [
+    12.847,
+    2.628,
+    4.598
+   ],
+   "conf_mean": 0.684
+  },
+  {
+   "part": "body",
+   "n": 385,
+   "st": 51,
+   "trend": [
+    5.401,
+    2.138,
+    0.337
+   ],
+   "conf_mean": 0.535
+  },
+  {
+   "part": "body",
+   "n": 168,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "body",
+   "n": 30,
+   "st": 2,
+   "none": true
+  },
+  {
+   "part": "glow_maw",
+   "skip": true,
+   "n": 60,
+   "st": 0
+  },
+  {
+   "part": "leg_0",
+   "n": 468,
+   "st": 58,
+   "trend": [
+    5.285,
+    0.641,
+    1.484
+   ],
+   "conf_mean": 0.897
+  },
+  {
+   "part": "leg_0",
+   "n": 88,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "leg_1",
+   "n": 468,
+   "st": 20,
+   "trend": [
+    13.616,
+    0.723,
+    1.123
+   ],
+   "conf_mean": 0.804
+  },
+  {
+   "part": "leg_1",
+   "n": 88,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "leg_2",
+   "n": 468,
+   "st": 57,
+   "trend": [
+    10.395,
+    1.081,
+    1.379
+   ],
+   "conf_mean": 0.883
+  },
+  {
+   "part": "leg_2",
+   "n": 88,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "leg_3",
+   "n": 468,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.105
+  },
+  {
+   "part": "leg_3",
+   "n": 88,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "lid",
+   "n": 586,
+   "st": 42,
+   "trend": [
+    7.46,
+    0.734,
+    3.561
+   ],
+   "conf_mean": 0.743
+  },
+  {
+   "part": "lid",
+   "n": 262,
+   "st": 62,
+   "trend": [
+    15.877,
+    3.484,
+    7.95
+   ],
+   "conf_mean": 0.843
+  },
+  {
+   "part": "lid",
+   "n": 252,
+   "st": 38,
+   "trend": [
+    1.399,
+    2.196,
+    2.75
+   ],
+   "conf_mean": 0.736
+  },
+  {
+   "part": "lid",
+   "n": 144,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "tongue",
+   "skip": true,
+   "n": 94,
+   "st": 8
+  }
+ ]
+}

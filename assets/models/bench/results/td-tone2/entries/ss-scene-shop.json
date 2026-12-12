@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-shop",
+ "name": "劇情場景・工藝品店",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "td-tone2",
+ "model": "assets/models/bench/methods/tone-density/tone2/ss-scene-shop.glb",
+ "tris": 17158,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:16:33",
+ "view": {
+  "loc": [
+   -0.188,
+   -4.5,
+   1.775
+  ],
+  "yaw": 0.0,
+  "pitch": -0.62,
+  "lens": 26.0,
+  "fit_obj": 0.7671
+ },
+ "camera": {
+  "loc": [
+   -0.188,
+   -4.5,
+   1.775
+  ],
+  "target": [
+   -0.188,
+   -3.5001,
+   1.7642
+  ],
+  "lens": 26.0
+ },
+ "concept": "assets/concept/story-souls/scene-shop.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.6298063193424999,
+  "depth_rho": 0.868945530509665,
+  "struct": 0.8913936744969,
+  "hist_inter": 0.476514274691358,
+  "de_grid": 11.73040664680012,
+  "dL": -15.04220173806695,
+  "db": -6.728048801875744,
+  "edge_c": 0.059496027805362464,
+  "edge_r": 0.014386792452830189,
+  "edge_ratio": 0.24181097433757562,
+  "sky_frac": 0.0,
+  "sub": {
+   "lay": 0.7163438655708331,
+   "rho": 0.868945530509665,
+   "struct": 0.72848418624225,
+   "col": 0.5916270542606775,
+   "det": 0.24181097433757562
+  },
+  "total": 65.67938469295687
+ }
+}

@@ -1,0 +1,77 @@
+方法 sh-geoid：頭半徑殘差的球諧展開＋Kaula 先驗（重力場／大地水準面模型）（2026-12-12，Claude）
+===================================================================================================
+第 5 批「統計同化」三種方法之一（共用核心 src/face_more_assim5.py，跟 ens-assim、gp-posterior 只差在先驗共變異數 P）。
+不用任何神經網路；ICT-FaceKit（MIT）只用來擬合各階變異數。沒改既有共用 src、GLB、facesite/index.html；沒 commit。
+
+一、原理（大地測量套到人臉）
+- 地球重力場／大地水準面：位勢用球諧 Y_lm 展開，係數的「階方差」照 Kaula 法則 σ_l² ∝ l^−β 遞減，觀測不足的高階被先驗壓住。
+- 套到頭：以頭中心為原點，每個模板頂點有方向 (θ,φ)；只展開「半徑殘差」δr(θ,φ)＝r−r_模板＝Σ c_lm Y_lm(θ,φ)，頂點沿半徑方向移 δr。
+  用殘差（不是 r 本身）→ 鼻子、耳朵這種「同一方向兩層」不會出錯（兩層移一樣多）。
+- 先驗：c_lm ~ N(0, σ_l²/(2l+1))（各向同性、對角）；σ_l² 用 ICT 族群擬合：100 個身分模態沿半徑的位移在皮膚頂點上最小平方擬合球諧，
+  算每階的階方差 D_l，再對 l≥2 擬合冪次律 A·l^−β（l=0、1 用實測 D_l）。
+- 觀測（同另外兩種）→ 最小平方配置（係數空間的高斯更新），每輪重新線性化，10 輪。
+
+二、實作要點（src/face_more_assim5.py 的 PriorSH；入口 src/face_more_sh-geoid.py）
+- 實數正交歸一球諧，scipy.special.sph_harm_y（scipy 1.15）；極軸＝+Z（上）。
+- 頭中心＝模板皮膚頂點（去掉最低 25%：脖子）的 Y、Z 平均，X＝0。
+- 族群擬合：嶺迴歸（λ＝1e-3·trace/n）；L＝24 時 ICT 族群半徑位移被重現 94.7%。
+- 擬合出的 Kaula 律（L＝24）：D_l ≈ 110.6·l^−1.33 mm²。
+- 觀測 H 在係數空間：H_Y[j,c]＝Σ w·(g·u_v)·Y_c(v)；只有半徑方向能動（切向的身分差異表示不了）。
+- 相機微調、gauge 對齊同另外兩種。
+
+三、參數（調整組 t01～t08，BA 相機；eval_tune_ba_*.json）
+                         固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+  L16                     1.06／3.78         3.15       2.02／5.37／6.29
+  L24  ← 選用             1.18／3.61         3.11       1.99／5.32／6.23
+  L32                     1.20／3.73         3.04       2.00／5.32／6.12
+  L24 先驗 ×2             1.18／3.80         3.17       2.01／5.44／6.28
+  L24 先驗 ×0.5           1.16／3.62         3.11       2.01／5.42／6.41
+  - L 和先驗倍數差別都在 0.15 mm 內 → 瓶頸不是解析度也不是先驗大小，是「各向同性對角先驗」本身：它不知道鼻子跟臉頰的變異不同、
+    也沒有點與點之間的人臉相關（PCA 有）。選 L24（SURVEY2 建議 24～32，固定點 P90 最好）。
+
+四、正式數字（驗收組 v01～v04，FM_CAM=ba、不做 ICP；eval_test_ba_main.json）
+                              固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+  sh-geoid（L24）               1.05／4.43         2.39       1.94／4.35／6.11
+    L32                         0.93／4.35         2.42       1.94／4.36／6.38
+  ict3dmm                       0.55／2.5          1.4        1.2／3.0／4.6
+  krig                          1.3／3.1           2.1        1.6／4.0／5.0
+  點深度工具 h03                1.0／3.0           2.0        （點籠面 RMS ~3.9）
+  中性模型（不量）              1.72／3.59         4.10       2.07／6.36
+  LeePerrySmith 掃描頭（lee_eval_ba.json／lee_eval_true.json；gate 40）：
+                     真相機（參考）                        BA 解出相機（正式）
+                     固定       中線   正面 中/P90/RMS     固定       中線   正面 中/P90/RMS   偏
+    L24（選用）      1.74／3.16 1.39   3.03／6.03／7.77     2.64／4.15 3.72   3.78／7.46／8.32  −4.4
+    L16              1.88／3.06 1.66   2.96／6.51／8.41     1.46／3.38 3.66   3.67／7.15／7.82  −4.1
+    L32              1.65／3.07 1.35   3.25／6.84／7.99     2.22／4.10 3.65   3.95／7.52／8.05  −4.4
+    L24 先驗 ×2      1.74／3.07 1.47   3.30／6.72／7.57     1.86／4.21 3.40   3.95／7.67／8.36  −4.3
+    中性模型         1.71／3.11 4.18   4.48／8.15／7.55     2.47／3.43 3.92   4.29／7.76／7.37  −4.4
+    ict3dmm（舊）    0.91／6.38 0.68   1.14／5.32／7.67     3.32／4.91 5.56   3.97／7.48／9.66
+    krig（舊）       1.52／3.48 0.92   2.33／6.35／6.44     2.89／3.48 7.01   4.56／9.37／8.05
+
+五、結論與原因
+- 三種裡最差：ICT 頭上正面 1.94／4.35、中線 2.4，只比中性模型好，輸 krig、點深度工具、ict3dmm。
+- Lee 真相機也一樣：正面中位 3.0（ict3dmm 1.1、gp-posterior 1.2），只有中線（1.4）比模型好很多。
+- 原因：(1) Kaula 先驗是各向同性、係數互相獨立 → 沒有「人臉形狀相關」，剪影量到的臉頰外緣不會帶動沒量到的眼窩、嘴角；
+  (2) 只能沿半徑移，切向差異（眼距、嘴寬）表示不了；(3) 低階的大尺度變化會被剪影拉動整片，高階局部又被先驗壓住。
+  地球適合 Kaula 是因為重力場在球面上大致各向同性；人臉的變異集中在特定區域，不符合這個假設。
+- 好處：全頭一致（後腦、側面都有平滑解）、主角結果最平滑（沿法線位移只有 −16.8～+6.8 mm）。
+- 失敗原因已確認不是參數（L、先驗倍數都試過，差 < 0.15 mm）。若要改進：把 ICT 族群的完整係數共變異數（非對角）當先驗，
+  但那就等於把 PCA 換個基底，回到 gp-posterior／ict3dmm。
+
+六、主角
+- hero.npz（ICT 拓樸）、hero_extra.npz（X0、d、先驗／後驗 σ、觀測、Dl、var_l、kaula、主角係數 coef、center、pop_fit）、hero_fit.json。
+- χ² 2118 → 851（三種裡最高：自由度不夠貼剪影）；後驗 σ 中位 2.18 mm（先驗 4.90）；相機微調轉 3～7°。
+
+七、路徑
+- 程式：src/face_more_assim5.py（核心）、src/face_more_sh-geoid.py（入口）、src/face_more_assim5_figs.py（網頁圖）
+- 資料：face_more/sh-geoid/（eval_tune_ba_*.json、eval_test_ba_main.json、eval_test_ba_L32.json、lee_eval_{ba,true}.json、eval_summary.json、
+  hero.npz、hero_extra.npz、hero_fit.json、logs/）；算圖 face_more/skin_a5/sh-geoid__a__*.png
+- 網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\sh-geoid_proc.jpg、sh-geoid_skin.jpg
+- DGX：~/projects/face-more/work/out/sh-geoid/（gt_*／lee_*.npz 網格沒拉回）；dgx_out/＝協調者先拉的舊快照
+
+八、重跑指令（DGX；共用部分見 gp-posterior/NOTES.txt 第八節）
+  R="$HOME/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8"
+  $R /fm/src/face_more_sh-geoid.py gt --set tune --iters 10 --grid "L16:L=16;L24:L=24;L32:L=32;L24k2:L=24,kscale=2;L24k05:L=24,kscale=0.5"
+  $R /fm/src/face_more_sh-geoid.py gt --set test --iters 10 --grid "main:L=24;L32:L=32"
+  for c in ba true; do ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=$c fm python -X utf8 /fm/src/face_more_sh-geoid.py lee --iters 10 --gate 40 --grid "L16:L=16;L24:L=24;L32:L=32;L24k2:L=24,kscale=2"; done
+  $R /fm/src/face_more_sh-geoid.py hero --iters 10 --L 24

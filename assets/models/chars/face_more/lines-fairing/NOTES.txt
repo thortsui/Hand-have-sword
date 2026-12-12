@@ -1,0 +1,81 @@
+型線光順（造船 fairing）（key＝lines-fairing）實驗筆記
+日期：2026-12-12　執行：Claude　沒有 commit；沒改既有共用 src、GLB、facesite/index.html。沒用任何 AI 模型。
+程式：src/face_more_lines-fairing.py（prep／sweep／hero／figs 在 DGX 跑；plot 在本機畫過程圖）
+調查文件：face_more/SURVEY2.md 第 3 批（Class-A 曲率連續光順也併在這裡）。
+
+一、來源領域與地理對應
+  造船放樣：船體用三組型線表示（水線＝水平切、縱剖線＝平行中線的縱切、橫剖線＝站位切），
+  放樣師用「壓條」（最小應變能的細木條）把每條線壓順，三組線在交點必須三方一致，反覆調到全部順又一致。
+  地理對應：等高線圖的「線形修飾」＋不同方向測線在交點閉合（像水準網閉合差平差）。
+  臉的「深度」Y＝船的半寬；這是後處理，輸入可以是任何方法的結果網格。
+
+二、方法（一步步）
+  1. 輸入網格（標準答案：krig、featcurve-rubbersheet、face_slice、profile-network 四個各做一次）→ 正面深度 D(x,z)，1 mm 格。
+     看穿的洞（眼縫、鼻孔、唇縫：比周圍中位數深 4 mm 以上）和模型後方 25 mm 外的格不算。
+  2. 切三組型線：
+     水線   z＝常數（調查文件建議每 4 mm；最後用每 1 mm，見三）→ Y(x)
+     縱剖線 x＝0、±10、±20、±30、±40 → Y(z)
+     橫剖線 等深線 Y＝常數（每 5 mm，skimage find_contours）→ 平面曲線 (x(s), z(s))，弧長 1 mm 重取樣
+  3. 每條線壓條光順：min λ·Σ(Δ³)² ＋ Σ(線 − 原線)²（三階差分≈曲率變化 κ′）。
+     硬約束：BA 具名點 1.5 mm 內、中線 x＝0（側面剪影量的）。
+     斷裂線（不光順、跨過的差分不算）：鼻翼→嘴角外下方（鼻唇溝）、上唇紅邊（嘴角→唇峰→ls→唇峰→嘴角）、
+       口裂（嘴角→sto→嘴角）、下唇（嘴角→li→嘴角）、眼裂（外眼角→內眼角），1.5 mm 寬；全用 BA 點，同 breakline-tin 的線。
+     等深線光順後的位移 δp 換成深度修正 ΔY＝−∇D·δp（限 ±3 mm）。
+  4. 三方一致：三組線的修正量放進同一張格子，用薄板（∇⁴）最小平方合成修正場（交點自動取平均；硬約束、斷裂線＝0）。
+     加回 D 後重新切線再光順，反覆 3 輪。
+     （第一版用薄膜 ∇²：線與線之間做出折角，主角上粗糙度反而變大 → 改薄板。）
+  5. 修正場拉回網格：最前面那層（模型表面後 12 mm 內）的頂點沿 Y 移，ROI 邊緣 4 mm 漸弱。
+
+三、參數（調整組 t01～t08 選，驗收組沒看）
+  λ＝40（30000 時開始把鼻翼、下巴抹平，正面 P90 變差 0.2～0.5 mm）；mu＝3；水線每 1 mm（每 4 mm 時線與線之間靠薄板內插，
+  粗糙度幾乎沒降）；斷裂線、中線硬約束都開（拿掉中線硬約束 → 中線 RMS 變差 0.3～0.5 mm；拿掉斷裂線 → 固定點 P90 變差）。
+  調整組 λ 掃描（輸入 krig；固定點 中位／P90｜中線｜正面 中位／P90）：
+    光順前 1.48／4.34｜2.91｜1.93／4.93；λ40 1.53／4.34｜2.91｜1.93／4.96；λ300 1.52／4.32｜2.92｜1.94／4.99；
+    λ3000 1.47／4.30｜2.93｜1.96／5.03；λ30000 1.43／4.35｜2.93｜2.05／5.19。
+
+四、驗證（標準答案 ICT 頭；src/face_more_gt.py 的 evaluate；FM_CAM=ba、不用 ICP；驗收組 v01～v04；mm）
+  設定 mu=3、水線 1 mm、λ 40。粗糙度＝三階差分 |Δ³Y| 的中位數（mm/mm³）。
+                         固定點 中位／P90   中線 RMS   正面深度 中位／P90（RMS）  粗糙度    修正 |ΔY| 中位／P90
+    krig       光順前      1.27／3.14        2.08       1.58／4.00（4.96）
+               光順後      1.26／3.16        2.08       1.58／4.02（4.96）        0.053→0.051   0.02／0.28
+    featcurve  光順前      1.07／3.58        1.68       1.46／3.87（5.10）
+               光順後      1.07／3.52        1.68       1.48／3.91（5.09）        0.050→0.048   0.02／0.30
+    face_slice 光順前      1.75／5.48        1.00       1.69／4.83（4.29）
+               光順後      1.73／5.46        1.02       1.70／4.86（4.28）        0.059→0.057   0.02／0.23
+    profile-network 光順前 1.05／3.10        1.69       1.75／4.81（5.31）
+               光順後      1.06／3.11        1.72       1.75／4.82（5.31）        0.057→0.055   0.03／0.36
+    （λ300 結果差不多：featcurve 固定點 P90 3.49、正面 P90 3.97；pn 中線 1.69。）
+    比較：中性模型 1.72／3.59、4.10、2.07／6.36；點深度工具 h03 1.0／3.0、中線 2.0；ict3dmm 0.55／2.5、1.4、1.2／3.0；
+          krig（SURVEY.txt）1.3／3.1、2.1、1.6／4.0。
+  ★ 輸入的 face_slice 網格是 face_slice 自己的流程（真相機＋雜訊，不是 BA 相機）再用 gauge 相似轉到模型座標，
+    數字跟 face_slice/NOTES 的不同（指標不同），只拿來比「光順前後」。
+
+五、結論
+  - 四種輸入光順前後所有指標的差都在 ±0.06 mm 內（固定點 P90 最多好 0.06、正面 P90 最多差 0.04）＝光順對準度沒有幫助也沒有傷害；
+    粗糙度只降 3～4%。
+  - 原因：這些方法的輸出本來就是「模板＋平滑修正場」（克利金、Coons、薄板），沒有照片雜訊造成的橫紋；
+    誤差是低頻的（整片偏前偏後、鼻子高度），光順只動 <0.4 mm 的高頻。
+    → 跟 interp-bench 一樣：瓶頸是觀測量，不是表面順不順。
+  - 有用的地方：當成「品質檢查」工具——三階差分圖（過程圖③④）一眼看出哪裡有折痕（profile-network 的中線兩側縱向折痕、
+    face_slice 的層間橫紋）；以後有雜訊大的方法（例如單張照片的明暗法）可以拿來後處理。
+
+六、主角
+  - 輸入：profile-network 的主角網格（hero_mesh.npz，MPFB 拓樸，已平移到模型座標）；BA 具名點同 profile-network。
+  - 光順：|ΔY| 中位 0.09、P90 0.80、最大 3.91 mm，3708 頂點有動；粗糙度 0.069→0.070（沒有降）；
+    三輪修正量 0.29→0.22→0.18 mm 還在收斂中——斷裂線和硬約束把線釘住、等深線又想拉，在嘴角、鼻翼互相拉扯。
+  - 貼膚色算圖：face_skin_render.py（kind=ict，統一膚色 sRGB 181,132,107，同 face_skin 燈光鏡頭，Cycles 128 樣本 1000 px），
+    上排輸入（profile-network）、下排光順後，看起來幾乎一樣。
+  - 主角 AI 照片彼此不是同一顆頭（GT_LOG 第 6、7 節）。
+
+七、檔案
+  face_more/lines-fairing/：NOTES.txt、sweep_final_test.json（驗收組，四種輸入×三組參數＋光順前）、sweep_tune1_tune.json（第一版薄膜、λ掃描）、
+    sweep_tune2_tune.json（薄板、水線間距）、hero_info_pn.json、hero_head_lf_pn.obj
+  網頁圖：scratchpad/facesite/img/lines-fairing_proc.jpg、lines-fairing_skin.jpg
+  DGX：~/projects/face-more/work/out/lines-fairing/（＋inputs/ 各輸入方法每顆頭的網格與 BA 點、hero_mesh_pn.npz、hero_skin_*.npz、figdata_pn.pkl）；
+       算圖 ~/projects/sword-chars-blender/workspace/lf_skin/
+  重跑（DGX ~/projects/face-more；/fm/src 要有 face_slice.py 複本）：
+    ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_more_lines-fairing.py prep --set all
+    ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_more_lines-fairing.py sweep --set test --tag final --opts "mu=3,wl_dz=1"
+    ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_lines-fairing.py hero --input pn --opt mu=3,wl_dz=1
+    ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_more_lines-fairing.py figs --input pn --opt mu=3,wl_dz=1
+    本機：python -X utf8 src/face_more_lines-fairing.py plot --data figdata_pn.pkl --out proc.png

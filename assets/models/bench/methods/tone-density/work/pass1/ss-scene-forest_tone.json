@@ -1,0 +1,108 @@
+{
+ "group": "ss-scene-forest",
+ "views": [
+  "ss-scene-forest"
+ ],
+ "base": "D:\\Documents\\ThorWorkSpace\\MR Sword game\\assets\\models\\bench\\results\\baseline\\raw",
+ "reg": 1.0,
+ "bounds": [
+  [
+   -0.5,
+   0.5
+  ],
+  [
+   -0.15,
+   0.15
+  ],
+  [
+   -0.05,
+   0.05
+  ],
+  [
+   -0.4,
+   0.15
+  ]
+ ],
+ "params": {
+  "TX_bark": {
+   "v": -0.3287,
+   "t": -0.1269,
+   "q": 0.0399,
+   "s": 0.1065,
+   "cov": 0.5609
+  }
+ },
+ "pred": {
+  "ss-scene-forest": {
+   "before": {
+    "total": 39.248,
+    "de_grid": 7.247,
+    "hist": 0.278,
+    "struct": 0.811,
+    "edge_ratio": 0.03,
+    "dL": 1.007,
+    "db": -6.012
+   },
+   "after": {
+    "total": 44.17,
+    "de_grid": 7.104,
+    "hist": 0.571,
+    "struct": 0.801,
+    "edge_ratio": 0.125,
+    "dL": -1.042,
+    "db": -6.318
+   },
+   "layers_concept": [
+    [
+     17.5,
+     -1.0,
+     5.7
+    ],
+    [
+     26.6,
+     -0.3,
+     7.5
+    ],
+    [
+     29.0,
+     -1.1,
+     4.1
+    ]
+   ],
+   "layers_before": [
+    [
+     21.7,
+     0.8,
+     3.2
+    ],
+    [
+     25.8,
+     1.1,
+     -0.6
+    ],
+    [
+     28.6,
+     1.1,
+     -3.2
+    ]
+   ],
+   "layers_after": [
+    [
+     18.4,
+     -0.6,
+     2.7
+    ],
+    [
+     23.8,
+     0.3,
+     -0.9
+    ],
+    [
+     27.8,
+     0.7,
+     -3.3
+    ]
+   ]
+  }
+ }
+}

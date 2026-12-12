@@ -1,0 +1,40 @@
+time="2026-12-12T23:13:02+08:00" level=warning msg="No services to build"
+time="2026-12-12T23:13:02+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-4af28d50f8d1 Creating 
+ Container sword-bench-blender-run-4af28d50f8d1 Created 
+23:13:03 | INFO: Data are loaded, start creating Blender stuff
+23:13:03 | INFO: Blender create Mesh node tragedy
+23:13:03 | INFO: Blender create Mesh node glow_window_fire
+23:13:03 | INFO: Blender create Mesh node glow_hearth
+23:13:03 | INFO: Blender create Mesh node musicbox
+23:13:03 | INFO: Blender create Mesh node lid
+23:13:03 | INFO: glTF import finished in 0.02s
+[skyline] 單元 0 個，固定三角形 7784，總三角形 7784，上限 10897
+[skyline] 起始目標 0.8499 [{'lm': 0.729331919774955, 'rho': 0.8953149465620298, 'sky': 0.0}]
+[skyline] 看得到／在視野附近的單元 0 個
+[skyline]   候選 0 個，不合法：{}
+[skyline] 第 0 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:13:03 | INFO: Starting glTF 2.0 export
+23:13:03 | INFO: Extracting primitive: tragedy
+23:13:03 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:13:03 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:13:03 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:13:03 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:13:03 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:13:03 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:13:03 | INFO: Primitives created: 6
+23:13:03 | INFO: Extracting primitive: glow_window_fire
+23:13:03 | INFO: Primitives created: 1
+23:13:03 | INFO: Extracting primitive: glow_hearth
+23:13:03 | INFO: Primitives created: 1
+23:13:03 | INFO: Extracting primitive: musicbox
+23:13:03 | INFO: Primitives created: 1
+23:13:03 | INFO: Extracting primitive: lid
+23:13:03 | INFO: Primitives created: 1
+23:13:03 | INFO: Finished glTF 2.0 export in 0.10882067680358887 s
+
+[skyline] 完成：J 0.8499 → 0.8499，動作 0 個，三角形 7784 → 7784
+Blender 4.3.2
+
+Blender quit

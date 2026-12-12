@@ -1,0 +1,7 @@
+主角：自由網＋內約束（innerrel）vs 點深度工具式絕對先驗（abs）
+  front yaw/pitch/roll  r02   -1.1   0.3  -0.7 | abs   -1.1   0.3  -0.7 | inner   -1.1   0.3  -0.7 | s 5.590→5.589
+  q34L  yaw/pitch/roll  r02  -23.2   2.0   1.4 | abs  -23.2   2.0   1.4 | inner  -23.3   1.9   1.4 | s 5.481→5.480
+  q34R  yaw/pitch/roll  r02   27.5   2.1  -2.2 | abs   27.5   2.1  -2.2 | inner   27.5   2.0  -2.2 | s 5.300→5.301
+  side  yaw/pitch/roll  r02   78.4   5.7  -6.0 | abs   78.4   5.7  -6.0 | inner   78.6   5.7  -6.0 | s 4.695→4.706
+每點 ΔY（inner − abs，mm）：g +0.0　nasion +0.1　prn +0.0　sn +0.0　ls +0.1　sto -0.3　li +0.1　sl +0.1　pg +0.1　eye_in_R -0.0　eye_in_L -0.0　eye_out_R +0.0　eye_out_L +0.0　ala_R -0.0　ala_L -0.0　mouth_R +0.0　mouth_L -0.0　lip_peak_R -0.1　lip_peak_L -0.1　tragus_R +0.2　tragus_L +0.2　ear_bot_R +0.1　ear_bot_L +0.2　brow_head_R -0.1　brow_head_L -0.1　brow_tail_R -0.1　brow_tail_L -0.1
+krig 主角網格：新相機 vs 舊 r02 相機 ΔY 中位 0.02、P90 0.12、最大 0.33 mm

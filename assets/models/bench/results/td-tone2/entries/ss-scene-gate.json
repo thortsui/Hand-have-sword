@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-gate",
+ "name": "劇情場景・城門",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "td-tone2",
+ "model": "assets/models/bench/methods/tone-density/tone2/ss-scene-gate.glb",
+ "tris": 20714,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:16:32",
+ "view": {
+  "loc": [
+   -0.188,
+   -4.5,
+   1.0
+  ],
+  "yaw": -2.0,
+  "pitch": 3.12,
+  "lens": 26.5,
+  "fit_obj": 0.6848
+ },
+ "camera": {
+  "loc": [
+   -0.188,
+   -4.5,
+   1.0
+  ],
+  "target": [
+   -0.1532,
+   -3.5021,
+   1.0544
+  ],
+  "lens": 26.5
+ },
+ "concept": "assets/concept/story-souls/scene-gate.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.6403375202293642,
+  "depth_rho": 0.6928546125413907,
+  "struct": 0.8512132186680205,
+  "hist_inter": 0.4141951195987655,
+  "de_grid": 10.956412880675543,
+  "dL": -12.530538453688852,
+  "db": -1.852168522372664,
+  "edge_c": 0.09332174776564052,
+  "edge_r": 0.009558093346573981,
+  "edge_ratio": 0.10242085661080073,
+  "sky_frac": 0.0030261381172839506,
+  "sub": {
+   "lay": 0.7338958670489403,
+   "rho": 0.6928546125413907,
+   "struct": 0.6280330466700512,
+   "col": 0.5701423987909384,
+   "det": 0.10242085661080073
+  },
+  "total": 59.42935732758154
+ }
+}

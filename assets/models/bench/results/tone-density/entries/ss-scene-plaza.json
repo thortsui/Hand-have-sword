@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-plaza",
+ "name": "劇情場景・廣場",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "tone-density",
+ "model": "assets/models/bench/methods/tone-density/ss-scene-plaza.glb",
+ "tris": 59738,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:25:08",
+ "view": {
+  "loc": [
+   -3.25,
+   -5.0,
+   1.775
+  ],
+  "yaw": -10.0,
+  "pitch": 1.25,
+  "lens": 19.0,
+  "fit_obj": 0.8046
+ },
+ "camera": {
+  "loc": [
+   -3.25,
+   -5.0,
+   1.775
+  ],
+  "target": [
+   -3.0764,
+   -4.0154,
+   1.7968
+  ],
+  "lens": 19.0
+ },
+ "concept": "assets/concept/story-souls/scene-plaza.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.6828474862965185,
+  "depth_rho": 0.9098965693573701,
+  "struct": 0.8600393363838486,
+  "hist_inter": 0.7611279899691358,
+  "de_grid": 6.628207301015484,
+  "dL": -1.0182124298407444,
+  "db": -3.4761799932356796,
+  "edge_c": 0.09878351539225422,
+  "edge_r": 0.09653674280039722,
+  "edge_ratio": 0.9772555918572505,
+  "sky_frac": 0.064453125,
+  "sub": {
+   "lay": 0.8047458104941975,
+   "rho": 0.9098965693573701,
+   "struct": 0.6500983409596214,
+   "col": 0.7977114037218743,
+   "det": 0.9772555918572505
+  },
+  "total": 80.47295865213667
+ }
+}

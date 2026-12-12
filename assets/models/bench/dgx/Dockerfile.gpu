@@ -1,0 +1,3 @@
+# 概念圖去背（BiRefNet，MIT 授權）＋深度（Depth Anything V2）：以既有 mono-depth:1（NGC PyTorch aarch64＋Blackwell）為底
+FROM mono-depth:1
+RUN pip install --no-cache-dir timm kornia

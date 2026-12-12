@@ -1,0 +1,31 @@
+建議 patch（tone-density，2026-12-12）：fx3d/forest2.js —— 只是建議，沒有改遊戲程式。
+套用前請先看 NOTES.md「forest2」一節：(A) 色調已經在 DGX bench 驗證過（52.7 → 54.2），(B) 霧只有本機估計值。
+
+===== (A) 色調：C3() 出來的所有顏色套同一個整體調色（線性空間：每個通道的增益 → 繞亮度調飽和度）=====
+評分用的模擬檔是 assets/models/bench/methods/tone-density/forest2.glb（把 gen/forest2.glb 的 COLOR_0 用同一個公式調過，見 src/apply_forest2.py）。
+注意：C3 也會用在少數發光顏色（例如 0xffb868 燈罩），會一起變亮一點。不想影響的話，發光顏色改成直接 new THREE.Color。
+
+--- a/fx3d/forest2.js
++++ b/fx3d/forest2.js
+@@ -45 +45,8 @@
+-const C3 = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
++// tone-density 整體調色：v＝明度（log 增益）、t＝冷暖（R↑B↓）、q＝綠洋紅、s＝飽和度（log）
++const TD = { v: 0.5, t: 0.15, q: -0.0469, s: -0.0172 };
++const TD_G = [Math.exp(TD.v + 0.5 * TD.t - 0.5 * TD.q), Math.exp(TD.v + TD.q), Math.exp(TD.v - 0.5 * TD.t - 0.5 * TD.q)], TD_S = Math.exp(TD.s);
++const C3 = hex => {
++  const c = new THREE.Color(hex), r = c.r * TD_G[0], g = c.g * TD_G[1], b = c.b * TD_G[2], L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
++  return [r, g, b].map(x => Math.min(1, Math.max(0, L + TD_S * (x - L))));
++};
+
+換算：增益 R ×1.82、G ×1.57、B ×1.57（整體亮 1.6 倍、偏暖一點），飽和度 ×0.98。
+v、t 都頂到上限（0.5／0.15）＝bench 還想要更亮、更暖。上限是故意設的（防過擬合），不建議再放寬。
+
+===== (B) 霧（只有本機估計，bench 的霧是 bench_refs.json 寫死的，不能在 DGX 驗證）=====
+@@ -310 +310 @@
+-  const FOGC = new THREE.Color(0x272b34), fog = new THREE.Fog(FOGC.getHex(), 10, 88), SUN = ...
++  const FOGC = new THREE.Color(0x412b34), fog = new THREE.Fog(FOGC.getHex(), 24, 87), SUN = ...
+
+本機估計（跟 bench 一樣的線性霧公式，在基準算圖上「去霧→調色→上新霧」）：
+  只調色 52.56 → 55.37；調色＋新霧 58.48。也就是新霧本身大約再加 3 分。
+  注意：這個估計沒有做 f 校正（底色只影響約 3 成像素亮度，見 NOTES），所以實際會比這個小。
+  霧色 #412b34 是自由搜尋出來的暗紫紅（黃昏色），跟遊戲背景色接近，所以還算合理。不過場景那邊自由搜尋霧色出現過綠霧、黑霧（見 NOTES 的失敗例子），採用前請先在遊戲裡實際看過。

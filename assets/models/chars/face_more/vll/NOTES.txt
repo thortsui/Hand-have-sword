@@ -1,0 +1,66 @@
+方法 12　vll-objectmatch　垂直線軌跡法（物方逐格找深度）　2026-12-12　Claude
+================================================================================
+程式：src/face_more_vll.py（純 numpy／scipy／OpenCV，不用任何學習模型）
+DGX：~/projects/face-more（fm 容器），輸出 work/out/vll/；算圖在 sword-chars-blender/workspace/facemore/vll/
+沒改任何共用 src、既有 GLB、facesite/index.html；沒有 commit。
+
+一、地理對應
+- 航測 DEM 自動化的 VLL（Vertical Line Locus，鉛垂線軌跡）物方匹配：地面每一格 (X,Y) 沿鉛垂線試很多個高程 Z，
+  每個 Z 投影到所有航照，哪個 Z 讓照片最一致就是那格的高程；最後做 DEM 補洞／平滑。
+- 人臉：頭＝地球，用球面柵格（經度 θ × 緯度 φ → 半徑 r，radial DEM），中心放在瞳孔後 95 mm、下 15 mm。
+  鉛垂線＝從頭中心往外的半徑線；趨勢面（初始 DEM）＝中性模型（GT 用 ICT m00，主角用正式 01-hero.glb 的頭＋眼球）。
+
+二、做法（每一步）
+1) 柵格 0.8°（約 1.3 mm），θ −100～+100°、φ −68～+62°；模型網格用 (θ, r, φ) 柵格化得到每格模型半徑 r0、法線。
+2) 每張照片：模型表面 z-buffer（8 px 格、容許 3 mm）＋面向權重 → 這一格在哪些照片看得到；至少 2 張才算。
+3) 每格沿半徑試 Δ = −14～+14 mm（每 0.5 mm，共 57 個）。在「物方」切平面上放 7×7 小格（間距 0.8 mm），投影到各照片取灰階
+   （先高斯模糊 1.5 px），在物方算梯度 → 比「邊緣強度圖」（去平均後的 cosine），照片兩兩投票（依可見權重加權）。
+   ★ 不比顏色：標準答案算圖的燈是跟著相機轉的，傳統灰階 NCC 在「真值頭＋真相機」下單格最佳深度只有 13% 在 1 mm 內；
+     邊緣強度 35～39%、梯度方向（倍角）跟有號梯度更差一點 → 預設用邊緣強度（feat=mag）。
+4) 側面剪影距離場：側面相機剛好擦邊的輪廓格（中線剖面、下巴底），候選點要落在剪影邊上（σ 0.6 mm）。主角只用瞳孔上 25 mm 以下（避開頭髮）。
+5) 代價體 → SGM 半全域匹配（4 方向動態規劃，P1 0.03、P2 0.30）→ 每格最佳 Δ（拋物線次格）。
+6) 信心＝（資料曲線最低點比中位數低多少）×紋理量；剪影格另給信心；< 0.3 的當沒量到。
+7) 信心加權平滑：min Σw(Δ−Δ量)² + μ|∇Δ|² + νΔ²（μ 4、ν 0.02；沒量到的地方慢慢回到趨勢面）＝DEM 補洞。
+8) Δ 場 → 模型頂點沿半徑移動；柵格邊 8° 漸變到 0；|θ|>75° 起 10° 內漸變到 0（耳朵：半徑線會穿過耳殼，一條線多個面，VLL 不適用）。
+
+三、驗證（統一規定：7.6 px 標點解相機 FM_CAM=ba、FM_ICP=0，對齊同 GT_LOG；調整只看 t01～t08，驗收 v01～v04 只跑一次）
+指標是 face_more_gt.evaluate：固定點＝沿真值法線的距離（含耳屏、耳垂、嘴角），中線剖面 RMS，正面深度 |ΔY|。
+                          固定點 中位／P90   中線 RMS   正面深度 中位／P90
+  驗收 v01～v04  VLL         1.43／4.23        2.33        1.81／4.92
+                 中性模型     1.72／3.59        4.10        2.07／6.36
+  調整 t01～t08  VLL         1.44／4.88        2.73        2.24／5.62
+                 中性模型     1.17／3.72        4.55        2.39／6.37
+  （參考，理想相機 FM_CAM=true、真值不對齊：VLL 2.10／5.50、中線 3.73、面 1.91／7.37；模型 2.75／5.87、5.50、2.54／8.60）
+  點深度工具（GT_LOG 驗收 h03）：固定點 |ΔY| 中位 1.02／P90 3.03、中線 RMS 1.96 —— 指標定義不完全一樣（它量 |ΔY|、這裡量法線距離），只能粗比。
+  結論：中線比模型好很多（4.1→2.3，主要是側面剪影距離場的功勞），正面深度中位／P90 小贏；
+        固定點中位數贏一點、P90 比模型差（嘴角、耳朵附近被拉歪）；整體沒有贏過點深度工具（中線 2.3 vs 2.0、固定點 P90 4.2 vs 3.0）。
+  球面 DEM 逐格誤差（臉部有效格中位數）：模型 3.1 → VLL 3.1（v01 變差 3.4→3.8、v02 4.2→3.8、v03 3.2→3.1、v04 1.6→1.5）
+  → 邊緣匹配本身能給的資訊很少：只有 10～16% 的格子有信心，大部分臉頰沒有邊緣，只能回到模型。
+
+診斷（t01）：
+  - 真值頭當趨勢面＋真相機（最佳答案應該全是 0）：單格最佳只有 35～39% 在 1 mm 內；SGM 之後有信心格中位 1.0 mm。
+    → 「照片一致」最好也只到 ~1 mm，相機有 7.6 px 標點誤差時更差。
+  - 小格大小／模糊（h 0.3～1.2 mm、7～15 格、模糊 0.8～4 px）、SGM 罰分、剪影權重 ×3、四張都用剪影（固定點反而變差 2.10）、
+    平滑 μ 10、ν 0.1、信心門檻都在雜訊內（全部紀錄在 gt_rounds.txt）。耳朵不動（thlim 75）讓固定點 P90 6.1→4.9。
+
+四、主角
+- 主角 4 張 AI 照片＋點深度工具 r02 相機（cameras.json）；趨勢面＝正式 01-hero.glb 頭＋眼球。
+- 有信心格 20%；有信心格量到的 Δ 中位數 5.8 mm（很大：AI 照片每張重畫、相機也只準到幾 mm，邊緣常常對不到同一條線）；
+  平滑後 |Δ| 中位 1.5、P90 4.9 mm；頂點移動中位 1.1、最大 9.6 mm。
+- 看算圖：鼻子周圍、人中、嘴角出現小鼓包（量到的點分散、平滑沒完全壓住），整體輪廓跟原頭差不多。
+  不建議直接拿來改主角；最多拿「側面中線剖面」那一條（剪影給的）。
+
+五、檔案
+- face_more/vll/NOTES.txt（本檔）、final_run.log（最終跑的完整輸出）、gt_final_test.json／gt_final_tune.json／gt_idealcam_test.json（每顆頭每個點）、
+  gt_rounds.txt（所有調參輪，前段的 dev／t1 是 face_more_gt.py 改版前後、相機模式不一，只當紀錄）
+- hero_vll.npz（主角重建頭，V 模型座標 mm、T、TP）、hero_dem.npz（球面 DEM：R0、各步 Δ、信心、代價體）、hero_stats.json
+- vll_proc.jpg（過程示意）、vll_skin.jpg（主角貼膚色三視角，上＝VLL、下＝原頭）、renders/（原始算圖）
+- 網頁圖：scratchpad/facesite/img/vll-objectmatch_proc.jpg、vll-objectmatch_skin.jpg
+
+六、重跑
+  cd ~/projects/face-more
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba -e FM_ICP=0 fm python -X utf8 /fm/src/face_more_vll.py gt --set test --run final
+  （hero／figs 同樣用法；--opts k=v,... 改參數；診斷 --opts truthmodel=1 或 truecam=1）
+  算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T
+        -e FS_VT=Standard -e FS_EXPO=-1.0 -e FS_RES=1000 -e FS_SAMPLES=128 -e FS_THREADS=8 blender blender-run -b --factory-startup
+        --python /work/faceskin/src/face_skin_render.py -- /work/facemore/vll/jobs.json /work/facemore/vll/out

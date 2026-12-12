@@ -1,0 +1,91 @@
+{
+ "id": "ss-lizard",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "身體長度",
+   "kind": "scale",
+   "parts": "^(body|crack_body)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "身體長度：比原本小／短 11%"
+  },
+  {
+   "label": "身體粗細",
+   "kind": "scale",
+   "parts": "^(body|crack_body)",
+   "u": 0.625,
+   "value": 1.1497,
+   "text": "身體粗細：比原本大／長 15%"
+  },
+  {
+   "label": "尾巴長度",
+   "kind": "scale",
+   "parts": "^(tail|crack_tail)",
+   "u": 0.5,
+   "value": 1.1619,
+   "text": "尾巴長度：比原本大／長 16%"
+  },
+  {
+   "label": "尾巴粗細",
+   "kind": "scale",
+   "parts": "^(tail|crack_tail)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "尾巴粗細：不變"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(head|jaw|glow_eye|glow_maw)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭大小：不變"
+  },
+  {
+   "label": "脖子長度",
+   "kind": "scale",
+   "parts": "^neck",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "脖子長度：比原本大／長 6%"
+  },
+  {
+   "label": "頭部高度",
+   "kind": "move",
+   "parts": "^(neck|head|jaw|glow_eye|glow_maw)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "頭部高度：不變"
+  },
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(leg|crack_leg)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腿長：不變"
+  },
+  {
+   "label": "腿張開",
+   "kind": "spread",
+   "parts": "^(leg|crack_leg)",
+   "u": -0.375,
+   "value": -0.015,
+   "text": "腿張開：每邊往內 1.5% 身高"
+  }
+ ],
+ "base": {
+  "iou": 0.6444020234799915,
+  "p90": 10.002591297888443,
+  "prop": 0.0875992435046336,
+  "geo": 39.94950723127962
+ },
+ "new": {
+  "iou": 0.6919748304075757,
+  "p90": 7.297477223542737,
+  "prop": 0.06644435309658413,
+  "geo": 45.13955003385532
+ },
+ "evals": 101
+}

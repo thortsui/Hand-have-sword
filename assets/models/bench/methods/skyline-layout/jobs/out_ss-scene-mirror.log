@@ -1,0 +1,56 @@
+time="2026-12-12T23:12:22+08:00" level=warning msg="No services to build"
+time="2026-12-12T23:12:22+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-fc348e0e617c Creating 
+ Container sword-bench-blender-run-fc348e0e617c Created 
+23:12:23 | INFO: Data are loaded, start creating Blender stuff
+23:12:23 | INFO: Blender create Mesh node room
+23:12:23 | INFO: Blender create Mesh node glow_window_morning
+23:12:23 | INFO: Blender create Mesh node glow_sconce_L
+23:12:23 | INFO: Blender create Mesh node glow_sconce_R
+23:12:23 | INFO: Blender create Mesh node wall
+23:12:23 | INFO: Blender create Mesh node mirror_frame
+23:12:23 | INFO: Blender create Mesh node mirror_room
+23:12:23 | INFO: Blender create Mesh node glow_window_morning_mirror
+23:12:23 | INFO: Blender create Mesh node glow_sconce_L_mirror
+23:12:23 | INFO: Blender create Mesh node glow_sconce_R_mirror
+23:12:23 | INFO: glTF import finished in 0.03s
+[skyline] 單元 0 個，固定三角形 11680，總三角形 11680，上限 16351
+[skyline] 起始目標 0.5965 [{'lm': 0.5603912954814925, 'rho': 0.7709496112416627, 'sky': 0.3399884259259259}]
+[skyline] 看得到／在視野附近的單元 0 個
+[skyline]   候選 0 個，不合法：{}
+[skyline] 第 0 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:12:23 | INFO: Starting glTF 2.0 export
+23:12:23 | INFO: Extracting primitive: room
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:23 | INFO: Primitives created: 7
+23:12:23 | INFO: Extracting primitive: glow_window_morning
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: glow_sconce_L
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: glow_sconce_R
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: wall
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: mirror_frame
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: mirror_room
+23:12:23 | INFO: Primitives created: 7
+23:12:23 | INFO: Extracting primitive: glow_window_morning_mirror
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: glow_sconce_L_mirror
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Extracting primitive: glow_sconce_R_mirror
+23:12:23 | INFO: Primitives created: 1
+23:12:23 | INFO: Finished glTF 2.0 export in 0.13174891471862793 s
+
+[skyline] 完成：J 0.5965 → 0.5965，動作 0 個，三角形 11680 → 11680
+Blender 4.3.2
+
+Blender quit

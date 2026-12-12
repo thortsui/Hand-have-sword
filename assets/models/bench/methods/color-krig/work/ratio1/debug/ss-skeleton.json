@@ -1,0 +1,245 @@
+{
+ "id": "ss-skeleton",
+ "align_iou": 0.4705,
+ "stations": 526,
+ "tris": 5804,
+ "parts": 23,
+ "parts_skipped": 2,
+ "mean_abs_loggain": 0.4318,
+ "clipped_frac": 0.0016,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0
+ },
+ "parts_stats": [
+  {
+   "part": "pelvis",
+   "n": 98,
+   "st": 8,
+   "trend": [
+    0.779,
+    0.773,
+    0.933
+   ],
+   "conf_mean": 0.84
+  },
+  {
+   "part": "pelvis",
+   "n": 128,
+   "st": 11,
+   "trend": [
+    1.017,
+    0.852,
+    0.693
+   ],
+   "conf_mean": 0.902
+  },
+  {
+   "part": "pelvis",
+   "n": 256,
+   "st": 6,
+   "trend": [
+    1.434,
+    1.078,
+    0.731
+   ],
+   "conf_mean": 0.77
+  },
+  {
+   "part": "pelvis",
+   "n": 316,
+   "st": 65,
+   "trend": [
+    0.782,
+    0.811,
+    0.685
+   ],
+   "conf_mean": 0.923
+  },
+  {
+   "part": "body",
+   "n": 1616,
+   "st": 140,
+   "trend": [
+    -0.187,
+    -0.085,
+    0.205
+   ],
+   "conf_mean": 0.943
+  },
+  {
+   "part": "body",
+   "n": 66,
+   "st": 6,
+   "trend": [
+    1.228,
+    1.203,
+    1.085
+   ],
+   "conf_mean": 0.899
+  },
+  {
+   "part": "body",
+   "n": 146,
+   "st": 38,
+   "trend": [
+    0.85,
+    0.965,
+    0.88
+   ],
+   "conf_mean": 0.934
+  },
+  {
+   "part": "arm_l",
+   "n": 172,
+   "st": 59,
+   "trend": [
+    -0.028,
+    -0.051,
+    -0.037
+   ],
+   "conf_mean": 0.959
+  },
+  {
+   "part": "fore_l",
+   "n": 288,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.291
+  },
+  {
+   "part": "shield",
+   "n": 516,
+   "st": 95,
+   "trend": [
+    0.137,
+    0.274,
+    0.268
+   ],
+   "conf_mean": 0.942
+  },
+  {
+   "part": "shield",
+   "n": 122,
+   "st": 31,
+   "trend": [
+    0.533,
+    0.467,
+    0.336
+   ],
+   "conf_mean": 0.885
+  },
+  {
+   "part": "arm_r",
+   "n": 92,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.412
+  },
+  {
+   "part": "fore_r",
+   "n": 288,
+   "st": 20,
+   "trend": [
+    -0.488,
+    -0.373,
+    0.012
+   ],
+   "conf_mean": 0.962
+  },
+  {
+   "part": "sword",
+   "n": 130,
+   "st": 6,
+   "trend": [
+    -0.252,
+    -0.064,
+    -0.052
+   ],
+   "conf_mean": 0.954
+  },
+  {
+   "part": "sword",
+   "n": 122,
+   "st": 6,
+   "trend": [
+    0.709,
+    0.548,
+    0.434
+   ],
+   "conf_mean": 0.79
+  },
+  {
+   "part": "head",
+   "n": 700,
+   "st": 15,
+   "trend": [
+    0.215,
+    0.278,
+    0.457
+   ],
+   "conf_mean": 0.856
+  },
+  {
+   "part": "head",
+   "n": 28,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.253
+  },
+  {
+   "part": "glow_eye_l",
+   "skip": true,
+   "n": 36,
+   "st": 0
+  },
+  {
+   "part": "glow_eye_r",
+   "skip": true,
+   "n": 36,
+   "st": 0
+  },
+  {
+   "part": "leg_l",
+   "n": 56,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.328
+  },
+  {
+   "part": "shin_l",
+   "n": 268,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.267
+  },
+  {
+   "part": "leg_r",
+   "n": 56,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.417
+  },
+  {
+   "part": "shin_r",
+   "n": 268,
+   "st": 5,
+   "trend": [
+    0.402,
+    0.451,
+    0.589
+   ],
+   "conf_mean": 0.684
+  }
+ ]
+}

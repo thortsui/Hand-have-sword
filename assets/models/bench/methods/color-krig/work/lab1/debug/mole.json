@@ -1,0 +1,394 @@
+{
+ "id": "mole",
+ "align_iou": 0.7348,
+ "stations": 357,
+ "tris": 1520,
+ "parts": 46,
+ "parts_skipped": 2,
+ "mean_abs_loggain": 4.0545,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 25.0,
+  "gain_max": 6.0
+ },
+ "parts_stats": [
+  {
+   "part": "claw_l0.001",
+   "n": 6,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.478
+  },
+  {
+   "part": "claw_l1.001",
+   "n": 6,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.487
+  },
+  {
+   "part": "claw_l2.001",
+   "n": 6,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.475
+  },
+  {
+   "part": "palm_l",
+   "n": 16,
+   "st": 7,
+   "trend": [
+    -12.192,
+    5.168,
+    2.433
+   ],
+   "conf_mean": 0.954
+  },
+  {
+   "part": "upper_l.001",
+   "n": 108,
+   "st": 39,
+   "trend": [
+    9.062,
+    6.115,
+    7.313
+   ],
+   "conf_mean": 0.934
+  },
+  {
+   "part": "claw_r0.001",
+   "n": 6,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.478
+  },
+  {
+   "part": "claw_r1.001",
+   "n": 6,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.487
+  },
+  {
+   "part": "claw_r2.001",
+   "n": 6,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.475
+  },
+  {
+   "part": "palm_r",
+   "n": 16,
+   "st": 8,
+   "trend": [
+    -11.774,
+    4.359,
+    -4.431
+   ],
+   "conf_mean": 0.96
+  },
+  {
+   "part": "upper_r.001",
+   "n": 108,
+   "st": 34,
+   "trend": [
+    -1.85,
+    4.725,
+    -4.304
+   ],
+   "conf_mean": 0.931
+  },
+  {
+   "part": "eye_l.005",
+   "skip": true,
+   "n": 16,
+   "st": 0
+  },
+  {
+   "part": "eye_r.005",
+   "skip": true,
+   "n": 16,
+   "st": 0
+  },
+  {
+   "part": "jawm.001",
+   "n": 16,
+   "st": 8,
+   "trend": [
+    5.918,
+    6.052,
+    -5.5
+   ],
+   "conf_mean": 0.94
+  },
+  {
+   "part": "tooth0",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.466
+  },
+  {
+   "part": "tooth1",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.482
+  },
+  {
+   "part": "tooth2",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.469
+  },
+  {
+   "part": "tooth3",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.454
+  },
+  {
+   "part": "tooth4",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.466
+  },
+  {
+   "part": "tooth5",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.473
+  },
+  {
+   "part": "skull.002",
+   "n": 222,
+   "st": 53,
+   "trend": [
+    9.034,
+    6.07,
+    -5.954
+   ],
+   "conf_mean": 0.837
+  },
+  {
+   "part": "snout",
+   "n": 16,
+   "st": 6,
+   "trend": [
+    7.025,
+    -4.936,
+    -13.874
+   ],
+   "conf_mean": 0.964
+  },
+  {
+   "part": "foot_l.002",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.447
+  },
+  {
+   "part": "thigh_l.002",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.378
+  },
+  {
+   "part": "foot_r.002",
+   "n": 16,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.452
+  },
+  {
+   "part": "thigh_r.002",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.374
+  },
+  {
+   "part": "rib0.001",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.464
+  },
+  {
+   "part": "rib1.001",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.471
+  },
+  {
+   "part": "rib2.001",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.466
+  },
+  {
+   "part": "rib3.001",
+   "n": 16,
+   "st": 4,
+   "trend": [
+    -20.618,
+    7.276,
+    -17.745
+   ],
+   "conf_mean": 0.936
+  },
+  {
+   "part": "stitch0",
+   "n": 12,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.48
+  },
+  {
+   "part": "stitch1",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.486
+  },
+  {
+   "part": "stitch2",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.486
+  },
+  {
+   "part": "stitch3",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.486
+  },
+  {
+   "part": "stitch4",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.488
+  },
+  {
+   "part": "stitch5",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.486
+  },
+  {
+   "part": "stitch6",
+   "n": 12,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.486
+  },
+  {
+   "part": "torso.001",
+   "n": 326,
+   "st": 70,
+   "trend": [
+    -4.52,
+    4.502,
+    -2.463
+   ],
+   "conf_mean": 0.754
+  },
+  {
+   "part": "mound",
+   "n": 224,
+   "st": 90,
+   "trend": [
+    -3.217,
+    2.862,
+    -6.321
+   ],
+   "conf_mean": 0.832
+  },
+  {
+   "part": "clod0",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.305
+  },
+  {
+   "part": "clod1",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.417
+  },
+  {
+   "part": "clod2",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.248
+  },
+  {
+   "part": "clod3",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.332
+  },
+  {
+   "part": "clod4",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.409
+  },
+  {
+   "part": "clod5",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.433
+  },
+  {
+   "part": "clod6",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.439
+  },
+  {
+   "part": "clod7",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    1.316,
+    5.79,
+    -1.039
+   ],
+   "conf_mean": 0.948
+  }
+ ]
+}

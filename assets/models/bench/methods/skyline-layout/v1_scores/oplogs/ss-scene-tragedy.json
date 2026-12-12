@@ -1,0 +1,47 @@
+{
+ "job": {
+  "ids": [
+   "ss-scene-tragedy"
+  ],
+  "model": "assets/models/story-souls/scenes/tragedy_tex.gltf",
+  "out": "assets/models/bench/methods/skyline-layout/out/ss-scene-tragedy.glb",
+  "log": "assets/models/bench/methods/skyline-layout/out/ss-scene-tragedy.json",
+  "noop": false,
+  "iters": 40,
+  "max_disp": 1.2,
+  "dup": true,
+  "cam_r": 1.0,
+  "corridor_w": 0.8
+ },
+ "ops": [],
+ "units": [],
+ "fixed": [
+  "glow_window_fire（名稱固定）",
+  "glow_hearth（名稱固定）",
+  "musicbox（名稱固定）",
+  "tragedy#0（黏在固定結構上）"
+ ],
+ "start": {
+  "J": 0.849858746534794,
+  "det": [
+   {
+    "lm": 0.729331919774955,
+    "rho": 0.8953149465620298,
+    "sky": 0.0
+   }
+  ]
+ },
+ "rej_0": {},
+ "end": {
+  "J": 0.849858746534794,
+  "det": [
+   {
+    "lm": 0.729331919774955,
+    "rho": 0.8953149465620298,
+    "sky": 0.0
+   }
+  ]
+ },
+ "tri0": 7784,
+ "tri1": 7784
+}

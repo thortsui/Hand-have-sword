@@ -1,0 +1,83 @@
+{
+ "job": {
+  "ids": [
+   "ss-scene-gate"
+  ],
+  "model": "assets/models/story-souls/scenes/gate_tex.gltf",
+  "out": "assets/models/bench/methods/skyline-layout/out/ss-scene-gate.glb",
+  "log": "assets/models/bench/methods/skyline-layout/out/ss-scene-gate.json",
+  "noop": false,
+  "iters": 40,
+  "max_disp": 4.0,
+  "dup": true
+ },
+ "ops": [],
+ "units": [
+  {
+   "name": "glow_gate_lamp_L",
+   "objs": [
+    "glow_gate_lamp_L"
+   ],
+   "parts": 0,
+   "tris": 15,
+   "mn": [
+    -3.0,
+    1.27,
+    3.32
+   ],
+   "mx": [
+    -2.91,
+    1.36,
+    3.55
+   ]
+  },
+  {
+   "name": "glow_gate_lamp_R",
+   "objs": [
+    "glow_gate_lamp_R"
+   ],
+   "parts": 0,
+   "tris": 15,
+   "mn": [
+    2.9,
+    1.28,
+    3.32
+   ],
+   "mx": [
+    3.0,
+    1.37,
+    3.55
+   ]
+  }
+ ],
+ "fixed": [
+  "door_L（名稱固定）",
+  "door_R（名稱固定）",
+  "ice_L（名稱固定）",
+  "ice_R（名稱固定）",
+  "gate#0（黏在固定結構上）"
+ ],
+ "start": {
+  "J": 0.6644105835142768,
+  "det": [
+   {
+    "lm": 0.6478098358590171,
+    "rho": 0.7208748019390206,
+    "sky": 0.2076581790123457
+   }
+  ]
+ },
+ "rej_0": {},
+ "end": {
+  "J": 0.6644105835142768,
+  "det": [
+   {
+    "lm": 0.6478098358590171,
+    "rho": 0.7208748019390206,
+    "sky": 0.2076581790123457
+   }
+  ]
+ },
+ "tri0": 20714,
+ "tri1": 20714
+}

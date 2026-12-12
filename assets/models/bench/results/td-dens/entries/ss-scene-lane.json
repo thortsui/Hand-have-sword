@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-lane",
+ "name": "劇情場景・林蔭小路",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "td-dens",
+ "model": "assets/models/bench/methods/tone-density/dens_only/ss-scene-lane.glb",
+ "tris": 56704,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:49:41",
+ "view": {
+  "loc": [
+   0.188,
+   -0.5,
+   2.0
+  ],
+  "yaw": 1.0,
+  "pitch": -7.5,
+  "lens": 20.0,
+  "fit_obj": 0.687
+ },
+ "camera": {
+  "loc": [
+   0.188,
+   -0.5,
+   2.0
+  ],
+  "target": [
+   0.1707,
+   0.4913,
+   1.8695
+  ],
+  "lens": 20.0
+ },
+ "concept": "assets/concept/story-souls/scene-lane.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.535685380366654,
+  "depth_rho": 0.813157735688405,
+  "struct": 0.9171235988288873,
+  "hist_inter": 0.5692274305555556,
+  "de_grid": 8.436597947653972,
+  "dL": -11.360325561893644,
+  "db": -6.386158637273515,
+  "edge_c": 0.05662859980139027,
+  "edge_r": 0.031007944389275073,
+  "edge_ratio": 0.5475668566418237,
+  "sky_frac": 0.09651089891975309,
+  "sub": {
+   "lay": 0.5594756339444233,
+   "rho": 0.813157735688405,
+   "struct": 0.7928089970722182,
+   "col": 0.6791562409321031,
+   "det": 0.5475668566418237
+  },
+  "total": 67.89079261976235
+ }
+}

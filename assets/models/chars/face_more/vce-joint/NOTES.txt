@@ -1,0 +1,62 @@
+vce-joint：方差分量估計（VCE，Helmert／Förstner）聯合平差
+=========================================================
+2026-12-12，Claude（第 7 批）。程式：src/face_more_vce-joint.py（DGX face-more 容器）；圖 src/face_more_cube-fusion_fig.py（跟 cube-fusion 共用）。
+沒改任何既有共用 src、GLB；沒 commit。
+
+一、方法（地理對應）
+- 大地測量：測角、測距、GNSS 等不同種類觀測一起平差時，每一組的權重（σ²）不用人工給，而是從平差後的殘差 vᵀPv 和
+  該組的「多餘觀測數」r_g＝n_g − tr(N⁻¹N_g) 反覆估：σ²_new＝σ²·(vᵀPv)_g／r_g，直到收斂（Helmert／Förstner VCE）。
+- 套到臉：
+  未知數：模板（ICT 中性臉，MIT）臉部位移＝Σ c_k φ_k，φ_k＝臉部區網格（下巴下 25 mm～眼上 50 mm、|x|<75、朝前）的圖 Laplacian
+          特徵向量，前 67 個（低頻→高頻）× 邊緣 15 mm 淡出，xyz 各一組＝201 個係數；每張照片相機微調 6 個（弱先驗，頭的姿勢固定當基準，同 ict3dmm）。
+          另一版「兩層」：ICT 身分 100 個（先驗 N(0,1) 固定）＋上面 201 個 Laplacian 局部模態。
+  觀測群組（各一個未知 σ²）：標點 lm_front／lm_q34L／lm_q34R／lm_side（每張照片一組；ICT 的耳屏對應其實是下顎輪廓 0／16 號，自由變形時會把臉側拉歪 → 不用）、
+          剪影列極值 sil_front／sil_q34L／sil_q34R、側面剖面 sil_side、先驗 prior（σ_k ∝ 1／(1＋λ_k/λ_8)²，整體大小由 VCE 估＝平滑量由資料決定）。
+  沒有放進來的觀測：前沿點（第 1 批 frontier-points 在這組相機下 0 個點，幾何退化）；hillshade 梯度（非線性光度模型，要另寫線性化，沒做）。
+  解法：Gauss-Newton＋阻尼（每輪重找輪廓生成點）→ VCE 重估 σ² → 最多 8 輪外迴圈。
+  選項 acorr＝剪影殘差沿列的自相關膨脹（有效觀測數 n／(1＋2Σρ_k)），想修正「剪影一列接一列一起錯」。
+
+二、驗證（FM_CAM=ba、不做 ICP、face_more_gt.evaluate；調整組 t01～t08 選，驗收組 v01～v04 只跑一次）
+                                                  固定點 中位／P90   中線 RMS   正面深度 中位／P90   正面 RMS
+  ICT 驗收組 v01～v04
+    ★ VCE：ICT 身分＋Laplacian 局部（主版本）      1.07／2.65        1.82       1.76／4.35           4.37
+    VCE＋剪影自相關膨脹                             0.81／2.98        2.65       2.25／6.05           6.54
+    VCE：只用 Laplacian 基底（不靠 ICT）            1.33／3.97        3.59       2.84／6.37           7.07
+    同兩層基底、權重固定（不做 VCE，參考）          0.79／3.49        1.54       1.27／3.46           4.26
+    ict3dmm（權重人工調，同一次重跑）               0.73／1.73        1.49       1.30／2.89           4.43
+    中性模型                                        1.72／3.59        4.10       2.07／6.36           5.76
+    點深度工具 h03（GT_LOG，量法不同）              1.0／3.0          ~2.0
+  LeePerrySmith 掃描頭（不在 ICT 空間；用到 ICT 基底一定要看）
+    ★ VCE：ICT＋Laplacian                         1.71／3.21        3.95       3.66／6.59           4.89
+    VCE：只 Laplacian                               1.71／3.99        3.97       4.22／8.95           8.83
+    兩層、權重固定                                  1.63／3.37        4.12       2.93／6.68           9.37
+    ICT 身分、權重固定（＝ict3dmm 設定）            3.13／3.87        5.19       3.19／7.36           6.51
+    中性模型                                        2.47／3.43        3.92       4.29／7.76           7.37
+- VCE 估出的各組 σ（ICT 驗收組平均，主版本）：標點 正面 8.2、3/4 左 9.3、3/4 右 8.2、側面 11.5 px（標點本身 7.6 px）；
+  剪影 正面 4.9、3/4 左 0.40、3/4 右 0.38、側面剖面 2.1 px；先驗 1.16。
+  只 Laplacian 版：標點 10.9～16.1、剪影 正面 6.3、3/4 1.4／2.4、側面 5.2、先驗 4.2。
+  主角：標點 7.8～13.2 px（側面最差 13.2）、剪影 正面 11.2、3/4 左 4.4、3/4 右 2.6、側面 4.3 px、先驗 1.24。
+  → 看得出來：(a) 側面標點最不可信（標點 σ 最大）；(b) 正面剪影比 3/4 剪影差很多（正面列極值是頰／下顎外緣，混到耳朵、頭髮）；
+     (c) 主角 AI 照片的剪影 σ 比標準答案大 5～10 倍（照片之間不一致），正面那張最差。
+- 自相關膨脹係數（acorr 版）：剪影 2～15（例如 v04 的 3/4 左 14.9）＝每 2 px 一列的殘差大約每 2～15 列才算一個獨立觀測。
+
+三、結論
+- 在 ICT 頭上，VCE 不如人工調的權重：剪影組的殘差很小（模型吃得掉）＋系統誤差（相機）不會反映在殘差裡，VCE 就把剪影 σ 估成 0.2～0.4 px，
+  剪影權重變成標點的 ~500 倍，把相機誤差當成臉形（中線 1.82 vs 固定權重 1.54）。自相關膨脹修正方向對，但估出的係數還不夠大，結果更差。
+- 但在 Lee 掃描頭（不在 ICT 空間）上，VCE 兩層版是全部裡最穩的：正面 RMS 4.89（模型 7.37、ict3dmm 設定 6.51、固定權重 9.37），
+  固定點 1.71／3.21 也比模型好。固定權重版在 Lee 上爆掉（RMS 9.37）。
+  → VCE 的價值是「換了資料（不在先驗空間的臉、不一致的照片）時自己調權重、不會爆」，不是在乾淨的 ICT 頭上拿最好分數。
+- 只用 Laplacian（不靠 ICT）的版本兩邊都不行：201 個自由度靠 ~20 個標點＋剪影撐不住，等於沒有形狀先驗。
+- 給主角：σ 表是這個方法最有用的產出（側面標點、正面剪影最不可信）；網格結果偏向 ict3dmm，只當參考。
+
+四、輸出
+- 本資料夾：NOTES.txt、gt_test_*.json（驗收組每顆頭、每組 σ、VCE 每輪紀錄）、gt_tune_tune.json（調整組最後一組）、lee_eval.json（Lee）、
+  hero.npz（主角，ICT 拓樸，主角模型座標 mm，含眼球）、hero_fit.json（主角各組 σ、每輪）。
+- DGX：~/projects/face-more/work/out/vce-joint/（同上＋gt/ 驗收組網格、lee_*.npz）。
+- 網頁圖：scratchpad/facesite/img/vce-joint_proc.jpg、vce-joint_skin.jpg（上排 ict3dmm 對照、下排 VCE 主版本；統一膚色）。
+  ★ 主角網格是 ICT 拓樸；要放進遊戲要先用第 8 批 harmonic-transfer 轉成 MPFB 拓樸。
+- 重跑：cd ~/projects/face-more
+    ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_more_vce-joint.py gt --set test --procs 4 --save 1 --opts vce=1,sig_sil=15,sig_pri=1,pexp=2,ictb=2
+    ... face_more_vce-joint.py lee --opts "vce=1,sig_sil=15,sig_pri=1,pexp=2,ictb=2"
+    ... face_more_vce-joint.py hero --opts vce=1,sig_sil=15,sig_pri=1,pexp=2,ictb=2
+  （sig_sil／sig_pri 在 vce=1 時只是起始值；ictb=0 只 Laplacian、1 只 ICT、2 兩層；acorr=1 自相關膨脹）

@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-mirror",
+ "name": "劇情場景・鏡子房",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "skyline-layout",
+ "model": "assets/models/bench/methods/skyline-layout/out/ss-scene-mirror.glb",
+ "tris": 11680,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:08:41",
+ "view": {
+  "loc": [
+   0.4,
+   -1.7,
+   1.8
+  ],
+  "yaw": 21.69,
+  "pitch": -10.76,
+  "lens": 18.0,
+  "fit_obj": 0.6657
+ },
+ "camera": {
+  "loc": [
+   0.4,
+   -1.7,
+   1.8
+  ],
+  "target": [
+   0.0369,
+   -0.7871,
+   1.6133
+  ],
+  "lens": 18.0
+ },
+ "concept": "assets/concept/story-souls/scene-mirror.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.5517187270734638,
+  "depth_rho": 0.7677142497137364,
+  "struct": 0.894289486512282,
+  "hist_inter": 0.23531539351851852,
+  "de_grid": 16.088991287368984,
+  "dL": -20.43495387043199,
+  "db": -2.7474970363029834,
+  "edge_c": 0.04330933465739821,
+  "edge_r": 0.04035501489572989,
+  "edge_ratio": 0.9317856119231871,
+  "sky_frac": 0.000554591049382716,
+  "sub": {
+   "lay": 0.586197878455773,
+   "rho": 0.7677142497137364,
+   "struct": 0.7357237162807051,
+   "col": 0.4165453056671469,
+   "det": 0.9317856119231871
+  },
+  "total": 62.69935032196074
+ }
+}

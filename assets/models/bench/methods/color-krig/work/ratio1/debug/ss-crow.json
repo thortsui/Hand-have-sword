@@ -1,0 +1,155 @@
+{
+ "id": "ss-crow",
+ "align_iou": 0.5812,
+ "stations": 317,
+ "tris": 3468,
+ "parts": 14,
+ "parts_skipped": 1,
+ "mean_abs_loggain": 0.4924,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 1020,
+   "st": 82,
+   "trend": [
+    0.477,
+    0.381,
+    0.281
+   ],
+   "conf_mean": 0.887
+  },
+  {
+   "part": "body",
+   "n": 448,
+   "st": 29,
+   "trend": [
+    -0.926,
+    -0.785,
+    -0.363
+   ],
+   "conf_mean": 0.779
+  },
+  {
+   "part": "head",
+   "n": 112,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.36
+  },
+  {
+   "part": "head",
+   "n": 100,
+   "st": 4,
+   "trend": [
+    0.725,
+    0.923,
+    1.281
+   ],
+   "conf_mean": 0.896
+  },
+  {
+   "part": "eyes",
+   "skip": true,
+   "n": 40,
+   "st": 0
+  },
+  {
+   "part": "tail",
+   "n": 252,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.371
+  },
+  {
+   "part": "wing_l",
+   "n": 388,
+   "st": 26,
+   "trend": [
+    0.487,
+    0.479,
+    0.425
+   ],
+   "conf_mean": 0.918
+  },
+  {
+   "part": "wing_l",
+   "n": 64,
+   "st": 12,
+   "trend": [
+    -1.577,
+    -1.252,
+    -0.603
+   ],
+   "conf_mean": 0.97
+  },
+  {
+   "part": "wingtip_l",
+   "n": 236,
+   "st": 39,
+   "trend": [
+    0.428,
+    0.37,
+    0.276
+   ],
+   "conf_mean": 0.943
+  },
+  {
+   "part": "wingtip_l",
+   "n": 60,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.45
+  },
+  {
+   "part": "wing_r",
+   "n": 388,
+   "st": 57,
+   "trend": [
+    0.479,
+    0.401,
+    0.298
+   ],
+   "conf_mean": 0.955
+  },
+  {
+   "part": "wing_r",
+   "n": 64,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.402
+  },
+  {
+   "part": "wingtip_r",
+   "n": 236,
+   "st": 52,
+   "trend": [
+    0.666,
+    0.564,
+    0.445
+   ],
+   "conf_mean": 0.958
+  },
+  {
+   "part": "wingtip_r",
+   "n": 60,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.421
+  }
+ ]
+}

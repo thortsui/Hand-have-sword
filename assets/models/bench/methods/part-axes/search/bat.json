@@ -1,0 +1,83 @@
+{
+ "id": "bat",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "翼展（手臂＋翼膜往外長）",
+   "kind": "scale",
+   "parts": "^(arm|mem|finger|thumb)",
+   "u": 0.875,
+   "value": 1.2156,
+   "text": "翼展（手臂＋翼膜往外長）：比原本大／長 22%"
+  },
+  {
+   "label": "翼膜上下高度",
+   "kind": "scale",
+   "parts": "^(mem|finger)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "翼膜上下高度：比原本小／短 11%"
+  },
+  {
+   "label": "身體大小",
+   "kind": "scale",
+   "parts": "^(body|chest|collar)",
+   "u": -0.75,
+   "value": 0.8459,
+   "text": "身體大小：比原本小／短 15%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(head|ear|eye|fang|nose)",
+   "u": -0.75,
+   "value": 0.8459,
+   "text": "頭大小：比原本小／短 15%"
+  },
+  {
+   "label": "耳朵長度",
+   "kind": "scale",
+   "parts": "^ear",
+   "u": -0.25,
+   "value": 0.9306,
+   "text": "耳朵長度：比原本小／短 7%"
+  },
+  {
+   "label": "頭部高度",
+   "kind": "move",
+   "parts": "^(head|ear|eye|fang|nose)",
+   "u": -0.5,
+   "value": -0.03,
+   "text": "頭部高度：往下移 3.0% 身高"
+  },
+  {
+   "label": "腳長",
+   "kind": "scale",
+   "parts": "^foot",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腳長：不變"
+  },
+  {
+   "label": "翅膀高度位置",
+   "kind": "move",
+   "parts": "^(arm|mem|finger|thumb)",
+   "u": 0.5,
+   "value": 0.03,
+   "text": "翅膀高度位置：往上移 3.0% 身高"
+  }
+ ],
+ "base": {
+  "iou": 0.5545645754964901,
+  "p90": 17.755184652130488,
+  "prop": 0.20004876627449442,
+  "geo": 23.879314299039493
+ },
+ "new": {
+  "iou": 0.5439818602585254,
+  "p90": 12.109375,
+  "prop": 0.08025565652640555,
+  "geo": 35.19729798143548
+ },
+ "evals": 76
+}

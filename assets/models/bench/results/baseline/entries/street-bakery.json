@@ -1,0 +1,59 @@
+{
+ "id": "street-bakery",
+ "name": "商店街・麵包店",
+ "group": "場景（商店街 street.glb）",
+ "kind": "scene",
+ "tag": "baseline",
+ "model": "assets/models/street/street.glb",
+ "tris": 76959,
+ "bench": "bench-1",
+ "time": "2026-12-12 14:23:37",
+ "view": {
+  "loc": [
+   0.5,
+   -4.0,
+   1.7
+  ],
+  "yaw": 3.37,
+  "pitch": 6.03,
+  "lens": 22.0,
+  "fit_obj": null,
+  "fixed": true
+ },
+ "camera": {
+  "loc": [
+   0.5,
+   -4.0,
+   1.7
+  ],
+  "target": [
+   0.4415,
+   -3.0073,
+   1.805
+  ],
+  "lens": 22.0
+ },
+ "concept": "assets/concept/story-souls/scene-bakery.jpeg",
+ "concept_status": "borrowed",
+ "scores": {
+  "layer_miou": 0.4096086501227611,
+  "depth_rho": 0.412165180222631,
+  "struct": 0.8971509153618177,
+  "hist_inter": 0.5161554783950617,
+  "de_grid": 13.234500366797805,
+  "dL": 5.594607897234219,
+  "db": 0.4417242240641954,
+  "edge_c": 0.1041335650446872,
+  "edge_r": 0.10944637537239325,
+  "edge_ratio": 1.0510191917987841,
+  "sky_frac": 0.19791666666666666,
+  "sub": {
+   "lay": 0.34934775020460185,
+   "rho": 0.412165180222631,
+   "struct": 0.7428772884045443,
+   "col": 0.5926464846125583,
+   "det": 0.9514574118180787
+  },
+  "total": 57.067685883102925
+ }
+}

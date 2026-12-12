@@ -1,0 +1,99 @@
+{
+ "id": "skeleton",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(femur|tibia)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "腿長：比原本小／短 11%"
+  },
+  {
+   "label": "軀幹長度",
+   "kind": "scale",
+   "parts": "^(spine|rib|sternum)",
+   "u": -0.75,
+   "value": 0.8459,
+   "text": "軀幹長度：比原本小／短 15%"
+  },
+  {
+   "label": "胸廓寬度",
+   "kind": "scale",
+   "parts": "^(rib|sternum)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "胸廓寬度：比原本大／長 6%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(skull|jaw|helm|socket|eye|tooth)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "頭大小：比原本小／短 11%"
+  },
+  {
+   "label": "肩距",
+   "kind": "spread",
+   "parts": "^(upper|ulna|hand|shield|blade|grip|guard)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "肩距：不變"
+  },
+  {
+   "label": "上臂長度",
+   "kind": "scale",
+   "parts": "^upper",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "上臂長度：不變"
+  },
+  {
+   "label": "劍長",
+   "kind": "scale",
+   "parts": "^blade",
+   "u": 0.25,
+   "value": 1.0779,
+   "text": "劍長：比原本大／長 8%"
+  },
+  {
+   "label": "盾牌大小",
+   "kind": "scale",
+   "parts": "^shield",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "盾牌大小：不變"
+  },
+  {
+   "label": "骨頭粗細",
+   "kind": "scale",
+   "parts": "^(femur|tibia|upper|ulna|spine)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "骨頭粗細：不變"
+  },
+  {
+   "label": "破布長度",
+   "kind": "scale",
+   "parts": "^rag",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "破布長度：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.4378118733385982,
+  "p90": 10.320191260642895,
+  "prop": 0.13943248131892422,
+  "geo": 30.84254087356884
+ },
+ "new": {
+  "iou": 0.47840761975215096,
+  "p90": 9.773434377497503,
+  "prop": 0.09889831931748017,
+  "geo": 34.63387824919302
+ },
+ "evals": 79
+}

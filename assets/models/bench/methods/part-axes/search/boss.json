@@ -1,0 +1,83 @@
+{
+ "id": "boss",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "身體高度",
+   "kind": "scale",
+   "parts": "^(jelly|inner|bits|core|eye|glint|brow|mouth|tooth)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "身體高度：不變"
+  },
+  {
+   "label": "身體寬度",
+   "kind": "scale",
+   "parts": "^(jelly|inner|bits|core)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "身體寬度：比原本大／長 6%"
+  },
+  {
+   "label": "前後厚度",
+   "kind": "scale",
+   "parts": "^(jelly|inner|bits|core)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "前後厚度：不變"
+  },
+  {
+   "label": "上窄下寬程度",
+   "kind": "taper",
+   "parts": "^(jelly|inner)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "上窄下寬程度：不變"
+  },
+  {
+   "label": "皇冠大小",
+   "kind": "scale",
+   "parts": "^crown",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "皇冠大小：不變"
+  },
+  {
+   "label": "皇冠尖刺高度",
+   "kind": "scale",
+   "parts": "^crownspike",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "皇冠尖刺高度：比原本小／短 5%"
+  },
+  {
+   "label": "皇冠高度位置",
+   "kind": "move",
+   "parts": "^crown",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "皇冠高度位置：不變"
+  },
+  {
+   "label": "嘴巴寬度",
+   "kind": "scale",
+   "parts": "^(mouth|tooth)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "嘴巴寬度：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.825563260311423,
+  "p90": 10.24372208872346,
+  "prop": 0.06715119302175959,
+  "geo": 46.16561606953125
+ },
+ "new": {
+  "iou": 0.8177974199713135,
+  "p90": 9.520303265600798,
+  "prop": 0.05379631157601131,
+  "geo": 47.32380375473804
+ },
+ "evals": 62
+}

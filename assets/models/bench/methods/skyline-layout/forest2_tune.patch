@@ -1,0 +1,17 @@
+--- a/fx3d/forest2.js	2026-12-12 23:07:54.891940300 +0800
++++ b/fx3d/forest2.js	2026-12-12 23:07:54.941047400 +0800
+@@ -334,11 +334,12 @@
+   const trees = [];   // [x, z, 大小, 造型]
+   { const tooClose = (x, z, r) => trees.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < r * r);
+     const groups = mobile ? 44 : 64;
+-    for (let gI = 0; gI < groups; gI++) { let cx, cz, ok = false; for (let t = 0; t < 40 && !ok; t++) { const a = R() * TAU, r = 7 + Math.pow(R(), 0.8) * 52; cx = Math.cos(a) * r; cz = Math.sin(a) * r; ok = free(cx, cz, 1) && !(open(cx, cz) && R() < 0.6); }
++    // skyline-layout（2026-12-12）：樹群半徑 7+52 → 5+40、遠處林牆 58～103 m → 50～90 m，讓近／中景的天際線（兩側雲杉）跟概念圖一樣高、一樣靠近路
++    for (let gI = 0; gI < groups; gI++) { let cx, cz, ok = false; for (let t = 0; t < 40 && !ok; t++) { const a = R() * TAU, r = 5 + Math.pow(R(), 0.8) * 40; cx = Math.cos(a) * r; cz = Math.sin(a) * r; ok = free(cx, cz, 1) && !(open(cx, cz) && R() < 0.6); }
+       if (!ok) continue; const n = 3 + ((R() * 5) | 0);
+       for (let k = 0; k < n; k++) { const a = R() * TAU, r = k ? 1.6 + R() * 3.6 : 0, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!free(x, z, 0.9) || combat(x, z) || tooClose(x, z, 1.5)) continue;
+         trees.push([x, z, 0.75 + R() * 0.6, R() < 0.12 ? 2 : R() < 0.35 ? 1 : 0]); } }
+-    for (let i = 0; i < (mobile ? 70 : 130); i++) { const a = R() * TAU, r = 58 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 1) || (open(x, z) && R() < 0.4) || tooClose(x, z, 2.2)) continue; trees.push([x, z, 0.9 + R() * 0.6, R() < 0.3 ? 1 : 0]); }   // 遠處的林牆
++    for (let i = 0; i < (mobile ? 70 : 130); i++) { const a = R() * TAU, r = 50 + R() * 40, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 1) || (open(x, z) && R() < 0.4) || tooClose(x, z, 2.2)) continue; trees.push([x, z, 0.9 + R() * 0.6, R() < 0.3 ? 1 : 0]); }   // 遠處的林牆
+   }
+   const deads = [[DEADBIG.x, DEADBIG.z, 1.55]]; for (let i = 0; i < (mobile ? 6 : 10); i++) { for (let t = 0; t < 30; t++) { const a = R() * TAU, r = 9 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 0.8) && !combat(x, z)) { deads.push([x, z, 0.7 + R() * 0.4]); break; } } }
+   // ---- 光池（烤進地面頂點色＋地上的硬邊光圈）----

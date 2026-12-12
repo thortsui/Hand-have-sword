@@ -1,0 +1,90 @@
+縱橫斷面網＋Coons 補面（key＝profile-network）實驗筆記
+日期：2026-12-12　執行：Claude　沒有 commit；沒改既有共用 src、GLB、facesite/index.html。沒用任何 AI 模型。
+程式：src/face_more_profile-network.py（主程式）、src/face_more_profile-network_fig.py（過程圖）
+跟「水平切層 loft 切面法」的差別：切面法只有水平一個方向的層往上下 loft；這裡是「縱斷面 × 橫斷面」兩個方向交織成網，每一格四邊都是量到的曲線，格子裡用 Coons 補面。
+
+一、地理對應
+  道路／河道測量：沿中線量縱斷面（高程沿里程的變化），每隔一段量橫斷面（左右的高程），兩者交織成網，
+  中間用內插補成地形面。這裡把「高程」換成臉的深度 Y（往前為正），「里程」換成上下 z、「左右」換成 x。
+
+二、方法（一步步）
+  1. 量縱斷面（上下走向的線）
+     M 中線：側面照片（88°）剪影每一列 → 用側面相機反投影到 x＝0 平面，每 0.5 mm 一點（密、直接量）。
+     C ±25° 側線：3/4 照片「遠側」的臉部外輪廓（臉頰、顴骨、下顎）＝視線擦過臉的那條線。
+        照片輪廓 − 中性模型在同一台相機下的輪廓 ＝ 水平差 Δu（px）→ 那一點的深度差 δY＝Δu／(s·sin25°)。
+        q34L 給角色右半、q34R 給左半。主角照片：皮膚外面還有頭髮／耳朵的列不用。
+     P 眼瞳線（x＝內外眼角中點）：各橫斷面在這個 x 的值，沿 z 用 PCHIP 串起來（由網的交點推出來）。
+  2. 量橫斷面（左右走向的線），每半臉各一組：額頭（瞳孔上 30 mm）、眉（g 高）、眼（內外眼角）、鼻底（鼻翼）、
+     唇峰、口（嘴角）、下巴（pg 高）。
+     節點＝中線值＋具名點深度（點深度工具的光束法平差 F.ba，四張照片三角測量；理想相機模式改用最小平方三角測量）＋側線值。
+     節點之間用 PCHIP（保形三次）連成曲線。
+  3. 織網、Coons 補面：每格（兩條縱斷面 × 兩條橫斷面）用 Coons patch
+       S(u,v) = (1−v)·下邊(u) + v·上邊(u) + a(u)·左邊(v) + (1−a(u))·右邊(v) − 四角混合
+     側線 x 隨高度變 → u 用該高度的 x_C(z) 正規化（曲線邊界）。
+     中線那一格用廣義 Coons 的混合函數：鼻樑寬 m_flat＝4 mm 內全吃中線，外面 (1−u')^6 快速退掉（中線的修正不擴散到眼睛）。
+  4. 兩種版本
+     res（主）：網上存「量測 − 中性模型」的殘差，Coons 補殘差，加回模型（模型＝趨勢面，眼窩、鼻翼細部保留）。
+        殘差限幅 ±10 mm（鼻底、唇下這種近水平面，Y 差會被放大）；只動「最前面那層」附近（表面後 12 mm 內漸弱）；
+        |x|>35 只動朝前的面（耳朵不動）。
+     abs（純）：網上存絕對深度，Coons 直接補（網外面接模型斜率），不靠模型 → 看「只有斷面網」能做到哪。
+  5. 調整過的參數（調整組 t01～t08 看，驗收組 v01～v04 最後才跑）：
+     c_hp＝1（側線只用起伏形狀，減掉每半臉中位數）、m_flat＝4、m_k＝6、lp_row＝1（唇峰自己一列）、r_clip＝10、ny_x＝35。
+     踩過的雷：(a) 中線殘差用一般 Coons 線性混合會擴散到眼睛 → 正面 RMS 6.6→8.8，改快速退的混合函數；
+     (b) 唇峰放在嘴角那一列（z 差 5 mm）→ 唇峰誤差 −10～−16 mm，改自己一列；(c) 只動朝前的面會把鼻底、下巴底排除 → 中線變差，限 |x|>35 才用。
+
+三、驗證（標準答案 ICT 頭，GT_LOG 的流程；src/face_more_gt.py 的 evaluate；mm）
+  相機兩種（共用模組的 FM_CAM 環境變數）：
+    ba＝跟主角一樣：相機用 7.6 px 雜訊標點的光束法平差解，真值用 gauge 點對齊（FM_ICP=0，跟點深度工具 GT_LOG 同一套對齊）。
+    true＝理想相機（算圖真相機）：只看方法本身的形狀誤差。
+  ★ 共用 evaluate 的 ICP 對齊（FM_ICP=1，預設）在 ba 模式下，連「完全不改的中性模型」都量出正面偏 +6.5 mm、中位 8.3
+    （ICP 選點把 ICT 網格裡的眼球、牙齒等內部頂點也拿去對）→ 這裡一律用 FM_ICP=0，建議共用模組檢查。
+
+  驗收組 v01～v04（ba，主角可用的設定）：
+                           固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS
+    斷面網 res（主）        1.05／3.10        1.69       1.75／4.81／5.31
+    斷面網 abs（純）        1.33／4.36        1.61       4.00／13.56／15.58（網外面跟邊緣壞掉）
+    中性模型（不改）        1.72／3.59        4.10       2.07／6.36／5.76
+    點深度工具 h03（GT_LOG）1.02／3.03        1.96       （點籠正面 RMS ~4.1，指標定義不同，不能直接比）
+  調整組 t01～t08（ba）：res 1.11／3.54、中線 2.48、正面 2.21／5.48／6.34；模型 1.17／3.72、4.55、2.39／6.37／6.54。
+  理想相機（true）驗收組：res 2.11／5.61、中線 2.06、正面 2.24／7.16／7.63；abs 中線 0.34；模型 2.75／5.87、5.50、2.54／8.60／8.01。
+    （true 模式沒有 gauge 對齊，模型誤差含姿勢差，所以模型數字比 ba 大。）
+  拆解（ba 驗收組，拿掉一項）：
+    拿掉側線 contour＝0 → 數字幾乎不變（1.05／3.10、1.69、1.76／4.82／5.32）＝側線沒有貢獻；
+    拿掉中線 mid＝0 → 中線 4.08、正面 RMS 5.73（中線是主要貢獻）；
+    拿掉具名點 pts＝0 → 固定點 1.73／5.76、正面 6.05（節點是固定點準度的來源）。
+
+四、結論
+  - 跟點深度工具比：固定點一樣（1.05／3.10 vs 1.02／3.03，因為節點就是同一套 BA 點）；中線稍好（1.69 vs 1.96，
+    因為用的是密的側面剪影，不只 9 個中線點）；多出來的是「整片連續、比中性模型準的表面」（正面深度 RMS 5.31 vs 模型 5.76、P90 4.81 vs 6.36）。
+  - ±25° 側線（3/4 外輪廓）實際上沒用：δY＝Δu／(s·sin25°) 把相機水平誤差放大 2.4 倍；BA 相機的水平位置誤差 1～7 mm
+    → 側線深度錯 2～15 mm（看 t01～t08，一顆頭的中位偏差 −16～+11 mm）。用理想相機時側線準（合成真值遮罩誤差中位 0.2 mm），
+    所以問題在相機，不在方法。只保留起伏形狀（減掉中位數）後，對結果幾乎沒影響。
+  - 純斷面網（abs）中線最準（理想相機 0.34 mm＝剪影本身），但網格之間沒有眼窩、鼻翼等細部，正面誤差大 → 實用的是 res。
+  - res 中線（1.7～2.1）比 abs（0.3～1.6）差：只沿 Y 移動頂點，在鼻底、唇下這種近水平面，表面形狀跟不上剪影。
+
+五、主角
+  - 輸入：主角 4 張 AI 照片＋點深度工具的 labels.json／model_points.json；模型＝正式 01-hero.glb 的身體網格（頭頸）。
+  - 01-hero.glb 跟點深度工具的模型座標差一個平移（GLB 眼睛低）：用 14 個模型點對網格表面找到 dy 3.31、dz 14.0 mm（殘差中位 0.56 mm）。
+  - BA 側面相機 yaw 78.4°、roll −6.0°（跟點深度工具 r02 一樣的 6° 傾斜）。
+  - 3/4 左照片 409 列裡 385 列被頭髮／耳朵擋住（右半側線幾乎沒有），3/4 右 398 列裡 206 列擋住。
+  - 變形量：|ΔY| 中位 1.99、P90 4.64、最大 10.0 mm（限幅）。
+  - 貼膚色算圖：face_skin_render.py（kind=ict，統一膚色 sRGB 181,132,107＋SSS，同 face_skin 的燈光鏡頭，Cycles 128 樣本 1000 px），
+    上排原主角、下排斷面網。看得到的問題：內眼角有小凸點、鼻樑兩側有縱向折痕（m_flat 邊界）、嘴角周圍有皺（節點雜訊直接進曲面）。
+  - 主角 AI 照片彼此不是同一顆頭（點深度工具 GT_LOG 第 6、7 節），真實誤差會比標準答案大。
+
+六、檔案
+  face_more/profile-network/：NOTES.txt、sweep_final{ba,true}_{tune,test}.json（每顆頭每點誤差）、hero_net.json（主角的網：列、節點、中線）、
+    hero_mesh.npz（主角變形後頭頸網格＋殘差場）、hero_head_pn.obj、profile-network_proc.jpg、profile-network_skin.jpg
+  網頁圖：scratchpad/facesite/img/profile-network_proc.jpg、profile-network_skin.jpg
+  DGX：~/projects/face-more/work/out/profile-network/（同上＋hero_skin_*.npz）；算圖 ~/projects/sword-chars-blender/workspace/pn_skin/
+  重跑：
+    cd ~/projects/face-more
+    docker compose run --rm -T -e FM_CAM=ba -e FM_ICP=0 fm python -X utf8 /fm/src/face_more_profile-network.py sweep --set test --modes res,abs --opts ";contour=0"
+    docker compose run --rm -T fm python -X utf8 /fm/src/face_more_profile-network.py hero
+    docker compose run --rm -T -e FM_CAM=ba -e FM_ICP=0 fm python -X utf8 /fm/src/face_more_profile-network.py figs --head v01
+    算圖：~/projects/facemethods_run.sh docker compose run --rm -T -e USE_XVFB=0 -e FS_RES=1000 -e FS_SAMPLES=128 -e FS_VT=Standard -e FS_EXPO=-1.0 blender \
+          blender-run -b --factory-startup --python /work/faceskin/src/face_skin_render.py -- /work/pn_skin/jobs.json /work/pn_skin/out
+
+七、下一步建議
+  - 側線要有用，得先把 3/4 相機的水平位置定準（例如用痣或更多同一點）；或把側線改成「兩張 3/4 的差」（相機誤差互消）再試。
+  - res 中線：鼻底、唇下改成沿法線移動（不是只沿 Y），可把中線 1.7 拉近剪影本身的 0.3～1.6。

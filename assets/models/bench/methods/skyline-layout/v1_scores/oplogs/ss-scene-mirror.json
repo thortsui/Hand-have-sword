@@ -1,0 +1,122 @@
+{
+ "job": {
+  "ids": [
+   "ss-scene-mirror"
+  ],
+  "model": "assets/models/story-souls/scenes/mirror_tex.gltf",
+  "out": "assets/models/bench/methods/skyline-layout/out/ss-scene-mirror.glb",
+  "log": "assets/models/bench/methods/skyline-layout/out/ss-scene-mirror.json",
+  "noop": false,
+  "iters": 40,
+  "max_disp": 0.8,
+  "dup": true,
+  "cam_r": 0.8,
+  "corridor_w": 0.6
+ },
+ "ops": [],
+ "units": [
+  {
+   "name": "glow_sconce_L",
+   "objs": [
+    "glow_sconce_L"
+   ],
+   "parts": 0,
+   "tris": 18,
+   "mn": [
+    -0.96,
+    1.28,
+    1.82
+   ],
+   "mx": [
+    -0.93,
+    1.32,
+    1.92
+   ]
+  },
+  {
+   "name": "glow_sconce_R",
+   "objs": [
+    "glow_sconce_R"
+   ],
+   "parts": 0,
+   "tris": 18,
+   "mn": [
+    0.93,
+    1.28,
+    1.82
+   ],
+   "mx": [
+    0.97,
+    1.31,
+    1.92
+   ]
+  },
+  {
+   "name": "glow_sconce_L_mirror",
+   "objs": [
+    "glow_sconce_L_mirror"
+   ],
+   "parts": 0,
+   "tris": 18,
+   "mn": [
+    -0.96,
+    1.88,
+    1.82
+   ],
+   "mx": [
+    -0.93,
+    1.92,
+    1.92
+   ]
+  },
+  {
+   "name": "glow_sconce_R_mirror",
+   "objs": [
+    "glow_sconce_R_mirror"
+   ],
+   "parts": 0,
+   "tris": 18,
+   "mn": [
+    0.93,
+    1.89,
+    1.82
+   ],
+   "mx": [
+    0.97,
+    1.92,
+    1.92
+   ]
+  }
+ ],
+ "fixed": [
+  "room（名稱固定）",
+  "glow_window_morning（名稱固定）",
+  "wall（名稱固定）",
+  "mirror_frame（名稱固定）",
+  "mirror_room（名稱固定）",
+  "glow_window_morning_mirror（名稱固定）"
+ ],
+ "start": {
+  "J": 0.5965409923188917,
+  "det": [
+   {
+    "lm": 0.5603912954814925,
+    "rho": 0.7709496112416627,
+    "sky": 0.3399884259259259
+   }
+  ]
+ },
+ "rej_0": {},
+ "end": {
+  "J": 0.5965409923188917,
+  "det": [
+   {
+    "lm": 0.5603912954814925,
+    "rho": 0.7709496112416627,
+    "sky": 0.3399884259259259
+   }
+  ]
+ },
+ "tri0": 11680,
+ "tri1": 11680
+}

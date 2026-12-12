@@ -1,0 +1,99 @@
+{
+ "id": "eboss",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "前臂＋拳長度",
+   "kind": "scale",
+   "parts": "^(forearm|crys_fist)",
+   "u": 0.375,
+   "value": 1.0873,
+   "text": "前臂＋拳長度：比原本大／長 9%"
+  },
+  {
+   "label": "上臂長度",
+   "kind": "scale",
+   "parts": "^upper",
+   "u": -0.125,
+   "value": 0.9725,
+   "text": "上臂長度：比原本小／短 3%"
+  },
+  {
+   "label": "肩甲大小",
+   "kind": "scale",
+   "parts": "^(pauldron|joint)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "肩甲大小：不變"
+  },
+  {
+   "label": "肩距（手臂往外）",
+   "kind": "spread",
+   "parts": "^(pauldron|joint|upper|forearm|crys_fist)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "肩距（手臂往外）：不變"
+  },
+  {
+   "label": "胸甲寬度",
+   "kind": "scale",
+   "parts": "^(chest|back|crys_core)",
+   "u": -0.125,
+   "value": 0.9725,
+   "text": "胸甲寬度：比原本小／短 3%"
+  },
+  {
+   "label": "軀幹高度",
+   "kind": "scale",
+   "parts": "^(chest|back|crys_core|waist)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "軀幹高度：比原本大／長 12%"
+  },
+  {
+   "label": "頭盔大小",
+   "kind": "scale",
+   "parts": "^(helm|crys_visor|crys_horn)",
+   "u": 0.375,
+   "value": 1.0873,
+   "text": "頭盔大小：比原本大／長 9%"
+  },
+  {
+   "label": "頭上晶角長度",
+   "kind": "scale",
+   "parts": "^crys_horn",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭上晶角長度：不變"
+  },
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(thigh|shin)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腿長：不變"
+  },
+  {
+   "label": "環繞晶石半徑",
+   "kind": "scale",
+   "parts": "^crys_orb",
+   "u": -1,
+   "value": 0.8,
+   "text": "環繞晶石半徑：比原本小／短 20%"
+  }
+ ],
+ "base": {
+  "iou": 0.6333433512745381,
+  "p90": 9.455222855831225,
+  "prop": 0.18454746925545992,
+  "geo": 35.31770421963192
+ },
+ "new": {
+  "iou": 0.6434336415628671,
+  "p90": 7.234407061000791,
+  "prop": 0.08224622352016786,
+  "geo": 42.95629100987682
+ },
+ "evals": 126
+}

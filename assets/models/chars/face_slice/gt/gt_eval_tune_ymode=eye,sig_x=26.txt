@@ -1,0 +1,11 @@
+PAR {"z_bot_below_me": 25.0, "fill_tau": 25.0, "ymode": "eye", "sig_x": 26.0}
+== 調整組（t01,t02,t03,t04,t05,t06,t07,t08）==
+設定               固定中   固定P90   中線RMS   中線P90    臉面RMS      臉面中    臉面P90    剖面RMS      全頭中    全頭P90     臉頂點中   臉頂點P90
+exact_L1        3.52    8.88    1.70    2.36     3.74     1.96     5.76     0.95     2.40     8.89     2.51     8.31
+exact_L2        2.34    8.36    0.92    0.87     3.37     1.59     4.96     0.28     2.13     9.10     2.17     8.57
+model           1.36    5.30    4.34    6.69     7.16     2.84     7.56    12.64     3.65    12.32     2.71    10.26
+oracle          0.33    2.03    0.83    0.61     0.74     0.07     0.41     0.33     0.14     5.98     0.17     7.13
+real_L1         4.11    9.50    2.27    4.19     4.09     2.07     6.13     1.49     2.59     9.27     2.67     8.83
+real_L2         3.02    8.98    1.61    2.09     3.66     1.59     5.13     1.10     2.30     9.41     2.28     9.03
+  每點 real_L2 |ΔY| 平均： eye_out_R 2.6  eye_in_R 5.1  eye_in_L 4.5  eye_out_L 2.1  mouth_R 3.2  mouth_L 3.4  lip_peak_R 0.5  lip_peak_L 0.7  ala_R 4.5  ala_L 4.3  tragus_R 8.5  tragus_L 7.3  ear_bot_R 4.9  ear_bot_L 9.1  g 0.6  nasion 0.6  prn 0.8  sn 2.3  ls 0.6  sto 2.5  li 0.8  sl 1.0  pg 0.6
+  每點 模型   |ΔY| 平均： eye_out_R 0.8  eye_in_R 0.7  eye_in_L 1.0  eye_out_L 0.9  mouth_R 4.0  mouth_L 4.2  lip_peak_R 3.0  lip_peak_L 3.0  ala_R 2.2  ala_L 2.2  tragus_R 1.8  tragus_L 1.9  ear_bot_R 3.5  ear_bot_L 3.6  g 4.7  nasion 4.9  prn 5.3  sn 2.7  ls 3.0  sto 3.1  li 3.0  sl 2.4  pg 3.3

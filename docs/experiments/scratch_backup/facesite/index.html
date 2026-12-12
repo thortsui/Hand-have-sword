@@ -1,0 +1,1032 @@
+<meta charset="utf-8">
+<title>主角臉部建模實驗室</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：實驗紀錄本——每個方法一列「方法說明｜產出圖｜原圖」三欄，窄螢幕疊成一欄 */
+:root{
+  --bg:#f3f2ef; --panel:#ffffff; --ink:#22211f; --muted:#6b6862; --line:#dcd8d0;
+  --clay:#9a7b62; --ok:#2f7d4f; --no:#b2453a; --wip:#b07a1c; --ref:#3d6d9a;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-head:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1b1a19; --panel:#252321; --ink:#ece9e4; --muted:#a29d95; --line:#3a3734;
+  --clay:#c9a383; --ok:#5fbf86; --no:#e2786c; --wip:#e0b050; --ref:#7fb0dd; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1b1a19; --panel:#252321; --ink:#ece9e4; --muted:#a29d95; --line:#3a3734;
+  --clay:#c9a383; --ok:#5fbf86; --no:#e2786c; --wip:#e0b050; --ref:#7fb0dd; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.65}
+.wrap{max-width:1280px;margin:0 auto;padding-block:28px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-head);font-size:clamp(26px,4vw,38px);margin:0 0 6px;text-wrap:balance;letter-spacing:.01em}
+h2{font-family:var(--f-head);font-size:21px;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:68ch;margin:0}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 10px}
+.photos figure{margin:0}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+img{display:block;width:100%;height:auto;border-radius:6px;cursor:zoom-in;background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted);margin:16px 0 28px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;
+  padding:2px 10px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.pill.ok{color:var(--ok)} .pill.no{color:var(--no)} .pill.wip{color:var(--wip)} .pill.ref{color:var(--ref)}
+.method{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,.8fr);gap:18px;
+  padding:22px 0;border-top:1px solid var(--line)}
+.col-h{font-size:11.5px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin:0 0 8px;font-weight:700}
+.info{display:flex;flex-direction:column;gap:10px;min-width:0}
+.info .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.idx{font-family:var(--f-num);color:var(--clay);font-weight:600}
+.info p{margin:0}
+.info ul{margin:0;padding-left:1.1em}
+.info li{margin:2px 0}
+.nums{width:100%;border-collapse:collapse;font-size:13px}
+.nums td{padding:3px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+.nums td:last-child{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+.out,.orig{display:flex;flex-direction:column;gap:10px;min-width:0}
+.out .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.files{font-family:var(--f-num);font-size:11.5px;color:var(--muted);word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em;align-items:center;gap:8px;font-size:13px}
+.bar i{display:block;height:10px;border-radius:3px;background:var(--clay)}
+.bar span:last-child{font-family:var(--f-num);text-align:right;font-variant-numeric:tabular-nums}
+.empty{border:1.5px dashed var(--line);border-radius:8px;padding:18px;color:var(--muted);font-size:14px}
+#lb{position:fixed;inset:0;background:rgba(10,10,10,.88);display:flex;align-items:center;justify-content:center;z-index:20;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px))}
+#lb img{max-width:100%;max-height:100%;width:auto;object-fit:contain;cursor:zoom-out;background:none}
+@media (max-width:900px){.method{grid-template-columns:minmax(0,1fr)}.orig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.orig .col-h{grid-column:1/-1}}
+@media (max-width:520px){.photos{grid-template-columns:minmax(0,1fr)}.out .row{grid-template-columns:minmax(0,1fr)}}
+a{color:var(--ref)}
+:focus-visible{outline:2px solid var(--ref);outline-offset:2px}
+</style>
+
+<div class="wrap">
+  <h1>主角 01 臉部建模實驗室</h1>
+  <p class="lede">每一種「讓 3D 臉更像參考照片」的方法，都放成一列：左邊是方法和數字，中間是它產出的圖，右邊是原圖。點任何圖可以放大。剖面誤差是模型中線輪廓跟側面照片的差（mm，越小越好），目前基準是 1.73 mm。</p>
+  <p class="lede" style="margin-top:8px">同一套「借用地圖、測量做法」的想法也拿去改怪物和場景模型，對照頁在這裡：<a href="https://claude.ai/artifact/Gb4iZMsFkUGG1q4oTyU4iW">怪物／場景建模方法對照</a>。跳到：<a href="#round1">第一輪新方法</a>・<a href="#round2">第二輪新方法</a>。</p>
+
+  <div class="photos" aria-label="參考原圖">
+    <figure><img loading="lazy" src="img/photo_front.jpg" alt="參考照片正面"><figcaption>原圖：正面</figcaption></figure>
+    <figure><img loading="lazy" src="img/photo_34R.jpg" alt="參考照片 3/4 側"><figcaption>原圖：3/4 側</figcaption></figure>
+    <figure><img loading="lazy" src="img/photo_side.jpg" alt="參考照片側面"><figcaption>原圖：側面</figcaption></figure>
+  </div>
+  <div class="legend">
+    <span><span class="pill ok">綠色</span> 使用中，或目前最準</span>
+    <span><span class="pill ref">藍色</span> 只當參考或檢查</span>
+    <span><span class="pill no">紅色</span> 試過、沒有變好</span>
+    <span><span class="pill wip">黃色</span> 有用但還要修／還在做</span>
+  </div>
+
+  <!-- 0 打草稿 -->
+  <section style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px">
+    <h2 style="margin:0">8 種方法貼膚色總表</h2>
+    <p style="margin:0;opacity:.75">每種方法建出來的臉都貼上和正式主角相同的膚色，用同一套燈光、鏡頭算圖。由上而下：打草稿、等高線、單眼深度、TRELLIS 生成、法線貼合、特徵點強化貼合、點深度工具、標準答案頭。下面各段也有各自的膚色圖。</p>
+    <img loading="lazy" src="img/all_skin.jpg" alt="8 種方法貼膚色總表">
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">0</span><h2>打草稿建模法</h2><span class="pill ok">使用中</span></div>
+      <p>先畫輔助線，再定外形、分面、放五官、修五官形狀、加細節。每一步只准動指定的部位，每一步都量。</p>
+      <table class="nums">
+        <tr><td>點籠控制點</td><td>58 → 74</td></tr>
+        <tr><td>剖面誤差（c2a）</td><td>1.73 mm</td></tr>
+        <tr><td>頭部檢查 H1～H6</td><td>全過</td></tr>
+        <tr><td>身體比例</td><td>全部 ±1 SD 內</td></tr>
+      </table>
+      <div class="verdict">比例跟頭型已經校準到人體測量平均值。像不像照片，主要還差在髮型、眉毛、膚色。</div>
+      <p class="files">face_sketch/example/06_steps_overview.png</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/sketch_steps.jpg" alt="打草稿建模法各步驟並排：照片、s0 到 s6"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面，燈光鏡頭與正式主角相同）</p><img loading="lazy" src="img/sketch_skin.jpg" alt="sketch 貼膚色三視角"></div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_side.jpg" alt="側面原圖"></div>
+  </section>
+
+  <!-- 1 等高線 -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">1</span><h2>Gemini 等高線圖</h2><span class="pill no">不採用</span></div>
+      <p>請 Gemini 依照片畫正面彩色等深線（每 5 mm 一條），顏色換成深度，再照差異雕臉前面（上限 ±4 mm）。</p>
+      <table class="nums">
+        <tr><td>前後順序正確</td><td>100%</td></tr>
+        <tr><td>換算後誤差</td><td>RMS 7.1 mm</td></tr>
+        <tr><td>要修的量</td><td>1～4 mm</td></tr>
+        <tr><td>鼻唇角（目標 96～100）</td><td>102.9 → 109.6</td></tr>
+        <tr><td>上唇剖面</td><td>0.4 → 2.5 mm</td></tr>
+      </table>
+      <div class="verdict">線的間距不是真的 5 mm（鼻子 1.5、臉側 8），誤差比要修的量還大。只能當「哪裡該前、哪裡該後」的定性檢查。</div>
+      <p class="files">face_contour/REPORT.md</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="row"><img loading="lazy" src="img/contour_gemini.jpg" alt="Gemini 畫的等高線圖"><img loading="lazy" src="img/contour_clay.jpg" alt="雕刻前後灰黏土對照"></div><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面，燈光鏡頭與正式主角相同）</p><img loading="lazy" src="img/contour_skin.jpg" alt="contour 貼膚色三視角">
+      <img loading="lazy" src="img/contour_cmp.jpg" alt="模型等高線與 Gemini 等高線並排"></div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_side.jpg" alt="側面原圖"></div>
+  </section>
+
+  <!-- 2 單眼深度 -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">2</span><h2>單眼深度模型</h2><span class="pill no">不採用</span></div>
+      <p>用 Depth Anything V2、Depth Pro、Marigold 從正面照片估深度圖，跟模型比，再照差異雕。</p>
+      <table class="nums">
+        <tr><td>模型↔照片對齊</td><td>RMS 2.32 mm</td></tr>
+        <tr><td>中線剖面（雕 0 / 50 / 100%）</td><td>1.84 / 1.75 / 1.71</td></tr>
+        <tr><td>跟 Depth Pro 深度</td><td>3.72 → 3.30</td></tr>
+        <tr><td>通過 ≤ 2 mm 門檻</td><td>只有 Depth Pro 勉強</td></tr>
+      </table>
+      <div class="verdict">深度圖本身不可靠，各模型互相矛盾。唯一一致的提示是鼻翼可再往前約 1 mm。</div>
+      <p class="files">face_depth/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="row"><img loading="lazy" src="img/depth_map.jpg" alt="Depth Pro 估出的正面深度圖"><img loading="lazy" src="img/depth_diff.jpg" alt="深度差異圖"></div>
+      <img loading="lazy" src="img/depth_clay.jpg" alt="雕刻前後灰黏土對照"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面，燈光鏡頭與正式主角相同）</p><img loading="lazy" src="img/depth_skin.jpg" alt="depth 貼膚色三視角"></div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_side.jpg" alt="側面原圖"></div>
+  </section>
+
+  <!-- 3 TRELLIS 生成 -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">3</span><h2>TRELLIS.2 照片轉 3D</h2><span class="pill ref">參考</span></div>
+      <p>在 DGX 用 TRELLIS.2 從正面照片生成整顆頭（三個亂數種子，解析度 1024）。</p>
+      <table class="nums">
+        <tr><td>生成時間</td><td>344 / 208 / 218 s</td></tr>
+        <tr><td>記憶體峰值</td><td>約 50 GB</td></tr>
+        <tr><td>側面剖面（種子 1 / 2 / 3）</td><td>1.50 / 1.43 / 1.68</td></tr>
+        <tr><td>原模型</td><td>1.73</td></tr>
+      </table>
+      <div class="verdict">五官清楚、有油頭髮型，看起來很像照片；但只靠一張正面照，側面輪廓沒有比原模型準多少。種子 3 頭頂破洞。</div>
+      <p class="files">face_3dgen/peek/sheet.png</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/trellis_gen.jpg" alt="三個生成頭的正、背、左、右、頂五視角"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色：上排自帶貼圖、下排統一膚色（正面、斜側、側面）</p><img loading="lazy" src="img/trellis_skin.jpg" alt="trellis 貼膚色三視角"></div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_side.jpg" alt="側面原圖"></div>
+  </section>
+
+  <!-- 4 法線貼合 -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">4</span><h2>TRELLIS 法線貼合</h2><span class="pill no">不採用</span></div>
+      <p>把現在的臉對齊到生成頭上，皮膚沿法線往生成表面移（上限 ±6 mm），眼縫、唇縫、嘴角回原形。</p>
+      <table class="nums">
+        <tr><td>剖面（原本 / 50% / 100%）</td><td>1.73 / 1.47 / 1.32</td></tr>
+        <tr><td>凸度（目標 140～143）</td><td>142.0 → 135.3</td></tr>
+        <tr><td>翻面（原本 15）</td><td>56 / 159</td></tr>
+        <tr><td>H1～H6</td><td>全過</td></tr>
+      </table>
+      <div class="verdict">數字變好，但看起來差不多；100% 版嘴唇、鼻翼附近出現小凹凸。</div>
+      <p class="files">face_3dgen/photo_compare.png、clay_compare.png</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="row"><img loading="lazy" src="img/wrap_photo.jpg" alt="照片與原本、50%、100% 貼合版本對照"><img loading="lazy" src="img/wrap_clay.jpg" alt="灰黏土對照"></div><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面，燈光鏡頭與正式主角相同）</p><img loading="lazy" src="img/wrap_skin.jpg" alt="wrap 貼膚色三視角"></div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_side.jpg" alt="側面原圖"></div>
+  </section>
+
+  <!-- 5 NICP -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">5</span><h2>TRELLIS 特徵點強化貼合</h2><span class="pill no">不採用</span></div>
+      <p>拿掉 ±6 mm 上限，用特徵點引導、平滑由硬到軟逐輪貼到生成頭上，保護眼縫、唇縫、鼻孔，最後抹平翻面。調了 6 輪。</p>
+      <table class="nums">
+        <tr><td>剖面（定版 / 6 輪最好）</td><td>1.69 / 1.42</td></tr>
+        <tr><td>目標</td><td>≤ 1.3</td></tr>
+        <tr><td>凸度（100%）</td><td>139.4</td></tr>
+        <tr><td>翻面</td><td>15（跟原本一樣）</td></tr>
+        <tr><td>鼻下 sn／上唇 ls</td><td>+4.4／−4.8 mm</td></tr>
+      </table>
+      <div class="verdict">凹凸修好了，但剖面貼得越近、鼻子角度越壞。生成頭本身在鼻下、上唇也不對，下半臉還被收窄。</div>
+      <p class="files">face_3dgen/photo_compare_nicp.png、clay_compare_nicp.png</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="row"><img loading="lazy" src="img/nicp_photo.jpg" alt="照片與原本、舊貼合、新 50%、新 100% 對照"><img loading="lazy" src="img/nicp_clay.jpg" alt="灰黏土對照"></div><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面，燈光鏡頭與正式主角相同）</p><img loading="lazy" src="img/nicp_skin.jpg" alt="nicp 貼膚色三視角"></div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_side.jpg" alt="側面原圖"></div>
+  </section>
+
+  <!-- 6 點深度工具 -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">6</span><h2>照片點深度工具</h2><span class="pill wip">第一版</span></div>
+      <p>在四張照片上標約 66 個具名點，每張照片解出相機角度，三角測量每點的 3D 位置（附誤差範圍），深度可以在正面平面座標上手改，再用固定點籠串成低多邊形頭，一級一級精修。</p>
+      <p>做好後先用真人掃描頭（LeePerrySmith）跟 ICT-FaceKit 的臉從各角度截圖當標準答案，反覆比對，準了才用在主角上。</p>
+      <table class="nums">
+        <tr><td>量到深度的點</td><td>27 點</td></tr>
+        <tr><td>低多邊形</td><td>77 頂點、130 面</td></tr>
+        <tr><td>合成真值測試（P90）</td><td>0.83 mm</td></tr>
+        <tr><td>重標同一點的跳動</td><td>0.59 mm</td></tr>
+        <tr><td>中線剖面（點籠，照片 / 模型）</td><td>2.56 / 2.82</td></tr>
+        <tr><td>可以拿去改模型的點</td><td>0（審查後）</td></tr>
+      </table>
+      <div class="verdict">工具會跑、會說自己哪裡不準，合成測試也準。但側面照片跟另外三張的點頭角度差約 6°，解不開，所以中線（額頭偏前、下巴偏後）和耳垂高 14 mm 這些差，大多是照片之間不一致，不是模型錯。獨立審查後：目前沒有一個點可以放心拿去改模型。下一步用臉頰的痣把照片角度定住，再用真人掃描頭當標準答案反覆比對。</div>
+      <p class="files">src/face_pointdepth.py、face_pointdepth/points.json、out/r01/</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="row"><img loading="lazy" src="img/pd_front.jpg" alt="正面照片上每點標深度與跟模型的差"><img loading="lazy" src="img/pd_side.jpg" alt="側面照片疊圖"></div>
+      <img loading="lazy" src="img/pd_clay.jpg" alt="低多邊形點籠：照片版、模型版、誤差著色、差異著色五視角"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面，燈光鏡頭與正式主角相同）</p><img loading="lazy" src="img/pd_skin.jpg" alt="pd 貼膚色三視角">
+      <div class="bars" role="img" aria-label="正面照片各區模型與照片的差（中位數 mm）">
+        <div class="bar"><span>眼睛</span><i style="width:12%"></i><span>1.8</span></div>
+        <div class="bar"><span>鼻子</span><i style="width:16.7%"></i><span>2.5</span></div>
+        <div class="bar"><span>嘴巴</span><i style="width:19%"></i><span>2.8</span></div>
+        <div class="bar"><span>臉頰寬</span><i style="width:40%"></i><span>6.0</span></div>
+        <div class="bar"><span>下顎</span><i style="width:45%"></i><span>6.8</span></div>
+        <div class="bar"><span>耳朵</span><i style="width:66%"></i><span>10.0</span></div>
+        <p class="files" style="margin:4px 0 0">正面照片，模型點 − 照片點，各區中位數（mm）；3/4 照片下顎達 12 mm、耳上緣 14～15 mm</p>
+      </div>
+      <div class="empty">標準答案比對（LeePerrySmith、ICT-FaceKit 從各角度截圖再量回來）：做好後補上。</div>
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="正面原圖"><img loading="lazy" src="img/photo_34R.jpg" alt="3/4 原圖"></div>
+  </section>
+  <!-- 7 標準答案比對 -->
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法</p>
+      <div class="top"><span class="idx">7</span><h2>標準答案比對訓練</h2><span class="pill ref">參考</span></div>
+      <p>用 ICT-FaceKit 混出 12 顆已知形狀的頭（8 顆調整、4 顆最後驗收），每顆從 14 個角度截圖，含故意點頭 ±6°、側傾、透視。標點加上主角實測的手標雜訊，再讓工具量回來，跟真答案比。改工具、重跑，共 6 輪。</p>
+      <table class="nums">
+        <tr><td>五官硬點深度誤差（中位 / P90）</td><td>1.0 / 3.0 mm</td></tr>
+        <tr><td>直接用模型當答案</td><td>1.6 / 4.0 mm</td></tr>
+        <tr><td>中線剖面</td><td>約 2.0 mm</td></tr>
+        <tr><td>加痣後中線（主角照片用不了）</td><td>1.5 mm</td></tr>
+        <tr><td>比模型準的點</td><td>6～7 成</td></tr>
+        <tr><td>誤差範圍可信度（2σ 涵蓋）</td><td>0.98</td></tr>
+      </table>
+      <div class="verdict">工具量得出 5 mm 以上的大結構，例如主角耳垂比模型高約 13 mm，這點仍然成立。1～3 mm 的五官細節不能靠它雕。唯一大幅有效的是「臉頰的痣」，但主角 AI 照片四個角度的痣排列都不一樣，用不上。主角重跑結果跟第一版幾乎一樣。</div>
+      <p class="files">face_pointdepth/gt/GT_LOG.txt、src/face_pointdepth_gt.py</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="row"><img loading="lazy" src="img/gt_err.jpg" alt="驗收頭正面每點量測誤差"><img loading="lazy" src="img/gt_rounds.jpg" alt="每一輪調整後誤差變化"></div>
+      <div class="row"><img loading="lazy" src="img/gt_clay.jpg" alt="真網格與低多邊形點籠灰黏土並排"><img loading="lazy" src="img/gt_renders.jpg" alt="標準答案頭各角度截圖"></div><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色：上排 ICT 標準答案頭（統一膚色）、下排 LeePerrySmith 掃描頭（自帶貼圖）</p><img loading="lazy" src="img/gt_skin.jpg" alt="gt 貼膚色三視角"></div>
+    <div class="orig"><p class="col-h">原圖（標準答案頭）</p>
+      <img loading="lazy" src="img/gt_renders.jpg" alt="標準答案頭各角度截圖"></div>
+  </section>
+<!--NEW-START-->
+  <section style="display:flex;flex-direction:column;gap:8px;margin:32px 0 8px">
+    <h2 style="margin:0">新方法（2026-12-12，借用地圖、測量、工程的做法，不換 AI）：第一輪 17 種＋第二輪 19 種</h2>
+    <p style="margin:0;opacity:.75">全部用標準答案頭驗收組量，相機用照片標點解出來（跟點深度工具同一套）。單位 mm，越小越好。固定點＝眼角、嘴角、鼻翼、耳等；第一輪的「臉面」是整張臉正面深度 RMS 或中位／P90，第二輪統一用正面深度中位／P90。第二輪的對照：中性模型 1.72 / 3.59、4.10、2.07 / 6.36；krig 1.27 / 3.14、2.08、1.58 / 4.00。harmonic-transfer 那一列是「轉換損失」，不是誤差。</p>
+    <div style="overflow-x:auto"><table class="nums" style="min-width:620px"><tr><td><b>方法</b></td><td><b>輪</b></td><td><b>固定點 中位/P90</b></td><td><b>中線</b></td><td><b>臉面／正面深度</b></td><td><b>側剖面</b></td></tr><tr><td>點深度工具（基準）</td><td>—</td><td>1.02 / 3.03</td><td>1.96</td><td>4.09</td><td>3.47</td></tr><tr><td>中性模型（不量，對照）</td><td>—</td><td>1.72 / 3.59</td><td>4.10</td><td>中位 2.07 / P90 6.36</td><td>—</td></tr><tr><td>切面法（水平切層）</td><td>第一輪</td><td>1.76 / 5.99</td><td>1.36</td><td>3.15</td><td>0.97</td></tr><tr><td>縱橫斷面網</td><td>第一輪</td><td>1.05 / 3.10</td><td>1.69</td><td>5.31</td><td>—</td></tr><tr><td>水準網平差</td><td>第一輪</td><td>1.11 / 3.71</td><td>1.84</td><td>—</td><td>2.57</td></tr><tr><td>山脊線／谷線約束三角網</td><td>第一輪</td><td>1.05 / 3.25</td><td>2.59</td><td>5.47</td><td>—</td></tr><tr><td>暈渲比值反推</td><td>第一輪</td><td>1.44 / 3.41</td><td>3.85</td><td>5.72</td><td>—</td></tr><tr><td>鏡像立體視差</td><td>第一輪</td><td>1.38 / 3.50</td><td>5.14</td><td>5.94</td><td>—</td></tr><tr><td>地形內插法大比較</td><td>第一輪</td><td>0.91 / 3.35</td><td>3.80</td><td>5.20</td><td>—</td></tr><tr><td>特徵曲線＋橡皮布變形</td><td>第一輪</td><td>1.07 / 3.58</td><td>1.68</td><td>臉部頂點 2.04 / 3.95</td><td>—</td></tr><tr><td>暈滃線反推坡度</td><td>第一輪</td><td>0.92 / 3.16</td><td>3.35</td><td>中位 1.80</td><td>—</td></tr><tr><td>光束法平差＋自率定</td><td>第一輪</td><td>1.14 / 3.50（照片有透視時 0.80 / 2.22）</td><td>1.69</td><td>—</td><td>—</td></tr><tr><td>人與人差異軸調整法</td><td>第一輪</td><td>1.22 / 3.77</td><td>1.66</td><td>中位 1.13 / P90 3.20</td><td>—</td></tr><tr><td>人臉參數模型擬合（ICT-FaceKit）</td><td>第一輪</td><td>0.55 / 2.5</td><td>1.4</td><td>中位 1.2 / P90 3.0</td><td>—</td></tr><tr><td>趨勢面＋殘差克利金</td><td>第一輪</td><td>1.3 / 3.1</td><td>2.1</td><td>中位 1.6 / P90 4.0</td><td>—</td></tr><tr><td>多角度剪影交集雕刻</td><td>第一輪</td><td>9.0 / 17.5</td><td>1.6</td><td>中位 10.6 / P90 28.1</td><td>—</td></tr><tr><td>物方逐格找深度</td><td>第一輪</td><td>1.43 / 4.23</td><td>2.33</td><td>中位 1.81 / P90 4.92</td><td>—</td></tr><tr><td>等高線轉地形（專業內插）</td><td>第一輪</td><td>1.35 / 4.91</td><td>1.50</td><td>中位 1.44 / P90 3.11</td><td>—</td></tr><tr><td>陰影測高</td><td>第一輪</td><td>1.72 / 3.59（不動）</td><td>3.65</td><td>—</td><td>—</td></tr><tr><td>剪影生成線＋差分 Poisson</td><td>第二輪</td><td>1.12 / 3.28</td><td>1.71</td><td>中位 1.72 / P90 4.87</td><td>—</td></tr><tr><td>前沿點（Cipolla & Giblin）</td><td>第二輪</td><td>1.27 / 3.14（＝krig）</td><td>2.08</td><td>中位 1.58 / P90 4.00</td><td>—</td></tr><tr><td>內部遮擋輪廓</td><td>第二輪</td><td>1.33 / 3.24</td><td>1.73</td><td>中位 1.70 / P90 4.80</td><td>—</td></tr><tr><td>圓錐曲線放樣（Liming）</td><td>第二輪</td><td>1.78 / 3.84</td><td>1.92</td><td>中位 1.70 / P90 4.16</td><td>—</td></tr><tr><td>支撐函數截面</td><td>第二輪</td><td>1.46 / 3.87</td><td>2.60</td><td>中位 1.60 / P90 3.85</td><td>—</td></tr><tr><td>型線光順</td><td>第二輪</td><td>1.26 / 3.16（krig 光順後）</td><td>2.08</td><td>中位 1.58 / P90 4.02</td><td>—</td></tr><tr><td>非平行截面重建（Hermite RBF）</td><td>第二輪</td><td>1.05 / 3.54</td><td>1.62</td><td>中位 1.69 / P90 4.97</td><td>—</td></tr><tr><td>滑動半標點＋3D 薄板樣條</td><td>第二輪</td><td>1.20 / 3.40</td><td>1.84</td><td>中位 1.59 / P90 4.46</td><td>—</td></tr><tr><td>軟組織厚度當變形剛度</td><td>第二輪</td><td>1.23 / 3.22</td><td>2.08</td><td>中位 1.64 / P90 3.98</td><td>—</td></tr><tr><td>牙弓形先驗</td><td>第二輪</td><td>1.24 / 3.18</td><td>2.08</td><td>中位 1.56 / P90 3.97</td><td>—</td></tr><tr><td>系集卡爾曼同化＋局地化</td><td>第二輪</td><td>0.86 / 2.61</td><td>1.33</td><td>中位 1.43 / P90 3.28</td><td>—</td></tr><tr><td>高斯過程形狀模型後驗</td><td>第二輪</td><td>0.60 / 2.55</td><td>1.49</td><td>中位 1.21 / P90 3.00</td><td>—</td></tr><tr><td>球諧展開＋Kaula 先驗</td><td>第二輪</td><td>1.05 / 4.43</td><td>2.39</td><td>中位 1.94 / P90 4.35</td><td>—</td></tr><tr><td>Asaro 頭像大面</td><td>第二輪</td><td>1.35 / 3.49（疊在 krig 上）</td><td>2.12</td><td>中位 1.55 / P90 3.83</td><td>—</td></tr><tr><td>明暗分界線</td><td>第二輪</td><td>＝中性模型 1.72 / 3.59（沒有修正）</td><td>4.10</td><td>中位 2.07 / P90 6.36</td><td>—</td></tr><tr><td>多方法融合（CUBE／GLS）</td><td>第二輪</td><td>0.76 / 2.19</td><td>1.36</td><td>中位 1.11 / P90 2.85</td><td>—</td></tr><tr><td>方差分量估計聯合平差</td><td>第二輪</td><td>1.07 / 2.65</td><td>1.82</td><td>中位 1.76 / P90 4.35</td><td>—</td></tr><tr><td>調和映射轉拓樸</td><td>第二輪</td><td>轉換損失 +0.14 / +0.41</td><td>+0.06</td><td>+0.07 / +0.37</td><td>—</td></tr><tr><td>自由網＋內約束基準</td><td>第二輪</td><td>1.25 / 3.14（krig 版）</td><td>1.98</td><td>中位 1.55 / P90 3.94</td><td>—</td></tr></table></div>
+    <div class="verdict"><b>全部方法的總結（舊方法 8 種＋第一輪 17 種＋第二輪 19 種）：</b>
+<ul>
+<li><b>最準：多方法融合（cube-fusion）的 GLS 相關誤差加權</b>。驗收組中線 1.36 mm、正面深度 P90 2.85 mm、正面 RMS 4.09（同一套相機下 ict3dmm 是 1.49、2.89、4.43），只有固定點 P90 輸 ict3dmm。關鍵是把「各方法誤差互相相關」算進去；單純平均、CUBE 多假設都只跟 ict3dmm 打平。單一方法仍是「人臉參數模型擬合（ict3dmm）」和 gp-posterior 最準。</li>
+<li><b>換一張不在人臉庫裡的臉最穩：gp-posterior</b>。真人掃描頭 Lee 在理想相機下正面 RMS 4.73（ict3dmm 7.67、vce-joint 4.89）：人臉庫先驗再加一個小的平滑核，補上人臉庫以外的局部差異。</li>
+<li><b>保留主角網格（拓樸、UV、骨架都不動）的方法裡，rim-poisson 中線最好：1.71 mm</b>（krig 2.08、點深度工具約 2.0、特徵曲線＋橡皮布 1.68 但只管臉中央）。ICT 網格的結果（ict3dmm、gp-posterior、cube-fusion）要進遊戲得先用 harmonic-transfer 轉成主角網格：大面形狀損失中位不到 0.15 mm，但眼瞼、鼻孔、上唇約 9% 小三角形翻面，要再修。</li>
+<li><b>失敗的方法和原因</b>：
+<ul>
+<li>靠照片明暗、紋理的（暈渲、暈滃線、陰影測高、Asaro 大面、明暗分界線、鏡像立體、物方逐格）：AI 照片是柔光、每張重畫不一致，標準答案的棚燈也不守物理，量不到形狀。</li>
+<li>照片角度不夠：前沿點要有俯拍、仰拍照片，現在 4 張都水平環繞，一個點都找不到。</li>
+<li>訊號太弱或早就量到了：內部遮擋輪廓、軟組織厚度、牙弓形、型線光順，改善都在 0.1 mm 內；誤差是低頻的，瓶頸是觀測量太少，不是內插或光順方式。</li>
+<li>先驗用錯：球諧 Kaula 先驗沒有人臉形狀相關（三種同化裡最差）；系集同化的局地化反而截掉真的人臉相關；VCE 在乾淨的標準答案頭上把相機誤差當成臉形。</li>
+<li>主角照片互相不一致：Gemini 等高線轉地形、圓錐曲線放樣、支撐函數、斷裂線 TIN 在主角上做出額頭、口周凹凸或歪臉。有 5 種方法都量到主角側面照約 6° 傾斜。</li>
+</ul></li>
+<li><b>共同瓶頸是相機</b>：解出的相機每張照片有 1～6 mm 基準差，Lee 頭上相機姿態差 7～11°。inner-datum 證明不是座標基準的問題，要改善得加更多相機觀測（例如俯仰拍照片）。</li>
+</ul></div>
+  </section>
+  <h2 id="round1" style="margin:36px 0 4px">第一輪</h2><p style="margin:0 0 8px;opacity:.75">第一輪：17 種（地形內插、測量平差、剖面、明暗反推等）。</p>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">8</span><h2>切面法（水平切層）</h2><span class="pill wip">整臉準、五官弱</span></div>
+      <p><b>借用：</b>地質剖面／斷層掃描疊層。從頭頂到下巴每 2 mm 切一層。正面照量每層左右寬，側面照量最前、最後點；每層形狀用標準人頭在同高度的切面，一層一層串成網格。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.76 / 5.99 mm</td></tr>
+        <tr><td>中線</td><td>1.36 mm</td></tr>
+        <tr><td>臉面深度</td><td>3.15 mm</td></tr>
+        <tr><td>側面剖面</td><td>0.97 mm</td></tr>
+      </table>
+      <div class="verdict">整張臉的起伏和側面輪廓是目前最準的（剖面 0.97 mm，點深度工具 3.47）。眼角、嘴角、鼻翼、耳朵不在剪影上，只能靠模板，固定點較差；側面照點頭 6° 時中線變差到 4 mm。主角頭髮擋住，124 層只量到 32 層。</div>
+      <p class="files">face_slice/NOTES.txt、src/face_slice.py</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/slice_layers.jpg" alt="切面法（水平切層） 過程"><img loading="lazy" src="img/slice_gt.jpg" alt="切面法（水平切層） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/slice_skin.jpg" alt="切面法（水平切層） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">9</span><h2>縱橫斷面網</h2><span class="pill wip">中線佳</span></div>
+      <p><b>借用：</b>道路／河道縱斷面＋橫斷面測量。縱向用側面中線剪影、橫向用額、眉、眼、鼻底、唇、下巴幾條線，交織成網，每格用 Coons 補面後加回中性模型。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.05 / 3.10 mm</td></tr>
+        <tr><td>中線</td><td>1.69 mm</td></tr>
+        <tr><td>臉面深度</td><td>5.31 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">固定點跟點深度工具一樣準，中線稍好，還多一整片連續臉面。±25° 斜側輪廓完全沒幫上忙（斜側相機誤差放大 2.4 倍）。主角版內眼角有小凸點、鼻樑兩側有折痕。</div>
+      <p class="files">face_more/profile-network/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/profile-network_proc.jpg" alt="縱橫斷面網 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/profile-network_skin.jpg" alt="縱橫斷面網 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">10</span><h2>水準網平差</h2><span class="pill ref">可抓錯圖</span></div>
+      <p><b>借用：</b>水準測量（高程差傳遞＋閉合差平差）。每張斜照只量點與點之間的前後深度差，像水準測量一站一站傳下去，最後整網最小二乘平差。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.11 / 3.71 mm</td></tr>
+        <tr><td>中線</td><td>1.84 mm</td></tr>
+        <tr><td>臉面深度</td><td>— mm</td></tr>
+        <tr><td>側面剖面</td><td>2.57 mm</td></tr>
+      </table>
+      <div class="verdict">準度跟點深度工具同一級，沒有贏。多一個能力：用閉合差抓出畫錯的照片，畫偏 10 mm 有 8 成抓得到。主角三張照片互相一致，沒有畫錯的。</div>
+      <p class="files">face_more/leveling/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/leveling_proc.jpg" alt="水準網平差 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/leveling_skin.jpg" alt="水準網平差 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">11</span><h2>山脊線／谷線約束三角網</h2><span class="pill no">主角版歪</span></div>
+      <p><b>借用：</b>TIN＋斷裂線（山脊、谷線）。在照片上描側臉中線、斜側輪廓、唇縫、鼻唇溝、眼裂等線，算成 3D 後當山脊、谷線，建 Delaunay 三角網內插，再加回模板。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.05 / 3.25 mm</td></tr>
+        <tr><td>中線</td><td>2.59 mm</td></tr>
+        <tr><td>臉面深度</td><td>5.47 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">點與點之間的臉面比平均臉準。「斷裂線」本身沒有差，有用的是描線。主角側面照有約 6° 傾斜，額頭和鼻子被推前 8～10 mm，鼻樑有折線，不建議用在主角。</div>
+      <p class="files">face_more/breakline-tin/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/breakline-tin_proc.jpg" alt="山脊線／谷線約束三角網 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/breakline-tin_skin.jpg" alt="山脊線／谷線約束三角網 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">12</span><h2>暈渲比值反推</h2><span class="pill ref">只補細節</span></div>
+      <p><b>借用：</b>暈渲圖反推坡度（photoclinometry）。擬合光照讓模板頭的明暗最像照片，再把照片亮度除以模板明暗，得到坡度修正，積分成深度修正。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.44 / 3.41 mm</td></tr>
+        <tr><td>中線</td><td>3.85 mm</td></tr>
+        <tr><td>臉面深度</td><td>5.72 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">單獨用每項都輸點深度工具，只能修 0.1～0.3 mm 的小起伏（細節誤差少 7～16%），適合接在其他方法最後一步。AI 照片每張膚色、痣、眉影不同，主角結果可信度低。</div>
+      <p class="files">face_more/hillshade/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/hillshade_proc.jpg" alt="暈渲比值反推 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/hillshade_skin.jpg" alt="暈渲比值反推 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">13</span><h2>鏡像立體視差</h2><span class="pill no">主角版破面</span></div>
+      <p><b>借用：</b>航空立體像對視差測高。臉左右對稱，把 ±25° 斜側照和它自己的鏡像當成一對立體照片，用傳統立體匹配（SGBM）量視差，換算成深度修正。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.38 / 3.50 mm</td></tr>
+        <tr><td>中線</td><td>5.14 mm</td></tr>
+        <tr><td>臉面深度</td><td>5.94 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">在灰黏土標準答案上不比模板好；換成有皮膚紋理的合成照片時，固定點 0.91 / 2.96，跟點深度工具差不多，代表訊號是真的。鼻子太斜配不起來，對相機角度很敏感。主角 AI 照片嘴型左右不對稱，結果人中被推前、嘴角破面，不能用。</div>
+      <p class="files">face_more/mirror-parallax/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/mirror-parallax_proc.jpg" alt="鏡像立體視差 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/mirror-parallax_skin.jpg" alt="鏡像立體視差 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">14</span><h2>地形內插法大比較</h2><span class="pill ref">瓶頸在測站少</span></div>
+      <p><b>借用：</b>IDW、自然鄰點、最小曲率、張力樣條、RBF、克利金（數值地形內插）。把點深度工具量到的點和側面中線剖面當測站，用 7 種地形內插法補出整張臉；每種都試「直接內插」和「只內插跟平均臉的差」，共 28 組比較。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>0.91 / 3.35 mm</td></tr>
+        <tr><td>中線</td><td>3.80 mm</td></tr>
+        <tr><td>臉面深度</td><td>5.20 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">一定要只內插「跟平均臉的差」，整面誤差只有直接內插的一半。前五名內插法差距不到 0.15 mm，內插法不是瓶頸，測站太少才是。整面 P90 從平均臉 6.36 降到 4.28 mm。中線被抹平（3.8 mm），下一步要把側面剖面當硬約束。主角版有側面 6° 傾斜問題，不建議直接用。</div>
+      <p class="files">face_more/interp-bench/NOTES.txt、final.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/interp-bench_proc.jpg" alt="地形內插法大比較 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/interp-bench_skin.jpg" alt="地形內插法大比較 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">15</span><h2>特徵曲線＋橡皮布變形</h2><span class="pill wip">可直接套主角</span></div>
+      <p><b>借用：</b>地圖接合校正（rubber-sheeting）。在四張照片描出眼皮、唇線、口裂、鼻底、鼻樑、眉毛和外形剪影，曲線點可沿描線滑動做多視角三角化，再像拉橡皮布一樣把模板網格拉過去。拓樸、UV、骨架都不變，可以直接套回正式主角、用原本的皮膚貼圖。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.07 / 3.58 mm</td></tr>
+        <tr><td>中線</td><td>1.68 mm</td></tr>
+        <tr><td>臉面深度</td><td>臉部頂點 2.04 / 3.95 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">固定點跟點深度工具打平，中線稍好，曲線上約 1.3 mm。中線誤差幾乎都來自相機，理想相機時只有 0.30 mm。缺點：額頭上半、頭頂、耳朵沒有描線，外插會歪，套主角時只能取臉中央、往外漸弱。主角描線是程式找邊緣，不是 AI。</div>
+      <p class="files">face_more/featcurve-rubbersheet/NOTES.txt、hero/01-hero_featcurve.glb</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/featcurve-rubbersheet_proc.jpg" alt="特徵曲線＋橡皮布變形 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/featcurve-rubbersheet_skin.jpg" alt="特徵曲線＋橡皮布變形 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">16</span><h2>暈滃線反推坡度</h2><span class="pill no">線場本身沒用</span></div>
+      <p><b>借用：</b>暈滃線（hachure）、坡度坡向圖。從照片的明暗紋路方向量出「坡向」，用明暗反解坡度，積分成深度修正，再用點深度工具的點定絕對深度，加到模板頭上。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>0.92 / 3.16 mm</td></tr>
+        <tr><td>中線</td><td>3.35 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 1.80 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">只用照片紋路方向時臉反而變差（坡向誤差 19～29°，模板自己約 10°）；改善幾乎全部來自加上的高程點。照片明暗方向受曲率、光、痣、眉毛影響，不等於坡向，不建議用在主角。</div>
+      <p class="files">face_more/hachure-gradient/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/hachure-gradient_proc.jpg" alt="暈滃線反推坡度 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/hachure-gradient_skin.jpg" alt="暈滃線反推坡度 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">17</span><h2>光束法平差＋自率定</h2><span class="pill ref">有透視時較好</span></div>
+      <p><b>借用：</b>航空測量多光束光束法平差。4 張照片的相機位置、焦距和所有點的 3D 位置一起平差，用眼角距當控制距離，加穩健權重處理畫錯的點，還會算出每點的可信範圍。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.14 / 3.50（照片有透視時 0.80 / 2.22） mm</td></tr>
+        <tr><td>中線</td><td>1.69 mm</td></tr>
+        <tr><td>臉面深度</td><td>— mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">照片真的有透視（例如 85 mm 鏡頭）時比點深度工具準，P90 從 2.66 降到 2.22；照片接近正交時反而略差。穩健權重只抓到 2 成畫錯的點。主角 AI 照片檢定後接近正交，自動退回跟點深度工具相同的算法，結果差不到 1.5 mm。</div>
+      <p class="files">face_more/bundle-adjust/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/bundle-adjust_proc.jpg" alt="光束法平差＋自率定 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/bundle-adjust_skin.jpg" alt="光束法平差＋自率定 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">18</span><h2>人與人差異軸調整法</h2><span class="pill ok">整臉最準之一</span></div>
+      <p><b>借用：</b>（使用者提出）人體測量學：人跟人的臉差在哪裡。先整理文獻：人跟人的臉主要差在 25 條軸（臉寬、臉高、下顎寬、鼻樑高、鼻寬、眼距、眼裂高、唇厚、下巴突出、額頭斜度等）。從平均頭出發，量主角每條軸離平均幾個標準差，只沿這些軸調整，不做其他自由變形。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.22 / 3.77 mm</td></tr>
+        <tr><td>中線</td><td>1.66 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 1.13 / P90 3.20 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">整張臉深度是目前最準的之一（P90 從平均頭 6.4 降到 3.2 mm），中線也跟點深度工具同級。眼角、嘴角、耳朵的固定點較弱。標準答案頭本身就來自同一個人臉庫，數字偏樂觀。主角最偏離平均的：鼻寬大、鼻尖較不突出、眉眼距近、下巴較突出。差異整理文件附 32 個來源。</div>
+      <p class="files">face_more/human-variation/DIFFERENCES.md、NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/human-variation_proc.jpg" alt="人與人差異軸調整法 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/human-variation_skin.jpg" alt="人與人差異軸調整法 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">19</span><h2>人臉參數模型擬合（ICT-FaceKit）</h2><span class="pill ok">目前最準</span></div>
+      <p><b>借用：</b>數學最佳化（類似測量平差）。用開源人臉參數模型（100 個身分係數）去擬合照片上的特徵點和每一列剪影，相機一起微調。是數學最佳化，不是神經網路。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>0.55 / 2.5 mm</td></tr>
+        <tr><td>中線</td><td>1.4 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 1.2 / P90 3.0 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">標準答案上每一項都是目前最準。但標準答案頭也來自同一個人臉庫，數字偏樂觀；另外拿真人掃描頭驗證，理想相機下中線 0.7 mm 仍最好，用照片解出的相機時所有方法都偏約 5 mm。輸出是 ICT 網格，要接進遊戲還要轉到主角的網格。</div>
+      <p class="files">face_more/ict3dmm/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/ict3dmm_proc.jpg" alt="人臉參數模型擬合（ICT-FaceKit） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/ict3dmm_skin.jpg" alt="人臉參數模型擬合（ICT-FaceKit） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">20</span><h2>趨勢面＋殘差克利金</h2><span class="pill wip">可直接改主角</span></div>
+      <p><b>借用：</b>數值高程模型：迴歸克利金。把平均臉當趨勢面，側面剖面和斜側輪廓當測站，用克利金把「跟平均臉的差」內插到整張臉；直接改主角自己的網格，骨架、貼圖座標不變。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.3 / 3.1 mm</td></tr>
+        <tr><td>中線</td><td>2.1 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 1.6 / P90 4.0 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">第二準，而且可以直接套在主角身上。主角量到中線往前 8～12 mm（跟點深度工具方向一致）、兩頰往後 8 mm 以上，兩頰可能部分來自 AI 照片不一致。</div>
+      <p class="files">face_more/krig/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/krig_proc.jpg" alt="趨勢面＋殘差克利金 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/krig_skin.jpg" alt="趨勢面＋殘差克利金 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">21</span><h2>多角度剪影交集雕刻</h2><span class="pill no">凹處填平</span></div>
+      <p><b>借用：</b>視域分析／多方向剪影交集。從每張照片的剪影往空間投射，把所有剪影的交集刻出來，純幾何。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>9.0 / 17.5 mm</td></tr>
+        <tr><td>中線</td><td>1.6 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 10.6 / P90 28.1 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">中線準（1.6 mm），但眼窩、鼻翼這些凹處全被填平，整臉往前偏 12 mm。主角版有明顯階梯、頭頂被切掉，只能當外形上限參考。</div>
+      <p class="files">face_more/hull/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/hull_proc.jpg" alt="多角度剪影交集雕刻 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/hull_skin.jpg" alt="多角度剪影交集雕刻 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">22</span><h2>物方逐格找深度</h2><span class="pill no">邊緣對不上</span></div>
+      <p><b>借用：</b>航空測量做數值地形的垂直線軌跡法（VLL）。把頭當成球面格子，每格沿半徑試 −14～+14 mm 的深度，投影到 4 張照片比對邊緣強度（不比顏色），再加側面剪影，讓相鄰格一起決定深度。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.43 / 4.23 mm</td></tr>
+        <tr><td>中線</td><td>2.33 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 1.81 / P90 4.92 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">中線比平均臉好很多，但幾乎全靠側面剪影，比對邊緣本身幫得很少（只有 1～2 成格子有信心）。主角 AI 照片每張重畫，邊緣常對不到同一條線，鼻子周圍、人中、嘴角出現小鼓包，不建議用。</div>
+      <p class="files">face_more/vll/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/vll-objectmatch_proc.jpg" alt="物方逐格找深度 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/vll-objectmatch_skin.jpg" alt="物方逐格找深度 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">23</span><h2>等高線轉地形（專業內插）</h2><span class="pill no">主角版變形</span></div>
+      <p><b>借用：</b>GRASS r.surf.contour＋ANUDEM／TOPOGRID 水文強化。把之前 Gemini 畫的等高線，改用地理界的等高線轉地形演算法：相鄰等高線依距離比例內插，用量測點把「第幾條線」換成 mm，再把唇縫、鼻唇溝當河流線，要求谷底連續、填掉假窪地。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.35 / 4.91 mm</td></tr>
+        <tr><td>中線</td><td>1.50 mm</td></tr>
+        <tr><td>臉面深度</td><td>中位 1.44 / P90 3.11 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">等高線規則一致時，中線變準、假平台和假窪地大幅減少（每顆頭 10 個 → 2 個）。但主角那張 Gemini 等高線各區不一致，做出來的臉改動到 ±14 mm、明顯變形，比舊等高線法還差，不能用。標準答案用的是合成等高線。</div>
+      <p class="files">face_more/contour-topogrid/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/contour-topogrid_proc.jpg" alt="等高線轉地形（專業內插） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/contour-topogrid_skin.jpg" alt="等高線轉地形（專業內插） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第一輪</p>
+      <div class="top"><span class="idx">24</span><h2>陰影測高</h2><span class="pill no">AI 柔光量不到</span></div>
+      <p><b>借用：</b>由影長與太陽高度角測建物／山高。從照片亮面估光源方向，用「地平線角大於太陽高度角就在影裡」算模板頭的陰影，調整鼻子、眉骨高度直到算出的陰影最像照片。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.72 / 3.59（不動） mm</td></tr>
+        <tr><td>中線</td><td>3.65 mm</td></tr>
+        <tr><td>臉面深度</td><td>— mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">另做一組物理正確的太陽光標準答案才量得到東西；鼻高在驗收組沒贏模板，眉骨量不到。主角 AI 照片是柔光，三張光向不一致，量出的鼻高方向還跟其他方法相反，不能用。</div>
+      <p class="files">face_more/shadow-height/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/shadow-height_proc.jpg" alt="陰影測高 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/shadow-height_skin.jpg" alt="陰影測高 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <h2 id="round2" style="margin:36px 0 4px">第二輪</h2><p style="margin:0 0 8px;opacity:.75">第二輪：19 種（剪影的微分幾何、截面造型、造船光順、形態測量、統計同化、多方法融合、拓樸轉換、相機基準）。</p>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">25</span><h2>剪影生成線＋差分 Poisson</h2><span class="pill ok">保留主角網格、中線最好</span></div>
+      <p><b>借用：</b>山脊線＋坡向觀測，由坡度場積分出高程（DEM）。每張照片的剪影每 1 mm 取一點，剪影背後那條曲面線（rim）的法線一定垂直於視線，所以每點同時給「位置＋坡向」。用自寫的差分 Poisson 把這些點連坡度一起積分回去，只算「跟模板的差」，輸出仍是主角原本的網格（拓樸、UV、骨架都不變）。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.12 / 3.28 mm</td></tr>
+        <tr><td>中線</td><td>1.71 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.72 / P90 4.87 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">保留主角網格的方法裡中線最好（1.71 mm；krig 2.08、點深度工具約 2.0），只輸 ict3dmm；理想相機下中線 1.09，剩下的誤差主要來自側面相機。固定點中位 1.12 也比 krig 好。缺點：rim 只在剪影附近給資訊，臉中央還是模板，正面深度 P90 4.87 比 krig（4.00）差，剪影拉動處有 1～2 mm 小起伏。主角：3/4 照片臉頰輪廓跟正面、側面不一致，頂點位移 P90 4.7、最大 10.8 mm，用之前要看貼膚色圖。</div>
+      <p class="files">face_more/rim-poisson/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/rim-poisson_proc.jpg" alt="剪影生成線＋差分 Poisson 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/rim-poisson_skin.jpg" alt="剪影生成線＋差分 Poisson 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">26</span><h2>前沿點（Cipolla & Giblin）</h2><span class="pill no">照片角度退化</span></div>
+      <p><b>借用：</b>兩張照片剪影的共同切點＝可以直接三角測量的測站。兩台相機的剪影如果在同一個切平面上相切，那一點就是真的表面點，可以三角測量。找出這些點當新測站加進 krig。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.27 / 3.14（＝krig） mm</td></tr>
+        <tr><td>中線</td><td>2.08 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.58 / P90 4.00 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">完全沒作用：4 張照片都是繞垂直軸水平轉一圈，極平面全是水平面，臉上幾乎找不到前沿點（12 顆標準答案頭 0 個、主角 1 個而且在下巴底下不能用），結果跟 krig 一模一樣。要有用需要俯拍、仰拍各一張。程式已完整，有新照片時直接加進去就能用。</div>
+      <p class="files">face_more/frontier-points/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/frontier-points_proc.jpg" alt="前沿點（Cipolla & Giblin） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/frontier-points_skin.jpg" alt="前沿點（Cipolla & Giblin） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">27</span><h2>內部遮擋輪廓</h2><span class="pill no">沒有幫助</span></div>
+      <p><b>借用：</b>暈渲圖的陡坎線（前面的山脊擋住後面的谷）。3/4 照片上鼻子壓在臉頰前面的那條線（不是外剪影）也是 rim，位置本身就是一個量測。沿模板預測的輪廓找照片上的明暗邊，換成 rim 約束，跟外剪影一起進 rim-poisson。顴骨線也試過，邊太弱後來關掉。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.33 / 3.24 mm</td></tr>
+        <tr><td>中線</td><td>1.73 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.70 / P90 4.80 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">加進 rim-poisson 幾乎沒差（正面 P90 好 0.07 mm、固定點中位反而差 0.2）。原因：偵測到的位移跟真值只有 0.17～0.23 的相關；點只有 25～50 個、集中在鼻子兩側，而鼻子早就被側面剖面量到；灰黏土的明暗邊也不完全等於遮擋線。不建議單獨用。</div>
+      <p class="files">face_more/inner-contours/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/inner-contours_proc.jpg" alt="內部遮擋輪廓 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/inner-contours_skin.jpg" alt="內部遮擋輪廓 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">28</span><h2>圓錐曲線放樣（Liming）</h2><span class="pill ref">跟 krig 同級</span></div>
+      <p><b>借用：</b>造船／飛機放樣：截面＋切線＋肩點。頭每 2 mm 切一層水平截面。每張照片剪影的左右邊＝含視線的切平面，4 張照片給每層 8 條「支撐線」。相鄰兩個接觸點之間用圓錐曲線接起來，算出整圈位移再套到模板上。解出相機每張照片有 1～6 mm 的基準差，所以每條序列先扣掉中位數去偏。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.78 / 3.84 mm</td></tr>
+        <tr><td>中線</td><td>1.92 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.70 / P90 4.16 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">中線、臉面跟 krig 同級，比中性模型好很多；但固定點沒變好（鼻子的差被攤到眼角、嘴唇），整體不如 ict3dmm、krig。剪影的切線資訊本身是好的，可惜被相機基準差吃掉，去偏又把真正的寬度差一起扣掉。主角：AI 照片四張彼此不一致，額頭往前、口周有凹凸紋，不建議當主流程。</div>
+      <p class="files">face_more/conic-lofting/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/conic-lofting_proc.jpg" alt="圓錐曲線放樣（Liming） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色：上排本方法、下排原主角（正面、斜側、側面）</p><img loading="lazy" src="img/conic-lofting_skin.jpg" alt="圓錐曲線放樣（Liming） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">29</span><h2>支撐函數截面</h2><span class="pill ref">臉面佳、固定點弱</span></div>
+      <p><b>借用：</b>凸幾何：用各方向的切線距離描述形狀。跟圓錐曲線放樣用同一組 8 條支撐線，但改用低階傅立葉的「支撐函數」描述每層截面的位移；最後版再加側面剖面往兩側衰減。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.46 / 3.87 mm</td></tr>
+        <tr><td>中線</td><td>2.60 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.60 / P90 3.85 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">正面深度跟 krig 同級（P90 3.85），固定點中位比中性模型好，但中線 2.60 比 krig 差；純支撐函數版中線較好（1.98）卻讓固定點 P90 變差到 4.78。中線和固定點互相拉扯，沒有一組同時贏 krig。主角頂點移動中位 3.4、最大 16.5 mm，額頭、口周有凹凸，不建議直接用。</div>
+      <p class="files">face_more/support-function/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/support-function_proc.jpg" alt="支撐函數截面 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/support-function_skin.jpg" alt="支撐函數截面 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">30</span><h2>型線光順</h2><span class="pill ref">只當折痕檢查</span></div>
+      <p><b>借用：</b>造船放樣的壓條光順＋三組型線交點閉合。把任一方法的結果切成水線（每 1 mm）、縱剖線、等深線三組線，每條用最小應變能的「壓條」壓順，鼻唇溝、唇紅邊、口裂、眼裂不壓；三組線在交點要一致，反覆 3 輪。是後處理，可以接在任何方法後面。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.26 / 3.16（krig 光順後） mm</td></tr>
+        <tr><td>中線</td><td>2.08 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.58 / P90 4.02 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">套在 krig、特徵曲線、切面法、縱橫斷面網四種結果上，光順前後所有指標差都在 ±0.06 mm 內，粗糙度只降 3～4%。原因：這些結果本來就是「模板＋平滑修正」，誤差是低頻的（整片偏前偏後），光順只動 0.4 mm 以下的高頻。有用的地方是三階差分圖可以一眼看出折痕，以後雜訊大的方法可以拿來後處理。</div>
+      <p class="files">face_more/lines-fairing/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/lines-fairing_proc.jpg" alt="型線光順 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/lines-fairing_skin.jpg" alt="型線光順 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">31</span><h2>非平行截面重建（Hermite RBF）</h2><span class="pill ref">中線佳</span></div>
+      <p><b>借用：</b>不同方向的測線、斷面一起內插成曲面。把側面中線、正面外輪廓、±25° 輪廓、標點都當成「截面＋法向」，用 Hermite RBF 隱函數只擬合「量測 − 模板」，再把模板每個頂點沿法向投到曲面上，輸出仍是模板網格。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.05 / 3.54 mm</td></tr>
+        <tr><td>中線</td><td>1.62 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.69 / P90 4.97 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">中線 1.62、固定點中位 1.05 跟縱橫斷面網一樣好，比點深度工具和 krig 好；但正面 P90 4.97 比 krig、ict3dmm 差。改善幾乎全來自側面中線＋標點；加切面法的水平層反而變差（那是模板形狀放大，不是新觀測）。純 HRBF 在截面之間會鼓起或凹陷，一定要用殘差版。好處是可以直接吃任何方向的截面。</div>
+      <p class="files">face_more/nonparallel-contours/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/nonparallel-contours_proc.jpg" alt="非平行截面重建（Hermite RBF） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色：上排原主角、下排本方法（正面、斜側、側面）</p><img loading="lazy" src="img/nonparallel-contours_skin.jpg" alt="非平行截面重建（Hermite RBF） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">32</span><h2>滑動半標點＋3D 薄板樣條</h2><span class="pill ref">滑動有用、外插變差</span></div>
+      <p><b>借用：</b>形態測量學（Gunz 的滑動半標點）。眼皮、唇線、鼻底、鼻樑、眉的描線上每 4 mm 放一個「半標點」，點可以沿線滑動到最合理的位置（不照模板硬配），再加側面剖面、臉頰輪廓、固定點，用平滑 3D 薄板樣條把模板變形過去。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.20 / 3.40 mm</td></tr>
+        <tr><td>中線</td><td>1.84 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.59 / P90 4.46 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">「滑動」這一步確實有用（不滑動 1.34 → 1.20、中線 1.88 → 1.84）。中線、固定點中位勝過 krig，但全域薄板樣條外插讓 P90 變差，整體跟 krig 互有勝負、不比 ict3dmm 好。主角兩頰外側往後約 10 mm，跟 krig 一樣可能是 AI 照片不一致。最適合當特徵曲線／krig 之後的「曲線對應」步驟。</div>
+      <p class="files">face_more/sliding-semilandmarks/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/sliding-semilandmarks_proc.jpg" alt="滑動半標點＋3D 薄板樣條 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/sliding-semilandmarks_skin.jpg" alt="滑動半標點＋3D 薄板樣條 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">33</span><h2>軟組織厚度當變形剛度</h2><span class="pill no">跟 krig 一樣</span></div>
+      <p><b>借用：</b>法醫顏面重建的組織厚度表＋非穩態克利金。把約 30 個顱面測點的族群平均組織厚度做成克利金的核：額頭、鼻根、顴骨組織薄＝跟骨頭走、變化小；兩頰、嘴唇組織厚＝可以局部變。測站和輸出跟 krig 完全一樣，只換核。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.23 / 3.22 mm</td></tr>
+        <tr><td>中線</td><td>2.08 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.64 / P90 3.98 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">跟一般 krig 差不到 0.1 mm，沒有實質改善。原因：組織厚薄差最大的地方本來就各有測站；眼窩、嘴角量不到的地方核怎麼改都只會回到中性模型。組織核留著給 gp-posterior 換核用。</div>
+      <p class="files">face_more/tissue-stiffness/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/tissue-stiffness_proc.jpg" alt="軟組織厚度當變形剛度 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/tissue-stiffness_skin.jpg" alt="軟組織厚度當變形剛度 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">34</span><h2>牙弓形先驗</h2><span class="pill no">改善是雜訊</span></div>
+      <p><b>借用：</b>牙科 Braun β 牙弓函數。口周皮膚包在牙弓外面，所以在口裂那一層擬合牙弓曲線（弓寬、弓深），再用照片量到的口寬、嘴角和唇峰深度解新的弓，把差加到口周 ±15 mm。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.24 / 3.18 mm</td></tr>
+        <tr><td>中線</td><td>2.08 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.56 / P90 3.97 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">驗收組嘴角 1.43 → 1.38、口周 P90 2.79 → 2.73 mm，但調整組是變差的，判定為雜訊。原因：嘴角深度唯一的觀測精度約 3 mm，比要修的量還大；「口寬 → 弓寬」的比例在標準答案頭上不成立；皮膚截面比牙弓平很多。主角幾乎沒動（最大 0.85 mm）。不建議放進主角流程。</div>
+      <p class="files">face_more/dental-arch/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/dental-arch_proc.jpg" alt="牙弓形先驗 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/dental-arch_skin.jpg" alt="牙弓形先驗 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">35</span><h2>系集卡爾曼同化＋局地化</h2><span class="pill ref">比 krig 好、輸 gp</span></div>
+      <p><b>借用：</b>氣象資料同化（EnKF＋Gaspari-Cohn 局地化）。背景場＝ICT 中性臉，背景誤差＝隨機抽 150 顆 ICT 頭的樣本共變異數（帶人臉知識：鼻寬變、鼻翼溝跟著變）。局地化截掉 60 mm 以外的遠距離相關，允許超出人臉庫的局部變化。照片特徵點和剪影當觀測，同化 10 輪。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>0.86 / 2.61 mm</td></tr>
+        <tr><td>中線</td><td>1.33 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.43 / P90 3.28 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">比中性模型、krig、點深度工具都好，但比 ict3dmm、gp-posterior 略差。局地化在標準答案頭和真人掃描頭 Lee 上都扣分：截掉的是真的人臉長距離相關，換到的自由度被剪影雜訊用掉。結果是 ICT 網格，進遊戲要經過調和映射轉換。</div>
+      <p class="files">face_more/ens-assim/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/ens-assim_proc.jpg" alt="系集卡爾曼同化＋局地化 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/ens-assim_skin.jpg" alt="系集卡爾曼同化＋局地化 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">36</span><h2>高斯過程形狀模型後驗</h2><span class="pill ok">Lee 頭最穩</span></div>
+      <p><b>借用：</b>大地測量的最小平方配置（GPMM，Lüthi 2017）。把臉的位移當成高斯過程：人臉庫 100 個身分模態（＝ict3dmm 的先驗）再加一個 σ 1 mm、40 mm 的平滑核，允許人臉庫以外的局部差異。照片特徵點和剪影當觀測，直接算後驗平均和每個頂點的不確定度。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>0.60 / 2.55 mm</td></tr>
+        <tr><td>中線</td><td>1.49 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.21 / P90 3.00 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">標準答案頭上跟 ict3dmm 同級。真人掃描頭 Lee（不在人臉庫裡）理想相機下正面 RMS 4.73，是所有方法裡最穩的（ict3dmm 7.67、只用人臉庫 5.27、vce-joint 4.89）：核把人臉庫以外的局部差異補上。附帶不確定度：主角後驗 σ 中位 1.65 mm。用解出相機時 Lee 全部方法都被約 −4 mm 相機偏差蓋過。結果是 ICT 網格，進遊戲要經過調和映射轉換。</div>
+      <p class="files">face_more/gp-posterior/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/gp-posterior_proc.jpg" alt="高斯過程形狀模型後驗 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/gp-posterior_skin.jpg" alt="高斯過程形狀模型後驗 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">37</span><h2>球諧展開＋Kaula 先驗</h2><span class="pill no">三種同化裡最差</span></div>
+      <p><b>借用：</b>重力場／大地水準面的球諧模型。以頭中心為原點，把「半徑跟模板的差」展開成 24 階球諧，各階的變異數照 Kaula 冪次律遞減（用人臉庫擬合），觀測同 gp-posterior。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.05 / 4.43 mm</td></tr>
+        <tr><td>中線</td><td>2.39 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.94 / P90 4.35 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">只比中性模型好，輸 krig、點深度工具、ict3dmm。原因：Kaula 先驗各向同性、係數互相獨立，沒有「人臉形狀相關」，剪影量到臉頰外緣也帶不動眼窩、嘴角；只能沿半徑移，眼距、嘴寬表示不了。地球重力場大致各向同性，人臉不是。試過各種階數、先驗倍數都差不到 0.15 mm。好處是全頭最平滑。</div>
+      <p class="files">face_more/sh-geoid/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/sh-geoid_proc.jpg" alt="球諧展開＋Kaula 先驗 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/sh-geoid_skin.jpg" alt="球諧展開＋Kaula 先驗 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">38</span><h2>Asaro 頭像大面</h2><span class="pill no">量不到大面方向</span></div>
+      <p><b>借用：</b>美術的 Asaro 頭像分面（每一面一個方向）。用標點把臉分成額、眉、眼、顴、唇、頦等大面，用每一面的平均亮度解這一面朝哪個方向，再修正 krig 或中性模板。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.35 / 3.49（疊在 krig 上） mm</td></tr>
+        <tr><td>中線</td><td>2.12 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.55 / P90 3.83 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">用整面平均亮度解出的面方向跟真值相關只有 0.32，誤差跟要修的量一樣大。從中性模板做：固定點 1.53 / 3.93、中線 4.17；疊在 krig 上跟 krig 正負互抵。不建議用，大面方向還是交給幾何方法。</div>
+      <p class="files">face_more/asaro-planes/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/asaro-planes_proc.jpg" alt="Asaro 頭像大面 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色：上排修正後、下排 krig 原樣（幾乎看不出差別）</p><img loading="lazy" src="img/asaro-planes_skin.jpg" alt="Asaro 頭像大面 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">39</span><h2>明暗分界線</h2><span class="pill no">沒有成立，停止</span></div>
+      <p><b>借用：</b>月面晨昏線測山高（伽利略）。單一光源時，亮暗分界線上的法線一定垂直於光，不管膚色深淺。原本打算在照片上找這條線，當成「法線 ⊥ 光」的約束。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>＝中性模型 1.72 / 3.59（沒有修正） mm</td></tr>
+        <tr><td>中線</td><td>4.10 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 2.07 / P90 6.36 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">先用標準答案算圖檢查有沒有分界線：平滑的 9 係數球諧光照已經解釋 99% 亮度，加一條分界線只多 0.1%，而且每顆頭找到的燈方向都不一樣、明暗正負號亂跳。算圖用的棚燈是好幾盞包覆很寬的燈，臉上根本沒有分界線，所以照規定停止，沒有重建。主角 AI 照片是柔光，分界線更模糊。</div>
+      <p class="files">face_more/terminator-line/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <div class="empty">沒有圖：在標準答案算圖上就確認「分界線不存在」，照規定停止，沒有做重建，也沒有主角結果可以算圖。</div>
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">40</span><h2>多方法融合（CUBE／GLS）</h2><span class="pill ok">驗收組最準</span></div>
+      <p><b>借用：</b>海測 CUBE 多假設測深融合＋相關誤差加權。把 8 種已做好的方法（ict3dmm、krig、特徵曲線、切面法、縱橫斷面網、差異軸、斷裂線 TIN、暈渲）當成 8 條測線，全部在同一套相機重跑，逐頂點融合。照原規畫的 CUBE 多假設、σ 加權平均都只跟 ict3dmm 打平，因為各方法共用相機和剪影、誤差一起錯；改成把方法之間的誤差相關算進去的 GLS 加權才贏。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>0.76 / 2.19 mm</td></tr>
+        <tr><td>中線</td><td>1.36 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.11 / P90 2.85 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">驗收組目前所有方法裡最準：中線 1.36、正面深度 P90 2.85、正面 RMS 4.09（同條件下 ict3dmm 1.49、2.89、4.43），只有固定點 P90 輸 ict3dmm（1.73）；留一法調整組跟 ict3dmm 差 ±0.2 mm，算持平。關鍵是「誤差相關」：CUBE、σ 平均、正面深度格版、TSDF 都比較差。Lee 掃描頭上全部輸給模型（相機基準 −4.4 mm），融合解決不了相機問題。主角結果偏向 ict3dmm，只當參考。</div>
+      <p class="files">face_more/cube-fusion/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/cube-fusion_proc.jpg" alt="多方法融合（CUBE／GLS） 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/cube-fusion_skin.jpg" alt="多方法融合（CUBE／GLS） 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">41</span><h2>方差分量估計聯合平差</h2><span class="pill ref">Lee 頭穩、σ 表有用</span></div>
+      <p><b>借用：</b>大地測量 Helmert／Förstner VCE（自動定各組觀測權重）。ICT 身分＋臉部 Laplacian 局部模態當未知數，標點、剪影、剖面、先驗共 9 組觀測一起平差，每組的權重不用人工給，從平差後的殘差反覆估。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.07 / 2.65 mm</td></tr>
+        <tr><td>中線</td><td>1.82 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.76 / P90 4.35 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">標準答案頭上不如人工權重：剪影殘差很小、相機誤差又不會反映在殘差裡，VCE 把剪影 σ 估成 0.2～0.4 px，把相機誤差當成臉形。但在 Lee 掃描頭上很穩（正面 RMS 4.89，固定權重版爆到 9.37）。最有用的產出是各組 σ 表：側面標點、正面剪影最不可信。只用 Laplacian 不靠人臉庫的版本兩邊都不行。</div>
+      <p class="files">face_more/vce-joint/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/vce-joint_proc.jpg" alt="方差分量估計聯合平差 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/vce-joint_skin.jpg" alt="方差分量估計聯合平差 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">42</span><h2>調和映射轉拓樸</h2><span class="pill wip">轉遊戲網格、開口要修</span></div>
+      <p><b>借用：</b>地圖投影＋控制點校正（橡皮布）。最準的 ict3dmm 輸出是 ICT 網格（26719 頂點），遊戲用的是 MPFB 網格（頭頸 6360 頂點，有骨架、UV）。把兩邊的臉都攤平成圓盤（平均值座標調和映射），用 18 個同名點做 2D 薄板樣條對齊，再把 ICT 的形狀搬到 MPFB 網格上。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>轉換損失 +0.14 / +0.41 mm</td></tr>
+        <tr><td>中線</td><td>+0.06 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>+0.07 / +0.37 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">數字上達標：轉換損失中位數、中線都在 0.14 mm 以內（直接投影最近點的中線損失是 +5.1 mm）。但主角版眼瞼緣、鼻孔、上唇約 9% 小三角形翻面（兩邊開口形狀不同），貼膚色圖鼻下、上唇有拉扯；正面深度評分看不出這種小摺疊。進遊戲前開口附近要再修，眼球、牙齒也要另外對位。</div>
+      <p class="files">face_more/harmonic-transfer/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/harmonic-transfer_proc.jpg" alt="調和映射轉拓樸 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/harmonic-transfer_skin.jpg" alt="調和映射轉拓樸 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+  <section class="method">
+    <div class="info">
+      <p class="col-h">方法・第二輪</p>
+      <div class="top"><span class="idx">43</span><h2>自由網＋內約束基準</h2><span class="pill ref">基準不是瓶頸</span></div>
+      <p><b>借用：</b>測量的自由網平差、內約束、Helmert 轉換。懷疑 Lee 頭偏 −5 mm 是因為點深度工具把座標基準綁在模型上（像把不準的已知點當控制點）。改成自由網平差，用 7 個內約束定基準，再加相對角度先驗。</p>
+      <table class="nums">
+        <tr><td>固定點（中位 / P90）</td><td>1.25 / 3.14（krig 版） mm</td></tr>
+        <tr><td>中線</td><td>1.98 mm</td></tr>
+        <tr><td>正面深度（中位 / P90）</td><td>中位 1.55 / P90 3.94 mm</td></tr>
+        <tr><td>側面剖面</td><td>—</td></tr>
+      </table>
+      <div class="verdict">標準答案頭上持平略好（ict3dmm 版 0.50 / 2.40、中線 1.39），沒有副作用，可以當選項。但 Lee 的 −5 mm 偏差沒消失：原因是 Lee 上相機姿態差 7～11°，而且 Lee 測試頭中線具名點本身有錯（要修）。結論：座標基準不是瓶頸，其他方法照用原本的相機。主角新舊相機幾乎一樣（差 ≤ 0.3 mm），所以貼膚色圖跟 krig 幾乎相同。</div>
+      <p class="files">face_more/inner-datum/NOTES.txt</p>
+    </div>
+    <div class="out"><p class="col-h">產出</p>
+      <img loading="lazy" src="img/inner-datum_proc.jpg" alt="自由網＋內約束基準 過程"><p class="skinlbl" style="margin:10px 0 4px;font-size:.85rem;opacity:.75">貼膚色（正面、斜側、側面）</p><img loading="lazy" src="img/inner-datum_skin.jpg" alt="自由網＋內約束基準 貼膚色">
+    </div>
+    <div class="orig"><p class="col-h">原圖</p>
+      <img loading="lazy" src="img/photo_front.jpg" alt="主角正面照"><img loading="lazy" src="img/photo_side.jpg" alt="主角側面照"></div>
+  </section>
+<!--NEW-END-->
+</div>
+
+<div id="lb" hidden><img alt=""></div>
+<script>
+const lb=document.getElementById('lb'), li=lb.querySelector('img');
+document.querySelectorAll('.wrap img').forEach(im=>{
+  im.tabIndex=0;
+  const open=()=>{li.src=im.src;li.alt=im.alt;lb.hidden=false};
+  im.addEventListener('click',open);
+  im.addEventListener('keydown',e=>{if(e.key==='Enter')open()});
+});
+lb.addEventListener('click',()=>lb.hidden=true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.hidden=true});
+</script>

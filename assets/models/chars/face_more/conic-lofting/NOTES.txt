@@ -1,0 +1,71 @@
+方法 conic-lofting：Liming 圓錐曲線放樣（第 2 批「截面造型」，2026-12-12，Claude）
+==========================================================================
+程式：src/face_more_conic-lofting.py（方法本體）＋ src/face_more_sections.py（第 2 批共用：剪影支撐線量測、分層、位移場、網頁圖）
+      只 import face_more_gt.py、face_pointdepth.py、face_slice.py（Slicer、ray_ring），沒有改任何既有共用 src。
+DGX：~/projects/face-more（fm 容器），輸出 work/out/conic-lofting/；算圖 sword-chars-blender/workspace/facemore/conic-lofting/、sections_out/
+不用任何神經網路或學習模型；只用 numpy／scipy／OpenCV。
+
+一、方法（借用二戰飛機機身的 Liming 圓錐曲線放樣）
+- 飛機放樣：機身每個站位截面分成幾段，每段是一條圓錐曲線，由兩個端點、兩條端點切線和一個肩點（ρ 值）決定。
+- 套到臉：頭從下巴下到頭頂每 2 mm 切一層水平面（face_slice 的分層，模板＝標準答案用 ICT 中性頭 m00、主角用正式主角頭）。
+  ① 剪影給「支撐線」：照片剪影每一列的左右邊＝含視線的切平面，切平面跟這一層的交線＝截面的一條支撐線 n·x＝h
+     （切線方向＝視線方向，是 face_slice 沒用到的資訊）。4 張照片 × 左右＝每層 8 個方向
+     （正面 ±X、3/4 的臉頰 θ≈±28° 與後側、側面的臉前緣 θ≈97° 與後腦）。
+  ② 差分量法：用同一個相機把模板頭也「拍」成剪影，δh＝（照片邊 − 模板邊）的水平差 → 依輪廓斜率換到切平面法線 → 換到層內 n 方向。
+     抵消剪影門檻、相機投影模型的偏差。接觸點＝模板截面在 n 方向最外的點，決定這一層對應照片的哪一列。
+     不量：耳朵盒（耳屏／耳垂附近）、切平面太斜（|n_xy| < 0.6，頭頂、下巴底）、|δh| > 15 mm；主角另外不量頭髮（邊緣往內 4～30 px 平均亮度 < 70）和瞳孔下 125～上 70 mm 以外。
+  ③ 每條 (照片, 邊) 的 δh 沿 z 做 σ 3 mm 歸一化高斯平滑，缺口 < 24 mm 線性補。
+  ④ 每層：接觸點依角度排序，相鄰兩個之間：P0、P2＝接觸點，P1＝兩條切線交點，ρ＝模板截面跟「弦中點→P1」線的最外交點（0.1～0.9）。
+     模板曲線 C_t(u)、目標曲線 C_m(u)（端點各沿 n 移 δh，切線方向不變，同一個 ρ）。
+     模板截面每一條射線角 φ 找到對應的 u → 位移 D(φ)＝C_m(u) − C_t(u)。只加圓錐曲線的低頻差，眼窩、鼻翼溝的模板細節原樣保留。
+     切線夾角 < 4° 或 > 170°、交點跑到弦內側或太遠的段退化成線性內插。
+  ⑤ 位移場 D(z, φ) 沿 z 平滑 σ 2 mm，沒量測的層從最近有效層 exp(−距離/20 mm) 衰減回模板；頂點依 (z, φ) 雙線性內插只動 x、y。
+
+二、地理／工程對應
+- 「站位截面＋圓錐曲線段」＝Liming 放樣；「切線＋端點＋肩點」＝放樣三要素；剪影支撐線＝放樣的「控制線」（plan/profile line）。
+
+三、調整（調整組 t01～t08，FM_CAM=ba，log：sec_tune1～3.log，每個設定 eval_r*.json）
+  中性模型（調整組）：固定點 1.17／3.72、中線 4.55、正面深度 2.39／6.37。
+  r1 什麼都不修：1.83／5.36、2.85、2.49／5.53 → 量測檢查（t01，跟真值同層支撐差比）發現各照片 δh 整條偏 1～10 mm：
+     標準答案的「BA 解出相機＋gauge 對齊真值」跟照片本身不一致（真相機 0～1 px、BA 相機 5～52 px），是相機基準問題，所有方法共有。
+  → 加 debias：每條 (照片, 邊) 扣掉臉部那段（瞳孔下 110～上 30 mm）δh 的中位數，只留形狀起伏（側面照不扣，中線保留絕對位置＝debias 4）；
+     後半圈方向（sinθ < −0.3：3/4 的後側、側面後腦，離 gauge 點遠、誤差最大）不用（back 0）。
+  r2：debias 4：1.53／5.09、2.84、2.09／4.63；3/4＋正面增益 0.5：1.47／4.91、2.84、2.15／4.79；增益 0.3：1.33／4.35、2.84、2.17／4.90（五項和最小 → 選）。
+     只扣左右同向平移（debias 2／3）：1.85／5.24、2.85、2.41／5.30（沒用）。σz 6：差不多。
+  r3：側面剖面改用 σx 高斯側向衰減（psx 12／18／25）：中線變差到 3.1～3.5 → 不用。
+  最終：back 0、debias 4、g34 0.3、gfront 0.3、gside 1、σz 3、fsz 2、τ 20、ρ 用模板。
+
+四、標準答案驗收（v01～v04，調整時沒看；FM_CAM=ba、不做 ICP；face_more_gt.evaluate）
+                                固定點 中位／P90   中線 RMS   正面深度 中位／P90／RMS（偏）
+  conic-lofting（最終）          1.78／3.84         1.92       1.70／4.16／5.18（+0.49）
+  （變體）增益 1                 1.93／4.03         1.92       1.54／3.81／4.98（+0.50）
+  中性模型（不量）               1.72／3.59         4.10       2.07／6.36
+  點深度工具 h03                 1.0／3.0           2.0        —
+  ict3dmm                        0.55／2.5          1.4        1.2／3.0
+  krig                           1.3／3.1           2.1        1.6／4.0
+  參考（FM_CAM=true 理想相機，不對齊）：2.72／6.00、1.79、1.64／6.14（中性模型 2.75／5.87、5.50、2.54／8.60）。
+  ★ 固定點量法＝表面沿真值法線距離（跟點深度工具的具名點 ΔY 不同），請跟同一量法的中性模型比。
+
+五、結論
+- 中線 1.92 mm 跟點深度工具、krig 同級（中性模型 4.1）；正面深度中位 1.70 比中性模型 2.07 好、P90 4.16 跟 krig 4.0 同級。
+- 固定點沒變好（1.78 vs 模型 1.72，P90 3.84 vs 3.59）：眼內角、嘴唇被側面剖面的差攤到兩側（圓錐曲線從鼻子接觸點到臉頰接觸點一段 60～70°，
+  鼻子的 δh 會帶動眼角），耳朵在耳朵盒裡只能內插。
+- 剪影的切線資訊本身是好的，但被「解出相機的基準差」（每張照片 1～6 mm、方向不同）吃掉，需要去偏，去偏又把真正的寬度差一起扣掉。
+  整體不如 ict3dmm、krig；不建議當主角主流程，可以當「中線＋臉面大形」的低成本來源（跟 face_slice、hull∩模型同一類，比它們好）。
+- 主角：AI 照片四張彼此不一致，側面剖面 δh 在額頭、鼻子到 +10 mm，3/4 跟正面輪廓差 2～4 mm；結果頂點移動中位 3.5、P90 8.5、最大 12 mm，
+  額頭往前、口周有凹凸紋，看貼膚色圖下排（原頭）對照。
+
+六、檔案
+- eval_test_ba.json（正式）、eval_test_ba_g1.json（變體）、eval_test_true.json（理想相機參考）、eval_r*.json（調整）、sec_*.log
+- hero.npz（主角結果，模型座標 mm，V／T）、hero_model.npz（原主角頭）、hero_depth.npz（正面深度：原頭 D0、結果 D）
+- hero_fig.npz、hero_masks.npz（示意圖資料）、hero_stats.json
+- conic-lofting_proc.jpg、conic-lofting_skin.jpg（同網頁圖）、renders/（貼膚色原始算圖）
+- 網頁圖：scratchpad/facesite/img/conic-lofting_proc.jpg、conic-lofting_skin.jpg
+
+七、重跑
+  標準答案：cd ~/projects/face-more && ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_conic-lofting.py gt --set test \
+      --back 0 --debias 4 --g34 0.3 --gfront 0.3 --tag _test_ba     （第一次會解 BA 相機並快取到 out/sections_cache/）
+  主角：同上把 gt --set test 換成 hero（同參數）
+  貼膚色：DGX sword-chars-blender，face_skin_render.py，jobs＝workspace/facemore/jobs_sections.json（kind ict、統一膚色、Standard −1.0、1000 px、128 樣本）
+  圖（本機）：python -X utf8 src/face_more_sections.py figs conic-lofting face_more/conic-lofting <網頁 img 夾>
+              python -X utf8 src/face_more_sections.py skin conic-lofting face_more/conic-lofting/renders <網頁 img 夾> face_more/conic-lofting

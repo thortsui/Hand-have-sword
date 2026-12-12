@@ -1,0 +1,10 @@
+== 驗收組（v01,v02,v03,v04）==
+設定               固定中   固定P90   中線RMS   中線P90    臉面RMS      臉面中    臉面P90    剖面RMS      全頭中    全頭P90     臉頂點中   臉頂點P90
+exact_L1        3.61   10.76    1.60    2.08     4.29     1.99     6.66     1.21     2.21     8.94     2.44     9.21
+exact_L2        2.88    9.77    0.82    0.60     3.87     1.26     5.92     0.27     1.96     9.66     2.09     9.91
+model           0.97    5.13    4.70    9.04     7.97     2.22     8.57    12.80     3.86    13.47     2.75    10.29
+oracle          0.37    2.27    0.71    0.59     0.59     0.07     0.41     0.27     0.14     5.94     0.17     6.38
+real_L1         3.43   11.20    2.01    3.12     4.32     1.88     6.72     1.46     2.41     9.36     2.46     9.63
+real_L2         3.25   10.06    1.36    1.74     3.89     1.42     6.05     0.97     2.09     9.53     1.98     9.71
+  每點 real_L2 |ΔY| 平均： eye_out_R 5.2  eye_in_R 4.3  eye_in_L 4.1  eye_out_L 5.4  mouth_R 3.9  mouth_L 4.4  lip_peak_R 1.1  lip_peak_L 0.9  ala_R 3.4  ala_L 3.6  tragus_R 6.8  tragus_L 7.8  ear_bot_R 4.3  ear_bot_L 4.3  g 0.5  nasion 0.8  prn 0.6  sn 1.5  ls 0.7  sto 1.7  li 0.5  sl 0.6  pg 0.7
+  每點 模型   |ΔY| 平均： eye_out_R 0.5  eye_in_R 0.6  eye_in_L 0.5  eye_out_L 0.6  mouth_R 2.2  mouth_L 2.6  lip_peak_R 2.0  lip_peak_L 2.1  ala_R 2.4  ala_L 2.4  tragus_R 2.8  tragus_L 3.3  ear_bot_R 4.9  ear_bot_L 4.9  g 2.7  nasion 3.7  prn 4.5  sn 2.5  ls 2.4  sto 3.6  li 2.7  sl 4.6  pg 5.9

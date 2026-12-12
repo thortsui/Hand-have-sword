@@ -1,0 +1,41 @@
+共同規則（怪物／場景建模新方法 agent，2026-12-12）
+- 專案 D:\Documents\ThorWorkSpace\MR Sword game。全程繁體中文紀錄。
+- 使用者要求：「實驗後去找場景的建模以及怪物的建模也都做一次類似的做法 來讓建模變得更完善」。
+  也就是把臉部建模那套「多種方法、同一套標準量分數比較」用在怪物和場景上，範圍是全部怪物＋全部場景。
+  結果先不換進遊戲，做完放網頁給使用者挑。
+- 先讀：
+  - assets/models/bench/README.md、BASELINE.md（評分方式、目前分數、每個模型的概念圖與參考視角）。對照圖在 bench/img/。
+  - 臉部方法的結論，給你參考哪些想法有效：assets/models/chars/face_more/SURVEY.txt、SURVEY2.md（尤其「## 4. 實作結果」）。
+    有效的是：剪影驅動變形（rim-poisson、featcurve 橡皮布）、差異軸法、融合；
+    沒用的是：靠照片明暗／紋理一致性的方法。
+- 遊戲版怪物的 bpy 建模腳本：assets/models/src_monsters/（all_lowpoly.py、bmon.py、build_*.py）。
+  劇情黑魂版看 bench/BASELINE.md 的盤點欄。
+  forest2 是 fx3d/forest2.js 程式生成；bench 已匯出成 gen/forest2.glb。
+- 不要掛 AI 模型做重建（不用神經網路生 3D、不用圖生 3D）。自己發展幾何／量測／程式化的方法。只用免費、可商用的工具。
+- 不能壞掉遊戲要用的東西：
+  - 骨架、動畫、材質名、物件名、原點和大致尺寸要保留，三角形數不要超過原本 1.5 倍。
+  - 遊戲程式靠名字找部位的要照舊（例如 slime、boss 的顏色由遊戲程式上）。
+- 輸出：
+  - 新模型放 assets/models/bench/methods/<key>/<id>.glb，不要覆蓋既有 GLB。
+  - 程式放 assets/models/bench/methods/<key>/src/。
+  - 說明放 assets/models/bench/methods/<key>/NOTES.md，中文：方法、跟臉部哪個方法類比、參數、分數表（每個模型：基準→新分，以及各子項）、結論、失敗的例子。
+  - 網頁圖放 C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\modelsite\img\<key>_<id>.jpg，「概念圖｜原模型｜新模型」三格，寬約 1500、品質 85。
+  - 另外做一張 <key>_proc.jpg，讓人看懂這個方法怎麼一步步做。
+- 打分一律用 bench：`bash assets/models/bench/dgx.sh score <id> --glb <新模型> --tag <key>`，比較用 `dgx.sh run compare baseline <key>`。
+  分數只在 DGX 算，不要拿本機的分數來比。
+- 防過擬合：不能只為了衝分數把模型做歪。每個模型另外從參考視角以外的 2 個角度算圖看一下（3/4 背面、側面），確認沒有破面、扭曲、穿插。
+  有問題就退回原模型，並在 NOTES 記下。
+- 計算：
+  - DGX：ssh dgx，規則見 dgx:~/projects/CLAUDE.md，只用 Docker Compose 加 --rm。重任務一律用 `~/projects/facemethods_run.sh <指令>` 包住（最多 4 個，跟臉部 agent 共用）。
+  - 筆電可以分擔，但使用者說「千萬不要讓我電腦閃退」：本機重任務一律用 `python C:/Users/ethan/AppData/Local/Temp/claude/s/815745965785/scratchpad/local_run.py <指令...>` 包住，回傳 99 代表被保護中止，就改到 DGX 跑。
+    本機 Blender 在 C:/Program Files/Blender Foundation/Blender 4.2/blender.exe。
+    本機不跑 GPU 大量計算、不跑 Docker。
+  - 不要碰 magic-wand 的 wgen*、wand-train 容器。
+- 不要 git commit，不要改遊戲程式和既有 GLB，不要改 bench 的評分程式（有 bug 就寫在 NOTES 告訴主 agent）。
+- 等結果時用背景指令等，不要一直輪詢浪費 token。
+- 回報（最後的文字就是回傳值，要簡短）：
+  - 做法一句；
+  - 平均分數變化，以及最大進步／退步各 3 個；
+  - 有沒有退回的模型；
+  - 輸出路徑；
+  - 問題。

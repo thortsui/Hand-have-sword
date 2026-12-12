@@ -1,0 +1,57 @@
+# 符文劍模型評分基準（概念圖 vs 3D 算圖）。不常駐、沒有 port：每次 docker compose run --rm 跑完就結束。
+# 這份檔案的正本在專案 assets/models/bench/dgx/，dgx.sh push 會複製到 DGX 的 ~/projects/sword-bench/。
+#   blender：無頭 Blender 4.3.2（沿用 sword-chars-blender 映像，只用 CPU、Cycles 算圖，不需要 Xvfb）
+#   gpu    ：概念圖去背（BiRefNet）＋場景概念圖深度（Depth Anything V2），以 mono-depth 映像為底只多裝 timm/kornia
+#   web    ：headless Chromium（沿用 hand-variants-test 映像），把程式生成的森林 fx3d/forest2.js 匯出成 GLB
+services:
+  blender:
+    image: sword-chars-blender:4.3.2
+    entrypoint: []
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+      PYTHONIOENCODING: utf-8
+      LANG: C.UTF-8
+      TZ: Asia/Taipei
+      BENCH_FONT: /fonts/NotoSansCJK-Regular.ttc
+    volumes:
+      - ./workspace:/work
+      - /usr/share/fonts/opentype/noto:/fonts:ro
+    working_dir: /work
+    mem_limit: "${MEM_LIMIT:-24g}"
+    cpus: "${CPUS:-8}"
+  gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    image: sword-bench-gpu:1
+    profiles: ["gpu"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ipc: host
+    environment:
+      HOME: /tmp
+      HF_HOME: /hf
+      HF_MODULES_CACHE: /tmp/hfmod
+      PYTHONIOENCODING: utf-8
+    volumes:
+      - ${HF_CACHE:-/home/ethan/.cache/huggingface}:/hf
+      - ./workspace:/work
+    working_dir: /work
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    mem_limit: "${MEM_LIMIT_GPU:-24g}"
+  web:
+    image: hand-variants-test:1.58.2
+    profiles: ["web"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ipc: host
+    environment:
+      HOME: /tmp
+    volumes:
+      - ./workspace:/work
+    working_dir: /work

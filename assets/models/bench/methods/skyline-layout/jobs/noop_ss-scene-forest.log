@@ -1,0 +1,61 @@
+time="2026-12-12T22:44:48+08:00" level=warning msg="No services to build"
+time="2026-12-12T22:44:48+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-c895cc3733dc Creating 
+ Container sword-bench-blender-run-c895cc3733dc Created 
+22:44:49 | INFO: Data are loaded, start creating Blender stuff
+22:44:49 | INFO: Blender create Mesh node tree_1
+22:44:49 | INFO: Blender create Mesh node tree_2
+22:44:49 | INFO: Blender create Mesh node tree_3
+22:44:49 | INFO: Blender create Mesh node tree_4
+22:44:49 | INFO: Blender create Mesh node stump_1
+22:44:49 | INFO: Blender create Mesh node stump_2
+22:44:49 | INFO: Blender create Mesh node rock_1
+22:44:49 | INFO: Blender create Mesh node rock_2
+22:44:49 | INFO: Blender create Mesh node rock_3
+22:44:49 | INFO: Blender create Mesh node rock_4
+22:44:49 | INFO: Blender create Mesh node lantern
+22:44:49 | INFO: Blender create Mesh node glow_lantern
+22:44:49 | INFO: Blender create Mesh node root_1
+22:44:49 | INFO: Blender create Mesh node root_2
+22:44:49 | INFO: glTF import finished in 0.02s
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:44:49 | INFO: Starting glTF 2.0 export
+22:44:49 | INFO: Extracting primitive: tree_1
+22:44:49 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: tree_2
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: tree_3
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: tree_4
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: stump_1
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: stump_2
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: rock_1
+22:44:49 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: rock_2
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: rock_3
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: rock_4
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: lantern
+22:44:49 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:44:49 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:44:49 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:44:49 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:44:49 | INFO: Primitives created: 4
+22:44:49 | INFO: Extracting primitive: glow_lantern
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: root_1
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Extracting primitive: root_2
+22:44:49 | INFO: Primitives created: 1
+22:44:49 | INFO: Finished glTF 2.0 export in 0.11496710777282715 s
+
+Blender 4.3.2
+
+Blender quit

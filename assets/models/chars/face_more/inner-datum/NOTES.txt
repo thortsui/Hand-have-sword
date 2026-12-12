@@ -1,0 +1,99 @@
+主角臉部建模新方法 key=inner-datum：自由網平差＋內約束基準＋Helmert 轉換（相機基準問題）
+==========================================================================================
+日期：2026-12-12　執行：Claude　沒有 commit；沒改既有共用 src（face_more_gt.py、face_pointdepth*.py、face_more_lee.py 都只 import）、既有 GLB、facesite/index.html。
+程式：src/face_more_inner-datum.py（純 numpy／scipy；DGX face-more 容器，包 ~/projects/facemethods_run.sh）
+      gt（標準答案，--set test|tune|lee|leefix）、hero（主角）；網頁圖 figs／skin 在本機（圖的程式 src/face_more_b8_figs.py）
+調查文件：SURVEY2.md 第 8 批（候選表 #46）。
+
+一、要解決的問題
+  SURVEY.txt：Lee 掃描頭用「解出的相機」時，hull／ict3dmm／krig 都偏 −4.5～−5.3 mm、比中性模型還差；理想相機下卻明顯比模型好。
+  假設：點深度工具的 BA（F.ba）每個點對中性模型點有「絕對位置先驗」（σ 6 mm）、相機有絕對角度先驗 → 座標基準綁在模型上，
+  臉跟模型差很多時整組點和相機被拉向模型（像測量時把不準的已知點當控制點）。
+
+二、方法（一步一步）
+  1. 未知數、觀測、權、Huber、左右對稱、側面剪影都跟 F.ba 一樣（重寫的 abs 版跟 F.ba 數字完全相同，證明重寫正確）。
+  2. 形狀先驗改成「相似不變」：每次先把模型點用 7 參數相似變換對到目前的解，再比形狀（σ 6 mm）→ 先驗不再決定位置／方向／尺度。
+  3. 基準改成 7 個內約束（相對初始近似座標 X0＝模型點）：Σ dX＝0（重心 3）、Σ X0c×dX＝0（旋轉 3）、Σ X0c·dX＝0（尺度 1），σ 0.001 mm（幾乎硬約束）。
+     ＝大地測量的自由網平差（最小約束、最小跡基準）。只換形狀先驗、不加內約束（sim 版）時法方程秩虧，結果亂跳（v01 相機誤差 8°）。
+  4. 相機角度先驗改成「相對正面照片」的角度差（yaw／pitch／roll 差），不綁絕對方向（innerrel，★ 事先指定的主版本）。
+  5. 平差後用 gauge 點（眼角、鼻翼、嘴角、sn）做 7 參數 Helmert（相似）轉換到模型座標，相機一起轉。評分完全照 face_more_gt（不改評分）。
+  6. 新相機寫成檔案：face_more/inner-datum/cams/<頭>_<變體>.json（F.cam_json 格式；有 v01～v04、lee、leefix、hero）。
+     其他方法選用：import 本檔後呼叫 patch_gt()，再設環境變數 FM_CAM=inner → M.gt_case 改用新相機（有檔讀檔，沒檔當場解）；
+     FM_CAM 其他值（ba、true）完全不變，沒有改共用 face_more_gt.py 的預設。也可以直接用本檔的 gt_case(h)。
+
+  地理對應：自由網平差（free network adjustment）＋內約束（inner constraints）定基準，平差後用公共點做 S 轉換（Helmert 7 參數）到既有座標系；
+            對照：舊做法＝「強制附合到不準的已知點」。
+
+三、標準答案驗證（FM_CAM=ba 的舊相機 vs 本方法新相機；不用 ICP；單位 mm）
+  A. ICT 驗收組 v01～v04（指標同 SURVEY.txt 三：固定點 中位／P90、中線 RMS、正面深度 中位／P90）
+                                舊相機（點深度工具 BA）           新相機（innerrel）
+     相機姿態誤差（平均）        2.30°                             2.28°
+     點深度工具的點（具名點 ΔY） 1.11／3.02  中線 1.58             1.13／3.06  中線 1.49
+     krig                        1.27／3.14  2.08  1.58／4.00       1.25／3.14  1.98  1.55／3.94
+     ict3dmm                     0.55／2.46  1.39  1.23／2.98       0.50／2.40  1.39  1.19／2.90
+     中性模型（不量）            1.72／3.59  4.10  2.07／6.36
+     點深度工具（GT_LOG h03）    1.0／3.0  中線 2.0
+     其他變體：inner（只加內約束、角度先驗仍絕對）跟 innerrel 差 < 0.05；sim（無內約束）明顯變差（點 P90 6.95、中線 4.04）。
+  B. Lee 掃描頭（解出相機）
+     krig       舊 2.89／3.48  7.01  4.56／9.37  偏 −5.32   →  新 2.83／4.55  7.26  4.45／9.17  偏 −5.05
+     ict3dmm    舊 3.32／4.91  5.56  3.97／7.48  偏 −4.46   →  新 1.21／3.22  4.58  2.83／7.14  偏 −3.58
+     中性模型   2.47／3.43  3.92  4.29／7.76  偏 −4.42
+     → −5 mm 偏差沒有消失（krig 幾乎不變；ict3dmm 變好一些，但下面 D 顯示這個改善不穩定）。
+
+  C. 找原因（Lee，eval_leediag.json）：相機姿態跟真相機差幾度（正面／3/4左／3/4右／側面）
+     點深度工具 BA            4.8  7.8  6.6 10.8   （側面 yaw 估 78.2°，真值 87.7°；3/4 左 roll −7°）
+     自由網＋內約束           4.7  8.1  6.8 11.2
+     ＋形狀先驗放寬 3 倍      4.7  8.1  6.7  8.9
+     內約束、完全沒有形狀先驗 4.5  8.2  6.3  8.5
+     內約束、沒有角度先驗     5.2  8.0  8.5 13.9
+     不加左右對稱             6.2  9.8  5.7 16.2
+     不加側面剪影             4.5  8.6  5.3  6.7
+     無雜訊標點（0 px）時：絕對先驗 1.6／1.7／1.9／5.4°；沒有形狀先驗 1.6／1.8／1.9／1.8°。
+     ICT 頭（同樣 7.6 px 雜訊）平均只有 2.3°。
+     → 換基準、拿掉先驗，Lee 的相機都還差 7～11°：主因是「7.6 px 標點雜訊＋Lee 跟模型差很多」時，弱透視 BA 的相機姿態本身就定不準
+       （4 張照片、每點 2～4 個觀測），不是座標基準造成的。數學上也一樣：平差後都用 gauge 點 Helmert 到模型，基準怎麼選結果都相同（inner≈abs 差 < 0.1 mm），
+       真正有影響的只有先驗的形式。
+  D. 另外發現：Lee 測試頭的中線具名點不在 Lee 表面上（face_more_lee.py prep 用 G.mesh_profile 取的 Y 值錯了）：
+     g 0.0、nasion 0.0、prn +0.1、sn +0.1、ls +4.0、sto −0.1、li +6.2、sl +10.0、pg +22.0 mm（正＝表面其實在更前面）。
+     Lee 的標點是用這些「臉裡面的點」投影出來的，跟算圖的側面剪影互相矛盾。本檔 lee_case_fixed()（--set leefix）在不改 face_more_lee.py 的情況下修正後重跑：
+     點深度工具的點 中線 RMS 9.36 → 4.98；但相機誤差仍 7.5°，krig 偏差仍 −5.3、ict3dmm 舊相機 1.30／3.00、4.51、2.93／6.95 偏 −3.60，
+     新相機 3.33／5.25、5.14、4.50／7.01 偏 −5.03（ict3dmm 在 Lee 上對相機很敏感，B 的改善不穩定）。
+
+  E. 參數：形狀先驗 σ＝F.SIG_PRIOR（fixed／midline 6 mm、soft 8 mm，非模型點 ×1.5）、對稱 σ 2 mm、側面剪影 σ 0.6 mm、角度先驗 σ＝ANG_PRIOR×3、
+     內約束 σ 0.001 mm、Huber 2σ、LM 80 輪。調整組 t01～t08 沒有跑（主版本 innerrel 是事先指定，不靠調參）。
+  F. 失敗／不採用的變體：sim（只換相似不變先驗、不加內約束）→ 秩虧，v01 相機 8°、驗收組點 P90 6.95、中線 4.04；
+     ir_nosym（不加左右對稱）Lee 相機 16°；ir_noang（不加角度先驗）Lee 側面 13.9°；ir_sp3／ir_sp0 放寬或拿掉形狀先驗，Lee 偏差都還在 −5.4～−5.6。
+
+四、結論（不誇大）
+  1. 自由網＋內約束＋相對角度先驗在 ICT 頭上持平略好（krig 中線 2.08→1.98、ict3dmm 固定點 P90 2.46→2.40），沒有副作用，可以當選項（FM_CAM=inner）。
+  2. 但它沒有解決 Lee 的 −5 mm 偏差。偏差的來源不是座標基準，而是 Lee 上相機姿態誤差 7～11°（側面 yaw 少 9.5°）；
+     而且 Lee 測試頭本身的中線具名點有錯（pg 錯 22 mm），之前「Lee 頭用解出相機時比模型差」的結論要打折。
+  3. 建議：(a) face_more_lee.py 的 prep 中線點改用光線打表面（本檔 lee_case_fixed 的做法），修好後重算 SURVEY.txt 的 Lee 數字；
+     (b) 要改善 Lee 這種「跟模型差很多的臉」，該加的是更多相機觀測（剪影輪廓當相機約束、或第 1 批的前沿點），不是換基準。
+  4. 給其他批：inner-datum 的結論是「基準不是瓶頸」，其他方法照用 FM_CAM=ba 即可；想用新相機的話 FM_CAM=inner＋patch_gt()。
+
+五、主角
+  - 主角照片的新相機跟現在的 r02 相機幾乎一樣：yaw／pitch／roll 差 ≤ 0.2°、比例差 < 0.3%；每點 ΔY 差 ≤ 0.3 mm（hero.txt）。
+    AI 照片標點一致（bundle-adjust 的 VCE 也顯示 σ 倍率 0.5～0.6），主角不受基準選擇影響。
+  - 用新相機跑 krig 主角網格：跟舊相機版 ΔY 中位 0.02、P90 0.12、最大 0.33 mm → 01-hero_inner-datum.glb（只改頭頸頂點位置／法線）。
+    貼膚色圖（inner-datum_skin.jpg）因此跟 krig 主角幾乎一樣。
+
+六、輸出檔
+  - cams/<頭>_<變體>.json（新相機；變體 abs／sim／inner／innerrel／ir_*）
+  - eval_test.json（驗收組正式）、eval_lee.json、eval_leediag.json（Lee 找原因）、eval_leefix.json（Lee 中線點修正）
+  - hero.txt、01-hero_inner-datum.glb、skin/（貼膚色算圖原檔）
+  - ict/<頭>_<ba|innerrel>.npz（ict3dmm 在舊／新相機下的結果網格 V、T、TP，模型座標 mm；harmonic-transfer 的輸入；DGX 也有一份）
+  - logs/（DGX 每次執行的完整輸出：id_test、id_lee、id_leefix、id_hero）
+  - 程式：src/face_more_inner-datum.py、src/face_more_b8_figs.py
+  - 網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\inner-datum_proc.jpg、inner-datum_skin.jpg
+
+重跑：
+  cd ~/projects/face-more && ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_inner-datum.py gt --set test --tag test
+  … gt --set lee --tag lee ／ gt --set lee --vars innerrel,ir_sp3,ir_noang,ir_nosym,ir_nosil,ir_sp0 --methods pts,krig --tag leediag --diag 1
+  … gt --set leefix --vars abs,innerrel --tag leefix ／ hero
+  本機網頁圖：python -X utf8 src/face_more_inner-datum.py figs ／ skin（skin 讀 face_more/inner-datum/skin/ 的算圖）
+  貼膚色算圖（本機 Blender 4.2，FS_VT=Standard FS_EXPO=-1 FS_RES=1000 FS_SAMPLES=128 FS_THREADS=6）：
+    python <scratchpad>/local_run.py "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe" -b --python src/face_skin_render.py -- <jobs.json> <out>
+    jobs.json：{"hero": "<專案>/assets/models/chars/01-hero.glb", "jobs": [{"key": "inner-datum", "rows": [{"name": "a", "kind": "hero",
+               "path": "<專案>/assets/models/chars/face_more/inner-datum/01-hero_inner-datum.glb", "skin": "tex"}]}]}
+  其他方法改用新相機：在程式裡 import importlib; ID = importlib.import_module("face_more_inner-datum"); ID.patch_gt()，執行時加 -e FM_CAM=inner。

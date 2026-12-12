@@ -1,0 +1,45 @@
+time="2026-12-12T23:12:42+08:00" level=warning msg="No services to build"
+time="2026-12-12T23:12:42+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-e2ac0283a7ba Creating 
+ Container sword-bench-blender-run-e2ac0283a7ba Created 
+23:12:43 | INFO: Data are loaded, start creating Blender stuff
+23:12:43 | INFO: Blender create Mesh node gate
+23:12:43 | INFO: Blender create Mesh node door_L
+23:12:43 | INFO: Blender create Mesh node door_R
+23:12:43 | INFO: Blender create Mesh node glow_gate_lamp_L
+23:12:43 | INFO: Blender create Mesh node glow_gate_lamp_R
+23:12:43 | INFO: Blender create Mesh node ice_L
+23:12:43 | INFO: Blender create Mesh node ice_R
+23:12:43 | INFO: glTF import finished in 0.03s
+[skyline] 單元 0 個，固定三角形 20714，總三角形 20714，上限 28999
+[skyline] 起始目標 0.6644 [{'lm': 0.6478098358590171, 'rho': 0.7208748019390206, 'sky': 0.2076581790123457}]
+[skyline] 看得到／在視野附近的單元 0 個
+[skyline]   候選 0 個，不合法：{}
+[skyline] 第 0 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:12:43 | INFO: Starting glTF 2.0 export
+23:12:43 | INFO: Extracting primitive: gate
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 4
+23:12:43 | INFO: Extracting primitive: door_L
+23:12:43 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: door_R
+23:12:43 | INFO: Primitives created: 2
+23:12:43 | INFO: Extracting primitive: glow_gate_lamp_L
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Extracting primitive: glow_gate_lamp_R
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Extracting primitive: ice_L
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Extracting primitive: ice_R
+23:12:43 | INFO: Primitives created: 1
+23:12:43 | INFO: Finished glTF 2.0 export in 0.10397911071777344 s
+
+[skyline] 完成：J 0.6644 → 0.6644，動作 0 個，三角形 20714 → 20714
+Blender 4.3.2
+
+Blender quit

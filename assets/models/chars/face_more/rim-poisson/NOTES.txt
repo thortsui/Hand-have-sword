@@ -1,0 +1,67 @@
+方法 rim-poisson：輪廓生成線（rim）切平面＋差分 Poisson（第 1 批「剪影的微分幾何」，2026-12-12，Claude）
+=========================================================================================
+程式：src/face_more_rim-poisson.py（驅動）、src/face_more_rimkit.py（第 1 批三種方法共用：剪影輪廓取樣、網格 rim、極線、自寫 Poisson）。
+     只 import 唯讀的 face_more_gt.py／face_pointdepth.py，沒改任何共用 src、既有 GLB、facesite/index.html；沒 commit。不用任何 AI／神經網路。
+DGX：~/projects/face-more（fm 容器），輸出 work/out/rim-poisson/；算圖 sword-chars-blender/workspace/facemore/rim-poisson/。全部經 facemethods_run.sh。
+
+一、方法（一步一步）
+ ① 每張照片（正、3/4 左、3/4 右、側）的剪影：遮罩 → 次像素外輪廓 → 每 1 mm 取一點，算 2D 切線、外法線。
+ ② 相機是弱透視（正交）：輪廓背後的曲面點（rim）法線必然 ⊥ 視線、⊥ 輪廓切線 → 3D 法線＝Rᵀ[n₂, 0]。
+    所以每個輪廓點都是「位置（在射線上）＋法線」的表面觀測，比 hull（只有「外面是空的」）和 krig（只有水平差 ΔY）多了坡向。
+ ③ 射線上的深度不知道：取「模板最外圈 rim」（法線·視線變號的網格邊交點，沿輪廓切線 ±2 px 內、法線同向、最外面那個）的深度當初值，
+    量測點＝模板 rim 點＋（照片 − 模板）的像平面位移。之後每輪用重建後的網格重找 rim（共 3 輪），
+    標準答案上照片 − 模板的殘差中位數 2～4 mm → 0.2～1.5 mm。只收瞳孔上 55 mm 以下、下巴以上、法線 Y > −0.35（不要後腦）、|Δ|<12 mm。
+ ④ Poisson 自己寫（numpy／scipy：有向點三線性潑灑＋高斯 1 格 → 散度 → DST-I 解 Dirichlet Poisson；格點 1.25 mm）：
+    模板頂點＋法線當先驗（權重＝頂點面積，離任何 rim 點 rad＝12 mm 內按 1−exp(−d²/2rad²) 漸弱），rim 點權重 wr＝10 mm²。
+    「差分 Poisson」：同一組樣本，rim 點放在模板位置 vs 放在量測位置各解一次；每個模板頂點沿法線找兩個等值面的距離差 → 位移（再網格平滑 10 次）。
+    這樣 Poisson 本身的平滑偏差兩邊抵消，輸出保留模板拓樸（主角 MPFB 網格、UV、骨架可直接回遊戲流程）。沒用 Open3D（容器沒裝，也不需要）。
+ ⑤ 選項「±25° 照片鏡射當虛擬視角」沒做（AI 照片左右不對稱，mirror-parallax 已證明鏡射會帶進嘴周雜訊）。
+
+二、地理對應
+ - rim 點＝帶「坡向」的山脊斷線（地形測量裡的稜線＋坡向觀測）；Poisson＝把坡向場積分成高程（等同由坡度圖積分 DEM，再用控制點定高）。
+ - 模板當低權重先驗＝DEM 融合時的「背景高程」，量測點附近才讓位。
+
+三、參數（調整組 t01～t08，FM_CAM=ba；全部紀錄在 DGX work/out/rim-poisson/rounds.txt）
+                                    固定點 中／P90   中線   正面深度 中／P90
+   it3 rad8  wr4（t01～t03）          1.17／3.24       4.00   2.63／6.12（模型 1.15／3.04、5.62、2.58／7.11）
+   it3 rad12 wr10  ← 選用（8 顆）     1.34／3.92       2.49   2.06／5.19
+   同上，不用正面剪影                 1.40／4.20       2.49   2.06／5.24
+   同上，dmax 8                       1.40／5.28       2.48   2.07／5.27
+   it3 rad10 wr6                      1.28／3.92       2.54   2.13／5.44
+   只用側面剪影                       1.24／3.85       2.46   2.07／5.47
+   中性模型                           1.17／3.72       4.55   2.39／6.37；krig（同次重跑）1.48／4.34、2.91、1.93／4.93
+   rad16 wr20、wr30 以上：固定點 P90 變差到 5.3～5.8（rim 拉太遠，嘴角、耳垂被帶走）。
+
+四、標準答案驗證（正式：FM_CAM=ba、不做 ICP、驗收組 v01～v04；指標同 SURVEY.txt 三、）
+                              固定點 中位／P90   中線 RMS   正面深度 中位／P90
+   rim-poisson                1.12／3.28         1.71       1.72／4.87（RMS 6.57、偏 −0.06）
+   中性模型（不量）           1.72／3.59         4.10       2.07／6.36
+   點深度工具 h03             1.0／3.0           2.0        （點籠面 RMS ~3.9）
+   ict3dmm                    0.55／2.5          1.4        1.2／3.0（ICT 頭在 ICT 空間，偏樂觀）
+   krig                       1.27／3.14         2.08       1.58／4.00
+   參考（理想相機 FM_CAM=true）：1.99／5.79、中線 1.09、正面 1.80／6.52（模型 2.75／5.87、5.50、2.54／8.60）
+   每顆頭：v01 2.06／5.34、2.16、1.90／5.36；v02 1.32／3.72、1.53、1.75／5.55；v03 0.57／2.26、1.62、1.64／4.49；v04 0.53／1.79、1.53、1.59／4.06。
+
+五、結論
+ - 中線 1.71 mm：比 krig（2.08）、點深度工具（~2.0）好，只輸 ict3dmm（1.4，偏樂觀）。理想相機下中線 1.09 → 剩下的誤差主要是側面相機。
+   原因：側面剪影的 rim 點帶法線，Poisson 會把整段剖面「連坡度一起」拉過去，不只是點。
+ - 固定點中位數 1.12 比中性模型（1.72）、krig（1.27）好；P90 3.28 介於中性模型與 krig 之間。
+ - 正面深度中位 1.72 比模型好，但 P90 4.87 比 krig（4.00）差：rim 只在剪影附近給資訊，臉中央（眼窩、嘴角）還是模板；
+   rim 拉動的地方邊緣會有 1～2 mm 的小起伏（差分 Poisson 的格點效應＋平滑不夠）。
+ - 主角（AI 照片＋r02 相機）：3 輪後 3/4 視角殘差還有 4～5 mm（正面 2.3、側面 1.7），表示 AI 照片的 3/4 臉頰輪廓跟正面／側面不一致；
+   頂點位移 中位 0.40、P90 4.74、最大 10.8 mm（hero/hero_stats.json）。最大位移在 3/4 殘差大的臉頰外緣，用之前要看貼膚色算圖確認有沒有起伏。
+ - 建議：rim 約束適合當「中線＋外輪廓」的來源，跟 krig 的臉中央、ict3dmm 的整體形狀一起融合（第 7 批）。
+
+六、檔案
+ - eval_test.json（正式）、eval_test_truecam.json（參考）、eval_tune.json（最後一次掃描＝只用側面那組；全部掃描看 rounds.txt）、rounds.txt
+ - gt_v01_test.npz／gt_v01_test_cons.npz（v01 重建網格＋rim 點）、gt_t01_*.npz
+ - hero/hero_rim-poisson.npz（主角結果：V 模型座標 mm、T、TP；含眼球）、hero/hero_model.npz（原本）、hero/hero_cons.npz（最後一輪 rim 點）、hero/hero_stats.json
+ - renders/（貼膚色原始算圖）、rim-poisson_proc.jpg、rim-poisson_skin.jpg
+ - 網頁圖：scratchpad/facesite/img/rim-poisson_proc.jpg、rim-poisson_skin.jpg
+
+七、重跑
+  cd ~/projects/face-more
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_rim-poisson.py gt --set test --tag test
+  （hero：把 gt --set test 換成 hero；--opts it=3,rad=12,wr=10,views=front+q34L+q34R+side 改參數；FM_CAM=true 看理想相機）
+  算圖：sword-chars-blender/workspace/facemore/b1_render.sh（face_skin_render.py，kind ict，統一膚色）
+  圖：本機 python -X utf8 src/face_more_b1_figs.py <img 資料夾>；python -X utf8 src/face_more_b1_figs.py skin <renders> <img 資料夾>

@@ -1,0 +1,82 @@
+{
+ "src": {
+  "ict3dmm": {
+   "med": 0.44,
+   "absmed": 4.27,
+   "hit": 0.903
+  },
+  "krig": {
+   "med": -0.0,
+   "absmed": 1.41,
+   "hit": 0.996
+  },
+  "featcurve": {
+   "med": -0.57,
+   "absmed": 1.16,
+   "hit": 0.99
+  },
+  "slice": {
+   "med": 3.16,
+   "absmed": 5.27,
+   "hit": 0.804
+  },
+  "pn": {
+   "med": -0.58,
+   "absmed": 4.29,
+   "hit": 0.946
+  },
+  "hv": {
+   "med": 0.25,
+   "absmed": 4.73,
+   "hit": 0.895
+  },
+  "btin": {
+   "med": -0.0,
+   "absmed": 0.78,
+   "hit": 0.995
+  },
+  "hillshade": {
+   "med": 0.0,
+   "absmed": 0.0,
+   "hit": 0.998
+  }
+ },
+ "res": {
+  "dem": {
+   "dn_min": -1558.49,
+   "dn_max": 1556.16,
+   "dn_absmed_sel": 1.59
+  },
+  "cube": {
+   "dn_min": -1558.49,
+   "dn_max": 1556.16,
+   "dn_absmed_sel": 0.85,
+   "multi": 0.43929912390488113,
+   "amb": 0.15283018867924528
+  }
+ },
+ "opts": {
+  "sig_s": 4.0,
+  "floor": 0.3,
+  "k": 2.5,
+  "ratio": 1.5,
+  "ref_it": 20.0,
+  "sel": "cube",
+  "bias": 0,
+  "srcs": "ict3dmm,krig,featcurve,slice,pn,hv,btin,hillshade",
+  "model": 1,
+  "shrink": 0.2,
+  "wclip": 0.0
+ },
+ "names": [
+  "ict3dmm",
+  "krig",
+  "featcurve",
+  "slice",
+  "pn",
+  "hv",
+  "btin",
+  "hillshade",
+  "model"
+ ]
+}

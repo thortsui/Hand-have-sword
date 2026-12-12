@@ -1,0 +1,91 @@
+{
+ "id": "mimic",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "箱體高度",
+   "kind": "scale",
+   "parts": "^(base|band_b|corner)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "箱體高度：比原本小／短 11%"
+  },
+  {
+   "label": "箱體寬度",
+   "kind": "scale",
+   "parts": "^(base|band_b|corner|lid|band_l|tooth|mouth)",
+   "u": 0.375,
+   "value": 1.0873,
+   "text": "箱體寬度：比原本大／長 9%"
+  },
+  {
+   "label": "箱體前後深度",
+   "kind": "scale",
+   "parts": "^(base|band_b|corner|lid|band_l|tooth|mouth)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "箱體前後深度：比原本大／長 12%"
+  },
+  {
+   "label": "蓋子高度",
+   "kind": "scale",
+   "parts": "^(lid|band_l)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "蓋子高度：不變"
+  },
+  {
+   "label": "牙齒長度",
+   "kind": "scale",
+   "parts": "^tooth",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "牙齒長度：不變"
+  },
+  {
+   "label": "腳長",
+   "kind": "scale",
+   "parts": "^(legu|legl)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腳長：不變"
+  },
+  {
+   "label": "腳張開",
+   "kind": "spread",
+   "parts": "^(legu|legl)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "腳張開：不變"
+  },
+  {
+   "label": "觸手大小",
+   "kind": "scale",
+   "parts": "^tentacle",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "觸手大小：不變"
+  },
+  {
+   "label": "嘴巴開口高度（上排牙＋蓋子）",
+   "kind": "move",
+   "parts": "^(lid|band_l|lock|eye|toothD|mouthbase|tentacle)",
+   "u": 0.5,
+   "value": 0.04,
+   "text": "嘴巴開口高度（上排牙＋蓋子）：往上移 4.0% 身高"
+  }
+ ],
+ "base": {
+  "iou": 0.8150510874708492,
+  "p90": 16.7914214675581,
+  "prop": 0.2122737348466026,
+  "geo": 32.04642441423724
+ },
+ "new": {
+  "iou": 0.8088267946506208,
+  "p90": 13.740895586674162,
+  "prop": 0.18856166206899866,
+  "geo": 36.09582514939453
+ },
+ "evals": 84
+}

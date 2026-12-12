@@ -1,0 +1,91 @@
+{
+ "id": "crow",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "翼展",
+   "kind": "scale",
+   "parts": "^(fe_wing|wbone)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "翼展：不變"
+  },
+  {
+   "label": "翅膀前後寬度",
+   "kind": "scale",
+   "parts": "^fe_wing",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "翅膀前後寬度：比原本大／長 12%"
+  },
+  {
+   "label": "翼尖長度",
+   "kind": "scale",
+   "parts": "^(fe_wingtip|wbone\\d)",
+   "u": -0.125,
+   "value": 0.9725,
+   "text": "翼尖長度：比原本小／短 3%"
+  },
+  {
+   "label": "頭骨大小",
+   "kind": "scale",
+   "parts": "^(skull|beak|eye)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "頭骨大小：比原本小／短 11%"
+  },
+  {
+   "label": "鳥喙長度",
+   "kind": "scale",
+   "parts": "^beak",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "鳥喙長度：不變"
+  },
+  {
+   "label": "肋骨身體大小",
+   "kind": "scale",
+   "parts": "^(rib|spine)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "肋骨身體大小：不變"
+  },
+  {
+   "label": "尾羽長度",
+   "kind": "scale",
+   "parts": "^tailf",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "尾羽長度：不變"
+  },
+  {
+   "label": "腳長",
+   "kind": "scale",
+   "parts": "^leg",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腳長：不變"
+  },
+  {
+   "label": "翅膀高度位置",
+   "kind": "move",
+   "parts": "^(fe_wing|wbone)",
+   "u": -0.5,
+   "value": -0.03,
+   "text": "翅膀高度位置：往下移 3.0% 身高"
+  }
+ ],
+ "base": {
+  "iou": 0.5471264367815905,
+  "p90": 13.737009111396178,
+  "prop": 0.22248356707066683,
+  "geo": 26.552605638518195
+ },
+ "new": {
+  "iou": 0.5631139748600203,
+  "p90": 12.566953464098756,
+  "prop": 0.21330804799480133,
+  "geo": 28.66106338196179
+ },
+ "evals": 76
+}

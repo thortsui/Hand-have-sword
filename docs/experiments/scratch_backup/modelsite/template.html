@@ -1,0 +1,173 @@
+<meta charset="utf-8">
+<title>怪物場景建模對照</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700&display=swap">
+<style>
+/* 版面沿用人物對照頁：每個方法一節，模型卡片並排（概念圖｜原模型｜新模型），點圖放大，可依方法或模型篩選 */
+:root{--bg:#f3f2ef;--panel:#ffffff;--fg:#1d1c1a;--muted:#6b6862;--line:#dcd8d0;--accent:#8a5a1c;--good:#2f6b4f;--bad:#b2453a;--warn:#9a6a10;
+--disp:"Noto Serif TC",serif;--body:"Noto Sans TC",system-ui,sans-serif;--num:ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161513;--panel:#201f1c;--fg:#ece8e1;--muted:#a19c93;--line:#35322d;--accent:#d9a35c;--good:#6fc29a;--bad:#e2786c;--warn:#e0b050;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161513;--panel:#201f1c;--fg:#ece8e1;--muted:#a19c93;--line:#35322d;--accent:#d9a35c;--good:#6fc29a;--bad:#e2786c;--warn:#e0b050;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.65;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 60px}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--disp);font-size:2rem;margin:0;text-wrap:balance}
+h2{font-family:var(--disp);font-size:1.45rem;margin:0;text-wrap:balance}
+h3{font-size:1rem;margin:0}
+.lead{color:var(--muted);margin:6px 0 0;max-width:72ch}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.box p{margin:0 0 6px}.box p:last-child{margin:0}
+.box ul{margin:4px 0 0;padding-left:1.2em}.box li{margin:3px 0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.78rem;letter-spacing:.05em;color:var(--muted);font-weight:700}
+td.n{font-family:var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.avgbar{display:flex;align-items:center;gap:8px;min-width:150px}
+.avgbar i{display:block;height:10px;border-radius:3px;background:var(--accent)}
+.up{color:var(--good);font-weight:700}.down{color:var(--bad);font-weight:700}.flat{color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:10px;z-index:5;border-bottom:1px solid var(--line)}
+.bar button,.bar select{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:5px 13px;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.bar label{font-size:.85rem;color:var(--muted)}
+.bar select{border-radius:8px;max-width:100%}
+button:focus-visible,select:focus-visible,img:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+section.m{border-top:2px solid var(--line);padding-top:20px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:70px}
+.hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.no{font-family:var(--disp);font-size:1.5rem;color:var(--accent)}
+.tag{font-size:.75rem;letter-spacing:.04em;border:1px solid currentColor;border-radius:4px;padding:1px 7px;color:var(--muted);white-space:nowrap}
+.tag.ok{color:var(--good)}.tag.rev{color:var(--bad)}.tag.warn{color:var(--warn)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px}
+.top ol{margin:0;padding-left:1.3em}.top li{margin:3px 0}
+.kv{font-size:.92rem}.kv b{color:var(--accent)}
+.cell img{width:100%;height:auto;border-radius:6px;background:var(--panel);border:1px solid var(--line);cursor:zoom-in;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card .t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card .nm{font-weight:700}
+.card .id{font-family:var(--num);font-size:.78rem;color:var(--muted)}
+.card .sc{margin-left:auto;font-family:var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .note{font-size:.85rem;color:var(--muted);margin:0}
+.card img{width:100%;height:auto;aspect-ratio:1500/436;object-fit:contain;border-radius:6px;background:var(--bg);cursor:zoom-in;display:block}
+.cap{display:grid;grid-template-columns:repeat(3,1fr);font-size:.72rem;color:var(--muted);text-align:center;letter-spacing:.06em}
+.noimg{border:1.5px dashed var(--line);border-radius:6px;padding:14px;color:var(--muted);font-size:.85rem}
+.rev ul{margin:4px 0 0;padding-left:1.2em;font-size:.9rem}
+details summary{cursor:pointer;color:var(--muted);font-size:.92rem}
+#sum[hidden],section[hidden],.card[hidden]{display:none}
+.dec li{margin:8px 0}
+.dec button{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:999px;padding:1px 10px;cursor:pointer;margin:2px 2px 0 0}
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}h1{font-size:1.6rem}}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:20;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:100%;object-fit:contain}
+</style>
+<div class="wrap">
+<header>
+<h1>符文劍怪物／場景建模方法對照</h1>
+<p class="lead">把主角臉部實驗裡有效的想法（剪影、差異軸、克利金、剖面網、斷裂線、資料同化）拿來改怪物和場景，一共 6 種方法。每個模型都放「概念圖｜原模型｜新模型」三格對照圖和分數變化。點任何一張圖可以放大。</p>
+</header>
+
+<div class="box">
+<p><b>這是什麼分數：</b>自動評分程式（bench）把模型在固定的燈光、固定的視角下算圖，跟概念圖比「像不像」，總分 0～100，越高越像。怪物看剪影重疊（30%）、輪廓貼合（20%）、比例（15%）、顏色（25%）、細節密度（10%）；場景看遠中近景分層（25%）、遠近順序（15%）、主要線條（20%）、顏色（30%）、細節（10%）。</p>
+<p><b>分數怎麼看：</b>只比同一個模型在不同方法下的分數（不同模型的概念圖難度不同）。差不到 1 分＝沒差，3 分以上才算明顯進步。分數是在一個參考視角下量的，所以每個方法都另外從側面、3/4 背面兩個角度看過，有破面、拉扯、浮空的就「退回」原模型。遊戲版怪物的概念圖是總表裡的小圖，劇情版是 2048 px 專屬圖；商店街、遊戲版骷髏和殭屍借用別的概念圖，分數只看相對進步。</p>
+<p><b>結果還沒換進遊戲。</b>新模型都放在 <code>assets/models/bench/methods/&lt;方法&gt;/</code>，遊戲還是用原本的模型。要用哪個方法、哪幾隻，請看下面的圖決定。</p>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:10px" aria-labelledby="avg-h">
+<h2 id="avg-h">每個方法的平均分數變化</h2>
+<div class="tbl"><table id="avgt"></table></div>
+<p class="lead" style="margin:0">「平均變化」把退回、不處理的模型當 0 分變化一起平均；括號裡是只算有輸出新模型的平均。</p>
+</section>
+
+<section class="box dec" aria-labelledby="dec-h">
+<h2 id="dec-h" style="margin-bottom:6px">待你決定</h2>
+<ol>
+<li><b>哪個方法最值得先接進遊戲？</b> 建議：<b>先接剪影驅動變形（sil-deform），再在它的結果上疊概念圖色塊轉移（color-krig）</b>。剪影驅動平均 +6.1 分、只改頂點位置；色塊轉移只改頂點色、遊戲程式不用改、不多著色器變體，兩個不衝突。比例差異軸（part-axes，+3.8、沒有任何一隻退步）可以當比較保守的替代。<br><button data-go="m:sil-deform">看剪影驅動變形</button><button data-go="m:color-krig">看色塊轉移</button><button data-go="m:part-axes">看差異軸</button></li>
+<li><b>商店街色調要不要採用？</b>（分層設色）5 個視角平均 +3.2，但它是往「借用的暗色黑魂概念圖」靠：整條街稍微壓暗、去黃，白天慶典風還在，牆面偏米灰。<br><button data-go="i:street-flower">看商店街・花店石階</button><button data-go="i:street-lane">看林蔭段</button><button data-go="i:street-bakery">看麵包店</button></li>
+<li><b>forest2 參數 patch 要不要套用？</b>有兩個，都還沒套進遊戲：(a) 天際線配置的 <code>skyline-layout/forest2_tune.patch</code>：樹群往路靠近、遠處林牆拉近，+3.7，三個亂數種子都變好，數量和不擋路的規則都沒動；(b) 分層設色的 <code>tone-density/patches/forest2.js.patch</code>：調樹的顏色，+1.5，但畫面反而比概念圖更亮、參數頂到上限，建議進遊戲看過再決定。<br><button data-go="i:forest2">看 forest2 兩個方法的圖</button></li>
+<li><b>比例差異軸有幾條軸碰到上限，要看圖確認</b>：劇情殭屍鼴鼠前爪 +25%、身體高 −20%；蝙蝠、治療精靈、劇情治療精靈翅膀 +22%；火焰蜥蜴頭 +22%；元素魔像環繞晶石半徑 −20%；劇情蝙蝠翼展 −18%（概念圖翅膀半收，可能是在補姿勢差）。方向對，但幅度可能有一部分在補「視角、姿勢跟畫不同」。<br><button data-go="i:ss-mole">劇情殭屍鼴鼠</button><button data-go="i:bat">蝙蝠</button><button data-go="i:fairy">治療精靈</button><button data-go="i:ss-fairy">劇情治療精靈</button><button data-go="i:lizard">火焰蜥蜴</button><button data-go="i:eboss">元素魔像</button><button data-go="i:ss-bat">劇情蝙蝠</button></li>
+</ol>
+</section>
+
+<div class="bar" role="group" aria-label="篩選">
+<span id="mbtn" style="display:contents"></span>
+<label for="msel">看單一模型：</label>
+<select id="msel"></select>
+</div>
+
+<div id="sum" class="box" hidden></div>
+<main id="list" style="display:flex;flex-direction:column;gap:30px"></main>
+<p class="lead" style="margin:0">資料來源：<code>assets/models/bench/methods/&lt;方法&gt;/NOTES.md</code>、<code>assets/models/bench/BASELINE.md</code>、<code>assets/models/bench/results/</code>。2026-12-12～13。</p>
+</div>
+<div id="lb" hidden><img alt=""></div>
+<script>
+const DATA=/*DATA*/null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>d==null?'—':(d>0?'+':'')+d.toFixed(1);
+const cls=d=>d==null?'flat':d>=3?'up':d<=-1?'down':'flat';
+const stc=st=>/退回|不處理/.test(st)?'rev':/待你決定|上限|不建議/.test(st)?'warn':/採用|保留/.test(st)?'ok':'';
+const M=DATA.methods, MD=DATA.models;
+// 平均表
+const mx=Math.max(...M.map(m=>m.avg));
+$('#avgt').innerHTML='<tr><th>方法</th><th>改什麼</th><th>範圍</th><th>平均變化</th><th>明顯進步<br>（≥ 3 分）</th><th>退步<br>（≤ −1 分）</th><th>退回／不處理</th><th>類比臉部方法</th></tr>'+
+ M.map(m=>`<tr><td><a href="#m-${m.key}">${esc(m.zh)}</a><br><span style="font-size:.78rem;color:var(--muted)">${m.key}</span></td><td>${esc(m.kind)}</td><td>${esc(m.scope)}</td>
+ <td><div class="avgbar"><i style="width:${Math.max(2,m.avg/mx*90)}px"></i><span class="${cls(m.avg)}" style="font-family:var(--num)">${fmt(m.avg)}</span><span style="font-size:.78rem;color:var(--muted)">${m.np<m.n?`（${fmt(m.avgp)}）`:''}</span></div></td>
+ <td class="n">${m.big} / ${m.n}</td><td class="n">${m.worse}</td><td class="n">${m.rev}</td><td style="font-size:.85rem">${esc(m.face)}</td></tr>`).join('');
+// 篩選
+const mb=$('#mbtn');
+[['all','全部方法']].concat(M.map(m=>[m.key,m.zh])).forEach(([k,t])=>{const b=document.createElement('button');b.dataset.m=k;b.textContent=t;b.setAttribute('aria-pressed',k==='all');mb.appendChild(b)});
+const sel=$('#msel');
+sel.innerHTML='<option value="">全部模型</option>'+DATA.groups.map(([g,ids])=>`<optgroup label="${g}">`+ids.map(i=>`<option value="${i}">${esc(MD[i].zh)}（${i}）</option>`).join('')+'</optgroup>').join('');
+// 方法區段
+const L=$('#list');
+M.forEach((m,k)=>{
+ const s=document.createElement('section');s.className='m';s.id='m-'+m.key;s.dataset.m=m.key;
+ const revs=m.items.filter(x=>/退回|不處理|不用刻|等於原模型|沒有動作|不建議/.test(x.st));
+ s.innerHTML=`<div class="hd"><span class="no">${k+1}</span><h2>${esc(m.zh)}</h2><span class="tag">${m.key}</span><span class="tag">${esc(m.scope)}</span><span class="${cls(m.avg)}" style="font-family:var(--num)">平均 ${fmt(m.avg)}</span></div>
+ <div class="top"><div style="display:flex;flex-direction:column;gap:10px">
+  <p class="kv" style="margin:0"><b>類比臉部方法：</b>${esc(m.face)}</p>
+  <div><h3>做法</h3><ol>${m.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
+  <div class="box"><b>結論：</b>${esc(m.concl)}</div>
+  <div class="rev"><h3>退回或沒用上的模型（${revs.length}）</h3>${revs.length?'<ul>'+revs.map(x=>`<li><b>${esc(MD[x.id].zh)}</b>（${x.st}）：${esc(x.note)}</li>`).join('')+'</ul>':'<p class="lead" style="margin:4px 0 0">沒有退回的模型。</p>'}</div>
+  <details><summary>失敗的嘗試（${m.fail.length}）</summary><ul>${m.fail.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
+ </div>
+ <div class="cell"><h3 style="margin-bottom:6px">步驟圖</h3><img loading="lazy" tabindex="0" src="img/${m.proc}" alt="${esc(m.zh)} 步驟圖"></div></div>
+ <div class="cards">${m.items.map(x=>`<div class="card" data-id="${x.id}">
+  <div class="t"><span class="nm">${esc(MD[x.id].zh)}</span><span class="id">${x.id}</span><span class="tag ${stc(x.st)}">${esc(x.st)}</span>
+  <span class="sc">${MD[x.id].base.toFixed(1)} → ${x.new==null?'—':x.new.toFixed(1)} <span class="${cls(x.d)}">（${fmt(x.d)}）</span></span></div>
+  ${x.img?`<img loading="lazy" tabindex="0" src="img/${x.img}" alt="${esc(MD[x.id].zh)}：概念圖、原模型、新模型（${esc(m.zh)}）"><div class="cap"><span>概念圖</span><span>原模型</span><span>新模型</span></div>`:`<div class="noimg">沒有對照圖：${/不處理/.test(x.st)?'這隻沒有處理':'退回原模型，沒有輸出新模型'}。</div>`}
+  ${x.note?`<p class="note">${esc(x.note)}</p>`:''}</div>`).join('')}</div>`;
+ L.appendChild(s);
+});
+let fm='all', fi='';
+function apply(){
+ mb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===fm));
+ sel.value=fi;
+ L.querySelectorAll('section.m').forEach(s=>{
+  const okm=fm==='all'||s.dataset.m===fm; let any=false;
+  s.querySelectorAll('.card').forEach(c=>{const v=!fi||c.dataset.id===fi;c.hidden=!v;any=any||v});
+  s.hidden=!(okm&&any);
+ });
+ const sum=$('#sum');
+ if(!fi){sum.hidden=true;return}
+ const rows=M.map(m=>[m,m.items.find(x=>x.id===fi)]).filter(r=>r[1]);
+ sum.hidden=false;
+ sum.innerHTML=`<h2 style="margin-bottom:8px">${esc(MD[fi].zh)}（${fi}）在各方法下</h2><div class="tbl"><table><tr><th>方法</th><th>基準</th><th>新</th><th>變化</th><th>狀態</th></tr>`+
+  rows.map(([m,x])=>`<tr><td><a href="#m-${m.key}">${esc(m.zh)}</a></td><td class="n">${MD[fi].base.toFixed(1)}</td><td class="n">${x.new==null?'—':x.new.toFixed(1)}</td><td class="n ${cls(x.d)}">${fmt(x.d)}</td><td><span class="tag ${stc(x.st)}">${esc(x.st)}</span></td></tr>`).join('')+'</table></div>';
+}
+mb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fm=b.dataset.m;apply()});
+sel.addEventListener('change',()=>{fi=sel.value;apply()});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+ const [t,v]=b.dataset.go.split(':');
+ if(t==='m'){fm=v;fi=''}else{fm='all';fi=v}
+ apply(); (t==='m'?document.getElementById('m-'+v):$('#sum')).scrollIntoView({behavior:'smooth',block:'start'});
+}));
+// 點圖放大
+const lb=$('#lb'),li=lb.querySelector('img');
+function open(img){li.src=img.src;li.alt=img.alt;lb.hidden=false}
+document.addEventListener('click',e=>{if(e.target.tagName==='IMG'&&e.target.closest('#list'))open(e.target)});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='IMG'&&e.target.closest('#list')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(e.target)}if(e.key==='Escape')lb.hidden=true});
+lb.addEventListener('click',()=>lb.hidden=true);
+apply();
+</script>

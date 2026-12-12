@@ -1,0 +1,99 @@
+{
+ "id": "golem",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^upper",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "手臂長度：比原本小／短 5%"
+  },
+  {
+   "label": "拳頭大小",
+   "kind": "scale",
+   "parts": "^fist",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "拳頭大小：不變"
+  },
+  {
+   "label": "肩甲大小",
+   "kind": "scale",
+   "parts": "^shoulder",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "肩甲大小：比原本小／短 11%"
+  },
+  {
+   "label": "肩距（手臂往外）",
+   "kind": "spread",
+   "parts": "^(upper|fist|shoulder)",
+   "u": -0.5,
+   "value": -0.025,
+   "text": "肩距（手臂往外）：每邊往內 2.5% 身高"
+  },
+  {
+   "label": "軀幹寬度",
+   "kind": "scale",
+   "parts": "^(body|chest|back|rune)",
+   "u": -0.125,
+   "value": 0.9725,
+   "text": "軀幹寬度：比原本小／短 3%"
+  },
+  {
+   "label": "軀幹高度",
+   "kind": "scale",
+   "parts": "^(body|chest|back|rune)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "軀幹高度：比原本大／長 12%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(head|eye)",
+   "u": 0.125,
+   "value": 1.0283,
+   "text": "頭大小：比原本大／長 3%"
+  },
+  {
+   "label": "頭部高度",
+   "kind": "move",
+   "parts": "^(head|eye)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "頭部高度：不變"
+  },
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^thigh",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腿長：不變"
+  },
+  {
+   "label": "背刺大小",
+   "kind": "scale",
+   "parts": "^rockspike",
+   "u": 0.375,
+   "value": 1.1191,
+   "text": "背刺大小：比原本大／長 12%"
+  }
+ ],
+ "base": {
+  "iou": 0.6437384768117815,
+  "p90": 12.03353265683544,
+  "prop": 0.10639588836058644,
+  "geo": 36.95882722948868
+ },
+ "new": {
+  "iou": 0.6656842105262971,
+  "p90": 12.5316381837827,
+  "prop": 0.058523176400212026,
+  "geo": 39.51272931199561
+ },
+ "evals": 121
+}

@@ -1,0 +1,123 @@
+{
+ "opt": {
+  "lam": 30.0,
+  "mu": 0.02,
+  "views": "front,q34L,q34R",
+  "iters": 4,
+  "curv": 1,
+  "clip": 6.0,
+  "edge": 6.0,
+  "huber": 0.04,
+  "gamma": 2.2,
+  "sm": 1.0,
+  "lim": 8.0
+ },
+ "heads": [
+  "t01",
+  "t02"
+ ],
+ "summary": {
+  "fixed_med": 0.7,
+  "fixed_p90": 2.4,
+  "mid_rms": 4.92,
+  "surf_med": 2.26,
+  "surf_p90": 6.3,
+  "surf_rms": 6.55,
+  "surf_bias": -0.25,
+  "cover": 1.0,
+  "model_fixed_med": 0.81,
+  "model_fixed_p90": 2.55,
+  "model_mid_rms": 5.18,
+  "model_surf_med": 2.3,
+  "model_surf_p90": 6.44,
+  "model_surf_rms": 6.6
+ },
+ "rows": [
+  {
+   "head": "t01",
+   "label": "hillshade",
+   "cover": 1.0,
+   "surf_med": 2.0500354525923825,
+   "surf_p90": 6.572709476653,
+   "surf_rms": 6.618903528416902,
+   "surf_bias": -1.4630474494332997,
+   "model_surf_med": 2.157141255274709,
+   "model_surf_p90": 6.782641632392186,
+   "model_surf_rms": 6.685807555803217,
+   "mid_rms": 5.9672092415409175,
+   "mid_rows": 236,
+   "mid_rows_all": 237,
+   "model_mid_rms": 6.260051798514887,
+   "fixed_med": 0.897391096547603,
+   "fixed_p90": 2.4625636292321578,
+   "fixed_hit": 14,
+   "model_fixed_med": 0.8657541877561643,
+   "model_fixed_p90": 2.7644853357002117,
+   "fixed": {
+    "eye_out_R": -0.31,
+    "eye_in_R": 0.08,
+    "eye_in_L": 0.7,
+    "eye_out_L": 0.73,
+    "mouth_R": 2.57,
+    "mouth_L": 2.18,
+    "lip_peak_R": -0.9,
+    "lip_peak_L": -0.98,
+    "ala_R": -0.21,
+    "ala_L": -0.9,
+    "tragus_R": -1.38,
+    "tragus_L": -0.42,
+    "ear_bot_R": -2.21,
+    "ear_bot_L": -2.66
+   },
+   "dD_rms": 0.4104935618900429,
+   "light_front": [
+    127.48249460830202,
+    47.6293512209876
+   ],
+   "sec": 1.0
+  },
+  {
+   "head": "t02",
+   "label": "hillshade",
+   "cover": 1.0,
+   "surf_med": 2.464140767487976,
+   "surf_p90": 6.0317957607670065,
+   "surf_rms": 6.473608889133466,
+   "surf_bias": 0.9547214234009405,
+   "model_surf_med": 2.436209409737927,
+   "model_surf_p90": 6.095814517734983,
+   "model_surf_rms": 6.509177278720721,
+   "mid_rms": 3.865103792958884,
+   "mid_rows": 244,
+   "mid_rows_all": 247,
+   "model_mid_rms": 4.0966305029929,
+   "fixed_med": 0.5075255168040561,
+   "fixed_p90": 2.328647965154227,
+   "fixed_hit": 14,
+   "model_fixed_med": 0.7576940793331713,
+   "model_fixed_p90": 2.328647965154227,
+   "fixed": {
+    "eye_out_R": 0.85,
+    "eye_in_R": -0.2,
+    "eye_in_L": 0.07,
+    "eye_out_L": 0.02,
+    "mouth_R": 0.14,
+    "mouth_L": -0.49,
+    "lip_peak_R": 0.24,
+    "lip_peak_L": 0.53,
+    "ala_R": -0.48,
+    "ala_L": -1.1,
+    "tragus_R": -2.16,
+    "tragus_L": -1.53,
+    "ear_bot_R": 2.4,
+    "ear_bot_L": 3.33
+   },
+   "dD_rms": 0.371744379512435,
+   "light_front": [
+    97.18644449896969,
+    13.867955009871435
+   ],
+   "sec": 1.0
+  }
+ ]
+}

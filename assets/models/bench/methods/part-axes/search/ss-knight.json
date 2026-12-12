@@ -1,0 +1,91 @@
+{
+ "id": "ss-knight",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(leg|shin)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "腿長：比原本小／短 11%"
+  },
+  {
+   "label": "軀幹長度",
+   "kind": "scale",
+   "parts": "^body",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "軀幹長度：不變"
+  },
+  {
+   "label": "胸寬",
+   "kind": "scale",
+   "parts": "^(body|pelvis)",
+   "u": 0.125,
+   "value": 1.0283,
+   "text": "胸寬：比原本大／長 3%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(head|eyes)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "頭大小：比原本小／短 5%"
+  },
+  {
+   "label": "肩距",
+   "kind": "spread",
+   "parts": "^(arm|fore|sword)",
+   "u": 0.0,
+   "value": 0.0,
+   "text": "肩距：不變"
+  },
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^(arm|fore)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂長度：不變"
+  },
+  {
+   "label": "手臂粗細（肩甲）",
+   "kind": "scale",
+   "parts": "^arm",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂粗細（肩甲）：不變"
+  },
+  {
+   "label": "劍長",
+   "kind": "scale",
+   "parts": "^sword",
+   "u": 0.5,
+   "value": 1.1402,
+   "text": "劍長：比原本大／長 14%"
+  },
+  {
+   "label": "披風長度",
+   "kind": "scale",
+   "parts": "^cape",
+   "u": -0.125,
+   "value": 0.9725,
+   "text": "披風長度：比原本小／短 3%"
+  }
+ ],
+ "base": {
+  "iou": 0.689723738207019,
+  "p90": 6.984429226357413,
+  "prop": 0.1280773617768886,
+  "geo": 42.30341483100872
+ },
+ "new": {
+  "iou": 0.7041896773657474,
+  "p90": 6.5480682086875825,
+  "prop": 0.1079669734396391,
+  "geo": 44.17927344030289
+ },
+ "evals": 104
+}

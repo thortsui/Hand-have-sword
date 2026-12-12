@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-forest",
+ "name": "劇情場景・森林",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "tone-density",
+ "model": "assets/models/bench/methods/tone-density/ss-scene-forest.glb",
+ "tris": 12039,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:25:08",
+ "view": {
+  "loc": [
+   3.25,
+   -4.5,
+   1.325
+  ],
+  "yaw": 5.0,
+  "pitch": 9.38,
+  "lens": 18.0,
+  "fit_obj": 0.4279
+ },
+ "camera": {
+  "loc": [
+   3.25,
+   -4.5,
+   1.325
+  ],
+  "target": [
+   3.164,
+   -3.5171,
+   1.488
+  ],
+  "lens": 18.0
+ },
+ "concept": "assets/concept/story-souls/scene-forest.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.28935939697826724,
+  "depth_rho": 0.5662459823352887,
+  "struct": 0.8436799733144085,
+  "hist_inter": 0.28974971064814814,
+  "de_grid": 6.97084586889418,
+  "dL": 1.670157666299886,
+  "db": -5.269141199464119,
+  "edge_c": 0.05008689175769613,
+  "edge_r": 0.0008192651439920556,
+  "edge_ratio": 0.016356877323420074,
+  "sky_frac": 0.4201630015432099,
+  "sub": {
+   "lay": 0.14893232829711206,
+   "rho": 0.5662459823352887,
+   "struct": 0.6091999332860212,
+   "col": 0.5577392819628968,
+   "det": 0.016356877323420074
+  },
+  "total": 41.29674384029866
+ }
+}

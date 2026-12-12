@@ -1,0 +1,59 @@
+{
+ "id": "street-flower",
+ "name": "商店街・花店石階",
+ "group": "場景（商店街 street.glb）",
+ "kind": "scene",
+ "tag": "skyline-noop",
+ "model": "assets/models/bench/methods/skyline-layout/noop/street.glb",
+ "tris": 76959,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:49:55",
+ "view": {
+  "loc": [
+   41.0,
+   -2.6,
+   1.8
+  ],
+  "yaw": 1.68,
+  "pitch": -8.36,
+  "lens": 22.0,
+  "fit_obj": null,
+  "fixed": true
+ },
+ "camera": {
+  "loc": [
+   41.0,
+   -2.6,
+   1.8
+  ],
+  "target": [
+   40.971,
+   -1.6111,
+   1.6546
+  ],
+  "lens": 22.0
+ },
+ "concept": "assets/concept/story-souls/scene-plaza.jpeg",
+ "concept_status": "borrowed",
+ "scores": {
+  "layer_miou": 0.32835082298203866,
+  "depth_rho": 0.5382108930780493,
+  "struct": 0.8596343926980454,
+  "hist_inter": 0.39911265432098764,
+  "de_grid": 16.832059649535367,
+  "dL": 14.677026138435,
+  "db": 3.424034685655718,
+  "edge_c": 0.09878351539225422,
+  "edge_r": 0.14431479642502482,
+  "edge_ratio": 1.4609198291027896,
+  "sky_frac": 0.05935329861111111,
+  "sub": {
+   "lay": 0.21391803830339776,
+   "rho": 0.5382108930780493,
+   "struct": 0.6490859817451136,
+   "col": 0.48915558154130173,
+   "det": 0.684500258042319
+  },
+  "total": 47.9225040153202
+ }
+}

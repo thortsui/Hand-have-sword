@@ -1,0 +1,5233 @@
+{
+ "tool_version": "pd-1",
+ "model_version": {
+  "probe_md5": "4a5eaef693",
+  "depth_md5": "977df7b24d",
+  "defs": "surface"
+ },
+ "time": "2026-12-11 21:48",
+ "run": "r02",
+ "_說明": "世界 mm（+X 角色右、+Y 前、+Z 上）。delta_mm＝照片量測 − 模型（delta_ref：named＝同名模型點；surface@measured＝模型表面在量到的 (x,z) 的 Y，只有 y）；err_mm＝模型 − 量測（MEASURES 慣例）。sigma＝max(解析 σ 經對齊傳遞, 留一視角 jackknife)。grade：A σy≤1、B ≤1.5、C ≤3、D 其他或只有先驗、M 手改。uv_front_plane＝在正面照片上的平面座標（手改深度用）。final_*＝手改優先的最後值。",
+ "sigma_click_px": 7.6,
+ "cameras": {
+  "front": {
+   "R": [
+    [
+     -0.999747,
+     -0.01836,
+     -0.013
+    ],
+    [
+     0.013096,
+     -0.005111,
+     -0.999901
+    ],
+    [
+     0.018292,
+     -0.999818,
+     0.00535
+    ]
+   ],
+   "yaw": -1.05,
+   "pitch": 0.29,
+   "roll": -0.74,
+   "s_px_per_mm": 5.5902,
+   "t": [
+    713.92,
+    775.22
+   ],
+   "center_mm": [
+    0.0,
+    140.0,
+    1560.0
+   ],
+   "model": "[u,v] = s·(R·(X − center_mm))[:2] + t"
+  },
+  "q34L": {
+   "R": [
+    [
+     -0.918932,
+     -0.393685,
+     0.023997
+    ],
+    [
+     -0.01135,
+     -0.03442,
+     -0.999343
+    ],
+    [
+     0.394252,
+     -0.918601,
+     0.027161
+    ]
+   ],
+   "yaw": -23.2,
+   "pitch": 1.97,
+   "roll": 1.38,
+   "s_px_per_mm": 5.4805,
+   "t": [
+    547.93,
+    750.7
+   ],
+   "center_mm": [
+    0.0,
+    140.0,
+    1560.0
+   ],
+   "model": "[u,v] = s·(R·(X − center_mm))[:2] + t"
+  },
+  "q34R": {
+   "R": [
+    [
+     -0.8866,
+     0.460935,
+     -0.038464
+    ],
+    [
+     0.024189,
+     -0.036839,
+     -0.999028
+    ],
+    [
+     -0.461904,
+     -0.886669,
+     0.021512
+    ]
+   ],
+   "yaw": 27.47,
+   "pitch": 2.11,
+   "roll": -2.2,
+   "s_px_per_mm": 5.3004,
+   "t": [
+    901.99,
+    741.25
+   ],
+   "center_mm": [
+    0.0,
+    140.0,
+    1560.0
+   ],
+   "model": "[u,v] = s·(R·(X − center_mm))[:2] + t"
+  },
+  "side": {
+   "R": [
+    [
+     -0.196602,
+     0.974905,
+     -0.104442
+    ],
+    [
+     0.038937,
+     -0.098674,
+     -0.994358
+    ],
+    [
+     -0.97971,
+     -0.199559,
+     -0.01856
+    ]
+   ],
+   "yaw": 78.43,
+   "pitch": 5.66,
+   "roll": -6.0,
+   "s_px_per_mm": 4.6952,
+   "t": [
+    1089.03,
+    710.73
+   ],
+   "center_mm": [
+    0.0,
+    140.0,
+    1560.0
+   ],
+   "model": "[u,v] = s·(R·(X − center_mm))[:2] + t"
+  }
+ },
+ "inconsistency_floor_mm": {
+  "eye": 0.78,
+  "nose": 0.54,
+  "mouth": 0.59,
+  "cheek": null,
+  "jaw": null,
+  "ear": 1.18,
+  "brow": null,
+  "fore": null
+ },
+ "floor_per_photo": {
+  "front": {
+   "eye": 1.33,
+   "nose": 0.6,
+   "mouth": 0.63,
+   "cheek": null,
+   "jaw": null,
+   "ear": 1.01,
+   "brow": null,
+   "fore": null
+  },
+  "q34L": {
+   "eye": 0.78,
+   "nose": 0.72,
+   "mouth": 0.57,
+   "cheek": null,
+   "jaw": null,
+   "ear": 1.68,
+   "brow": null,
+   "fore": null
+  },
+  "q34R": {
+   "eye": 0.51,
+   "nose": 0.52,
+   "mouth": 0.74,
+   "cheek": null,
+   "jaw": null,
+   "ear": 0.41,
+   "brow": null,
+   "fore": null
+  },
+  "side": {
+   "eye": 0.17,
+   "nose": 1.45,
+   "mouth": 1.05,
+   "cheek": null,
+   "jaw": null,
+   "ear": 1.3,
+   "brow": null,
+   "fore": null
+  }
+ },
+ "gauge": {
+  "names": [
+   "eye_in_R",
+   "eye_in_L",
+   "eye_out_R",
+   "eye_out_L",
+   "ala_R",
+   "ala_L",
+   "mouth_R",
+   "mouth_L",
+   "sn"
+  ],
+  "scale": 1.0002094099855956,
+  "rms": 3.5191346598641298,
+  "res": {
+   "eye_in_R": 3.6385684814691968,
+   "eye_in_L": 3.631126913757392,
+   "eye_out_R": 4.015173877251928,
+   "eye_out_L": 4.626612774547358,
+   "ala_R": 1.7771772783960453,
+   "ala_L": 1.2135707906372692,
+   "mouth_R": 2.5296560297558366,
+   "mouth_L": 3.593674221705285,
+   "sn": 4.854130335768035
+  }
+ },
+ "folds": {
+  "A": {
+   "test": "q34R",
+   "rows": [
+    [
+     "eye_in_R",
+     0.26,
+     1.62,
+     1.06,
+     2.6
+    ],
+    [
+     "eye_in_L",
+     1.11,
+     2.23,
+     1.74,
+     1.52
+    ],
+    [
+     "eye_out_R",
+     1.44,
+     5.03,
+     3.47,
+     1.33
+    ],
+    [
+     "eye_out_L",
+     0.38,
+     0.55,
+     1.48,
+     5.14
+    ],
+    [
+     "ala_R",
+     0.84,
+     1.85,
+     1.23,
+     1.27
+    ],
+    [
+     "ala_L",
+     0.94,
+     1.86,
+     0.91,
+     0.97
+    ],
+    [
+     "mouth_R",
+     2.38,
+     2.71,
+     1.5,
+     0.5
+    ],
+    [
+     "mouth_L",
+     0.6,
+     3.3,
+     1.04,
+     5.12
+    ],
+    [
+     "lip_peak_R",
+     1.2,
+     null,
+     1.23,
+     4.35
+    ],
+    [
+     "lip_peak_L",
+     0.17,
+     null,
+     0.6,
+     2.85
+    ],
+    [
+     "tragus_R",
+     0.98,
+     2.76,
+     0.09,
+     29.61
+    ],
+    [
+     "ear_bot_R",
+     0.8,
+     7.59,
+     0.08,
+     34.48
+    ]
+   ],
+   "row_cols": "name, 工具, 模型, 工具x,z+模型深度, 工具x,z+平深度",
+   "median_mm": 0.89,
+   "model_median_mm": 2.47,
+   "hyb_median_mm": 1.14,
+   "flat_median_mm": 2.73,
+   "rms_mm": 1.09,
+   "model_rms_mm": 3.51
+  },
+  "B": {
+   "test": "q34L",
+   "rows": [
+    [
+     "eye_in_R",
+     1.05,
+     2.41,
+     1.2,
+     1.84
+    ],
+    [
+     "eye_in_L",
+     1.18,
+     1.47,
+     0.19,
+     1.63
+    ],
+    [
+     "eye_out_R",
+     1.69,
+     1.06,
+     2.67,
+     4.01
+    ],
+    [
+     "eye_out_L",
+     3.91,
+     6.66,
+     5.03,
+     2.15
+    ],
+    [
+     "ala_R",
+     0.2,
+     2.35,
+     0.51,
+     0.39
+    ],
+    [
+     "ala_L",
+     2.2,
+     1.56,
+     1.62,
+     3.89
+    ],
+    [
+     "mouth_R",
+     0.99,
+     2.77,
+     0.72,
+     1.84
+    ],
+    [
+     "mouth_L",
+     0.94,
+     1.61,
+     1.56,
+     1.94
+    ],
+    [
+     "lip_peak_R",
+     1.09,
+     null,
+     1.43,
+     4.04
+    ],
+    [
+     "lip_peak_L",
+     0.55,
+     null,
+     0.99,
+     4.15
+    ],
+    [
+     "ear_bot_L",
+     1.16,
+     6.57,
+     1.18,
+     29.2
+    ]
+   ],
+   "row_cols": "name, 工具, 模型, 工具x,z+模型深度, 工具x,z+平深度",
+   "median_mm": 1.09,
+   "model_median_mm": 2.35,
+   "hyb_median_mm": 1.2,
+   "flat_median_mm": 2.15,
+   "rms_mm": 1.66,
+   "model_rms_mm": 3.57
+  },
+  "C": {
+   "rows": {
+    "prn": [
+     -4.15,
+     -7.06
+    ],
+    "sto": [
+     -3.64,
+     -3.25
+    ]
+   },
+   "rms_mm": 3.9,
+   "model_rms_mm": 5.49,
+   "side_cam": {
+    "R": [
+     [
+      -0.113024,
+      0.989853,
+      -0.086118
+     ],
+     [
+      0.078341,
+      -0.077526,
+      -0.993908
+     ],
+     [
+      -0.990499,
+      -0.119082,
+      -0.068784
+     ]
+    ],
+    "yaw": 83.14,
+    "pitch": 4.45,
+    "roll": -4.95,
+    "s_px_per_mm": 4.795,
+    "t": [
+     1072.0,
+     703.19
+    ],
+    "center_mm": [
+     0.0,
+     140.0,
+     1560.0
+    ],
+    "model": "[u,v] = s·(R·(X − center_mm))[:2] + t"
+   }
+  }
+ },
+ "points": [
+  {
+   "id": "g",
+   "name": "g",
+   "type": "midline",
+   "measures_ref": "F10/A8",
+   "side": "M",
+   "mirror": "g",
+   "region": "nose",
+   "mpfb_bind": null,
+   "model_src": "剖面 瞳孔上5～25 Y 最大",
+   "uv": {
+    "front": null,
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1159.0,
+     465.0,
+     10000.0,
+     8.0
+    ]
+   },
+   "xyz_mm": [
+    -0.26,
+    161.1,
+    1611.11
+   ],
+   "model_xyz_mm": [
+    0.0,
+    154.89,
+    1619.01
+   ],
+   "delta_mm": [
+    -0.26,
+    6.21,
+    -7.9
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    0.26,
+    -6.21,
+    7.9
+   ],
+   "delta_n_mm": 8.92,
+   "delta_y_surface_mm": 7.69,
+   "sigma_mm": [
+    1.99,
+    2.75,
+    2.57
+   ],
+   "sigma_a_mm": [
+    1.99,
+    2.75,
+    2.57
+   ],
+   "sigma_jack_mm": [
+    0.13,
+    0.36,
+    0.8
+   ],
+   "sigma_n_mm": 2.72,
+   "normal": [
+    -0.015,
+    0.911,
+    -0.412
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "side": 2.7
+   },
+   "n_views": 1,
+   "jackknife": {
+    "n": 3,
+    "range_y": 0.5719392868291777,
+    "ys": [
+     160.30806576511145,
+     160.88000505194063,
+     160.80441699364206
+    ]
+   },
+   "rel_mm": [
+    -0.26,
+    16.58,
+    13.6
+   ],
+   "uv_front_plane": [
+    709.5,
+    488.9
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": 6.21,
+     "sigma": 2.75,
+     "n_views": 1
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 6.21,
+   "final_sigma_y_mm": 2.75,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -0.26,
+    161.1,
+    1611.11
+   ]
+  },
+  {
+   "id": "nasion",
+   "name": "nasion",
+   "type": "midline",
+   "measures_ref": "F4/A8",
+   "side": "M",
+   "mirror": "nasion",
+   "region": "nose",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     708.5,
+     560.0,
+     5.0,
+     40.0
+    ],
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1140.0,
+     545.0,
+     10000.0,
+     5.0
+    ]
+   },
+   "xyz_mm": [
+    0.16,
+    155.12,
+    1594.3
+   ],
+   "model_xyz_mm": [
+    0.0,
+    149.59,
+    1600.01
+   ],
+   "delta_mm": [
+    0.16,
+    5.52,
+    -5.71
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.16,
+    -5.52,
+    5.71
+   ],
+   "delta_n_mm": 2.83,
+   "delta_y_surface_mm": 4.25,
+   "sigma_mm": [
+    0.93,
+    2.38,
+    1.95
+   ],
+   "sigma_a_mm": [
+    0.93,
+    2.38,
+    1.95
+   ],
+   "sigma_jack_mm": [
+    0.14,
+    0.34,
+    0.73
+   ],
+   "sigma_n_mm": 2.32,
+   "normal": [
+    0.014,
+    0.919,
+    0.394
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 23.1,
+    "side": 1.4
+   },
+   "n_views": 2,
+   "jackknife": {
+    "n": 3,
+    "range_y": 0.5654466593499308,
+    "ys": [
+     154.41213472704476,
+     154.9775813863947,
+     154.81098809324334
+    ]
+   },
+   "rel_mm": [
+    0.16,
+    10.6,
+    -3.21
+   ],
+   "uv_front_plane": [
+    708.5,
+    560.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": 5.52,
+     "sigma": 2.38,
+     "n_views": 2
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 5.52,
+   "final_sigma_y_mm": 2.38,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    0.16,
+    155.12,
+    1594.3
+   ]
+  },
+  {
+   "id": "prn",
+   "name": "prn",
+   "type": "midline",
+   "measures_ref": "F10/A5",
+   "side": "M",
+   "mirror": "prn",
+   "region": "nose",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     714.0,
+     800.0,
+     6.0,
+     40.0
+    ],
+    "q34L": [
+     489.0,
+     772.0,
+     10.0,
+     12.0
+    ],
+    "q34R": [
+     978.0,
+     772.0,
+     10.0,
+     12.0
+    ],
+    "side": [
+     1230.0,
+     720.0,
+     10000.0,
+     5.0
+    ]
+   },
+   "xyz_mm": [
+    -0.59,
+    171.15,
+    1554.67
+   ],
+   "model_xyz_mm": [
+    0.0,
+    168.17,
+    1557.01
+   ],
+   "delta_mm": [
+    -0.59,
+    2.97,
+    -2.34
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    0.59,
+    -2.97,
+    2.34
+   ],
+   "delta_n_mm": 3.26,
+   "delta_y_surface_mm": 3.23,
+   "sigma_mm": [
+    0.93,
+    1.64,
+    1.23
+   ],
+   "sigma_a_mm": [
+    0.93,
+    1.64,
+    1.23
+   ],
+   "sigma_jack_mm": [
+    0.28,
+    1.33,
+    0.77
+   ],
+   "sigma_n_mm": 1.63,
+   "normal": [
+    -0.058,
+    0.991,
+    -0.118
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 4.1,
+    "q34L": 6.3,
+    "q34R": 9.6,
+    "side": 1.1
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 2.092536093454612,
+    "ys": [
+     170.67155595922338,
+     171.73953291946825,
+     171.14966970266698,
+     169.64699682601363
+    ]
+   },
+   "rel_mm": [
+    -0.59,
+    26.63,
+    -42.84
+   ],
+   "uv_front_plane": [
+    714.0,
+    800.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": 2.97,
+     "sigma": 1.64,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 2.97,
+   "final_sigma_y_mm": 1.64,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -0.59,
+    171.15,
+    1554.67
+   ]
+  },
+  {
+   "id": "sn",
+   "name": "sn",
+   "type": "midline",
+   "measures_ref": "F5/A6",
+   "side": "M",
+   "mirror": "sn",
+   "region": "nose",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     705.0,
+     860.0,
+     5.0,
+     6.0
+    ],
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1169.0,
+     778.0,
+     10000.0,
+     5.0
+    ]
+   },
+   "xyz_mm": [
+    1.18,
+    157.16,
+    1544.16
+   ],
+   "model_xyz_mm": [
+    0.0,
+    152.76,
+    1542.51
+   ],
+   "delta_mm": [
+    1.18,
+    4.41,
+    1.66
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -1.18,
+    -4.41,
+    -1.66
+   ],
+   "delta_n_mm": 0.55,
+   "delta_y_surface_mm": 3.67,
+   "sigma_mm": [
+    0.89,
+    1.8,
+    0.8
+   ],
+   "sigma_a_mm": [
+    0.79,
+    1.8,
+    0.8
+   ],
+   "sigma_jack_mm": [
+    0.89,
+    0.79,
+    0.42
+   ],
+   "sigma_n_mm": 1.02,
+   "normal": [
+    0.258,
+    0.389,
+    -0.885
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 3.7,
+    "side": 1.1
+   },
+   "n_views": 2,
+   "jackknife": {
+    "n": 3,
+    "range_y": 1.3645707793775443,
+    "ys": [
+     156.18245706744636,
+     157.5470278468239,
+     156.98494585491153
+    ]
+   },
+   "rel_mm": [
+    1.18,
+    12.64,
+    -53.34
+   ],
+   "uv_front_plane": [
+    705.0,
+    860.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": 4.41,
+     "sigma": 1.8,
+     "n_views": 2
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 4.41,
+   "final_sigma_y_mm": 1.8,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    1.18,
+    157.16,
+    1544.16
+   ]
+  },
+  {
+   "id": "ls",
+   "name": "ls",
+   "type": "midline",
+   "measures_ref": "F10",
+   "side": "M",
+   "mirror": "ls",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": null,
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1175.0,
+     850.0,
+     10000.0,
+     5.0
+    ]
+   },
+   "xyz_mm": [
+    -0.12,
+    156.63,
+    1528.29
+   ],
+   "model_xyz_mm": [
+    0.0,
+    156.53,
+    1522.01
+   ],
+   "delta_mm": [
+    -0.12,
+    0.1,
+    6.28
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    0.12,
+    -0.1,
+    -6.28
+   ],
+   "delta_n_mm": 0.64,
+   "delta_y_surface_mm": 4.11,
+   "sigma_mm": [
+    1.96,
+    1.58,
+    1.3
+   ],
+   "sigma_a_mm": [
+    1.96,
+    1.58,
+    1.3
+   ],
+   "sigma_jack_mm": [
+    0.07,
+    0.45,
+    0.07
+   ],
+   "sigma_n_mm": 1.58,
+   "normal": [
+    0.018,
+    0.996,
+    0.086
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "side": 1.0
+   },
+   "n_views": 1,
+   "jackknife": {
+    "n": 3,
+    "range_y": 0.7134457868174593,
+    "ys": [
+     156.39452467008095,
+     157.1079704568984,
+     156.48037456671915
+    ]
+   },
+   "rel_mm": [
+    -0.12,
+    12.11,
+    -69.22
+   ],
+   "uv_front_plane": [
+    715.2,
+    952.0
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": 0.1,
+     "sigma": 1.58,
+     "n_views": 1
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 0.1,
+   "final_sigma_y_mm": 1.58,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -0.12,
+    156.63,
+    1528.29
+   ]
+  },
+  {
+   "id": "sto",
+   "name": "sto",
+   "type": "midline",
+   "measures_ref": "F7",
+   "side": "M",
+   "mirror": "sto",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     717.0,
+     994.0,
+     4.0,
+     4.0
+    ],
+    "q34L": [
+     528.0,
+     961.0,
+     6.0,
+     5.0
+    ],
+    "q34R": [
+     933.0,
+     944.0,
+     6.0,
+     5.0
+    ],
+    "side": [
+     1140.0,
+     886.0,
+     10000.0,
+     5.0
+    ]
+   },
+   "xyz_mm": [
+    -0.34,
+    148.35,
+    1521.19
+   ],
+   "model_xyz_mm": [
+    -0.02,
+    150.52,
+    1518.85
+   ],
+   "delta_mm": [
+    -0.31,
+    -2.17,
+    2.34
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    0.31,
+    2.17,
+    -2.34
+   ],
+   "delta_n_mm": -3.15,
+   "delta_y_surface_mm": -7.2,
+   "sigma_mm": [
+    0.65,
+    1.94,
+    0.6
+   ],
+   "sigma_a_mm": [
+    0.65,
+    1.94,
+    0.6
+   ],
+   "sigma_jack_mm": [
+    0.16,
+    0.77,
+    0.47
+   ],
+   "sigma_n_mm": 1.3,
+   "normal": [
+    -0.072,
+    0.626,
+    -0.776
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 2.2,
+    "q34L": 1.7,
+    "q34R": 1.6,
+    "side": 2.0
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 1.087160998538991,
+    "ys": [
+     148.60522057997565,
+     148.87863302623157,
+     147.79147202769258,
+     148.86728284217594
+    ]
+   },
+   "rel_mm": [
+    -0.34,
+    3.83,
+    -76.32
+   ],
+   "uv_front_plane": [
+    717.0,
+    994.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": -2.17,
+     "sigma": 1.94,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": -2.17,
+   "final_sigma_y_mm": 1.94,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -0.34,
+    148.35,
+    1521.19
+   ]
+  },
+  {
+   "id": "li",
+   "name": "li",
+   "type": "midline",
+   "measures_ref": "F10",
+   "side": "M",
+   "mirror": "li",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": null,
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1162.0,
+     922.0,
+     10000.0,
+     5.0
+    ]
+   },
+   "xyz_mm": [
+    0.02,
+    150.97,
+    1513.65
+   ],
+   "model_xyz_mm": [
+    0.0,
+    154.85,
+    1513.76
+   ],
+   "delta_mm": [
+    0.02,
+    -3.87,
+    -0.11
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.02,
+    3.87,
+    0.11
+   ],
+   "delta_n_mm": -3.87,
+   "delta_y_surface_mm": -3.8,
+   "sigma_mm": [
+    1.98,
+    1.68,
+    1.38
+   ],
+   "sigma_a_mm": [
+    1.98,
+    1.68,
+    1.38
+   ],
+   "sigma_jack_mm": [
+    0.08,
+    0.45,
+    0.09
+   ],
+   "sigma_n_mm": 1.68,
+   "normal": [
+    0.008,
+    0.999,
+    -0.037
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "side": 0.0
+   },
+   "n_views": 1,
+   "jackknife": {
+    "n": 3,
+    "range_y": 0.7090728743553711,
+    "ys": [
+     150.8491936020016,
+     151.49968092700706,
+     150.7906080526517
+    ]
+   },
+   "rel_mm": [
+    0.02,
+    6.45,
+    -83.86
+   ],
+   "uv_front_plane": [
+    716.0,
+    1034.0
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": -3.87,
+     "sigma": 1.68,
+     "n_views": 1
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": -3.87,
+   "final_sigma_y_mm": 1.68,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    0.02,
+    150.97,
+    1513.65
+   ]
+  },
+  {
+   "id": "sl",
+   "name": "sl",
+   "type": "midline",
+   "measures_ref": "F10/A7",
+   "side": "M",
+   "mirror": "sl",
+   "region": "jaw",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": null,
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1132.0,
+     975.0,
+     10000.0,
+     6.0
+    ]
+   },
+   "xyz_mm": [
+    0.1,
+    143.54,
+    1503.21
+   ],
+   "model_xyz_mm": [
+    0.0,
+    147.75,
+    1506.51
+   ],
+   "delta_mm": [
+    0.1,
+    -4.21,
+    -3.3
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.1,
+    4.21,
+    3.3
+   ],
+   "delta_n_mm": -4.8,
+   "delta_y_surface_mm": -4.69,
+   "sigma_mm": [
+    2.0,
+    1.88,
+    1.63
+   ],
+   "sigma_a_mm": [
+    2.0,
+    1.88,
+    1.63
+   ],
+   "sigma_jack_mm": [
+    0.07,
+    0.45,
+    0.16
+   ],
+   "sigma_n_mm": 1.87,
+   "normal": [
+    0.012,
+    0.978,
+    0.207
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "side": 0.8
+   },
+   "n_views": 1,
+   "jackknife": {
+    "n": 3,
+    "range_y": 0.7605866629058085,
+    "ys": [
+     143.50234856483723,
+     144.05361927204584,
+     143.29303260914003
+    ]
+   },
+   "rel_mm": [
+    0.1,
+    -0.98,
+    -94.3
+   ],
+   "uv_front_plane": [
+    717.2,
+    1092.6
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": -4.21,
+     "sigma": 1.88,
+     "n_views": 1
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": -4.21,
+   "final_sigma_y_mm": 1.88,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    0.1,
+    143.54,
+    1503.21
+   ]
+  },
+  {
+   "id": "pg",
+   "name": "pg",
+   "type": "midline",
+   "measures_ref": "F10/S3",
+   "side": "M",
+   "mirror": "pg",
+   "region": "jaw",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": null,
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1140.0,
+     1015.0,
+     10000.0,
+     8.0
+    ]
+   },
+   "xyz_mm": [
+    0.14,
+    143.89,
+    1494.25
+   ],
+   "model_xyz_mm": [
+    0.0,
+    151.07,
+    1491.51
+   ],
+   "delta_mm": [
+    0.14,
+    -7.18,
+    2.74
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.14,
+    7.18,
+    -2.74
+   ],
+   "delta_n_mm": -6.58,
+   "delta_y_surface_mm": -6.66,
+   "sigma_mm": [
+    2.02,
+    1.99,
+    2.04
+   ],
+   "sigma_a_mm": [
+    2.02,
+    1.99,
+    2.04
+   ],
+   "sigma_jack_mm": [
+    0.06,
+    0.49,
+    0.25
+   ],
+   "sigma_n_mm": 1.99,
+   "normal": [
+    0.036,
+    0.984,
+    0.176
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "side": 0.9
+   },
+   "n_views": 1,
+   "jackknife": {
+    "n": 3,
+    "range_y": 0.8213693304025753,
+    "ys": [
+     143.9079638057339,
+     144.4907777926616,
+     143.669408462259
+    ]
+   },
+   "rel_mm": [
+    0.14,
+    -0.63,
+    -103.26
+   ],
+   "uv_front_plane": [
+    717.5,
+    1142.7
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34+silhouette",
+     "est_dy": -7.18,
+     "sigma": 1.99,
+     "n_views": 1
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": -7.18,
+   "final_sigma_y_mm": 1.99,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    0.14,
+    143.89,
+    1494.25
+   ]
+  },
+  {
+   "id": "me",
+   "name": "me",
+   "type": "contour",
+   "measures_ref": "F10/C2",
+   "side": "M",
+   "mirror": "me",
+   "region": "jaw",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     717.0,
+     1215.0,
+     8.0,
+     8.0
+    ],
+    "q34L": [
+     583.0,
+     1211.0,
+     10.0,
+     10.0
+    ],
+    "q34R": [
+     911.0,
+     1172.0,
+     10.0,
+     10.0
+    ],
+    "side": [
+     1075.0,
+     1093.0,
+     8.0,
+     8.0
+    ]
+   },
+   "xyz_mm": [
+    0.0,
+    154.41,
+    1476.16
+   ],
+   "model_xyz_mm": [
+    0.0,
+    154.41,
+    1476.16
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": 3.0,
+     "dv_px": 30.4,
+     "du_mm": 0.53,
+     "dv_mm": 5.43,
+     "e_mm": 5.46,
+     "kind": "點",
+     "in_camera_fit": false
+    },
+    "q34L": {
+     "du_px": -65.0,
+     "dv_px": -8.9,
+     "du_mm": -12.11,
+     "dv_mm": -1.65,
+     "e_mm": 12.23,
+     "kind": "點",
+     "in_camera_fit": false
+    },
+    "q34R": {
+     "du_px": 25.3,
+     "dv_px": 11.8,
+     "du_mm": 4.82,
+     "dv_mm": 2.25,
+     "e_mm": 5.32,
+     "kind": "點",
+     "in_camera_fit": false
+    },
+    "side": {
+     "du_px": 89.3,
+     "dv_px": -13.9,
+     "du_mm": 19.75,
+     "dv_mm": -3.07,
+     "e_mm": 19.99,
+     "kind": "點",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": [
+    0.0,
+    9.89,
+    -121.35
+   ],
+   "uv_front_plane": [
+    717.0,
+    1215.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    0.0,
+    154.41,
+    1476.16
+   ]
+  },
+  {
+   "id": "hairline",
+   "name": "hairline",
+   "type": "excluded",
+   "measures_ref": "G2",
+   "side": "M",
+   "mirror": "hairline",
+   "region": "fore",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     704.0,
+     258.0,
+     50.0,
+     62.5
+    ],
+    "q34L": null,
+    "q34R": null,
+    "side": [
+     1100.0,
+     240.0,
+     50.0,
+     62.5
+    ]
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": null,
+   "uv_front_plane": [
+    704.0,
+    258.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "eye_in_R",
+   "name": "eye_in_R",
+   "type": "fixed",
+   "measures_ref": "F2",
+   "side": "R",
+   "mirror": "eye_in_L",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "surface(眼瞼, r1.5)",
+   "uv": {
+    "front": [
+     606.5,
+     595.0,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     444.0,
+     578.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     825.0,
+     574.0,
+     7.6,
+     7.6
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    18.52,
+    146.64,
+    1591.87
+   ],
+   "model_xyz_mm": [
+    18.5,
+    143.73,
+    1594.05
+   ],
+   "delta_mm": [
+    0.02,
+    2.91,
+    -2.18
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.02,
+    -2.91,
+    2.18
+   ],
+   "delta_n_mm": 1.51,
+   "delta_y_surface_mm": 5.2,
+   "sigma_mm": [
+    0.73,
+    1.35,
+    0.68
+   ],
+   "sigma_a_mm": [
+    0.73,
+    1.35,
+    0.68
+   ],
+   "sigma_jack_mm": [
+    0.18,
+    0.43,
+    0.59
+   ],
+   "sigma_n_mm": 1.23,
+   "normal": [
+    -0.102,
+    0.876,
+    0.472
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 3.4,
+    "q34L": 4.3,
+    "q34R": 0.5
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 0.6425504752809843,
+    "ys": [
+     146.65610560138992,
+     146.3604603008275,
+     146.1905628035799,
+     146.83311327886088
+    ]
+   },
+   "rel_mm": [
+    18.52,
+    2.12,
+    -5.64
+   ],
+   "uv_front_plane": [
+    606.5,
+    595.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 2.91,
+     "sigma": 1.35,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.26,
+     "model_mm": 1.62,
+     "tool_xz_model_depth_mm": 1.06,
+     "tool_xz_flat_depth_mm": 2.6
+    },
+    "foldB": {
+     "tool_mm": 1.05,
+     "model_mm": 2.41,
+     "tool_xz_model_depth_mm": 1.2,
+     "tool_xz_flat_depth_mm": 1.84
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": 2.91,
+   "final_sigma_y_mm": 1.35,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    18.52,
+    146.64,
+    1591.87
+   ]
+  },
+  {
+   "id": "eye_in_L",
+   "name": "eye_in_L",
+   "type": "fixed",
+   "measures_ref": "F2",
+   "side": "L",
+   "mirror": "eye_in_R",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "surface(眼瞼, r1.5)",
+   "uv": {
+    "front": [
+     810.0,
+     588.5,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     633.0,
+     578.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     998.0,
+     572.0,
+     7.6,
+     7.6
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -18.37,
+    146.26,
+    1592.02
+   ],
+   "model_xyz_mm": [
+    -18.5,
+    143.15,
+    1593.88
+   ],
+   "delta_mm": [
+    0.13,
+    3.11,
+    -1.87
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.13,
+    -3.11,
+    1.87
+   ],
+   "delta_n_mm": 1.71,
+   "delta_y_surface_mm": 4.94,
+   "sigma_mm": [
+    0.73,
+    1.36,
+    0.69
+   ],
+   "sigma_a_mm": [
+    0.73,
+    1.36,
+    0.68
+   ],
+   "sigma_jack_mm": [
+    0.26,
+    0.46,
+    0.69
+   ],
+   "sigma_n_mm": 1.22,
+   "normal": [
+    0.053,
+    0.855,
+    0.516
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 7.2,
+    "q34L": 3.3,
+    "q34R": 4.0
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 0.7307473541710863,
+    "ys": [
+     146.29385439453205,
+     146.165984956902,
+     145.77727801032603,
+     146.50802536449712
+    ]
+   },
+   "rel_mm": [
+    -18.37,
+    1.74,
+    -5.49
+   ],
+   "uv_front_plane": [
+    810.0,
+    588.5
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 3.11,
+     "sigma": 1.36,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 1.11,
+     "model_mm": 2.23,
+     "tool_xz_model_depth_mm": 1.74,
+     "tool_xz_flat_depth_mm": 1.52
+    },
+    "foldB": {
+     "tool_mm": 1.18,
+     "model_mm": 1.47,
+     "tool_xz_model_depth_mm": 0.19,
+     "tool_xz_flat_depth_mm": 1.63
+    }
+   },
+   "holdout_improved": false,
+   "manual": null,
+   "final_delta_y_mm": 3.11,
+   "final_sigma_y_mm": 1.36,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -18.37,
+    146.26,
+    1592.02
+   ]
+  },
+  {
+   "id": "eye_out_R",
+   "name": "eye_out_R",
+   "type": "fixed",
+   "measures_ref": "F3",
+   "side": "R",
+   "mirror": "eye_out_L",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "surface(眼瞼, r1.5)",
+   "uv": {
+    "front": [
+     437.5,
+     589.0,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     311.0,
+     553.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     659.5,
+     557.0,
+     7.6,
+     7.6
+    ],
+    "side": [
+     1022.5,
+     554.5,
+     7.6,
+     7.6
+    ]
+   },
+   "xyz_mm": [
+    49.09,
+    139.26,
+    1595.33
+   ],
+   "model_xyz_mm": [
+    47.25,
+    142.57,
+    1596.68
+   ],
+   "delta_mm": [
+    1.84,
+    -3.31,
+    -1.34
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -1.84,
+    3.31,
+    1.34
+   ],
+   "delta_n_mm": -0.98,
+   "delta_y_surface_mm": 2.14,
+   "sigma_mm": [
+    0.71,
+    1.15,
+    0.64
+   ],
+   "sigma_a_mm": [
+    0.71,
+    1.15,
+    0.64
+   ],
+   "sigma_jack_mm": [
+    0.45,
+    0.29,
+    0.57
+   ],
+   "sigma_n_mm": 0.89,
+   "normal": [
+    0.749,
+    0.611,
+    0.255
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 7.7,
+    "q34L": 4.3,
+    "q34R": 4.5,
+    "side": 0.8
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 0.3895079419989713,
+    "ys": [
+     139.32498533116524,
+     139.7144932731642,
+     139.64116936420373,
+     139.35950792179915
+    ]
+   },
+   "rel_mm": [
+    49.09,
+    -5.26,
+    -2.18
+   ],
+   "uv_front_plane": [
+    437.5,
+    589.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -3.31,
+     "sigma": 1.15,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 1.44,
+     "model_mm": 5.03,
+     "tool_xz_model_depth_mm": 3.47,
+     "tool_xz_flat_depth_mm": 1.33
+    },
+    "foldB": {
+     "tool_mm": 1.69,
+     "model_mm": 1.06,
+     "tool_xz_model_depth_mm": 2.67,
+     "tool_xz_flat_depth_mm": 4.01
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": -3.31,
+   "final_sigma_y_mm": 1.15,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    49.09,
+    139.26,
+    1595.33
+   ]
+  },
+  {
+   "id": "eye_out_L",
+   "name": "eye_out_L",
+   "type": "fixed",
+   "measures_ref": "F3",
+   "side": "L",
+   "mirror": "eye_out_R",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "surface(眼瞼, r1.5)",
+   "uv": {
+    "front": [
+     991.0,
+     579.0,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     811.0,
+     550.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     1128.0,
+     544.0,
+     7.6,
+     7.6
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -50.11,
+    138.99,
+    1595.82
+   ],
+   "model_xyz_mm": [
+    -47.25,
+    142.51,
+    1596.72
+   ],
+   "delta_mm": [
+    -2.86,
+    -3.52,
+    -0.9
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    2.86,
+    3.52,
+    0.9
+   ],
+   "delta_n_mm": 0.04,
+   "delta_y_surface_mm": 3.35,
+   "sigma_mm": [
+    0.69,
+    1.18,
+    0.88
+   ],
+   "sigma_a_mm": [
+    0.69,
+    1.18,
+    0.66
+   ],
+   "sigma_jack_mm": [
+    0.29,
+    0.27,
+    0.88
+   ],
+   "sigma_n_mm": 0.94,
+   "normal": [
+    -0.727,
+    0.642,
+    -0.242
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 7.6,
+    "q34L": 8.7,
+    "q34R": 1.4
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 0.3761327117609312,
+    "ys": [
+     139.18991765279304,
+     139.56605036455397,
+     139.20413367380488,
+     139.20761791834983
+    ]
+   },
+   "rel_mm": [
+    -50.11,
+    -5.53,
+    -1.69
+   ],
+   "uv_front_plane": [
+    991.0,
+    579.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -3.52,
+     "sigma": 1.18,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.38,
+     "model_mm": 0.55,
+     "tool_xz_model_depth_mm": 1.48,
+     "tool_xz_flat_depth_mm": 5.14
+    },
+    "foldB": {
+     "tool_mm": 3.91,
+     "model_mm": 6.66,
+     "tool_xz_model_depth_mm": 5.03,
+     "tool_xz_flat_depth_mm": 2.15
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": -3.52,
+   "final_sigma_y_mm": 1.18,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -50.11,
+    138.99,
+    1595.82
+   ]
+  },
+  {
+   "id": "ala_R",
+   "name": "ala_R",
+   "type": "fixed",
+   "measures_ref": "F6",
+   "side": "R",
+   "mirror": "ala_L",
+   "region": "nose",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     610.5,
+     836.5,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     439.0,
+     806.0,
+     10.0,
+     6.0
+    ],
+    "q34R": [
+     833.0,
+     798.0,
+     7.6,
+     7.6
+    ],
+    "side": [
+     1106.0,
+     755.0,
+     12.0,
+     8.0
+    ]
+   },
+   "xyz_mm": [
+    18.38,
+    147.29,
+    1549.43
+   ],
+   "model_xyz_mm": [
+    16.75,
+    147.86,
+    1549.01
+   ],
+   "delta_mm": [
+    1.63,
+    -0.58,
+    0.42
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -1.63,
+    0.58,
+    -0.42
+   ],
+   "delta_n_mm": -0.23,
+   "delta_y_surface_mm": 0.77,
+   "sigma_mm": [
+    0.79,
+    1.33,
+    0.61
+   ],
+   "sigma_a_mm": [
+    0.79,
+    1.33,
+    0.61
+   ],
+   "sigma_jack_mm": [
+    0.22,
+    0.87,
+    0.35
+   ],
+   "sigma_n_mm": 1.29,
+   "normal": [
+    0.132,
+    0.957,
+    0.256
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 1.3,
+    "q34L": 0.7,
+    "q34R": 2.6,
+    "side": 6.8
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 1.2643193856570178,
+    "ys": [
+     147.1791043432534,
+     146.8206390435167,
+     147.8248052931781,
+     148.08495842917372
+    ]
+   },
+   "rel_mm": [
+    18.38,
+    2.77,
+    -48.08
+   ],
+   "uv_front_plane": [
+    610.5,
+    836.5
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -0.58,
+     "sigma": 1.33,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.84,
+     "model_mm": 1.85,
+     "tool_xz_model_depth_mm": 1.23,
+     "tool_xz_flat_depth_mm": 1.27
+    },
+    "foldB": {
+     "tool_mm": 0.2,
+     "model_mm": 2.35,
+     "tool_xz_model_depth_mm": 0.51,
+     "tool_xz_flat_depth_mm": 0.39
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": -0.58,
+   "final_sigma_y_mm": 1.33,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    18.38,
+    147.29,
+    1549.43
+   ]
+  },
+  {
+   "id": "ala_L",
+   "name": "ala_L",
+   "type": "fixed",
+   "measures_ref": "F6",
+   "side": "L",
+   "mirror": "ala_R",
+   "region": "nose",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     817.0,
+     837.0,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     611.0,
+     817.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     1006.0,
+     803.0,
+     10.0,
+     6.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -17.61,
+    147.92,
+    1548.15
+   ],
+   "model_xyz_mm": [
+    -16.75,
+    147.94,
+    1549.01
+   ],
+   "delta_mm": [
+    -0.86,
+    -0.02,
+    -0.86
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    0.86,
+    0.02,
+    0.86
+   ],
+   "delta_n_mm": 0.35,
+   "delta_y_surface_mm": 0.94,
+   "sigma_mm": [
+    0.84,
+    1.57,
+    0.65
+   ],
+   "sigma_a_mm": [
+    0.79,
+    1.57,
+    0.65
+   ],
+   "sigma_jack_mm": [
+    0.84,
+    1.38,
+    0.32
+   ],
+   "sigma_n_mm": 1.37,
+   "normal": [
+    -0.566,
+    0.812,
+    0.141
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 5.5,
+    "q34L": 7.2,
+    "q34R": 2.9
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 2.035847190584292,
+    "ys": [
+     147.87560184991582,
+     146.59000656400494,
+     148.4380290957527,
+     148.62585375458923
+    ]
+   },
+   "rel_mm": [
+    -17.61,
+    3.4,
+    -49.36
+   ],
+   "uv_front_plane": [
+    817.0,
+    837.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -0.02,
+     "sigma": 1.57,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.94,
+     "model_mm": 1.86,
+     "tool_xz_model_depth_mm": 0.91,
+     "tool_xz_flat_depth_mm": 0.97
+    },
+    "foldB": {
+     "tool_mm": 2.2,
+     "model_mm": 1.56,
+     "tool_xz_model_depth_mm": 1.62,
+     "tool_xz_flat_depth_mm": 3.89
+    }
+   },
+   "holdout_improved": false,
+   "manual": null,
+   "final_delta_y_mm": -0.02,
+   "final_sigma_y_mm": 1.57,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -17.61,
+    147.92,
+    1548.15
+   ]
+  },
+  {
+   "id": "mouth_R",
+   "name": "mouth_R",
+   "type": "fixed",
+   "measures_ref": "F8",
+   "side": "R",
+   "mirror": "mouth_L",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": "surface(probe x,z)",
+   "uv": {
+    "front": [
+     589.0,
+     991.5,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     422.0,
+     959.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     811.0,
+     953.0,
+     7.6,
+     7.6
+    ],
+    "side": [
+     1087.5,
+     900.0,
+     7.6,
+     7.6
+    ]
+   },
+   "xyz_mm": [
+    23.0,
+    140.77,
+    1521.14
+   ],
+   "model_xyz_mm": [
+    22.89,
+    141.85,
+    1518.85
+   ],
+   "delta_mm": [
+    0.12,
+    -1.07,
+    2.29
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -0.12,
+    1.07,
+    -2.29
+   ],
+   "delta_n_mm": -1.98,
+   "delta_y_surface_mm": -2.83,
+   "sigma_mm": [
+    0.71,
+    1.03,
+    0.64
+   ],
+   "sigma_a_mm": [
+    0.71,
+    1.03,
+    0.64
+   ],
+   "sigma_jack_mm": [
+    0.54,
+    1.0,
+    0.25
+   ],
+   "sigma_n_mm": 0.91,
+   "normal": [
+    0.331,
+    0.795,
+    -0.507
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 2.7,
+    "q34L": 4.4,
+    "q34R": 8.0,
+    "side": 4.9
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 1.63277139689896,
+    "ys": [
+     141.12671055060687,
+     140.9777956605887,
+     140.2867104732411,
+     141.91948187014006
+    ]
+   },
+   "rel_mm": [
+    23.0,
+    -3.75,
+    -76.37
+   ],
+   "uv_front_plane": [
+    589.0,
+    991.5
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -1.07,
+     "sigma": 1.03,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 2.38,
+     "model_mm": 2.71,
+     "tool_xz_model_depth_mm": 1.5,
+     "tool_xz_flat_depth_mm": 0.5
+    },
+    "foldB": {
+     "tool_mm": 0.99,
+     "model_mm": 2.77,
+     "tool_xz_model_depth_mm": 0.72,
+     "tool_xz_flat_depth_mm": 1.84
+    }
+   },
+   "holdout_improved": false,
+   "manual": null,
+   "final_delta_y_mm": -1.07,
+   "final_sigma_y_mm": 1.03,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    23.0,
+    140.77,
+    1521.14
+   ]
+  },
+  {
+   "id": "mouth_L",
+   "name": "mouth_L",
+   "type": "fixed",
+   "measures_ref": "F8",
+   "side": "L",
+   "mirror": "mouth_R",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": "surface(probe x,z)",
+   "uv": {
+    "front": [
+     855.0,
+     987.5,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     667.0,
+     963.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     1022.0,
+     939.0,
+     7.6,
+     7.6
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -24.21,
+    139.91,
+    1521.63
+   ],
+   "model_xyz_mm": [
+    -23.01,
+    141.84,
+    1518.85
+   ],
+   "delta_mm": [
+    -1.2,
+    -1.94,
+    2.78
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    1.2,
+    1.94,
+    -2.78
+   ],
+   "delta_n_mm": -2.78,
+   "delta_y_surface_mm": -3.65,
+   "sigma_mm": [
+    0.71,
+    1.22,
+    0.67
+   ],
+   "sigma_a_mm": [
+    0.71,
+    1.22,
+    0.67
+   ],
+   "sigma_jack_mm": [
+    0.34,
+    0.56,
+    0.3
+   ],
+   "sigma_n_mm": 1.07,
+   "normal": [
+    -0.231,
+    0.813,
+    -0.534
+   ],
+   "grade": "B",
+   "reproj_px": {
+    "front": 3.0,
+    "q34L": 2.1,
+    "q34R": 2.7
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 0.9005125799869802,
+    "ys": [
+     140.37660022500344,
+     140.46287900572412,
+     139.85770244710807,
+     140.75821502709505
+    ]
+   },
+   "rel_mm": [
+    -24.21,
+    -4.61,
+    -75.88
+   ],
+   "uv_front_plane": [
+    855.0,
+    987.5
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -1.94,
+     "sigma": 1.22,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.6,
+     "model_mm": 3.3,
+     "tool_xz_model_depth_mm": 1.04,
+     "tool_xz_flat_depth_mm": 5.12
+    },
+    "foldB": {
+     "tool_mm": 0.94,
+     "model_mm": 1.61,
+     "tool_xz_model_depth_mm": 1.56,
+     "tool_xz_flat_depth_mm": 1.94
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": -1.94,
+   "final_sigma_y_mm": 1.22,
+   "use_for_sculpt": true,
+   "final_xyz_mm": [
+    -24.21,
+    139.91,
+    1521.63
+   ]
+  },
+  {
+   "id": "lip_peak_R",
+   "name": "lip_peak_R",
+   "type": "fixed",
+   "measures_ref": "F10(唇形)",
+   "side": "R",
+   "mirror": "lip_peak_L",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     682.0,
+     956.0,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     478.0,
+     928.0,
+     6.0,
+     5.0
+    ],
+    "q34R": [
+     913.0,
+     906.0,
+     7.6,
+     7.6
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    6.57,
+    154.42,
+    1527.55
+   ],
+   "model_xyz_mm": null,
+   "delta_mm": [
+    0.0,
+    1.16,
+    0.0
+   ],
+   "delta_ref": "surface@measured",
+   "err_mm": [
+    -0.0,
+    -1.16,
+    -0.0
+   ],
+   "delta_n_mm": 1.14,
+   "delta_y_surface_mm": 1.16,
+   "sigma_mm": [
+    0.83,
+    2.06,
+    0.78
+   ],
+   "sigma_a_mm": [
+    0.83,
+    2.06,
+    0.78
+   ],
+   "sigma_jack_mm": [
+    0.37,
+    0.7,
+    0.77
+   ],
+   "sigma_n_mm": 2.02,
+   "normal": [
+    0.147,
+    0.976,
+    0.161
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 4.0,
+    "q34L": 3.1,
+    "q34R": 5.1
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 1.069784582386319,
+    "ys": [
+     154.34523465925457,
+     153.92702693047104,
+     154.7254735173895,
+     154.99681151285736
+    ]
+   },
+   "rel_mm": [
+    6.57,
+    9.9,
+    -69.96
+   ],
+   "uv_front_plane": [
+    682.0,
+    956.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 1.16,
+     "sigma": 2.06,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 1.2,
+     "model_mm": null,
+     "tool_xz_model_depth_mm": 1.23,
+     "tool_xz_flat_depth_mm": 4.35
+    },
+    "foldB": {
+     "tool_mm": 1.09,
+     "model_mm": null,
+     "tool_xz_model_depth_mm": 1.43,
+     "tool_xz_flat_depth_mm": 4.04
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": 1.16,
+   "final_sigma_y_mm": 2.06,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    6.57,
+    154.42,
+    1527.55
+   ]
+  },
+  {
+   "id": "lip_peak_L",
+   "name": "lip_peak_L",
+   "type": "fixed",
+   "measures_ref": "F10(唇形)",
+   "side": "L",
+   "mirror": "lip_peak_R",
+   "region": "mouth",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     760.5,
+     951.0,
+     7.6,
+     7.6
+    ],
+    "q34L": [
+     550.0,
+     928.0,
+     7.6,
+     7.6
+    ],
+    "q34R": [
+     978.0,
+     908.0,
+     6.0,
+     5.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -7.52,
+    154.15,
+    1527.78
+   ],
+   "model_xyz_mm": null,
+   "delta_mm": [
+    0.0,
+    1.34,
+    0.0
+   ],
+   "delta_ref": "surface@measured",
+   "err_mm": [
+    -0.0,
+    -1.34,
+    -0.0
+   ],
+   "delta_n_mm": 1.21,
+   "delta_y_surface_mm": 1.34,
+   "sigma_mm": [
+    0.84,
+    2.04,
+    0.79
+   ],
+   "sigma_a_mm": [
+    0.84,
+    2.04,
+    0.79
+   ],
+   "sigma_jack_mm": [
+    0.3,
+    0.66,
+    0.47
+   ],
+   "sigma_n_mm": 1.87,
+   "normal": [
+    -0.432,
+    0.897,
+    0.09
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 5.0,
+    "q34L": 3.2,
+    "q34R": 0.5
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 0.9783177013335944,
+    "ys": [
+     154.1523741040089,
+     153.76137622673824,
+     154.5646192267613,
+     154.73969392807183
+    ]
+   },
+   "rel_mm": [
+    -7.52,
+    9.63,
+    -69.73
+   ],
+   "uv_front_plane": [
+    760.5,
+    951.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 1.34,
+     "sigma": 2.04,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.17,
+     "model_mm": null,
+     "tool_xz_model_depth_mm": 0.6,
+     "tool_xz_flat_depth_mm": 2.85
+    },
+    "foldB": {
+     "tool_mm": 0.55,
+     "model_mm": null,
+     "tool_xz_model_depth_mm": 0.99,
+     "tool_xz_flat_depth_mm": 4.15
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": 1.34,
+   "final_sigma_y_mm": 2.04,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -7.52,
+    154.15,
+    1527.78
+   ]
+  },
+  {
+   "id": "tragus_R",
+   "name": "tragus_R",
+   "type": "fixed",
+   "measures_ref": "F9",
+   "side": "R",
+   "mirror": "tragus_L",
+   "region": "ear",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": null,
+    "q34L": null,
+    "q34R": [
+     371.0,
+     640.0,
+     10.0,
+     10.0
+    ],
+    "side": [
+     672.0,
+     643.0,
+     7.6,
+     7.6
+    ]
+   },
+   "xyz_mm": [
+    74.43,
+    66.91,
+    1583.64
+   ],
+   "model_xyz_mm": [
+    73.2,
+    66.63,
+    1579.64
+   ],
+   "delta_mm": [
+    1.24,
+    0.27,
+    4.01
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -1.24,
+    -0.27,
+    -4.01
+   ],
+   "delta_n_mm": -0.21,
+   "delta_y_surface_mm": 22.08,
+   "sigma_mm": [
+    2.52,
+    2.89,
+    2.26
+   ],
+   "sigma_a_mm": [
+    2.52,
+    2.89,
+    2.26
+   ],
+   "sigma_jack_mm": [
+    0.2,
+    0.6,
+    0.1
+   ],
+   "sigma_n_mm": 2.49,
+   "normal": [
+    0.933,
+    0.098,
+    -0.346
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "q34R": 2.2,
+    "side": 5.3
+   },
+   "n_views": 2,
+   "jackknife": {
+    "n": 2,
+    "range_y": 1.2021287146861823,
+    "ys": [
+     67.04511784840719,
+     65.842989133721
+    ]
+   },
+   "rel_mm": [
+    74.43,
+    -77.61,
+    -13.86
+   ],
+   "uv_front_plane": [
+    303.7,
+    650.6
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 0.27,
+     "sigma": 2.89,
+     "n_views": 2
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.98,
+     "model_mm": 2.76,
+     "tool_xz_model_depth_mm": 0.09,
+     "tool_xz_flat_depth_mm": 29.61
+    }
+   },
+   "holdout_improved": false,
+   "manual": null,
+   "final_delta_y_mm": 0.27,
+   "final_sigma_y_mm": 2.89,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    74.43,
+    66.91,
+    1583.64
+   ]
+  },
+  {
+   "id": "tragus_L",
+   "name": "tragus_L",
+   "type": "fixed",
+   "measures_ref": "F9",
+   "side": "L",
+   "mirror": "tragus_R",
+   "region": "ear",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": null,
+    "q34L": [
+     1086.0,
+     662.0,
+     10.0,
+     10.0
+    ],
+    "q34R": null,
+    "side": null
+   },
+   "xyz_mm": [
+    -74.05,
+    65.97,
+    1581.52
+   ],
+   "model_xyz_mm": [
+    -73.3,
+    66.63,
+    1579.69
+   ],
+   "delta_mm": [
+    -0.75,
+    -0.66,
+    1.83
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    0.75,
+    0.66,
+    -1.83
+   ],
+   "delta_n_mm": 0.55,
+   "delta_y_surface_mm": 23.91,
+   "sigma_mm": [
+    2.55,
+    3.5,
+    2.47
+   ],
+   "sigma_a_mm": [
+    2.55,
+    3.5,
+    2.47
+   ],
+   "sigma_jack_mm": null,
+   "sigma_n_mm": 2.56,
+   "normal": [
+    -0.993,
+    0.081,
+    -0.081
+   ],
+   "grade": "D",
+   "reproj_px": {
+    "q34L": 10.9
+   },
+   "n_views": 1,
+   "jackknife": null,
+   "rel_mm": [
+    -74.05,
+    -78.55,
+    -15.99
+   ],
+   "uv_front_plane": [
+    1133.8,
+    651.6
+   ],
+   "uv_front_plane_src": "front 相機投影",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": -0.66,
+     "sigma": 3.5,
+     "n_views": 1
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": -0.66,
+   "final_sigma_y_mm": 3.5,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -74.05,
+    65.97,
+    1581.52
+   ]
+  },
+  {
+   "id": "ear_bot_R",
+   "name": "ear_bot_R",
+   "type": "fixed",
+   "measures_ref": "F9/S6",
+   "side": "R",
+   "mirror": "ear_bot_L",
+   "region": "ear",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     317.0,
+     786.5,
+     8.0,
+     8.0
+    ],
+    "q34L": null,
+    "q34R": [
+     371.5,
+     775.0,
+     7.6,
+     7.6
+    ],
+    "side": [
+     669.0,
+     775.0,
+     7.6,
+     7.6
+    ]
+   },
+   "xyz_mm": [
+    71.99,
+    62.03,
+    1558.18
+   ],
+   "model_xyz_mm": [
+    66.24,
+    57.99,
+    1545.0
+   ],
+   "delta_mm": [
+    5.75,
+    4.04,
+    13.18
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    -5.75,
+    -4.04,
+    -13.18
+   ],
+   "delta_n_mm": 4.04,
+   "delta_y_surface_mm": 12.12,
+   "sigma_mm": [
+    1.81,
+    2.96,
+    2.27
+   ],
+   "sigma_a_mm": [
+    1.81,
+    2.96,
+    2.27
+   ],
+   "sigma_jack_mm": [
+    1.58,
+    1.31,
+    1.69
+   ],
+   "sigma_n_mm": 2.96,
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 6.9,
+    "q34R": 2.1,
+    "side": 6.9
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 1.966628559231907,
+    "ys": [
+     61.68123076820413,
+     61.22413684264012,
+     61.94879669406541,
+     59.9821681348335
+    ]
+   },
+   "rel_mm": [
+    71.99,
+    -82.49,
+    -39.33
+   ],
+   "uv_front_plane": [
+    317.0,
+    786.5
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 4.04,
+     "sigma": 2.96,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldA": {
+     "tool_mm": 0.8,
+     "model_mm": 7.59,
+     "tool_xz_model_depth_mm": 0.08,
+     "tool_xz_flat_depth_mm": 34.48
+    }
+   },
+   "holdout_improved": false,
+   "manual": null,
+   "final_delta_y_mm": 4.04,
+   "final_sigma_y_mm": 2.96,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    71.99,
+    62.03,
+    1558.18
+   ]
+  },
+  {
+   "id": "ear_bot_L",
+   "name": "ear_bot_L",
+   "type": "fixed",
+   "measures_ref": "F9/S6",
+   "side": "L",
+   "mirror": "ear_bot_R",
+   "region": "ear",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     1116.0,
+     785.0,
+     8.0,
+     8.0
+    ],
+    "q34L": [
+     1067.0,
+     772.0,
+     7.6,
+     7.6
+    ],
+    "q34R": null,
+    "side": null
+   },
+   "xyz_mm": [
+    -70.08,
+    61.29,
+    1558.39
+   ],
+   "model_xyz_mm": [
+    -66.32,
+    58.08,
+    1545.0
+   ],
+   "delta_mm": [
+    -3.76,
+    3.21,
+    13.39
+   ],
+   "delta_ref": "named",
+   "err_mm": [
+    3.76,
+    -3.21,
+    -13.39
+   ],
+   "delta_n_mm": 2.35,
+   "delta_y_surface_mm": 3.89,
+   "sigma_mm": [
+    1.84,
+    3.47,
+    2.39
+   ],
+   "sigma_a_mm": [
+    1.84,
+    3.47,
+    2.39
+   ],
+   "sigma_jack_mm": [
+    0.1,
+    0.76,
+    0.51
+   ],
+   "sigma_n_mm": 1.95,
+   "normal": [
+    -0.967,
+    0.208,
+    -0.146
+   ],
+   "grade": "D",
+   "reproj_px": {
+    "front": 4.3,
+    "q34L": 7.6
+   },
+   "n_views": 2,
+   "jackknife": {
+    "n": 2,
+    "range_y": 1.5148786970970036,
+    "ys": [
+     61.228990493273415,
+     59.71411179617641
+    ]
+   },
+   "rel_mm": [
+    -70.08,
+    -83.23,
+    -39.12
+   ],
+   "uv_front_plane": [
+    1116.0,
+    785.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 3.21,
+     "sigma": 3.47,
+     "n_views": 2
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 6.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": {
+    "foldB": {
+     "tool_mm": 1.16,
+     "model_mm": 6.57,
+     "tool_xz_model_depth_mm": 1.18,
+     "tool_xz_flat_depth_mm": 29.2
+    }
+   },
+   "holdout_improved": true,
+   "manual": null,
+   "final_delta_y_mm": 3.21,
+   "final_sigma_y_mm": 3.47,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -70.08,
+    61.29,
+    1558.39
+   ]
+  },
+  {
+   "id": "ear_top_R",
+   "name": "ear_top_R",
+   "type": "contour",
+   "measures_ref": "F9/S6",
+   "side": "R",
+   "mirror": "ear_top_L",
+   "region": "ear",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     215.0,
+     480.0,
+     20.0,
+     20.0
+    ],
+    "q34L": null,
+    "q34R": [
+     256.0,
+     489.0,
+     20.0,
+     20.0
+    ],
+    "side": [
+     570.0,
+     490.0,
+     20.0,
+     20.0
+    ]
+   },
+   "xyz_mm": [
+    77.48,
+    42.18,
+    1608.0
+   ],
+   "model_xyz_mm": [
+    77.48,
+    42.18,
+    1608.0
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": 68.0,
+     "dv_px": -42.3,
+     "du_mm": 12.13,
+     "dv_mm": -7.55,
+     "e_mm": 14.29,
+     "kind": "點",
+     "in_camera_fit": false
+    },
+    "q34R": {
+     "du_px": 45.9,
+     "dv_px": -13.3,
+     "du_mm": 8.74,
+     "dv_mm": -2.53,
+     "e_mm": 9.1,
+     "kind": "點",
+     "in_camera_fit": false
+    },
+    "side": {
+     "du_px": -7.0,
+     "dv_px": 27.5,
+     "du_mm": -1.55,
+     "dv_mm": 6.08,
+     "e_mm": 6.28,
+     "kind": "點",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": [
+    77.48,
+    -102.34,
+    10.49
+   ],
+   "uv_front_plane": [
+    215.0,
+    480.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    77.48,
+    42.18,
+    1608.0
+   ]
+  },
+  {
+   "id": "ear_top_L",
+   "name": "ear_top_L",
+   "type": "contour",
+   "measures_ref": "F9/S6",
+   "side": "L",
+   "mirror": "ear_top_R",
+   "region": "ear",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     1200.0,
+     474.0,
+     20.0,
+     20.0
+    ],
+    "q34L": [
+     1172.0,
+     472.0,
+     20.0,
+     20.0
+    ],
+    "q34R": null,
+    "side": null
+   },
+   "xyz_mm": [
+    -77.37,
+    41.93,
+    1608.0
+   ],
+   "model_xyz_mm": [
+    -77.37,
+    41.93,
+    1608.0
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": -49.3,
+     "dv_px": -50.8,
+     "du_mm": -8.79,
+     "dv_mm": -9.06,
+     "e_mm": 12.62,
+     "kind": "點",
+     "in_camera_fit": false
+    },
+    "q34L": {
+     "du_px": -32.0,
+     "dv_px": 9.4,
+     "du_mm": -5.97,
+     "dv_mm": 1.75,
+     "e_mm": 6.22,
+     "kind": "點",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": [
+    -77.37,
+    -102.59,
+    10.49
+   ],
+   "uv_front_plane": [
+    1200.0,
+    474.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -77.37,
+    41.93,
+    1608.0
+   ]
+  },
+  {
+   "id": "gonion_R",
+   "name": "gonion_R",
+   "type": "contour",
+   "measures_ref": "W2/C4/A9",
+   "side": "R",
+   "mirror": "gonion_L",
+   "region": "jaw",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     400.0,
+     1010.0,
+     20.0,
+     20.0
+    ],
+    "q34L": null,
+    "q34R": [
+     478.0,
+     972.0,
+     20.0,
+     20.0
+    ],
+    "side": [
+     760.0,
+     960.0,
+     24.0,
+     24.0
+    ]
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": null,
+     "dv_px": null,
+     "du_mm": null,
+     "dv_mm": 0.0,
+     "e_mm": null,
+     "kind": "輪廓寬",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": null,
+   "uv_front_plane": [
+    400.0,
+    1010.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "gonion_L",
+   "name": "gonion_L",
+   "type": "contour",
+   "measures_ref": "W2/C4/A9",
+   "side": "L",
+   "mirror": "gonion_R",
+   "region": "jaw",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     1012.0,
+     1010.0,
+     20.0,
+     20.0
+    ],
+    "q34L": [
+     1028.0,
+     928.0,
+     20.0,
+     20.0
+    ],
+    "q34R": null,
+    "side": null
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": -26.8,
+     "dv_px": 7.6,
+     "du_mm": -4.77,
+     "dv_mm": 0.0,
+     "e_mm": 4.77,
+     "kind": "輪廓寬",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": null,
+   "uv_front_plane": [
+    1012.0,
+    1010.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "cheek_R",
+   "name": "cheek_R",
+   "type": "contour",
+   "measures_ref": "G10/C6",
+   "side": "R",
+   "mirror": "cheek_L",
+   "region": "cheek",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     391.0,
+     985.0,
+     17.14,
+     17.14
+    ],
+    "q34L": null,
+    "q34R": null,
+    "side": null
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": null,
+     "dv_px": null,
+     "du_mm": null,
+     "dv_mm": 0.0,
+     "e_mm": null,
+     "kind": "輪廓寬",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": null,
+   "uv_front_plane": [
+    391.0,
+    985.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "cheek_L",
+   "name": "cheek_L",
+   "type": "contour",
+   "measures_ref": "G10/C6",
+   "side": "L",
+   "mirror": "cheek_R",
+   "region": "cheek",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     1026.0,
+     985.0,
+     17.14,
+     17.14
+    ],
+    "q34L": null,
+    "q34R": null,
+    "side": null
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "audit_2d": {
+    "front": {
+     "du_px": -18.8,
+     "dv_px": 7.1,
+     "du_mm": -3.35,
+     "dv_mm": 0.0,
+     "e_mm": 3.35,
+     "kind": "輪廓寬",
+     "in_camera_fit": false
+    }
+   },
+   "rel_mm": null,
+   "uv_front_plane": [
+    1026.0,
+    985.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "brow_head_R",
+   "name": "brow_head_R",
+   "type": "soft",
+   "measures_ref": "F11",
+   "side": "R",
+   "mirror": "brow_head_L",
+   "region": "brow",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     635.0,
+     515.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     456.0,
+     489.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     900.0,
+     489.0,
+     15.0,
+     15.0
+    ],
+    "side": [
+     1139.0,
+     482.0,
+     15.0,
+     15.0
+    ]
+   },
+   "xyz_mm": [
+    10.96,
+    159.77,
+    1607.25
+   ],
+   "model_xyz_mm": null,
+   "delta_mm": [
+    0.0,
+    9.22,
+    0.0
+   ],
+   "delta_ref": "surface@measured",
+   "err_mm": [
+    -0.0,
+    -9.22,
+    -0.0
+   ],
+   "delta_n_mm": 7.92,
+   "delta_y_surface_mm": 9.22,
+   "sigma_mm": [
+    1.48,
+    2.78,
+    1.4
+   ],
+   "sigma_a_mm": [
+    1.48,
+    2.78,
+    1.4
+   ],
+   "sigma_jack_mm": [
+    1.01,
+    2.05,
+    0.23
+   ],
+   "sigma_n_mm": 2.49,
+   "normal": [
+    0.108,
+    0.859,
+    -0.501
+   ],
+   "grade": "C",
+   "reproj_px": {
+    "front": 12.7,
+    "q34L": 1.5,
+    "q34R": 10.9,
+    "side": 7.3
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 2.879420288945255,
+    "ys": [
+     159.05871018036646,
+     158.73777942771747,
+     158.89294287959427,
+     161.61719971666272
+    ]
+   },
+   "rel_mm": [
+    10.96,
+    15.25,
+    9.74
+   ],
+   "uv_front_plane": [
+    635.0,
+    515.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 9.22,
+     "sigma": 2.78,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 8.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 9.22,
+   "final_sigma_y_mm": 2.78,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    10.96,
+    159.77,
+    1607.25
+   ]
+  },
+  {
+   "id": "brow_head_L",
+   "name": "brow_head_L",
+   "type": "soft",
+   "measures_ref": "F11",
+   "side": "L",
+   "mirror": "brow_head_R",
+   "region": "brow",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     775.0,
+     512.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     556.0,
+     472.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     991.0,
+     489.0,
+     15.0,
+     15.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -10.94,
+    159.86,
+    1607.65
+   ],
+   "model_xyz_mm": null,
+   "delta_mm": [
+    0.0,
+    9.05,
+    0.0
+   ],
+   "delta_ref": "surface@measured",
+   "err_mm": [
+    -0.0,
+    -9.05,
+    -0.0
+   ],
+   "delta_n_mm": 7.82,
+   "delta_y_surface_mm": 9.05,
+   "sigma_mm": [
+    1.48,
+    3.04,
+    1.47
+   ],
+   "sigma_a_mm": [
+    1.48,
+    3.04,
+    1.47
+   ],
+   "sigma_jack_mm": [
+    1.1,
+    2.02,
+    0.49
+   ],
+   "sigma_n_mm": 2.73,
+   "normal": [
+    -0.103,
+    0.865,
+    -0.491
+   ],
+   "grade": "D",
+   "reproj_px": {
+    "front": 7.0,
+    "q34L": 18.0,
+    "q34R": 5.5
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 3.145992817164313,
+    "ys": [
+     159.21050267436738,
+     158.3349620863644,
+     159.1685607739222,
+     161.48095490352873
+    ]
+   },
+   "rel_mm": [
+    -10.94,
+    15.34,
+    10.14
+   ],
+   "uv_front_plane": [
+    775.0,
+    512.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 9.05,
+     "sigma": 3.04,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 8.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 9.05,
+   "final_sigma_y_mm": 3.04,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -10.94,
+    159.86,
+    1607.65
+   ]
+  },
+  {
+   "id": "brow_tail_R",
+   "name": "brow_tail_R",
+   "type": "soft",
+   "measures_ref": "F11",
+   "side": "R",
+   "mirror": "brow_tail_L",
+   "region": "brow",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     380.0,
+     490.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     278.0,
+     461.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     594.0,
+     467.0,
+     15.0,
+     15.0
+    ],
+    "side": [
+     997.0,
+     466.0,
+     25.0,
+     25.0
+    ]
+   },
+   "xyz_mm": [
+    58.69,
+    134.27,
+    1612.68
+   ],
+   "model_xyz_mm": null,
+   "delta_mm": [
+    0.0,
+    4.54,
+    0.0
+   ],
+   "delta_ref": "surface@measured",
+   "err_mm": [
+    -0.0,
+    -4.54,
+    -0.0
+   ],
+   "delta_n_mm": 2.09,
+   "delta_y_surface_mm": 4.54,
+   "sigma_mm": [
+    1.57,
+    3.11,
+    1.45
+   ],
+   "sigma_a_mm": [
+    1.57,
+    3.11,
+    1.45
+   ],
+   "sigma_jack_mm": [
+    0.62,
+    1.58,
+    0.42
+   ],
+   "sigma_n_mm": 1.99,
+   "normal": [
+    0.876,
+    0.46,
+    0.147
+   ],
+   "grade": "D",
+   "reproj_px": {
+    "front": 5.5,
+    "q34L": 6.5,
+    "q34R": 8.4,
+    "side": 18.7
+   },
+   "n_views": 4,
+   "jackknife": {
+    "n": 4,
+    "range_y": 2.5603595163003092,
+    "ys": [
+     134.50308707896147,
+     134.28954947309035,
+     135.5103179478435,
+     132.9499584315432
+    ]
+   },
+   "rel_mm": [
+    58.69,
+    -10.25,
+    15.17
+   ],
+   "uv_front_plane": [
+    380.0,
+    490.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 4.54,
+     "sigma": 3.11,
+     "n_views": 4
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 8.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 4.54,
+   "final_sigma_y_mm": 3.11,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    58.69,
+    134.27,
+    1612.68
+   ]
+  },
+  {
+   "id": "brow_tail_L",
+   "name": "brow_tail_L",
+   "type": "soft",
+   "measures_ref": "F11",
+   "side": "L",
+   "mirror": "brow_tail_R",
+   "region": "brow",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     1040.0,
+     482.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     861.0,
+     467.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     1150.0,
+     456.0,
+     15.0,
+     15.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -58.64,
+    133.6,
+    1612.37
+   ],
+   "model_xyz_mm": null,
+   "delta_mm": [
+    0.0,
+    3.55,
+    0.0
+   ],
+   "delta_ref": "surface@measured",
+   "err_mm": [
+    -0.0,
+    -3.55,
+    -0.0
+   ],
+   "delta_n_mm": 1.67,
+   "delta_y_surface_mm": 3.55,
+   "sigma_mm": [
+    1.56,
+    3.31,
+    1.49
+   ],
+   "sigma_a_mm": [
+    1.56,
+    3.31,
+    1.49
+   ],
+   "sigma_jack_mm": [
+    0.41,
+    1.36,
+    0.46
+   ],
+   "sigma_n_mm": 2.08,
+   "normal": [
+    -0.873,
+    0.47,
+    0.131
+   ],
+   "grade": "D",
+   "reproj_px": {
+    "front": 3.9,
+    "q34L": 3.5,
+    "q34R": 2.1
+   },
+   "n_views": 3,
+   "jackknife": {
+    "n": 4,
+    "range_y": 2.120613594354637,
+    "ys": [
+     133.90653821985887,
+     133.28693119572202,
+     134.8198433427048,
+     132.69922974835015
+    ]
+   },
+   "rel_mm": [
+    -58.64,
+    -10.92,
+    14.86
+   ],
+   "uv_front_plane": [
+    1040.0,
+    482.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "ba_front_side_q34",
+     "est_dy": 3.55,
+     "sigma": 3.31,
+     "n_views": 3
+    },
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": 8.0,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": 3.55,
+   "final_sigma_y_mm": 3.31,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -58.64,
+    133.6,
+    1612.37
+   ]
+  },
+  {
+   "id": "brow_peak_R",
+   "name": "brow_peak_R",
+   "type": "excluded",
+   "measures_ref": "F11",
+   "side": "R",
+   "mirror": "brow_peak_L",
+   "region": "brow",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     515.0,
+     450.0,
+     35.71,
+     35.71
+    ],
+    "q34L": [
+     361.0,
+     444.0,
+     35.71,
+     35.71
+    ],
+    "q34R": [
+     750.0,
+     444.0,
+     35.71,
+     35.71
+    ],
+    "side": [
+     1082.0,
+     447.0,
+     41.67,
+     41.67
+    ]
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": null,
+   "uv_front_plane": [
+    515.0,
+    450.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "brow_peak_L",
+   "name": "brow_peak_L",
+   "type": "excluded",
+   "measures_ref": "F11",
+   "side": "L",
+   "mirror": "brow_peak_R",
+   "region": "brow",
+   "mpfb_bind": null,
+   "model_src": null,
+   "uv": {
+    "front": [
+     890.0,
+     450.0,
+     35.71,
+     35.71
+    ],
+    "q34L": [
+     683.0,
+     439.0,
+     35.71,
+     35.71
+    ],
+    "q34R": [
+     1078.0,
+     444.0,
+     35.71,
+     35.71
+    ],
+    "side": null
+   },
+   "xyz_mm": null,
+   "model_xyz_mm": null,
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": null,
+   "uv_front_plane": [
+    890.0,
+    450.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": null
+  },
+  {
+   "id": "pupil_R",
+   "name": "pupil_R",
+   "type": "excluded",
+   "measures_ref": "-",
+   "side": "R",
+   "mirror": "pupil_L",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     525.0,
+     572.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     381.0,
+     558.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     761.0,
+     553.0,
+     15.0,
+     15.0
+    ],
+    "side": [
+     1080.0,
+     558.0,
+     15.0,
+     15.0
+    ]
+   },
+   "xyz_mm": [
+    31.84,
+    144.5,
+    1597.51
+   ],
+   "model_xyz_mm": [
+    31.84,
+    144.5,
+    1597.51
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": [
+    31.84,
+    -0.02,
+    0.0
+   ],
+   "uv_front_plane": [
+    525.0,
+    572.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    31.84,
+    144.5,
+    1597.51
+   ]
+  },
+  {
+   "id": "pupil_L",
+   "name": "pupil_L",
+   "type": "excluded",
+   "measures_ref": "-",
+   "side": "L",
+   "mirror": "pupil_R",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     883.0,
+     572.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     700.0,
+     561.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     1056.0,
+     553.0,
+     15.0,
+     15.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -31.87,
+    144.54,
+    1597.51
+   ],
+   "model_xyz_mm": [
+    -31.87,
+    144.54,
+    1597.51
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": [
+    -31.87,
+    0.02,
+    0.0
+   ],
+   "uv_front_plane": [
+    883.0,
+    572.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -31.87,
+    144.54,
+    1597.51
+   ]
+  },
+  {
+   "id": "lid_top_R",
+   "name": "lid_top_R",
+   "type": "excluded",
+   "measures_ref": "-",
+   "side": "R",
+   "mirror": "lid_top_L",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     525.0,
+     543.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     381.0,
+     540.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     761.0,
+     534.0,
+     15.0,
+     15.0
+    ],
+    "side": [
+     1078.0,
+     540.0,
+     15.0,
+     15.0
+    ]
+   },
+   "xyz_mm": [
+    31.84,
+    144.5,
+    1601.26
+   ],
+   "model_xyz_mm": [
+    31.84,
+    144.5,
+    1601.26
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": [
+    31.84,
+    -0.02,
+    3.75
+   ],
+   "uv_front_plane": [
+    525.0,
+    543.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    31.84,
+    144.5,
+    1601.26
+   ]
+  },
+  {
+   "id": "lid_top_L",
+   "name": "lid_top_L",
+   "type": "excluded",
+   "measures_ref": "-",
+   "side": "L",
+   "mirror": "lid_top_R",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     883.0,
+     543.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     700.0,
+     540.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     1056.0,
+     535.0,
+     15.0,
+     15.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -31.87,
+    144.54,
+    1601.51
+   ],
+   "model_xyz_mm": [
+    -31.87,
+    144.54,
+    1601.51
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": [
+    -31.87,
+    0.02,
+    4.0
+   ],
+   "uv_front_plane": [
+    883.0,
+    543.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -31.87,
+    144.54,
+    1601.51
+   ]
+  },
+  {
+   "id": "lid_bot_R",
+   "name": "lid_bot_R",
+   "type": "excluded",
+   "measures_ref": "-",
+   "side": "R",
+   "mirror": "lid_bot_L",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     525.0,
+     600.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     381.0,
+     583.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     761.0,
+     580.0,
+     15.0,
+     15.0
+    ],
+    "side": [
+     1078.0,
+     575.0,
+     15.0,
+     15.0
+    ]
+   },
+   "xyz_mm": [
+    31.84,
+    144.5,
+    1593.26
+   ],
+   "model_xyz_mm": [
+    31.84,
+    144.5,
+    1593.26
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": [
+    31.84,
+    -0.02,
+    -4.25
+   ],
+   "uv_front_plane": [
+    525.0,
+    600.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    31.84,
+    144.5,
+    1593.26
+   ]
+  },
+  {
+   "id": "lid_bot_L",
+   "name": "lid_bot_L",
+   "type": "excluded",
+   "measures_ref": "-",
+   "side": "L",
+   "mirror": "lid_bot_R",
+   "region": "eye",
+   "mpfb_bind": null,
+   "model_src": "probe",
+   "uv": {
+    "front": [
+     883.0,
+     600.0,
+     15.0,
+     15.0
+    ],
+    "q34L": [
+     700.0,
+     588.0,
+     15.0,
+     15.0
+    ],
+    "q34R": [
+     1056.0,
+     578.0,
+     15.0,
+     15.0
+    ],
+    "side": null
+   },
+   "xyz_mm": [
+    -31.87,
+    144.54,
+    1593.26
+   ],
+   "model_xyz_mm": [
+    -31.87,
+    144.54,
+    1593.26
+   ],
+   "delta_mm": null,
+   "delta_n_mm": null,
+   "sigma_mm": null,
+   "sigma_n_mm": null,
+   "grade": "D",
+   "rel_mm": [
+    -31.87,
+    0.02,
+    -4.25
+   ],
+   "uv_front_plane": [
+    883.0,
+    600.0
+   ],
+   "uv_front_plane_src": "front 標點",
+   "sources": [
+    {
+     "kind": "prior_model",
+     "est_dy": 0.0,
+     "sigma": null,
+     "grade": "D"
+    }
+   ],
+   "conflict": false,
+   "holdout": null,
+   "holdout_improved": null,
+   "manual": null,
+   "final_delta_y_mm": null,
+   "final_sigma_y_mm": null,
+   "use_for_sculpt": false,
+   "final_xyz_mm": [
+    -31.87,
+    144.54,
+    1593.26
+   ]
+  }
+ ]
+}

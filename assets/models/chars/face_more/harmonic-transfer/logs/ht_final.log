@@ -1,0 +1,11 @@
+ict            固定點  0.55／P90  2.46 | 中線 RMS  1.39 | 正面深度 中  1.23／P90  2.98／RMS  4.63（偏 +0.23，涵蓋 1.00）  ‖ 中性模型：固定 1.72／3.59 中線 4.10 面 2.07／6.36
+harmonic       固定點  0.65／P90  3.48 | 中線 RMS  1.51 | 正面深度 中  1.38／P90  3.55／RMS  4.16（偏 -0.08，涵蓋 1.00）  ‖ 中性模型：固定 1.72／3.59 中線 4.10 面 2.07／6.36
+closest        固定點  0.54／P90  3.52 | 中線 RMS  6.48 | 正面深度 中  1.54／P90  4.64／RMS  5.13（偏 -0.75，涵蓋 1.00）  ‖ 中性模型：固定 1.72／3.59 中線 4.10 面 2.07／6.36
+轉換損失（轉後 − ICT） {'harmonic': {'fixed_med': 0.1, 'fixed_p90': 1.02, 'mid_rms': 0.12, 'surf_med': 0.15, 'surf_p90': 0.57}, 'closest': {'fixed_med': -0.01, 'fixed_p90': 1.06, 'mid_rms': 5.09, 'surf_med': 0.31, 'surf_p90': 1.66}}
+轉換損失（轉後 − ICT） {'harmonic': {'fixed_med': -0.48, 'fixed_p90': 0.46, 'mid_rms': 0.02, 'surf_med': 0.29, 'surf_p90': 0.59}, 'closest': {'fixed_med': -1.55, 'fixed_p90': -0.72, 'mid_rms': 2.54, 'surf_med': 0.36, 'surf_p90': 1.54}}
+轉換損失（轉後 − ICT） {'harmonic': {'fixed_med': 0.17, 'fixed_p90': 0.3, 'mid_rms': 0.28, 'surf_med': 0.15, 'surf_p90': 0.69}, 'closest': {'fixed_med': 0.02, 'fixed_p90': 1.48, 'mid_rms': 5.09, 'surf_med': 0.3, 'surf_p90': 1.7}}
+主角：ict3dmm（ICT 拓樸 26719 頂點）→ MPFB 01-hero 頭頸 6360 頂點；圓盤 MPFB 3438／ICT 4829 頂點，摺疊三角形 3／12；開口環對應 0 個；焊接接縫頂點 74；取樣 3034、落洞跟鄰點位移 404；3D 翻面三角形 815；外圍貼面 219／1166；圓盤頂點到 ICT 表面距離 中位 0.000／P99 3.888 mm；相對原本 MPFB 位移 中位 6.96／P90 15.90／最大 28.45 mm
+存 /fm/out/harmonic-transfer/01-hero_leveling.glb 改動頂點 5923
+改名 → /fm/out/harmonic-transfer/01-hero_harmonic-transfer.glb
+harmonic-transfer/eval_test_ba.json [('v01', 1824), ('v02', 769), ('v03', 760), ('v04', 744)]
+harmonic-transfer/eval_lee_ba.json [('lee', 810)]

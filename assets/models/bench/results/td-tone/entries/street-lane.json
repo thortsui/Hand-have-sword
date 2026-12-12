@@ -1,0 +1,59 @@
+{
+ "id": "street-lane",
+ "name": "商店街・林蔭段枯木",
+ "group": "場景（商店街 street.glb）",
+ "kind": "scene",
+ "tag": "td-tone",
+ "model": "assets/models/bench/methods/tone-density/tone_only/street.glb",
+ "tris": 76959,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:19:49",
+ "view": {
+  "loc": [
+   112.5,
+   -3.6,
+   1.8
+  ],
+  "yaw": -66.89,
+  "pitch": -8.37,
+  "lens": 26.0,
+  "fit_obj": null,
+  "fixed": true
+ },
+ "camera": {
+  "loc": [
+   112.5,
+   -3.6,
+   1.8
+  ],
+  "target": [
+   113.41,
+   -3.2117,
+   1.6544
+  ],
+  "lens": 26.0
+ },
+ "concept": "assets/concept/story-souls/scene-lane.jpeg",
+ "concept_status": "borrowed",
+ "scores": {
+  "layer_miou": 0.45630933435445353,
+  "depth_rho": 0.6493636409329329,
+  "struct": 0.8817151597441435,
+  "hist_inter": 0.33118730709876537,
+  "de_grid": 20.9165350691772,
+  "dL": 22.228926703808302,
+  "db": 1.2819249959596455,
+  "edge_c": 0.05662859980139027,
+  "edge_r": 0.10691410129096325,
+  "edge_ratio": 1.8879877246821568,
+  "sky_frac": 0.11741657021604938,
+  "sub": {
+   "lay": 0.4271822239240892,
+   "rho": 0.6493636409329329,
+   "struct": 0.7042878993603587,
+   "col": 0.4041369651846677,
+   "det": 0.5296644606989435
+  },
+  "total": 51.926521761832866
+ }
+}

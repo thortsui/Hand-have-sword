@@ -1,0 +1,138 @@
+{
+ "id": "ss-bat",
+ "align_iou": 0.6185,
+ "stations": 546,
+ "tris": 2608,
+ "parts": 11,
+ "parts_skipped": 1,
+ "mean_abs_loggain": 0.7257,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 876,
+   "st": 201,
+   "trend": [
+    0.383,
+    0.366,
+    0.324
+   ],
+   "conf_mean": 0.945
+  },
+  {
+   "part": "body",
+   "n": 108,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.137
+  },
+  {
+   "part": "head",
+   "n": 244,
+   "st": 58,
+   "trend": [
+    0.184,
+    0.166,
+    0.09
+   ],
+   "conf_mean": 0.946
+  },
+  {
+   "part": "head",
+   "n": 48,
+   "st": 10,
+   "trend": [
+    -1.197,
+    -1.02,
+    -0.45
+   ],
+   "conf_mean": 0.983
+  },
+  {
+   "part": "eyes",
+   "skip": true,
+   "n": 40,
+   "st": 11
+  },
+  {
+   "part": "wing_l",
+   "n": 148,
+   "st": 33,
+   "trend": [
+    -0.021,
+    0.109,
+    0.092
+   ],
+   "conf_mean": 0.913
+  },
+  {
+   "part": "wingtip_l",
+   "n": 375,
+   "st": 94,
+   "trend": [
+    0.362,
+    0.375,
+    0.313
+   ],
+   "conf_mean": 0.951
+  },
+  {
+   "part": "wingtip_l",
+   "n": 123,
+   "st": 11,
+   "trend": [
+    0.185,
+    0.377,
+    0.408
+   ],
+   "conf_mean": 0.659
+  },
+  {
+   "part": "wing_r",
+   "n": 148,
+   "st": 35,
+   "trend": [
+    0.183,
+    0.271,
+    0.232
+   ],
+   "conf_mean": 0.938
+  },
+  {
+   "part": "wingtip_r",
+   "n": 340,
+   "st": 78,
+   "trend": [
+    0.523,
+    0.539,
+    0.462
+   ],
+   "conf_mean": 0.937
+  },
+  {
+   "part": "wingtip_r",
+   "n": 158,
+   "st": 10,
+   "trend": [
+    0.131,
+    0.317,
+    0.351
+   ],
+   "conf_mean": 0.68
+  }
+ ]
+}

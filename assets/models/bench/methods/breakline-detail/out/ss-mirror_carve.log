@@ -1,0 +1,79 @@
+22:55:53 | INFO: Data are loaded, start creating Blender stuff
+22:55:53 | INFO: Blender create Mesh node pelvis
+22:55:53 | INFO: Blender create Mesh node body
+22:55:53 | INFO: Blender create Mesh node arm_l
+22:55:53 | INFO: Blender create Mesh node fore_l
+22:55:53 | INFO: Blender create Mesh node mirror_fa_l
+22:55:53 | INFO: Blender create Mesh node mirror_sh_l
+22:55:53 | INFO: Blender create Mesh node arm_r
+22:55:53 | INFO: Blender create Mesh node fore_r
+22:55:53 | INFO: Blender create Mesh node mirror_fa_r
+22:55:53 | INFO: Blender create Mesh node mirror_sh_r
+22:55:53 | INFO: Blender create Mesh node head
+22:55:53 | INFO: Blender create Mesh node mirror_face
+22:55:53 | INFO: Blender create Mesh node mirror_belly
+22:55:53 | INFO: Blender create Mesh node mirror_chest
+22:55:53 | INFO: Blender create Mesh node seam_core
+22:55:53 | INFO: Blender create Mesh node leg_l
+22:55:53 | INFO: Blender create Mesh node mirror_th_l
+22:55:53 | INFO: Blender create Mesh node shin_l
+22:55:53 | INFO: Blender create Mesh node leg_r
+22:55:53 | INFO: Blender create Mesh node mirror_th_r
+22:55:53 | INFO: Blender create Mesh node shin_r
+22:55:53 | INFO: Blender create Mesh node mirror_shin_r
+22:55:53 | INFO: glTF import finished in 0.02s
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:55:53 | INFO: Starting glTF 2.0 export
+22:55:53 | INFO: Extracting primitive: pelvis
+22:55:53 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:53 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+22:55:53 | INFO: Primitives created: 2
+22:55:53 | INFO: Extracting primitive: body
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: arm_l
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: fore_l
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: mirror_fa_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: mirror_sh_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: arm_r
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: fore_r
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: mirror_fa_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: mirror_sh_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: head
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: mirror_face
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: mirror_belly
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: mirror_chest
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: seam_core
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: leg_l
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: mirror_th_l
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: shin_l
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: leg_r
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: mirror_th_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Extracting primitive: shin_r
+22:55:54 | INFO: Primitives created: 2
+22:55:54 | INFO: Extracting primitive: mirror_shin_r
+22:55:54 | INFO: Primitives created: 1
+22:55:54 | INFO: Finished glTF 2.0 export in 0.05801200866699219 s
+
+[carve] {"runs": 157, "segs_front": 200, "seg_len_w": 1.93, "segs_mirror": 168, "side_cuts": 30, "snap_segs": 8, "id": "ss-mirror", "tris0": 5376, "tris1": 7812, "segs_done": 66, "segs_total": 368, "verts_moved": 268, "wid": 0.03306057280059824, "diag": 2.7550477333831864, "nonmanifold0": 0, "nonmanifold1": 0, "degen0": 0, "degen1": 0, "gain": 3.0, "sel_len": 2163.400000000001, "n_lines": 128, "params": {"crease": 0.0, "rdp": 1.0, "snap": 1.5, "w": 0.012, "depth": 1.0, "ridge": 0.8, "cavity": 0.55, "mirror": 1, "cap": 1.45}}
+Blender 4.3.2
+
+Blender quit
+

@@ -1,0 +1,61 @@
+方法 inner-contours：內部遮擋輪廓（鼻子壓在臉頰上、顴骨線）當 rim 約束（第 1 批「剪影的微分幾何」，2026-12-12，Claude）
+=======================================================================================================
+程式：src/face_more_inner-contours.py（驅動＋diag 診斷）、src/face_more_rimkit.py 的 inner_cons()（第 1 批共用）、
+     網格套用沿用 src/face_more_rim-poisson.py 的差分 Poisson（第 ④ 步選「當 rim-poisson 的額外點」）。
+     沒改共用 src、既有 GLB、facesite/index.html；沒 commit。不用 AI／神經網路（邊緣只用高斯模糊＋梯度）。
+DGX：~/projects/face-more（fm 容器），輸出 work/out/inner-contours/；算圖 sword-chars-blender/workspace/facemore/inner-contours/；全部經 facemethods_run.sh。
+
+一、方法（一步一步）
+ ① 模板（標準答案用 ICT m00、主角用正式主角頭）在 BA 相機下算 3/4 視角的遮擋輪廓：網格邊上法線·視線變號的點，
+    要「看得到」（往相機的射線沒打到網格）、而且「不在外剪影上」（沿外法線 4 px 還在臉的遮罩裡）。
+    只取鼻樑側面／鼻翼（|x|<24 mm、鼻下 3 mm～鼻根）；顴骨線（28<|x|<70、瞳孔下 8～45 mm）有做但最後關掉（見三）。
+ ② 照片灰階（高斯 1.2 px）沿預測輪廓的 2D 外法線 ±12 px 取梯度投影 |∇I·n₂|，乘 8 px 高斯先驗後取最大；
+    峰值要大於剖面中位數 2 倍，否則不用。位移 Δ＝k／s（mm）。
+ ③ 位移轉 rim 約束（同 rim-poisson 的法線式）：3D 點＝模板 rim 點＋像平面位移，法線＝Rᵀ[n₂,0]。
+ ④ 跟外剪影 rim 點一起進差分 Poisson（rim-poisson 的參數：3 輪、rad 12、wr 10）；也跑了「只用內輪廓」做對照。
+
+二、地理對應
+ - 暈渲圖／地形素描的「遮擋線（陡坎線）」：前面的山脊擋住後面的谷，那條線就是高程斷層；線的位置本身就是一個量測。
+ - 外剪影只拿得到地平線（最外圈），內部遮擋線拿得到「山脊在山谷前面」的資訊——鼻子跟臉頰的前後關係。
+
+三、偵測準不準（diag：每個偵測點，跟真值頭在同一相機下的 rim 比；位移＝真值 − 模板）
+                                          偵測誤差 中位   什麼都不改   P90    相關
+   調整組 鼻子（理想相機 FM_CAM=true）    1.16           1.50         4.77   0.23
+   調整組 鼻子（BA 相機）                 0.91           1.02         3.83   0.00
+   調整組 顴骨（BA）                      5.33           4.40         9.09   0.08（每顆頭只有 0～3 點）
+   驗收組 鼻子（BA，正式）                0.88           0.83         3.08   0.17
+   → 在灰黏土算圖上，梯度最大的位置跟真的遮擋輪廓只有弱相關；真值位移本身就小（模板 rim 離真臉 rim 中位 ~1 mm），
+     相機誤差（BA）把那一點訊號也蓋掉了。顴骨線在 3/4 照片上幾乎沒有可用的邊 → 關掉，只用鼻子。
+
+四、標準答案驗證（正式：FM_CAM=ba、不做 ICP、驗收組 v01～v04；指標同 SURVEY.txt 三、）
+                                     固定點 中位／P90   中線 RMS   正面深度 中位／P90
+   inner-contours（外剪影＋鼻子內輪廓） 1.33／3.24         1.73       1.70／4.80（RMS 6.60）
+   只用內輪廓（外剪影關掉）             1.71／3.59         4.02       2.05／6.27
+   rim-poisson（只用外剪影，對照）      1.12／3.28         1.71       1.72／4.87
+   中性模型（不量）                     1.72／3.59         4.10       2.07／6.36
+   點深度工具 h03                       1.0／3.0           2.0        （點籠面 RMS ~3.9）
+   ict3dmm                              0.55／2.5          1.4        1.2／3.0
+   krig                                 1.27／3.14         2.08       1.58／4.00
+   調整組 t01～t08：外＋鼻 1.44／3.97、2.44、2.00／5.06；只內 1.20／3.72、4.43、2.33／6.25；外＋鼻＋權重 3 1.49／4.38、2.44、2.01／5.04；
+     rim-poisson 1.34／3.92、2.49、2.06／5.19；模型 1.17／3.72、4.55、2.39／6.37。
+
+五、結論
+ - 加內輪廓對 rim-poisson 幾乎沒有幫助：正面深度 P90 好 0.07 mm、中線差 0.02、固定點中位數反而差 0.2。只用內輪廓跟中性模型幾乎一樣。
+ - 原因：(1) 偵測位移跟真值只有 0.17～0.23 的相關，誤差跟「不改」差不多；(2) 每張 3/4 只有 25～50 個點、集中在鼻子兩側，
+   而且鼻子的前後已經被側面剖面＋3/4 外剪影量到了；(3) 灰黏土算圖的明暗邊跟遮擋輪廓不完全同一條線（陰影、反光會偏）。
+ - 主角（AI 照片）：最後一輪鼻子內輪廓 3/4 左 33 點（|Δ| 中位 0.46 mm）、3/4 右 44 點（0.90 mm）；頂點位移中位 0.49、P90 4.65、最大 10.1 mm
+   （大部分來自外剪影，跟 rim-poisson 差不多）。AI 照片鼻翼常常畫了線條，邊緣比灰黏土多，但無法驗證是不是真的遮擋輪廓。
+ - 不建議單獨用；如果之後有照片「多光源」或更清楚的 3/4 鼻子剪影（例如 40～60° 的視角，鼻子會變外剪影），再考慮。
+
+六、檔案
+ - eval_test.json（正式）、eval_test_inneronly.json、eval_tune.json（最後一組＝權重 3）、rounds.txt（調整組全部）
+ - diag_ba.json（驗收組，偵測 vs 真值）、diag_true.json（調整組，理想相機，含顴骨）
+ - gt_v01_test.npz（v01 重建）
+ - hero/hero_inner-contours.npz（主角結果，含眼球）、hero/hero_model.npz、hero/hero_cons.npz（外＋內 rim 點，含偵測像素 uv）、hero/hero_stats.json
+ - inner-contours_proc.jpg、inner-contours_skin.jpg、renders/
+ - 網頁圖：scratchpad/facesite/img/inner-contours_proc.jpg、inner-contours_skin.jpg
+
+七、重跑
+  cd ~/projects/face-more
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_more_inner-contours.py gt --set test --tag test
+  （只內輪廓：--opts outer=0；顴骨：--opts icheek=1；診斷：diag --set test --opts icheek=0；主角：hero）

@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-tragedy",
+ "name": "劇情場景・悲劇現場",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "baseline",
+ "model": "assets/models/story-souls/scenes/tragedy_tex.gltf",
+ "tris": 7784,
+ "bench": "bench-1",
+ "time": "2026-12-12 14:23:37",
+ "view": {
+  "loc": [
+   -2.15,
+   -1.238,
+   2.7
+  ],
+  "yaw": -24.76,
+  "pitch": -19.85,
+  "lens": 18.0,
+  "fit_obj": 0.8115
+ },
+ "camera": {
+  "loc": [
+   -2.15,
+   -1.238,
+   2.7
+  ],
+  "target": [
+   -1.7561,
+   -0.3839,
+   2.3604
+  ],
+  "lens": 18.0
+ },
+ "concept": "assets/concept/story-souls/scene-tragedy.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.7213652868824835,
+  "depth_rho": 0.8931669872625821,
+  "struct": 0.900742551493778,
+  "hist_inter": 0.4387900270061728,
+  "de_grid": 9.800579632852905,
+  "dL": -13.385918856501918,
+  "db": -5.163831410961713,
+  "edge_c": 0.04632571996027805,
+  "edge_r": 0.01300893743793446,
+  "edge_ratio": 0.28081457663451237,
+  "sky_frac": 0.001880787037037037,
+  "sub": {
+   "lay": 0.868942144804139,
+   "rho": 0.8931669872625821,
+   "struct": 0.7518563787344451,
+   "col": 0.596887768092425,
+   "det": 0.28081457663451237
+  },
+  "total": 70.87296481284898
+ }
+}

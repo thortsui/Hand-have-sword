@@ -1,0 +1,146 @@
+{
+ "id": "ss-bat",
+ "align_iou": 0.6185,
+ "stations": 546,
+ "tris": 2608,
+ "parts": 11,
+ "parts_skipped": 1,
+ "mean_abs_loggain": 9.2397,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 15.0,
+  "gain_max": 6.0,
+  "keep_contrast": true,
+  "contrast_max": 2.5,
+  "krige": true,
+  "shrink": 40.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 876,
+   "st": 201,
+   "trend": [
+    7.102,
+    -0.112,
+    1.273
+   ],
+   "conf_mean": 0.945
+  },
+  {
+   "part": "body",
+   "n": 108,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.137
+  },
+  {
+   "part": "head",
+   "n": 244,
+   "st": 61,
+   "trend": [
+    4.524,
+    -0.357,
+    1.935
+   ],
+   "conf_mean": 0.946
+  },
+  {
+   "part": "head",
+   "n": 48,
+   "st": 10,
+   "trend": [
+    0.267,
+    -3.235,
+    -6.008
+   ],
+   "conf_mean": 0.983
+  },
+  {
+   "part": "eyes",
+   "skip": true,
+   "n": 40,
+   "st": 11
+  },
+  {
+   "part": "wing_l",
+   "n": 148,
+   "st": 34,
+   "trend": [
+    3.578,
+    -2.143,
+    0.226
+   ],
+   "conf_mean": 0.913
+  },
+  {
+   "part": "wingtip_l",
+   "n": 375,
+   "st": 94,
+   "trend": [
+    7.046,
+    -0.857,
+    1.435
+   ],
+   "conf_mean": 0.951
+  },
+  {
+   "part": "wingtip_l",
+   "n": 123,
+   "st": 12,
+   "trend": [
+    6.251,
+    -3.831,
+    -2.688
+   ],
+   "conf_mean": 0.666
+  },
+  {
+   "part": "wing_r",
+   "n": 148,
+   "st": 35,
+   "trend": [
+    5.396,
+    -1.691,
+    0.749
+   ],
+   "conf_mean": 0.938
+  },
+  {
+   "part": "wingtip_r",
+   "n": 340,
+   "st": 78,
+   "trend": [
+    8.996,
+    -0.949,
+    1.768
+   ],
+   "conf_mean": 0.937
+  },
+  {
+   "part": "wingtip_r",
+   "n": 158,
+   "st": 10,
+   "trend": [
+    5.789,
+    -3.818,
+    -2.766
+   ],
+   "conf_mean": 0.68
+  }
+ ]
+}

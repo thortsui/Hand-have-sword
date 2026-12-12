@@ -1,0 +1,77 @@
+time="2026-12-12T23:12:22+08:00" level=warning msg="No services to build"
+time="2026-12-12T23:12:22+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-6da26e8cc78e Creating 
+ Container sword-bench-blender-run-6da26e8cc78e Created 
+23:12:23 | INFO: Data are loaded, start creating Blender stuff
+23:12:23 | INFO: Blender create Mesh node tree_1
+23:12:23 | INFO: Blender create Mesh node tree_2
+23:12:23 | INFO: Blender create Mesh node tree_3
+23:12:23 | INFO: Blender create Mesh node tree_4
+23:12:23 | INFO: Blender create Mesh node stump_1
+23:12:23 | INFO: Blender create Mesh node stump_2
+23:12:23 | INFO: Blender create Mesh node rock_1
+23:12:23 | INFO: Blender create Mesh node rock_2
+23:12:23 | INFO: Blender create Mesh node rock_3
+23:12:23 | INFO: Blender create Mesh node rock_4
+23:12:23 | INFO: Blender create Mesh node lantern
+23:12:23 | INFO: Blender create Mesh node glow_lantern
+23:12:23 | INFO: Blender create Mesh node root_1
+23:12:23 | INFO: Blender create Mesh node root_2
+23:12:23 | INFO: glTF import finished in 0.02s
+[skyline] 單元 13 個，固定三角形 0，總三角形 8328，上限 11659
+[skyline] 起始目標 0.4798 [{'lm': 0.29399579056725106, 'rho': 0.5618974695921067, 'sky': 0.15644290123456792}]
+[skyline] 看得到／在視野附近的單元 3 個
+[skyline]   候選 75 個，不合法：{'保護區': 6, '複製:撞到其他物件': 7, '複製:保護區': 20}
+[skyline] 第 0 輪 scale tree_1 增益 0.0303 → J 0.5110（0 秒）
+[skyline]   候選 75 個，不合法：{'保護區': 5, '複製:撞到其他物件': 7, '複製:保護區': 20}
+[skyline] 第 1 輪 scale tree_1 增益 0.0148 → J 0.5267（0 秒）
+[skyline]   候選 75 個，不合法：{'保護區': 5, '縮放範圍': 1, '複製:撞到其他物件': 6, '複製:保護區': 21}
+[skyline] 第 2 輪 scale tree_2 增益 0.0037 → J 0.5313（1 秒）
+[skyline]   候選 75 個，不合法：{'保護區': 8, '縮放範圍': 1, '複製:撞到其他物件': 6, '複製:保護區': 21}
+[skyline] 第 3 輪 move tree_1 增益 0.0754 → J 0.6075（1 秒）
+[skyline]   候選 102 個，不合法：{'保護區': 8, '縮放範圍': 1, '複製:保護區': 46, '複製:撞到其他物件': 8}
+[skyline] 第 4 輪 move tree_1 增益 0.0045 → J 0.6121（1 秒）
+[skyline]   候選 102 個，不合法：{'保護區': 10, '縮放範圍': 1, '複製:保護區': 46, '複製:撞到其他物件': 8}
+[skyline] 第 5 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:12:24 | INFO: Starting glTF 2.0 export
+23:12:24 | INFO: Extracting primitive: tree_1
+23:12:24 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: tree_2
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: tree_3
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: tree_4
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: stump_1
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: stump_2
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: rock_1
+23:12:24 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: rock_2
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: rock_3
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: rock_4
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: lantern
+23:12:24 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:24 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:24 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:24 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:24 | INFO: Primitives created: 4
+23:12:24 | INFO: Extracting primitive: glow_lantern
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: root_1
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Extracting primitive: root_2
+23:12:24 | INFO: Primitives created: 1
+23:12:24 | INFO: Finished glTF 2.0 export in 0.11621522903442383 s
+
+[skyline] 完成：J 0.4798 → 0.6121，動作 5 個，三角形 8328 → 8328
+Blender 4.3.2
+
+Blender quit

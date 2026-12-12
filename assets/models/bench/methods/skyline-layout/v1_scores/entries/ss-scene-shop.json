@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-shop",
+ "name": "劇情場景・工藝品店",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "skyline-layout",
+ "model": "assets/models/bench/methods/skyline-layout/out/ss-scene-shop.glb",
+ "tris": 17158,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:48:23",
+ "view": {
+  "loc": [
+   -0.188,
+   -4.5,
+   1.775
+  ],
+  "yaw": 0.0,
+  "pitch": -0.62,
+  "lens": 26.0,
+  "fit_obj": 0.7671
+ },
+ "camera": {
+  "loc": [
+   -0.188,
+   -4.5,
+   1.775
+  ],
+  "target": [
+   -0.188,
+   -3.5001,
+   1.7642
+  ],
+  "lens": 26.0
+ },
+ "concept": "assets/concept/story-souls/scene-shop.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.6440682347288961,
+  "depth_rho": 0.8754008293080283,
+  "struct": 0.8894715676881871,
+  "hist_inter": 0.43293065200617276,
+  "de_grid": 11.992276071150517,
+  "dL": -15.472675993390633,
+  "db": -7.004761770505056,
+  "edge_c": 0.059496027805362464,
+  "edge_r": 0.01365441906653426,
+  "edge_ratio": 0.2295013561443772,
+  "sky_frac": 0.0,
+  "sub": {
+   "lay": 0.7401137245481602,
+   "rho": 0.8754008293080283,
+   "struct": 0.7236789192204679,
+   "col": 0.5665618751137049,
+   "det": 0.2295013561443772
+  },
+  "total": 65.39930375258871
+ }
+}

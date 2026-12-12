@@ -1,0 +1,87 @@
+time="2026-12-12T23:12:42+08:00" level=warning msg="No services to build"
+time="2026-12-12T23:12:42+08:00" level=warning msg="No services to build"
+ Container sword-bench-blender-run-d2654f0f94e6 Creating 
+ Container sword-bench-blender-run-d2654f0f94e6 Created 
+23:12:43 | INFO: Data are loaded, start creating Blender stuff
+23:12:43 | INFO: Blender create Mesh node ground
+23:12:43 | INFO: Blender create Mesh node curb
+23:12:43 | INFO: Blender create Mesh node puddles
+23:12:43 | INFO: Blender create Mesh node house_bakery
+23:12:43 | INFO: Blender create Mesh node glow_windows
+23:12:43 | INFO: Blender create Mesh node awning
+23:12:43 | INFO: Blender create Mesh node table
+23:12:43 | INFO: Blender create Mesh node bread
+23:12:43 | INFO: Blender create Mesh node oven
+23:12:43 | INFO: Blender create Mesh node flame_oven
+23:12:43 | INFO: Blender create Mesh node house_L
+23:12:43 | INFO: Blender create Mesh node house_R
+23:12:43 | INFO: Blender create Mesh node bg_house_1
+23:12:43 | INFO: Blender create Mesh node bg_house_2
+23:12:43 | INFO: Blender create Mesh node bg_house_4
+23:12:43 | INFO: Blender create Mesh node bg_house_5
+23:12:43 | INFO: Blender create Mesh node props
+23:12:43 | INFO: Blender create Mesh node glow_lanterns
+23:12:43 | INFO: glTF import finished in 0.09s
+[skyline] 單元 13 個，固定三角形 9751，總三角形 57175，上限 80045
+[skyline] 起始目標 0.7014 [{'lm': 0.6068385587369932, 'rho': 0.8151505832975472, 'sky': 0.1685956790123457}]
+[skyline] 看得到／在視野附近的單元 13 個
+[skyline]   候選 262 個，不合法：{'保護區': 19, '縮放範圍': 7, '撞到其他物件': 22, '位移上限': 16, '地面不平／在屋簷下': 2, '複製:保護區': 52, '複製:撞到其他物件': 2}
+[skyline] 第 0 輪 move house_L 增益 0.0100 → J 0.7121（0 秒）
+[skyline]   候選 262 個，不合法：{'保護區': 19, '縮放範圍': 7, '撞到其他物件': 19, '位移上限': 16, '地面不平／在屋簷下': 2, '複製:保護區': 51, '複製:撞到其他物件': 3}
+[skyline] 第 1 輪 move house_L 增益 0.0007 → J 0.7131（1 秒）
+[skyline]   候選 262 個，不合法：{'保護區': 19, '縮放範圍': 7, '撞到其他物件': 19, '位移上限': 16, '地面不平／在屋簷下': 2, '複製:保護區': 51, '複製:撞到其他物件': 3}
+[skyline] 第 2 輪：沒有更好的動作，停止
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:12:44 | INFO: Starting glTF 2.0 export
+23:12:44 | INFO: Extracting primitive: ground
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Extracting primitive: curb
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Extracting primitive: puddles
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Extracting primitive: house_bakery
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | INFO: Primitives created: 8
+23:12:44 | INFO: Extracting primitive: glow_windows
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Extracting primitive: awning
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | INFO: Primitives created: 2
+23:12:44 | INFO: Extracting primitive: table
+23:12:44 | INFO: Primitives created: 2
+23:12:44 | INFO: Extracting primitive: bread
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Extracting primitive: oven
+23:12:44 | INFO: Primitives created: 3
+23:12:44 | INFO: Extracting primitive: flame_oven
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Extracting primitive: house_L
+23:12:44 | INFO: Primitives created: 6
+23:12:44 | INFO: Extracting primitive: house_R
+23:12:44 | INFO: Primitives created: 6
+23:12:44 | INFO: Extracting primitive: bg_house_1
+23:12:44 | INFO: Primitives created: 5
+23:12:44 | INFO: Extracting primitive: bg_house_2
+23:12:44 | INFO: Primitives created: 5
+23:12:44 | INFO: Extracting primitive: bg_house_4
+23:12:44 | INFO: Primitives created: 5
+23:12:44 | INFO: Extracting primitive: bg_house_5
+23:12:44 | INFO: Primitives created: 5
+23:12:44 | INFO: Extracting primitive: props
+23:12:44 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:12:44 | INFO: Primitives created: 5
+23:12:44 | INFO: Extracting primitive: glow_lanterns
+23:12:44 | INFO: Primitives created: 1
+23:12:44 | INFO: Finished glTF 2.0 export in 0.22942328453063965 s
+
+[skyline] 完成：J 0.7014 → 0.7131，動作 2 個，三角形 57175 → 57175
+Blender 4.3.2
+
+Blender quit

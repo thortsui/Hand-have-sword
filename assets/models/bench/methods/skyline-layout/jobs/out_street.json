@@ -1,0 +1,23 @@
+{
+ "ids": [
+  "street-bakery",
+  "street-flower",
+  "street-lane",
+  "street-cottage",
+  "street-gate"
+ ],
+ "model": "assets/models/street/street.glb",
+ "out": "assets/models/bench/methods/skyline-layout/out/street.glb",
+ "log": "assets/models/bench/methods/skyline-layout/out/street.json",
+ "noop": false,
+ "iters": 25,
+ "max_disp": 3.0,
+ "dup": true,
+ "road_band": [
+  -5.4,
+  4.5
+ ],
+ "corridor": false,
+ "lam": 0.0004,
+ "min_gain": 0.0001
+}

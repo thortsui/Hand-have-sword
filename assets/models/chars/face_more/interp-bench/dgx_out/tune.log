@@ -1,0 +1,58 @@
+time="2026-12-12T12:35:09+08:00" level=warning msg="No services to build"
+time="2026-12-12T12:35:09+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-41321def40a7 Creating 
+ Container face-more-fm-run-41321def40a7 Created 
+  t01#0 測站 點 19 剖面 66  80 s
+  t01#1 測站 點 19 剖面 65  83 s
+  t02#0 測站 點 19 剖面 66  84 s
+  t02#2 測站 點 19 剖面 66  88 s
+  t01#2 測站 點 19 剖面 66  92 s
+  t02#1 測站 點 19 剖面 66  93 s
+  t03#0 測站 點 19 剖面 64  91 s
+  t03#1 測站 點 19 剖面 65  89 s
+  t03#2 測站 點 19 剖面 63  93 s
+  t04#0 測站 點 19 剖面 66  91 s
+  t04#2 測站 點 19 剖面 66  92 s
+  t04#1 測站 點 19 剖面 66  94 s
+  t05#0 測站 點 19 剖面 66  111 s
+  t05#1 測站 點 19 剖面 66  112 s
+  t06#0 測站 點 19 剖面 66  106 s
+  t05#2 測站 點 19 剖面 66  110 s
+  t06#1 測站 點 19 剖面 66  104 s
+  t06#2 測站 點 19 剖面 65  110 s
+  t07#0 測站 點 19 剖面 65  96 s
+  t08#1 測站 點 19 剖面 66  99 s
+  t07#1 測站 點 19 剖面 66  106 s
+  t07#2 測站 點 19 剖面 65  107 s
+  t08#0 測站 點 19 剖面 66  111 s
+  t08#2 測站 點 19 剖面 65  106 s
+
+每法最佳參數（以 P90 選：RMS 被少數大誤差格主導，P90 比較穩）：
+  pts|raw|idw            {"p": 6}                                           中 4.82 P90 13.76 RMS 9.02
+  pts|raw|nn             {}                                                 中 3.53 P90 11.97 RMS 8.26
+  pts|raw|mc             {"T": 0.0, "lam": 0.01}                            中 3.31 P90 9.70 RMS 6.36
+  pts|raw|ts             {"T": 0.1, "lam": 0.01}                            中 3.60 P90 12.55 RMS 8.33
+  pts|raw|tps            {"kernel": "thin_plate_spline", "smooth": 1}       中 3.41 P90 10.38 RMS 6.88
+  pts|raw|mq             {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中 3.48 P90 13.13 RMS 8.20
+  pts|raw|ok             {"model": "gau", "rng": 30, "sill": 400}           中 3.20 P90 9.87 RMS 7.17
+  pts|res|idw            {"p": 6}                                           中 2.19 P90 6.02 RMS 7.87
+  pts|res|nn             {}                                                 中 1.97 P90 5.53 RMS 7.32
+  pts|res|mc             {"T": 0.0, "lam": 100}                             中 2.77 P90 6.74 RMS 7.62
+  pts|res|ts             {"T": 0.1, "lam": 0.01}                            中 2.12 P90 5.76 RMS 7.49
+  pts|res|tps            {"kernel": "thin_plate_spline", "smooth": 10}      中 2.26 P90 6.44 RMS 7.72
+  pts|res|mq             {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中 2.24 P90 6.38 RMS 7.62
+  pts|res|ok             {"model": "sph", "rng": 120, "sill": 1600}         中 2.05 P90 5.71 RMS 7.46
+  pts+prof|raw|idw       {"p": 6}                                           中 4.71 P90 20.37 RMS 11.54
+  pts+prof|raw|nn        {}                                                 中 3.35 P90 11.31 RMS 7.86
+  pts+prof|raw|mc        {"T": 0.0, "lam": 1}                               中 3.28 P90 9.37 RMS 6.35
+  pts+prof|raw|ts        {"T": 0.1, "lam": 0.01}                            中 3.57 P90 10.82 RMS 7.80
+  pts+prof|raw|tps       {"kernel": "thin_plate_spline", "smooth": 100}     中 3.16 P90 9.35 RMS 6.45
+  pts+prof|raw|mq        {"kernel": "multiquadric", "eps": 0.1, "smooth": 0.1} 中 3.25 P90 10.14 RMS 6.93
+  pts+prof|raw|ok        {"model": "sph", "rng": 120, "sill": 400}          中 3.15 P90 9.46 RMS 6.60
+  pts+prof|res|idw       {"p": 6}                                           中 2.09 P90 5.81 RMS 6.45
+  pts+prof|res|nn        {}                                                 中 2.01 P90 5.54 RMS 7.01
+  pts+prof|res|mc        {"T": 0.0, "lam": 10}                              中 2.02 P90 5.58 RMS 6.87
+  pts+prof|res|ts        {"T": 0.25, "lam": 0.1}                            中 2.02 P90 5.40 RMS 6.62
+  pts+prof|res|tps       {"kernel": "thin_plate_spline", "smooth": 1000}    中 2.18 P90 5.50 RMS 6.95
+  pts+prof|res|mq        {"kernel": "multiquadric", "eps": 0.1, "smooth": 1} 中 2.11 P90 5.47 RMS 6.92
+  pts+prof|res|ok        {"model": "sph", "rng": 240, "sill": 64}           中 1.95 P90 5.31 RMS 6.66

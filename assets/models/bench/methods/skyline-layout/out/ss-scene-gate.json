@@ -1,0 +1,48 @@
+{
+ "job": {
+  "ids": [
+   "ss-scene-gate"
+  ],
+  "model": "assets/models/story-souls/scenes/gate_tex.gltf",
+  "out": "assets/models/bench/methods/skyline-layout/out/ss-scene-gate.glb",
+  "log": "assets/models/bench/methods/skyline-layout/out/ss-scene-gate.json",
+  "noop": false,
+  "iters": 40,
+  "max_disp": 4.0,
+  "dup": true
+ },
+ "ops": [],
+ "units": [],
+ "fixed": [
+  "door_L（名稱固定）",
+  "door_R（名稱固定）",
+  "ice_L（名稱固定）",
+  "ice_R（名稱固定）",
+  "glow_gate_lamp_L（懸空：掛在別的東西上）",
+  "glow_gate_lamp_R（懸空：掛在別的東西上）",
+  "gate#0（黏在固定結構上）"
+ ],
+ "start": {
+  "J": 0.6644105835142768,
+  "det": [
+   {
+    "lm": 0.6478098358590171,
+    "rho": 0.7208748019390206,
+    "sky": 0.2076581790123457
+   }
+  ]
+ },
+ "rej_0": {},
+ "end": {
+  "J": 0.6644105835142768,
+  "det": [
+   {
+    "lm": 0.6478098358590171,
+    "rho": 0.7208748019390206,
+    "sky": 0.2076581790123457
+   }
+  ]
+ },
+ "tri0": 20714,
+ "tri1": 20714
+}

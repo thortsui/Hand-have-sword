@@ -1,0 +1,9 @@
+time="2026-12-12T21:55:25+08:00" level=warning msg="No services to build"
+time="2026-12-12T21:55:25+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-43ffc7332c91 Creating 
+ Container face-more-fm-run-43ffc7332c91 Created 
+  lee ICT 固 3.32/4.91 中 5.56 面 3.97/7.48 | 調和 固 2.43/4.82 中 5.56 面 4.13/7.86 | 最近點 固 1.77/4.19 中 8.10 面 4.33/9.02 | {"names": ["eye_out_R", "eye_in_R", "eye_in_L", "eye_out_L", "mouth_R", "mouth_L", "ala_R", "ala_L", "tragus_R", "tragus_L", "sn", "nasion", "prn", "me", "ear_bot_R", "ear_bot_L", "sto"], "ict_disc_v": 4948, "mpfb_disc_v": 3512, "flips_ict": 0, "flips_mpfb": 1, "lm_uv_resid_before": 0.16487574394597715, "sampled": 3257, "in_hole": 255, "ext_snapped": 387, "ext_total": 1971, "head": "lee", "disc_dist_med": 2.864289338439558e-14, "disc_dist_p99": 2.4891336393914434e-13, "sec": 3.3}
+ict            固定點  3.32／P90  4.91 | 中線 RMS  5.56 | 正面深度 中  3.97／P90  7.48／RMS  9.66（偏 -4.46，涵蓋 1.00）  ‖ 中性模型：固定 2.47／3.43 中線 3.92 面 4.29／7.76
+harmonic       固定點  2.43／P90  4.82 | 中線 RMS  5.56 | 正面深度 中  4.13／P90  7.86／RMS  5.50（偏 -4.31，涵蓋 1.00）  ‖ 中性模型：固定 2.47／3.43 中線 3.92 面 4.29／7.76
+closest        固定點  1.77／P90  4.19 | 中線 RMS  8.10 | 正面深度 中  4.33／P90  9.02／RMS  6.27（偏 -5.01，涵蓋 1.00）  ‖ 中性模型：固定 2.47／3.43 中線 3.92 面 4.29／7.76
+轉換損失（轉後 − ICT） {'harmonic': {'fixed_med': -0.89, 'fixed_p90': -0.09, 'mid_rms': 0.0, 'surf_med': 0.16, 'surf_p90': 0.38}, 'closest': {'fixed_med': -1.55, 'fixed_p90': -0.72, 'mid_rms': 2.54, 'surf_med': 0.36, 'surf_p90': 1.54}}

@@ -1,0 +1,12 @@
+共同規則（所有新方法 agent）：
+- 專案 D:\Documents\ThorWorkSpace\MR Sword game；人物在 assets/models/chars/。全程繁體中文紀錄。
+- 使用者要的是「自己發展的新製作方式」，不要另外掛 AI 模型（不用神經網路做重建）；參考地理製圖方法套到人臉。
+- 先讀：face_more/CANDIDATES.md（你這個方法的那一節）、face_more/SURVEY.txt、face_pointdepth/DESIGN.txt、NOTES.txt、gt/GT_LOG.txt（標準答案驗證流程與點資料）、face_skin/NOTES.txt＋src/face_skin_render.py（貼膚色算圖）。參考照在 face_loop/ref_front.png、ref_side.png 等（看各 NOTES）。
+- 驗證：用標準答案頭（ICT-FaceKit 等，GT_LOG 的流程）的截圖當輸入重建，量 median／P90 mm，跟點深度工具（固定點 median 1.0／P90 3.0 mm；中線約 2 mm）比。
+- 主角版本：用主角參考照重建，貼膚色（同 face_skin 的燈光鏡頭、統一膚色 sRGB 181,132,107 或主角貼圖），出正面／3/4／側面三視角。
+- 輸出：程式 src/face_more_<key>.py；資料 face_more/<key>/（NOTES.txt 中文：方法、地理對應、參數、誤差、結論）；網頁圖存 C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\<key>_proc.jpg（過程／方法示意，要讓人看懂這個方法怎麼一步步做）與 <key>_skin.jpg（主角貼膚色三視角），寬約 1500、品質 85。
+- 不要改既有共用 src、既有 GLB、facesite/index.html；不要 git commit。
+- 計算：輕量 numpy/scipy（一分鐘內）可在本機跑；更重的放 DGX（ssh dgx，規則 dgx:~/projects/CLAUDE.md，只用 Docker Compose，--rm）。Blender、GPU 或任何重任務一律用 `~/projects/facemethods_run.sh <指令>` 包住（最多 4 個位置，且自動等到 DGX 可用記憶體 >= 30 GB、負載 < 18 才跑，防當機）。scp 路徑用 dgx:projects/...。不要碰 magic-wand 的 wgen*、wand-train 容器。
+- 套件只用免費、可商用授權的；下載的東西放自己的新資料夾。
+- 回報（最後文字即回傳值，簡短）：做法一句、標準答案誤差數字與點深度工具比較、輸出檔路徑、問題。不用描述圖片長相。
+- 2026-12-12 更新：使用者同意筆電也能跑重任務（最多同時 2 個，含 Blender），但「千萬不要讓我電腦閃退」。本機重任務一律用 `python C:/Users/ethan/AppData/Local/Temp/claude/s/815745965785/scratchpad/local_run.py <指令...>` 包住：自動低優先權、限 6 執行緒、記憶體不夠自動中止（回傳 99 就改去 DGX 或拆小）。不要繞過它直接在本機跑重任務；不要在本機跑 GPU 大量計算、Docker、或一次載入超過 6 GB 的資料。本機 Blender：`C:/Program Files/Blender Foundation/Blender 4.2/blender.exe`。DGX 照舊用 facemethods_run.sh。

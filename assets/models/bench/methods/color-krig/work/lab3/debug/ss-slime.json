@@ -1,0 +1,69 @@
+{
+ "id": "ss-slime",
+ "align_iou": 0.9044,
+ "stations": 164,
+ "tris": 3054,
+ "parts": 6,
+ "parts_skipped": 3,
+ "mean_abs_loggain": 0.0,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 25.0,
+  "gain_max": 6.0,
+  "keep_contrast": true,
+  "contrast_max": 2.5,
+  "krige": false
+ },
+ "parts_stats": [
+  {
+   "part": "bits0",
+   "n": 576,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "bits1",
+   "n": 508,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "bits2",
+   "n": 398,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "core",
+   "skip": true,
+   "n": 90,
+   "st": 0
+  },
+  {
+   "part": "inner",
+   "skip": true,
+   "n": 80,
+   "st": 0
+  },
+  {
+   "part": "jelly",
+   "skip": true,
+   "n": 1402,
+   "st": 164
+  }
+ ]
+}

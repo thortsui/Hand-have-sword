@@ -1,0 +1,53 @@
+{
+ "job": {
+  "ids": [
+   "ss-scene-mirror"
+  ],
+  "model": "assets/models/story-souls/scenes/mirror_tex.gltf",
+  "out": "assets/models/bench/methods/skyline-layout/out/ss-scene-mirror.glb",
+  "log": "assets/models/bench/methods/skyline-layout/out/ss-scene-mirror.json",
+  "noop": false,
+  "iters": 40,
+  "max_disp": 0.8,
+  "dup": true,
+  "cam_r": 0.8,
+  "corridor_w": 0.6
+ },
+ "ops": [],
+ "units": [],
+ "fixed": [
+  "room（名稱固定）",
+  "glow_window_morning（名稱固定）",
+  "wall（名稱固定）",
+  "mirror_frame（名稱固定）",
+  "mirror_room（名稱固定）",
+  "glow_window_morning_mirror（名稱固定）",
+  "glow_sconce_L（懸空：掛在別的東西上）",
+  "glow_sconce_R（懸空：掛在別的東西上）",
+  "glow_sconce_L_mirror（懸空：掛在別的東西上）",
+  "glow_sconce_R_mirror（懸空：掛在別的東西上）"
+ ],
+ "start": {
+  "J": 0.5965409923188917,
+  "det": [
+   {
+    "lm": 0.5603912954814925,
+    "rho": 0.7709496112416627,
+    "sky": 0.3399884259259259
+   }
+  ]
+ },
+ "rej_0": {},
+ "end": {
+  "J": 0.5965409923188917,
+  "det": [
+   {
+    "lm": 0.5603912954814925,
+    "rho": 0.7709496112416627,
+    "sky": 0.3399884259259259
+   }
+  ]
+ },
+ "tri0": 11680,
+ "tri1": 11680
+}

@@ -1,0 +1,344 @@
+{
+ "id": "fairy",
+ "align_iou": 0.3466,
+ "stations": 161,
+ "tris": 1110,
+ "parts": 35,
+ "parts_skipped": 3,
+ "mean_abs_loggain": 5.3593,
+ "clipped_frac": 0.0274,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 15.0,
+  "gain_max": 6.0,
+  "keep_contrast": true,
+  "contrast_max": 2.5,
+  "krige": true,
+  "shrink": 40.0
+ },
+ "parts_stats": [
+  {
+   "part": "armm_l",
+   "n": 16,
+   "st": 6,
+   "trend": [
+    4.649,
+    -1.727,
+    3.686
+   ],
+   "conf_mean": 0.929
+  },
+  {
+   "part": "armm_r",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    2.262,
+    -0.794,
+    2.853
+   ],
+   "conf_mean": 0.916
+  },
+  {
+   "part": "orb",
+   "skip": true,
+   "n": 18,
+   "st": 0
+  },
+  {
+   "part": "staffm",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    1.409,
+    -0.25,
+    1.252
+   ],
+   "conf_mean": 0.806
+  },
+  {
+   "part": "twig0",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.186
+  },
+  {
+   "part": "twig1",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.185
+  },
+  {
+   "part": "twig2",
+   "n": 10,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.186
+  },
+  {
+   "part": "ear_l",
+   "n": 14,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.24
+  },
+  {
+   "part": "ear_r",
+   "n": 14,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.329
+  },
+  {
+   "part": "eye_l.007",
+   "skip": true,
+   "n": 16,
+   "st": 0
+  },
+  {
+   "part": "eye_r.007",
+   "skip": true,
+   "n": 16,
+   "st": 0
+  },
+  {
+   "part": "face",
+   "n": 118,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.288
+  },
+  {
+   "part": "hair",
+   "n": 28,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.269
+  },
+  {
+   "part": "lock0",
+   "n": 14,
+   "st": 4,
+   "trend": [
+    2.622,
+    -0.572,
+    2.377
+   ],
+   "conf_mean": 0.838
+  },
+  {
+   "part": "lock1",
+   "n": 14,
+   "st": 3,
+   "trend": [
+    1.365,
+    0.28,
+    2.166
+   ],
+   "conf_mean": 0.834
+  },
+  {
+   "part": "lock2",
+   "n": 14,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.369
+  },
+  {
+   "part": "lock3",
+   "n": 14,
+   "st": 4,
+   "trend": [
+    0.826,
+    0.88,
+    2.101
+   ],
+   "conf_mean": 0.838
+  },
+  {
+   "part": "lock4",
+   "n": 14,
+   "st": 1,
+   "from_material": true,
+   "conf_mean": 0.386
+  },
+  {
+   "part": "lock5",
+   "n": 14,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.369
+  },
+  {
+   "part": "lock6",
+   "n": 14,
+   "st": 4,
+   "trend": [
+    1.102,
+    -0.326,
+    2.279
+   ],
+   "conf_mean": 0.838
+  },
+  {
+   "part": "leaf0",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.433
+  },
+  {
+   "part": "leaf1",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.439
+  },
+  {
+   "part": "leaf2",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.442
+  },
+  {
+   "part": "leaf3",
+   "n": 16,
+   "st": 7,
+   "trend": [
+    -0.244,
+    -0.201,
+    2.34
+   ],
+   "conf_mean": 0.945
+  },
+  {
+   "part": "leaf4",
+   "n": 16,
+   "st": 7,
+   "trend": [
+    -1.194,
+    0.281,
+    2.286
+   ],
+   "conf_mean": 0.946
+  },
+  {
+   "part": "leaf5",
+   "n": 16,
+   "st": 6,
+   "trend": [
+    -0.409,
+    0.757,
+    2.061
+   ],
+   "conf_mean": 0.93
+  },
+  {
+   "part": "leaf6",
+   "n": 16,
+   "st": 5,
+   "trend": [
+    0.021,
+    0.151,
+    2.313
+   ],
+   "conf_mean": 0.926
+  },
+  {
+   "part": "leaf7",
+   "n": 16,
+   "st": 3,
+   "trend": [
+    -0.655,
+    -0.096,
+    2.476
+   ],
+   "conf_mean": 0.774
+  },
+  {
+   "part": "leaf8",
+   "n": 16,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.419
+  },
+  {
+   "part": "leaf9",
+   "n": 16,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.407
+  },
+  {
+   "part": "torso.003",
+   "n": 118,
+   "st": 20,
+   "trend": [
+    0.438,
+    2.432,
+    1.27
+   ],
+   "conf_mean": 0.866
+  },
+  {
+   "part": "wingm_wingb_l",
+   "n": 108,
+   "st": 13,
+   "trend": [
+    9.248,
+    -1.004,
+    2.444
+   ],
+   "conf_mean": 0.925
+  },
+  {
+   "part": "wingm_wingb_r",
+   "n": 108,
+   "st": 22,
+   "trend": [
+    11.114,
+    -1.58,
+    2.527
+   ],
+   "conf_mean": 0.955
+  },
+  {
+   "part": "wingm_wingf_l",
+   "n": 108,
+   "st": 17,
+   "trend": [
+    -1.665,
+    -0.566,
+    3.588
+   ],
+   "conf_mean": 0.932
+  },
+  {
+   "part": "wingm_wingf_r",
+   "n": 108,
+   "st": 19,
+   "trend": [
+    2.215,
+    -1.421,
+    3.057
+   ],
+   "conf_mean": 0.934
+  }
+ ]
+}

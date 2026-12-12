@@ -1,0 +1,99 @@
+{
+ "id": "ss-jiangshi",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(leg|shin)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "腿長：比原本小／短 5%"
+  },
+  {
+   "label": "下袍長度",
+   "kind": "scale",
+   "parts": "^pelvis",
+   "u": -0.375,
+   "value": 0.9197,
+   "text": "下袍長度：比原本小／短 8%"
+  },
+  {
+   "label": "上身長度",
+   "kind": "scale",
+   "parts": "^body",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "上身長度：比原本小／短 5%"
+  },
+  {
+   "label": "袍子寬度",
+   "kind": "scale",
+   "parts": "^(body|pelvis)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "袍子寬度：比原本大／長 6%"
+  },
+  {
+   "label": "頭（含帽子）大小",
+   "kind": "scale",
+   "parts": "^(head|glow_eye|talisman)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭（含帽子）大小：不變"
+  },
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^(arm|fore)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "手臂長度：比原本大／長 12%"
+  },
+  {
+   "label": "袖子粗細",
+   "kind": "scale",
+   "parts": "^(arm|fore)",
+   "u": 0.125,
+   "value": 1.0283,
+   "text": "袖子粗細：比原本大／長 3%"
+  },
+  {
+   "label": "雙臂距離",
+   "kind": "spread",
+   "parts": "^(arm|fore)",
+   "u": 0.75,
+   "value": 0.03,
+   "text": "雙臂距離：每邊往外 3.0% 身高"
+  },
+  {
+   "label": "雙臂高度",
+   "kind": "move",
+   "parts": "^(arm|fore)",
+   "u": -0.25,
+   "value": -0.0125,
+   "text": "雙臂高度：往下移 1.2% 身高"
+  },
+  {
+   "label": "腳下鬼火大小",
+   "kind": "scale",
+   "parts": "^glow_wisp",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "腳下鬼火大小：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.7720671132037421,
+  "p90": 3.99123330076011,
+  "prop": 0.1539866667692862,
+  "geo": 46.47144675688784
+ },
+ "new": {
+  "iou": 0.7998047510575463,
+  "p90": 2.8168369339562416,
+  "prop": 0.0842916044874679,
+  "geo": 51.96272537339676
+ },
+ "evals": 134
+}

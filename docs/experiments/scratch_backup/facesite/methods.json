@@ -1,0 +1,761 @@
+[
+ {
+  "key": "slice",
+  "zh": "切面法（水平切層）",
+  "geo": "地質剖面／斷層掃描疊層",
+  "pill": [
+   "wip",
+   "整臉準、五官弱"
+  ],
+  "desc": "從頭頂到下巴每 2 mm 切一層。正面照量每層左右寬，側面照量最前、最後點；每層形狀用標準人頭在同高度的切面，一層一層串成網格。",
+  "fp": "1.76 / 5.99",
+  "mid": "1.36",
+  "face": "3.15",
+  "prof": "0.97",
+  "verdict": "整張臉的起伏和側面輪廓是目前最準的（剖面 0.97 mm，點深度工具 3.47）。眼角、嘴角、鼻翼、耳朵不在剪影上，只能靠模板，固定點較差；側面照點頭 6° 時中線變差到 4 mm。主角頭髮擋住，124 層只量到 32 層。",
+  "imgs": [
+   "slice_layers.jpg",
+   "slice_gt.jpg"
+  ],
+  "skin": "slice_skin.jpg",
+  "files": "face_slice/NOTES.txt、src/face_slice.py",
+  "round": 1
+ },
+ {
+  "key": "profile-network",
+  "zh": "縱橫斷面網",
+  "geo": "道路／河道縱斷面＋橫斷面測量",
+  "pill": [
+   "wip",
+   "中線佳"
+  ],
+  "desc": "縱向用側面中線剪影、橫向用額、眉、眼、鼻底、唇、下巴幾條線，交織成網，每格用 Coons 補面後加回中性模型。",
+  "fp": "1.05 / 3.10",
+  "mid": "1.69",
+  "face": "5.31",
+  "prof": "—",
+  "verdict": "固定點跟點深度工具一樣準，中線稍好，還多一整片連續臉面。±25° 斜側輪廓完全沒幫上忙（斜側相機誤差放大 2.4 倍）。主角版內眼角有小凸點、鼻樑兩側有折痕。",
+  "imgs": [
+   "profile-network_proc.jpg"
+  ],
+  "skin": "profile-network_skin.jpg",
+  "files": "face_more/profile-network/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "leveling",
+  "zh": "水準網平差",
+  "geo": "水準測量（高程差傳遞＋閉合差平差）",
+  "pill": [
+   "ref",
+   "可抓錯圖"
+  ],
+  "desc": "每張斜照只量點與點之間的前後深度差，像水準測量一站一站傳下去，最後整網最小二乘平差。",
+  "fp": "1.11 / 3.71",
+  "mid": "1.84",
+  "face": "—",
+  "prof": "2.57",
+  "verdict": "準度跟點深度工具同一級，沒有贏。多一個能力：用閉合差抓出畫錯的照片，畫偏 10 mm 有 8 成抓得到。主角三張照片互相一致，沒有畫錯的。",
+  "imgs": [
+   "leveling_proc.jpg"
+  ],
+  "skin": "leveling_skin.jpg",
+  "files": "face_more/leveling/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "breakline-tin",
+  "zh": "山脊線／谷線約束三角網",
+  "geo": "TIN＋斷裂線（山脊、谷線）",
+  "pill": [
+   "no",
+   "主角版歪"
+  ],
+  "desc": "在照片上描側臉中線、斜側輪廓、唇縫、鼻唇溝、眼裂等線，算成 3D 後當山脊、谷線，建 Delaunay 三角網內插，再加回模板。",
+  "fp": "1.05 / 3.25",
+  "mid": "2.59",
+  "face": "5.47",
+  "prof": "—",
+  "verdict": "點與點之間的臉面比平均臉準。「斷裂線」本身沒有差，有用的是描線。主角側面照有約 6° 傾斜，額頭和鼻子被推前 8～10 mm，鼻樑有折線，不建議用在主角。",
+  "imgs": [
+   "breakline-tin_proc.jpg"
+  ],
+  "skin": "breakline-tin_skin.jpg",
+  "files": "face_more/breakline-tin/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "hillshade",
+  "zh": "暈渲比值反推",
+  "geo": "暈渲圖反推坡度（photoclinometry）",
+  "pill": [
+   "ref",
+   "只補細節"
+  ],
+  "desc": "擬合光照讓模板頭的明暗最像照片，再把照片亮度除以模板明暗，得到坡度修正，積分成深度修正。",
+  "fp": "1.44 / 3.41",
+  "mid": "3.85",
+  "face": "5.72",
+  "prof": "—",
+  "verdict": "單獨用每項都輸點深度工具，只能修 0.1～0.3 mm 的小起伏（細節誤差少 7～16%），適合接在其他方法最後一步。AI 照片每張膚色、痣、眉影不同，主角結果可信度低。",
+  "imgs": [
+   "hillshade_proc.jpg"
+  ],
+  "skin": "hillshade_skin.jpg",
+  "files": "face_more/hillshade/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "mirror-parallax",
+  "zh": "鏡像立體視差",
+  "geo": "航空立體像對視差測高",
+  "pill": [
+   "no",
+   "主角版破面"
+  ],
+  "desc": "臉左右對稱，把 ±25° 斜側照和它自己的鏡像當成一對立體照片，用傳統立體匹配（SGBM）量視差，換算成深度修正。",
+  "fp": "1.38 / 3.50",
+  "mid": "5.14",
+  "face": "5.94",
+  "prof": "—",
+  "verdict": "在灰黏土標準答案上不比模板好；換成有皮膚紋理的合成照片時，固定點 0.91 / 2.96，跟點深度工具差不多，代表訊號是真的。鼻子太斜配不起來，對相機角度很敏感。主角 AI 照片嘴型左右不對稱，結果人中被推前、嘴角破面，不能用。",
+  "imgs": [
+   "mirror-parallax_proc.jpg"
+  ],
+  "skin": "mirror-parallax_skin.jpg",
+  "files": "face_more/mirror-parallax/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "interp-bench",
+  "zh": "地形內插法大比較",
+  "geo": "IDW、自然鄰點、最小曲率、張力樣條、RBF、克利金（數值地形內插）",
+  "pill": [
+   "ref",
+   "瓶頸在測站少"
+  ],
+  "desc": "把點深度工具量到的點和側面中線剖面當測站，用 7 種地形內插法補出整張臉；每種都試「直接內插」和「只內插跟平均臉的差」，共 28 組比較。",
+  "fp": "0.91 / 3.35",
+  "mid": "3.80",
+  "face": "5.20",
+  "prof": "—",
+  "verdict": "一定要只內插「跟平均臉的差」，整面誤差只有直接內插的一半。前五名內插法差距不到 0.15 mm，內插法不是瓶頸，測站太少才是。整面 P90 從平均臉 6.36 降到 4.28 mm。中線被抹平（3.8 mm），下一步要把側面剖面當硬約束。主角版有側面 6° 傾斜問題，不建議直接用。",
+  "imgs": [
+   "interp-bench_proc.jpg"
+  ],
+  "skin": "interp-bench_skin.jpg",
+  "files": "face_more/interp-bench/NOTES.txt、final.txt",
+  "round": 1
+ },
+ {
+  "key": "featcurve-rubbersheet",
+  "zh": "特徵曲線＋橡皮布變形",
+  "geo": "地圖接合校正（rubber-sheeting）",
+  "pill": [
+   "wip",
+   "可直接套主角"
+  ],
+  "desc": "在四張照片描出眼皮、唇線、口裂、鼻底、鼻樑、眉毛和外形剪影，曲線點可沿描線滑動做多視角三角化，再像拉橡皮布一樣把模板網格拉過去。拓樸、UV、骨架都不變，可以直接套回正式主角、用原本的皮膚貼圖。",
+  "fp": "1.07 / 3.58",
+  "mid": "1.68",
+  "face": "臉部頂點 2.04 / 3.95",
+  "prof": "—",
+  "verdict": "固定點跟點深度工具打平，中線稍好，曲線上約 1.3 mm。中線誤差幾乎都來自相機，理想相機時只有 0.30 mm。缺點：額頭上半、頭頂、耳朵沒有描線，外插會歪，套主角時只能取臉中央、往外漸弱。主角描線是程式找邊緣，不是 AI。",
+  "imgs": [
+   "featcurve-rubbersheet_proc.jpg"
+  ],
+  "skin": "featcurve-rubbersheet_skin.jpg",
+  "files": "face_more/featcurve-rubbersheet/NOTES.txt、hero/01-hero_featcurve.glb",
+  "round": 1
+ },
+ {
+  "key": "hachure-gradient",
+  "zh": "暈滃線反推坡度",
+  "geo": "暈滃線（hachure）、坡度坡向圖",
+  "pill": [
+   "no",
+   "線場本身沒用"
+  ],
+  "desc": "從照片的明暗紋路方向量出「坡向」，用明暗反解坡度，積分成深度修正，再用點深度工具的點定絕對深度，加到模板頭上。",
+  "fp": "0.92 / 3.16",
+  "mid": "3.35",
+  "face": "中位 1.80",
+  "prof": "—",
+  "verdict": "只用照片紋路方向時臉反而變差（坡向誤差 19～29°，模板自己約 10°）；改善幾乎全部來自加上的高程點。照片明暗方向受曲率、光、痣、眉毛影響，不等於坡向，不建議用在主角。",
+  "imgs": [
+   "hachure-gradient_proc.jpg"
+  ],
+  "skin": "hachure-gradient_skin.jpg",
+  "files": "face_more/hachure-gradient/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "bundle-adjust",
+  "zh": "光束法平差＋自率定",
+  "geo": "航空測量多光束光束法平差",
+  "pill": [
+   "ref",
+   "有透視時較好"
+  ],
+  "desc": "4 張照片的相機位置、焦距和所有點的 3D 位置一起平差，用眼角距當控制距離，加穩健權重處理畫錯的點，還會算出每點的可信範圍。",
+  "fp": "1.14 / 3.50（照片有透視時 0.80 / 2.22）",
+  "mid": "1.69",
+  "face": "—",
+  "prof": "—",
+  "verdict": "照片真的有透視（例如 85 mm 鏡頭）時比點深度工具準，P90 從 2.66 降到 2.22；照片接近正交時反而略差。穩健權重只抓到 2 成畫錯的點。主角 AI 照片檢定後接近正交，自動退回跟點深度工具相同的算法，結果差不到 1.5 mm。",
+  "imgs": [
+   "bundle-adjust_proc.jpg"
+  ],
+  "skin": "bundle-adjust_skin.jpg",
+  "files": "face_more/bundle-adjust/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "human-variation",
+  "zh": "人與人差異軸調整法",
+  "geo": "（使用者提出）人體測量學：人跟人的臉差在哪裡",
+  "pill": [
+   "ok",
+   "整臉最準之一"
+  ],
+  "desc": "先整理文獻：人跟人的臉主要差在 25 條軸（臉寬、臉高、下顎寬、鼻樑高、鼻寬、眼距、眼裂高、唇厚、下巴突出、額頭斜度等）。從平均頭出發，量主角每條軸離平均幾個標準差，只沿這些軸調整，不做其他自由變形。",
+  "fp": "1.22 / 3.77",
+  "mid": "1.66",
+  "face": "中位 1.13 / P90 3.20",
+  "prof": "—",
+  "verdict": "整張臉深度是目前最準的之一（P90 從平均頭 6.4 降到 3.2 mm），中線也跟點深度工具同級。眼角、嘴角、耳朵的固定點較弱。標準答案頭本身就來自同一個人臉庫，數字偏樂觀。主角最偏離平均的：鼻寬大、鼻尖較不突出、眉眼距近、下巴較突出。差異整理文件附 32 個來源。",
+  "imgs": [
+   "human-variation_proc.jpg"
+  ],
+  "skin": "human-variation_skin.jpg",
+  "files": "face_more/human-variation/DIFFERENCES.md、NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "ict3dmm",
+  "zh": "人臉參數模型擬合（ICT-FaceKit）",
+  "geo": "數學最佳化（類似測量平差）",
+  "pill": [
+   "ok",
+   "目前最準"
+  ],
+  "desc": "用開源人臉參數模型（100 個身分係數）去擬合照片上的特徵點和每一列剪影，相機一起微調。是數學最佳化，不是神經網路。",
+  "fp": "0.55 / 2.5",
+  "mid": "1.4",
+  "face": "中位 1.2 / P90 3.0",
+  "prof": "—",
+  "verdict": "標準答案上每一項都是目前最準。但標準答案頭也來自同一個人臉庫，數字偏樂觀；另外拿真人掃描頭驗證，理想相機下中線 0.7 mm 仍最好，用照片解出的相機時所有方法都偏約 5 mm。輸出是 ICT 網格，要接進遊戲還要轉到主角的網格。",
+  "imgs": [
+   "ict3dmm_proc.jpg"
+  ],
+  "skin": "ict3dmm_skin.jpg",
+  "files": "face_more/ict3dmm/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "krig",
+  "zh": "趨勢面＋殘差克利金",
+  "geo": "數值高程模型：迴歸克利金",
+  "pill": [
+   "wip",
+   "可直接改主角"
+  ],
+  "desc": "把平均臉當趨勢面，側面剖面和斜側輪廓當測站，用克利金把「跟平均臉的差」內插到整張臉；直接改主角自己的網格，骨架、貼圖座標不變。",
+  "fp": "1.3 / 3.1",
+  "mid": "2.1",
+  "face": "中位 1.6 / P90 4.0",
+  "prof": "—",
+  "verdict": "第二準，而且可以直接套在主角身上。主角量到中線往前 8～12 mm（跟點深度工具方向一致）、兩頰往後 8 mm 以上，兩頰可能部分來自 AI 照片不一致。",
+  "imgs": [
+   "krig_proc.jpg"
+  ],
+  "skin": "krig_skin.jpg",
+  "files": "face_more/krig/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "hull",
+  "zh": "多角度剪影交集雕刻",
+  "geo": "視域分析／多方向剪影交集",
+  "pill": [
+   "no",
+   "凹處填平"
+  ],
+  "desc": "從每張照片的剪影往空間投射，把所有剪影的交集刻出來，純幾何。",
+  "fp": "9.0 / 17.5",
+  "mid": "1.6",
+  "face": "中位 10.6 / P90 28.1",
+  "prof": "—",
+  "verdict": "中線準（1.6 mm），但眼窩、鼻翼這些凹處全被填平，整臉往前偏 12 mm。主角版有明顯階梯、頭頂被切掉，只能當外形上限參考。",
+  "imgs": [
+   "hull_proc.jpg"
+  ],
+  "skin": "hull_skin.jpg",
+  "files": "face_more/hull/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "vll-objectmatch",
+  "zh": "物方逐格找深度",
+  "geo": "航空測量做數值地形的垂直線軌跡法（VLL）",
+  "pill": [
+   "no",
+   "邊緣對不上"
+  ],
+  "desc": "把頭當成球面格子，每格沿半徑試 −14～+14 mm 的深度，投影到 4 張照片比對邊緣強度（不比顏色），再加側面剪影，讓相鄰格一起決定深度。",
+  "fp": "1.43 / 4.23",
+  "mid": "2.33",
+  "face": "中位 1.81 / P90 4.92",
+  "prof": "—",
+  "verdict": "中線比平均臉好很多，但幾乎全靠側面剪影，比對邊緣本身幫得很少（只有 1～2 成格子有信心）。主角 AI 照片每張重畫，邊緣常對不到同一條線，鼻子周圍、人中、嘴角出現小鼓包，不建議用。",
+  "imgs": [
+   "vll-objectmatch_proc.jpg"
+  ],
+  "skin": "vll-objectmatch_skin.jpg",
+  "files": "face_more/vll/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "contour-topogrid",
+  "zh": "等高線轉地形（專業內插）",
+  "geo": "GRASS r.surf.contour＋ANUDEM／TOPOGRID 水文強化",
+  "pill": [
+   "no",
+   "主角版變形"
+  ],
+  "desc": "把之前 Gemini 畫的等高線，改用地理界的等高線轉地形演算法：相鄰等高線依距離比例內插，用量測點把「第幾條線」換成 mm，再把唇縫、鼻唇溝當河流線，要求谷底連續、填掉假窪地。",
+  "fp": "1.35 / 4.91",
+  "mid": "1.50",
+  "face": "中位 1.44 / P90 3.11",
+  "prof": "—",
+  "verdict": "等高線規則一致時，中線變準、假平台和假窪地大幅減少（每顆頭 10 個 → 2 個）。但主角那張 Gemini 等高線各區不一致，做出來的臉改動到 ±14 mm、明顯變形，比舊等高線法還差，不能用。標準答案用的是合成等高線。",
+  "imgs": [
+   "contour-topogrid_proc.jpg"
+  ],
+  "skin": "contour-topogrid_skin.jpg",
+  "files": "face_more/contour-topogrid/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "shadow-height",
+  "zh": "陰影測高",
+  "geo": "由影長與太陽高度角測建物／山高",
+  "pill": [
+   "no",
+   "AI 柔光量不到"
+  ],
+  "desc": "從照片亮面估光源方向，用「地平線角大於太陽高度角就在影裡」算模板頭的陰影，調整鼻子、眉骨高度直到算出的陰影最像照片。",
+  "fp": "1.72 / 3.59（不動）",
+  "mid": "3.65",
+  "face": "—",
+  "prof": "—",
+  "verdict": "另做一組物理正確的太陽光標準答案才量得到東西；鼻高在驗收組沒贏模板，眉骨量不到。主角 AI 照片是柔光，三張光向不一致，量出的鼻高方向還跟其他方法相反，不能用。",
+  "imgs": [
+   "shadow-height_proc.jpg"
+  ],
+  "skin": "shadow-height_skin.jpg",
+  "files": "face_more/shadow-height/NOTES.txt",
+  "round": 1
+ },
+ {
+  "key": "rim-poisson",
+  "zh": "剪影生成線＋差分 Poisson",
+  "geo": "山脊線＋坡向觀測，由坡度場積分出高程（DEM）",
+  "pill": [
+   "ok",
+   "保留主角網格、中線最好"
+  ],
+  "desc": "每張照片的剪影每 1 mm 取一點，剪影背後那條曲面線（rim）的法線一定垂直於視線，所以每點同時給「位置＋坡向」。用自寫的差分 Poisson 把這些點連坡度一起積分回去，只算「跟模板的差」，輸出仍是主角原本的網格（拓樸、UV、骨架都不變）。",
+  "fp": "1.12 / 3.28",
+  "mid": "1.71",
+  "face": "中位 1.72 / P90 4.87",
+  "prof": "—",
+  "verdict": "保留主角網格的方法裡中線最好（1.71 mm；krig 2.08、點深度工具約 2.0），只輸 ict3dmm；理想相機下中線 1.09，剩下的誤差主要來自側面相機。固定點中位 1.12 也比 krig 好。缺點：rim 只在剪影附近給資訊，臉中央還是模板，正面深度 P90 4.87 比 krig（4.00）差，剪影拉動處有 1～2 mm 小起伏。主角：3/4 照片臉頰輪廓跟正面、側面不一致，頂點位移 P90 4.7、最大 10.8 mm，用之前要看貼膚色圖。",
+  "imgs": [
+   "rim-poisson_proc.jpg"
+  ],
+  "skin": "rim-poisson_skin.jpg",
+  "files": "face_more/rim-poisson/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "frontier-points",
+  "zh": "前沿點（Cipolla & Giblin）",
+  "geo": "兩張照片剪影的共同切點＝可以直接三角測量的測站",
+  "pill": [
+   "no",
+   "照片角度退化"
+  ],
+  "desc": "兩台相機的剪影如果在同一個切平面上相切，那一點就是真的表面點，可以三角測量。找出這些點當新測站加進 krig。",
+  "fp": "1.27 / 3.14（＝krig）",
+  "mid": "2.08",
+  "face": "中位 1.58 / P90 4.00",
+  "prof": "—",
+  "verdict": "完全沒作用：4 張照片都是繞垂直軸水平轉一圈，極平面全是水平面，臉上幾乎找不到前沿點（12 顆標準答案頭 0 個、主角 1 個而且在下巴底下不能用），結果跟 krig 一模一樣。要有用需要俯拍、仰拍各一張。程式已完整，有新照片時直接加進去就能用。",
+  "imgs": [
+   "frontier-points_proc.jpg"
+  ],
+  "skin": "frontier-points_skin.jpg",
+  "files": "face_more/frontier-points/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "inner-contours",
+  "zh": "內部遮擋輪廓",
+  "geo": "暈渲圖的陡坎線（前面的山脊擋住後面的谷）",
+  "pill": [
+   "no",
+   "沒有幫助"
+  ],
+  "desc": "3/4 照片上鼻子壓在臉頰前面的那條線（不是外剪影）也是 rim，位置本身就是一個量測。沿模板預測的輪廓找照片上的明暗邊，換成 rim 約束，跟外剪影一起進 rim-poisson。顴骨線也試過，邊太弱後來關掉。",
+  "fp": "1.33 / 3.24",
+  "mid": "1.73",
+  "face": "中位 1.70 / P90 4.80",
+  "prof": "—",
+  "verdict": "加進 rim-poisson 幾乎沒差（正面 P90 好 0.07 mm、固定點中位反而差 0.2）。原因：偵測到的位移跟真值只有 0.17～0.23 的相關；點只有 25～50 個、集中在鼻子兩側，而鼻子早就被側面剖面量到；灰黏土的明暗邊也不完全等於遮擋線。不建議單獨用。",
+  "imgs": [
+   "inner-contours_proc.jpg"
+  ],
+  "skin": "inner-contours_skin.jpg",
+  "files": "face_more/inner-contours/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "conic-lofting",
+  "zh": "圓錐曲線放樣（Liming）",
+  "geo": "造船／飛機放樣：截面＋切線＋肩點",
+  "pill": [
+   "ref",
+   "跟 krig 同級"
+  ],
+  "desc": "頭每 2 mm 切一層水平截面。每張照片剪影的左右邊＝含視線的切平面，4 張照片給每層 8 條「支撐線」。相鄰兩個接觸點之間用圓錐曲線接起來，算出整圈位移再套到模板上。解出相機每張照片有 1～6 mm 的基準差，所以每條序列先扣掉中位數去偏。",
+  "fp": "1.78 / 3.84",
+  "mid": "1.92",
+  "face": "中位 1.70 / P90 4.16",
+  "prof": "—",
+  "verdict": "中線、臉面跟 krig 同級，比中性模型好很多；但固定點沒變好（鼻子的差被攤到眼角、嘴唇），整體不如 ict3dmm、krig。剪影的切線資訊本身是好的，可惜被相機基準差吃掉，去偏又把真正的寬度差一起扣掉。主角：AI 照片四張彼此不一致，額頭往前、口周有凹凸紋，不建議當主流程。",
+  "imgs": [
+   "conic-lofting_proc.jpg"
+  ],
+  "skin": "conic-lofting_skin.jpg",
+  "files": "face_more/conic-lofting/NOTES.txt",
+  "round": 2,
+  "skinlbl": "貼膚色：上排本方法、下排原主角（正面、斜側、側面）"
+ },
+ {
+  "key": "support-function",
+  "zh": "支撐函數截面",
+  "geo": "凸幾何：用各方向的切線距離描述形狀",
+  "pill": [
+   "ref",
+   "臉面佳、固定點弱"
+  ],
+  "desc": "跟圓錐曲線放樣用同一組 8 條支撐線，但改用低階傅立葉的「支撐函數」描述每層截面的位移；最後版再加側面剖面往兩側衰減。",
+  "fp": "1.46 / 3.87",
+  "mid": "2.60",
+  "face": "中位 1.60 / P90 3.85",
+  "prof": "—",
+  "verdict": "正面深度跟 krig 同級（P90 3.85），固定點中位比中性模型好，但中線 2.60 比 krig 差；純支撐函數版中線較好（1.98）卻讓固定點 P90 變差到 4.78。中線和固定點互相拉扯，沒有一組同時贏 krig。主角頂點移動中位 3.4、最大 16.5 mm，額頭、口周有凹凸，不建議直接用。",
+  "imgs": [
+   "support-function_proc.jpg"
+  ],
+  "skin": "support-function_skin.jpg",
+  "files": "face_more/support-function/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "lines-fairing",
+  "zh": "型線光順",
+  "geo": "造船放樣的壓條光順＋三組型線交點閉合",
+  "pill": [
+   "ref",
+   "只當折痕檢查"
+  ],
+  "desc": "把任一方法的結果切成水線（每 1 mm）、縱剖線、等深線三組線，每條用最小應變能的「壓條」壓順，鼻唇溝、唇紅邊、口裂、眼裂不壓；三組線在交點要一致，反覆 3 輪。是後處理，可以接在任何方法後面。",
+  "fp": "1.26 / 3.16（krig 光順後）",
+  "mid": "2.08",
+  "face": "中位 1.58 / P90 4.02",
+  "prof": "—",
+  "verdict": "套在 krig、特徵曲線、切面法、縱橫斷面網四種結果上，光順前後所有指標差都在 ±0.06 mm 內，粗糙度只降 3～4%。原因：這些結果本來就是「模板＋平滑修正」，誤差是低頻的（整片偏前偏後），光順只動 0.4 mm 以下的高頻。有用的地方是三階差分圖可以一眼看出折痕，以後雜訊大的方法可以拿來後處理。",
+  "imgs": [
+   "lines-fairing_proc.jpg"
+  ],
+  "skin": "lines-fairing_skin.jpg",
+  "files": "face_more/lines-fairing/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "nonparallel-contours",
+  "zh": "非平行截面重建（Hermite RBF）",
+  "geo": "不同方向的測線、斷面一起內插成曲面",
+  "pill": [
+   "ref",
+   "中線佳"
+  ],
+  "desc": "把側面中線、正面外輪廓、±25° 輪廓、標點都當成「截面＋法向」，用 Hermite RBF 隱函數只擬合「量測 − 模板」，再把模板每個頂點沿法向投到曲面上，輸出仍是模板網格。",
+  "fp": "1.05 / 3.54",
+  "mid": "1.62",
+  "face": "中位 1.69 / P90 4.97",
+  "prof": "—",
+  "verdict": "中線 1.62、固定點中位 1.05 跟縱橫斷面網一樣好，比點深度工具和 krig 好；但正面 P90 4.97 比 krig、ict3dmm 差。改善幾乎全來自側面中線＋標點；加切面法的水平層反而變差（那是模板形狀放大，不是新觀測）。純 HRBF 在截面之間會鼓起或凹陷，一定要用殘差版。好處是可以直接吃任何方向的截面。",
+  "imgs": [
+   "nonparallel-contours_proc.jpg"
+  ],
+  "skin": "nonparallel-contours_skin.jpg",
+  "files": "face_more/nonparallel-contours/NOTES.txt",
+  "round": 2,
+  "skinlbl": "貼膚色：上排原主角、下排本方法（正面、斜側、側面）"
+ },
+ {
+  "key": "sliding-semilandmarks",
+  "zh": "滑動半標點＋3D 薄板樣條",
+  "geo": "形態測量學（Gunz 的滑動半標點）",
+  "pill": [
+   "ref",
+   "滑動有用、外插變差"
+  ],
+  "desc": "眼皮、唇線、鼻底、鼻樑、眉的描線上每 4 mm 放一個「半標點」，點可以沿線滑動到最合理的位置（不照模板硬配），再加側面剖面、臉頰輪廓、固定點，用平滑 3D 薄板樣條把模板變形過去。",
+  "fp": "1.20 / 3.40",
+  "mid": "1.84",
+  "face": "中位 1.59 / P90 4.46",
+  "prof": "—",
+  "verdict": "「滑動」這一步確實有用（不滑動 1.34 → 1.20、中線 1.88 → 1.84）。中線、固定點中位勝過 krig，但全域薄板樣條外插讓 P90 變差，整體跟 krig 互有勝負、不比 ict3dmm 好。主角兩頰外側往後約 10 mm，跟 krig 一樣可能是 AI 照片不一致。最適合當特徵曲線／krig 之後的「曲線對應」步驟。",
+  "imgs": [
+   "sliding-semilandmarks_proc.jpg"
+  ],
+  "skin": "sliding-semilandmarks_skin.jpg",
+  "files": "face_more/sliding-semilandmarks/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "tissue-stiffness",
+  "zh": "軟組織厚度當變形剛度",
+  "geo": "法醫顏面重建的組織厚度表＋非穩態克利金",
+  "pill": [
+   "no",
+   "跟 krig 一樣"
+  ],
+  "desc": "把約 30 個顱面測點的族群平均組織厚度做成克利金的核：額頭、鼻根、顴骨組織薄＝跟骨頭走、變化小；兩頰、嘴唇組織厚＝可以局部變。測站和輸出跟 krig 完全一樣，只換核。",
+  "fp": "1.23 / 3.22",
+  "mid": "2.08",
+  "face": "中位 1.64 / P90 3.98",
+  "prof": "—",
+  "verdict": "跟一般 krig 差不到 0.1 mm，沒有實質改善。原因：組織厚薄差最大的地方本來就各有測站；眼窩、嘴角量不到的地方核怎麼改都只會回到中性模型。組織核留著給 gp-posterior 換核用。",
+  "imgs": [
+   "tissue-stiffness_proc.jpg"
+  ],
+  "skin": "tissue-stiffness_skin.jpg",
+  "files": "face_more/tissue-stiffness/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "dental-arch",
+  "zh": "牙弓形先驗",
+  "geo": "牙科 Braun β 牙弓函數",
+  "pill": [
+   "no",
+   "改善是雜訊"
+  ],
+  "desc": "口周皮膚包在牙弓外面，所以在口裂那一層擬合牙弓曲線（弓寬、弓深），再用照片量到的口寬、嘴角和唇峰深度解新的弓，把差加到口周 ±15 mm。",
+  "fp": "1.24 / 3.18",
+  "mid": "2.08",
+  "face": "中位 1.56 / P90 3.97",
+  "prof": "—",
+  "verdict": "驗收組嘴角 1.43 → 1.38、口周 P90 2.79 → 2.73 mm，但調整組是變差的，判定為雜訊。原因：嘴角深度唯一的觀測精度約 3 mm，比要修的量還大；「口寬 → 弓寬」的比例在標準答案頭上不成立；皮膚截面比牙弓平很多。主角幾乎沒動（最大 0.85 mm）。不建議放進主角流程。",
+  "imgs": [
+   "dental-arch_proc.jpg"
+  ],
+  "skin": "dental-arch_skin.jpg",
+  "files": "face_more/dental-arch/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "ens-assim",
+  "zh": "系集卡爾曼同化＋局地化",
+  "geo": "氣象資料同化（EnKF＋Gaspari-Cohn 局地化）",
+  "pill": [
+   "ref",
+   "比 krig 好、輸 gp"
+  ],
+  "desc": "背景場＝ICT 中性臉，背景誤差＝隨機抽 150 顆 ICT 頭的樣本共變異數（帶人臉知識：鼻寬變、鼻翼溝跟著變）。局地化截掉 60 mm 以外的遠距離相關，允許超出人臉庫的局部變化。照片特徵點和剪影當觀測，同化 10 輪。",
+  "fp": "0.86 / 2.61",
+  "mid": "1.33",
+  "face": "中位 1.43 / P90 3.28",
+  "prof": "—",
+  "verdict": "比中性模型、krig、點深度工具都好，但比 ict3dmm、gp-posterior 略差。局地化在標準答案頭和真人掃描頭 Lee 上都扣分：截掉的是真的人臉長距離相關，換到的自由度被剪影雜訊用掉。結果是 ICT 網格，進遊戲要經過調和映射轉換。",
+  "imgs": [
+   "ens-assim_proc.jpg"
+  ],
+  "skin": "ens-assim_skin.jpg",
+  "files": "face_more/ens-assim/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "gp-posterior",
+  "zh": "高斯過程形狀模型後驗",
+  "geo": "大地測量的最小平方配置（GPMM，Lüthi 2017）",
+  "pill": [
+   "ok",
+   "Lee 頭最穩"
+  ],
+  "desc": "把臉的位移當成高斯過程：人臉庫 100 個身分模態（＝ict3dmm 的先驗）再加一個 σ 1 mm、40 mm 的平滑核，允許人臉庫以外的局部差異。照片特徵點和剪影當觀測，直接算後驗平均和每個頂點的不確定度。",
+  "fp": "0.60 / 2.55",
+  "mid": "1.49",
+  "face": "中位 1.21 / P90 3.00",
+  "prof": "—",
+  "verdict": "標準答案頭上跟 ict3dmm 同級。真人掃描頭 Lee（不在人臉庫裡）理想相機下正面 RMS 4.73，是所有方法裡最穩的（ict3dmm 7.67、只用人臉庫 5.27、vce-joint 4.89）：核把人臉庫以外的局部差異補上。附帶不確定度：主角後驗 σ 中位 1.65 mm。用解出相機時 Lee 全部方法都被約 −4 mm 相機偏差蓋過。結果是 ICT 網格，進遊戲要經過調和映射轉換。",
+  "imgs": [
+   "gp-posterior_proc.jpg"
+  ],
+  "skin": "gp-posterior_skin.jpg",
+  "files": "face_more/gp-posterior/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "sh-geoid",
+  "zh": "球諧展開＋Kaula 先驗",
+  "geo": "重力場／大地水準面的球諧模型",
+  "pill": [
+   "no",
+   "三種同化裡最差"
+  ],
+  "desc": "以頭中心為原點，把「半徑跟模板的差」展開成 24 階球諧，各階的變異數照 Kaula 冪次律遞減（用人臉庫擬合），觀測同 gp-posterior。",
+  "fp": "1.05 / 4.43",
+  "mid": "2.39",
+  "face": "中位 1.94 / P90 4.35",
+  "prof": "—",
+  "verdict": "只比中性模型好，輸 krig、點深度工具、ict3dmm。原因：Kaula 先驗各向同性、係數互相獨立，沒有「人臉形狀相關」，剪影量到臉頰外緣也帶不動眼窩、嘴角；只能沿半徑移，眼距、嘴寬表示不了。地球重力場大致各向同性，人臉不是。試過各種階數、先驗倍數都差不到 0.15 mm。好處是全頭最平滑。",
+  "imgs": [
+   "sh-geoid_proc.jpg"
+  ],
+  "skin": "sh-geoid_skin.jpg",
+  "files": "face_more/sh-geoid/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "asaro-planes",
+  "zh": "Asaro 頭像大面",
+  "geo": "美術的 Asaro 頭像分面（每一面一個方向）",
+  "pill": [
+   "no",
+   "量不到大面方向"
+  ],
+  "desc": "用標點把臉分成額、眉、眼、顴、唇、頦等大面，用每一面的平均亮度解這一面朝哪個方向，再修正 krig 或中性模板。",
+  "fp": "1.35 / 3.49（疊在 krig 上）",
+  "mid": "2.12",
+  "face": "中位 1.55 / P90 3.83",
+  "prof": "—",
+  "verdict": "用整面平均亮度解出的面方向跟真值相關只有 0.32，誤差跟要修的量一樣大。從中性模板做：固定點 1.53 / 3.93、中線 4.17；疊在 krig 上跟 krig 正負互抵。不建議用，大面方向還是交給幾何方法。",
+  "imgs": [
+   "asaro-planes_proc.jpg"
+  ],
+  "skin": "asaro-planes_skin.jpg",
+  "files": "face_more/asaro-planes/NOTES.txt",
+  "round": 2,
+  "skinlbl": "貼膚色：上排修正後、下排 krig 原樣（幾乎看不出差別）"
+ },
+ {
+  "key": "terminator-line",
+  "zh": "明暗分界線",
+  "geo": "月面晨昏線測山高（伽利略）",
+  "pill": [
+   "no",
+   "沒有成立，停止"
+  ],
+  "desc": "單一光源時，亮暗分界線上的法線一定垂直於光，不管膚色深淺。原本打算在照片上找這條線，當成「法線 ⊥ 光」的約束。",
+  "fp": "＝中性模型 1.72 / 3.59（沒有修正）",
+  "mid": "4.10",
+  "face": "中位 2.07 / P90 6.36",
+  "prof": "—",
+  "verdict": "先用標準答案算圖檢查有沒有分界線：平滑的 9 係數球諧光照已經解釋 99% 亮度，加一條分界線只多 0.1%，而且每顆頭找到的燈方向都不一樣、明暗正負號亂跳。算圖用的棚燈是好幾盞包覆很寬的燈，臉上根本沒有分界線，所以照規定停止，沒有重建。主角 AI 照片是柔光，分界線更模糊。",
+  "imgs": [],
+  "skin": "",
+  "files": "face_more/terminator-line/NOTES.txt",
+  "round": 2,
+  "noimg": "沒有圖：在標準答案算圖上就確認「分界線不存在」，照規定停止，沒有做重建，也沒有主角結果可以算圖。"
+ },
+ {
+  "key": "cube-fusion",
+  "zh": "多方法融合（CUBE／GLS）",
+  "geo": "海測 CUBE 多假設測深融合＋相關誤差加權",
+  "pill": [
+   "ok",
+   "驗收組最準"
+  ],
+  "desc": "把 8 種已做好的方法（ict3dmm、krig、特徵曲線、切面法、縱橫斷面網、差異軸、斷裂線 TIN、暈渲）當成 8 條測線，全部在同一套相機重跑，逐頂點融合。照原規畫的 CUBE 多假設、σ 加權平均都只跟 ict3dmm 打平，因為各方法共用相機和剪影、誤差一起錯；改成把方法之間的誤差相關算進去的 GLS 加權才贏。",
+  "fp": "0.76 / 2.19",
+  "mid": "1.36",
+  "face": "中位 1.11 / P90 2.85",
+  "prof": "—",
+  "verdict": "驗收組目前所有方法裡最準：中線 1.36、正面深度 P90 2.85、正面 RMS 4.09（同條件下 ict3dmm 1.49、2.89、4.43），只有固定點 P90 輸 ict3dmm（1.73）；留一法調整組跟 ict3dmm 差 ±0.2 mm，算持平。關鍵是「誤差相關」：CUBE、σ 平均、正面深度格版、TSDF 都比較差。Lee 掃描頭上全部輸給模型（相機基準 −4.4 mm），融合解決不了相機問題。主角結果偏向 ict3dmm，只當參考。",
+  "imgs": [
+   "cube-fusion_proc.jpg"
+  ],
+  "skin": "cube-fusion_skin.jpg",
+  "files": "face_more/cube-fusion/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "vce-joint",
+  "zh": "方差分量估計聯合平差",
+  "geo": "大地測量 Helmert／Förstner VCE（自動定各組觀測權重）",
+  "pill": [
+   "ref",
+   "Lee 頭穩、σ 表有用"
+  ],
+  "desc": "ICT 身分＋臉部 Laplacian 局部模態當未知數，標點、剪影、剖面、先驗共 9 組觀測一起平差，每組的權重不用人工給，從平差後的殘差反覆估。",
+  "fp": "1.07 / 2.65",
+  "mid": "1.82",
+  "face": "中位 1.76 / P90 4.35",
+  "prof": "—",
+  "verdict": "標準答案頭上不如人工權重：剪影殘差很小、相機誤差又不會反映在殘差裡，VCE 把剪影 σ 估成 0.2～0.4 px，把相機誤差當成臉形。但在 Lee 掃描頭上很穩（正面 RMS 4.89，固定權重版爆到 9.37）。最有用的產出是各組 σ 表：側面標點、正面剪影最不可信。只用 Laplacian 不靠人臉庫的版本兩邊都不行。",
+  "imgs": [
+   "vce-joint_proc.jpg"
+  ],
+  "skin": "vce-joint_skin.jpg",
+  "files": "face_more/vce-joint/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "harmonic-transfer",
+  "zh": "調和映射轉拓樸",
+  "geo": "地圖投影＋控制點校正（橡皮布）",
+  "pill": [
+   "wip",
+   "轉遊戲網格、開口要修"
+  ],
+  "desc": "最準的 ict3dmm 輸出是 ICT 網格（26719 頂點），遊戲用的是 MPFB 網格（頭頸 6360 頂點，有骨架、UV）。把兩邊的臉都攤平成圓盤（平均值座標調和映射），用 18 個同名點做 2D 薄板樣條對齊，再把 ICT 的形狀搬到 MPFB 網格上。",
+  "fp": "轉換損失 +0.14 / +0.41",
+  "mid": "+0.06",
+  "face": "+0.07 / +0.37",
+  "prof": "—",
+  "verdict": "數字上達標：轉換損失中位數、中線都在 0.14 mm 以內（直接投影最近點的中線損失是 +5.1 mm）。但主角版眼瞼緣、鼻孔、上唇約 9% 小三角形翻面（兩邊開口形狀不同），貼膚色圖鼻下、上唇有拉扯；正面深度評分看不出這種小摺疊。進遊戲前開口附近要再修，眼球、牙齒也要另外對位。",
+  "imgs": [
+   "harmonic-transfer_proc.jpg"
+  ],
+  "skin": "harmonic-transfer_skin.jpg",
+  "files": "face_more/harmonic-transfer/NOTES.txt",
+  "round": 2
+ },
+ {
+  "key": "inner-datum",
+  "zh": "自由網＋內約束基準",
+  "geo": "測量的自由網平差、內約束、Helmert 轉換",
+  "pill": [
+   "ref",
+   "基準不是瓶頸"
+  ],
+  "desc": "懷疑 Lee 頭偏 −5 mm 是因為點深度工具把座標基準綁在模型上（像把不準的已知點當控制點）。改成自由網平差，用 7 個內約束定基準，再加相對角度先驗。",
+  "fp": "1.25 / 3.14（krig 版）",
+  "mid": "1.98",
+  "face": "中位 1.55 / P90 3.94",
+  "prof": "—",
+  "verdict": "標準答案頭上持平略好（ict3dmm 版 0.50 / 2.40、中線 1.39），沒有副作用，可以當選項。但 Lee 的 −5 mm 偏差沒消失：原因是 Lee 上相機姿態差 7～11°，而且 Lee 測試頭中線具名點本身有錯（要修）。結論：座標基準不是瓶頸，其他方法照用原本的相機。主角新舊相機幾乎一樣（差 ≤ 0.3 mm），所以貼膚色圖跟 krig 幾乎相同。",
+  "imgs": [
+   "inner-datum_proc.jpg"
+  ],
+  "skin": "inner-datum_skin.jpg",
+  "files": "face_more/inner-datum/NOTES.txt",
+  "round": 2
+ }
+]

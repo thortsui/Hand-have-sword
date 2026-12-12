@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-mirror",
+ "name": "劇情場景・鏡子房",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "td-tone",
+ "model": "assets/models/bench/methods/tone-density/tone_only/ss-scene-mirror.glb",
+ "tris": 11680,
+ "bench": "bench-1",
+ "time": "2026-12-12 22:47:31",
+ "view": {
+  "loc": [
+   0.4,
+   -1.7,
+   1.8
+  ],
+  "yaw": 21.69,
+  "pitch": -10.76,
+  "lens": 18.0,
+  "fit_obj": 0.6657
+ },
+ "camera": {
+  "loc": [
+   0.4,
+   -1.7,
+   1.8
+  ],
+  "target": [
+   0.0369,
+   -0.7871,
+   1.6133
+  ],
+  "lens": 18.0
+ },
+ "concept": "assets/concept/story-souls/scene-mirror.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.5517187270734638,
+  "depth_rho": 0.7677142497137364,
+  "struct": 0.8965489710075767,
+  "hist_inter": 0.23695505401234568,
+  "de_grid": 16.04316250486857,
+  "dL": -20.33291809847062,
+  "db": -2.7742037961964527,
+  "edge_c": 0.04330933465739821,
+  "edge_r": 0.04045431976166832,
+  "edge_ratio": 0.9340785325308112,
+  "sky_frac": 0.000554591049382716,
+  "sub": {
+   "lay": 0.586197878455773,
+   "rho": 0.7677142497137364,
+   "struct": 0.7413724275189417,
+   "col": 0.41793799569531576,
+   "det": 0.9340785325308112
+  },
+  "total": 62.877034453646786
+ }
+}

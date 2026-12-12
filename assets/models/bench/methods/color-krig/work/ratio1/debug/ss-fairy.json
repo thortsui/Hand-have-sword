@@ -1,0 +1,200 @@
+{
+ "id": "ss-fairy",
+ "align_iou": 0.5615,
+ "stations": 527,
+ "tris": 5572,
+ "parts": 22,
+ "parts_skipped": 8,
+ "mean_abs_loggain": 0.4142,
+ "clipped_frac": 0.1735,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 1352,
+   "st": 211,
+   "trend": [
+    -0.364,
+    -0.147,
+    -0.135
+   ],
+   "conf_mean": 0.903
+  },
+  {
+   "part": "body",
+   "n": 404,
+   "st": 37,
+   "trend": [
+    -0.609,
+    -0.435,
+    -0.051
+   ],
+   "conf_mean": 0.859
+  },
+  {
+   "part": "body",
+   "n": 546,
+   "st": 76,
+   "trend": [
+    0.552,
+    0.834,
+    0.969
+   ],
+   "conf_mean": 0.884
+  },
+  {
+   "part": "arm_l",
+   "n": 248,
+   "st": 12,
+   "trend": [
+    0.418,
+    0.685,
+    0.672
+   ],
+   "conf_mean": 0.664
+  },
+  {
+   "part": "arm_l",
+   "n": 148,
+   "st": 2,
+   "from_material": true,
+   "conf_mean": 0.413
+  },
+  {
+   "part": "arm_l",
+   "n": 68,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.341
+  },
+  {
+   "part": "arm_r",
+   "n": 248,
+   "st": 20,
+   "trend": [
+    -0.9,
+    -0.704,
+    -0.715
+   ],
+   "conf_mean": 0.788
+  },
+  {
+   "part": "arm_r",
+   "n": 148,
+   "st": 17,
+   "trend": [
+    -1.265,
+    -1.053,
+    -0.651
+   ],
+   "conf_mean": 0.934
+  },
+  {
+   "part": "arm_r",
+   "n": 68,
+   "st": 12,
+   "trend": [
+    -0.145,
+    0.012,
+    0.07
+   ],
+   "conf_mean": 0.953
+  },
+  {
+   "part": "orb",
+   "skip": true,
+   "n": 70,
+   "st": 0
+  },
+  {
+   "part": "glow_wisp",
+   "skip": true,
+   "n": 168,
+   "st": 0
+  },
+  {
+   "part": "head",
+   "n": 508,
+   "st": 128,
+   "trend": [
+    -0.185,
+    0.002,
+    0.005
+   ],
+   "conf_mean": 0.937
+  },
+  {
+   "part": "glow_eye_l",
+   "skip": true,
+   "n": 36,
+   "st": 3
+  },
+  {
+   "part": "glow_eye_r",
+   "skip": true,
+   "n": 36,
+   "st": 6
+  },
+  {
+   "part": "glow_vein_wingb_l",
+   "skip": true,
+   "n": 84,
+   "st": 0
+  },
+  {
+   "part": "wingm_wingb_l",
+   "n": 312,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "glow_vein_wingb_r",
+   "skip": true,
+   "n": 84,
+   "st": 0
+  },
+  {
+   "part": "wingm_wingb_r",
+   "n": 280,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "glow_vein_wingf_l",
+   "skip": true,
+   "n": 84,
+   "st": 0
+  },
+  {
+   "part": "wingm_wingf_l",
+   "n": 288,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "glow_vein_wingf_r",
+   "skip": true,
+   "n": 84,
+   "st": 0
+  },
+  {
+   "part": "wingm_wingf_r",
+   "n": 308,
+   "st": 0,
+   "none": true
+  }
+ ]
+}

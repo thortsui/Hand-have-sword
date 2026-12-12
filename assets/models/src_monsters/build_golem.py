@@ -1,0 +1,23 @@
+exec(open(r"C:\Users\ethan\AppData\Local\Temp\claude\s\102817539298\scratchpad\bmon.py", encoding="utf8").read())
+exec(open(r"C:\Users\ethan\AppData\Local\Temp\claude\s\102817539298\scratchpad\bmon_rock.py", encoding="utf8").read())
+sc = scene_for('golem'); sc.world = bpy.data.worlds.get('mon_world')
+l = bpy.data.lights.get('kg') or bpy.data.lights.new('kg', 'SUN'); l.energy = 3.5; o = bpy.data.objects.new('key', l); sc.collection.objects.link(o); o.rotation_euler = (math.radians(50), math.radians(15), math.radians(-35))
+m_rock = ramp_mat('gl_rock', [(0.0, (0.03, 0.035, 0.045)), (0.4, (0.11, 0.12, 0.15)), (0.75, (0.22, 0.24, 0.29)), (1.0, (0.36, 0.39, 0.45))], scale=3.5, rough=0.92, mix2=(14, [(0.0, (0.5, 0.55, 0.62)), (0.6, (1, 1, 1))]))
+m_rune = ramp_mat('gl_rune', [(0.0, (0.15, 0.3, 0.95)), (1.0, (0.45, 0.65, 1.0))], scale=4, rough=0.3, emit=((0.3, 0.5, 1.0), 5.0))
+root = empty('golem')
+body = hull_rock('body', root, (0, 0.08, 0.08), (0.82, 0.66, 0.66), 1, m_rock, npts=34)
+chest = hull_rock('chest', body, (0, -0.36, 0.1), (0.6, 0.32, 0.46), 2, m_rock)
+hull_rock('back', body, (0, 0.3, 0.42), (0.5, 0.36, 0.36), 21, m_rock)
+head = hull_rock('head', body, (0, -0.42, 0.56), (0.26, 0.25, 0.22), 3, m_rock, npts=18)
+for s, nm in ((-1, 'l'), (1, 'r')):
+    sh = empty('arm_' + nm, body, loc=(s * 0.72, -0.12, 0.38))
+    hull_rock('shoulder_' + nm, sh, (s * 0.1, 0, 0.04), (0.38, 0.34, 0.32), 5 + s, m_rock)
+    hull_rock('upper_' + nm, sh, (s * 0.14, -0.04, -0.34), (0.25, 0.24, 0.34), 7 + s, m_rock, npts=18)
+    hull_rock('fist_' + nm, sh, (s * 0.16, -0.1, -0.76), (0.32, 0.31, 0.28), 9 + s, m_rock)
+    lg = empty('leg_' + nm, body, loc=(s * 0.36, 0.05, -0.42))
+    hull_rock('thigh_' + nm, lg, (0, 0, -0.12), (0.27, 0.27, 0.27), 11 + s, m_rock, npts=18)
+    hull_rock('foot_' + nm, lg, (0, -0.07, -0.36), (0.29, 0.35, 0.14), 13 + s, m_rock, npts=18)
+# 胸口符文：凹進石頭的六角形發光紋（環＋中心點，不是一整塊白）
+ring = prim('torus' if False else 'cyl', 'rune', chest, loc=(0, -0.29, 0.03), rot=(math.radians(90), 0, 0), scale=(0.1, 0.1, 0.012), seg=6); set_mat(ring, m_rune)
+for s in (-1, 1):
+    e = prim('sphere', 'eye_' + ('l' if s < 0 else 'r'), head, loc=(s * 0.09, -0.21, 0.02), scale=(0.045, 0.02, 0.018), u=12, v=8); set_mat(e, m_rune)

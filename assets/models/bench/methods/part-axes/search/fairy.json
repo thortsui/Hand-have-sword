@@ -1,0 +1,99 @@
+{
+ "id": "fairy",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "翅膀大小",
+   "kind": "scale",
+   "parts": "^wingm",
+   "u": 0.5,
+   "value": 1.2247,
+   "text": "翅膀大小：比原本大／長 22%"
+  },
+  {
+   "label": "翅膀高度位置",
+   "kind": "move",
+   "parts": "^wingm",
+   "u": -0.875,
+   "value": -0.0525,
+   "text": "翅膀高度位置：往下移 5.2% 身高"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(face|hair|ear|eye)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭大小：不變"
+  },
+  {
+   "label": "尖耳長度",
+   "kind": "scale",
+   "parts": "^ear",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "尖耳長度：不變"
+  },
+  {
+   "label": "頭髮長度",
+   "kind": "scale",
+   "parts": "^lock",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "頭髮長度：不變"
+  },
+  {
+   "label": "葉子裙長度",
+   "kind": "scale",
+   "parts": "^leaf",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "葉子裙長度：不變"
+  },
+  {
+   "label": "葉子裙寬度",
+   "kind": "scale",
+   "parts": "^leaf",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "葉子裙寬度：不變"
+  },
+  {
+   "label": "身體長度",
+   "kind": "scale",
+   "parts": "^(torso|armm)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "身體長度：比原本大／長 6%"
+  },
+  {
+   "label": "法杖長度",
+   "kind": "scale",
+   "parts": "^(staffm|orb|twig)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "法杖長度：不變"
+  },
+  {
+   "label": "手臂張開",
+   "kind": "spread",
+   "parts": "^(armm|staffm|orb|twig)",
+   "u": 0.5,
+   "value": 0.02,
+   "text": "手臂張開：每邊往外 2.0% 身高"
+  }
+ ],
+ "base": {
+  "iou": 0.34678341301183885,
+  "p90": 15.93443597997745,
+  "prop": 0.1883095372249457,
+  "geo": 20.05358954913043
+ },
+ "new": {
+  "iou": 0.3410027205596492,
+  "p90": 16.072673275150493,
+  "prop": 0.12246270448797288,
+  "geo": 23.03427311724034
+ },
+ "evals": 120
+}

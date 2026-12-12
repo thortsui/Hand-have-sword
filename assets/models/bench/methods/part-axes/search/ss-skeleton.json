@@ -1,0 +1,99 @@
+{
+ "id": "ss-skeleton",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^(leg|shin)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "腿長：比原本小／短 5%"
+  },
+  {
+   "label": "軀幹長度",
+   "kind": "scale",
+   "parts": "^body",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "軀幹長度：比原本小／短 5%"
+  },
+  {
+   "label": "胸廓寬度",
+   "kind": "scale",
+   "parts": "^body",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "胸廓寬度：不變"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(head|glow_eye)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "頭大小：比原本小／短 5%"
+  },
+  {
+   "label": "肩距",
+   "kind": "spread",
+   "parts": "^(arm|fore|shield|sword)",
+   "u": 0.25,
+   "value": 0.0125,
+   "text": "肩距：每邊往外 1.2% 身高"
+  },
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^(arm|fore)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂長度：不變"
+  },
+  {
+   "label": "劍長",
+   "kind": "scale",
+   "parts": "^sword",
+   "u": -0.25,
+   "value": 0.9306,
+   "text": "劍長：比原本小／短 7%"
+  },
+  {
+   "label": "盾牌大小",
+   "kind": "scale",
+   "parts": "^shield",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "盾牌大小：不變"
+  },
+  {
+   "label": "骨頭粗細",
+   "kind": "scale",
+   "parts": "^(leg|shin|arm|fore)",
+   "u": 0.25,
+   "value": 1.1067,
+   "text": "骨頭粗細：比原本大／長 11%"
+  },
+  {
+   "label": "骨盆（腰布）寬度",
+   "kind": "scale",
+   "parts": "^pelvis",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "骨盆（腰布）寬度：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.4769985974754335,
+  "p90": 12.03353265683544,
+  "prop": 0.10763114076172516,
+  "geo": 31.894868229341306
+ },
+ "new": {
+  "iou": 0.4826888489208416,
+  "p90": 11.57331150929676,
+  "prop": 0.0823291647472851,
+  "geo": 33.79089572096423
+ },
+ "evals": 131
+}

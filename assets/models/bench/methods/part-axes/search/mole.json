@@ -1,0 +1,99 @@
+{
+ "id": "mole",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "身體高度",
+   "kind": "scale",
+   "parts": "^(torso|rib|stitch)",
+   "u": -0.5,
+   "value": 0.8944,
+   "text": "身體高度：比原本小／短 11%"
+  },
+  {
+   "label": "身體寬度",
+   "kind": "scale",
+   "parts": "^(torso|rib|stitch)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "身體寬度：不變"
+  },
+  {
+   "label": "身體前後厚度",
+   "kind": "scale",
+   "parts": "^(torso|rib|stitch)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "身體前後厚度：不變"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(skull|snout|jawm|tooth|eye)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "頭大小：比原本小／短 5%"
+  },
+  {
+   "label": "鼻吻長度",
+   "kind": "scale",
+   "parts": "^(snout)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "鼻吻長度：不變"
+  },
+  {
+   "label": "前爪大小",
+   "kind": "scale",
+   "parts": "^(claw|palm)",
+   "u": 0.5,
+   "value": 1.118,
+   "text": "前爪大小：比原本大／長 12%"
+  },
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^upper",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂長度：不變"
+  },
+  {
+   "label": "手臂張開",
+   "kind": "spread",
+   "parts": "^(upper|palm|claw)",
+   "u": -0.25,
+   "value": -0.0125,
+   "text": "手臂張開：每邊往內 1.2% 身高"
+  },
+  {
+   "label": "土堆大小",
+   "kind": "scale",
+   "parts": "^(mound|clod)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "土堆大小：比原本大／長 6%"
+  },
+  {
+   "label": "後腳大小",
+   "kind": "scale",
+   "parts": "^(thigh|foot)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "後腳大小：不變"
+  }
+ ],
+ "base": {
+  "iou": 0.7359063634343149,
+  "p90": 9.884420189262789,
+  "prop": 0.08738365796651931,
+  "geo": 42.823587815440696
+ },
+ "new": {
+  "iou": 0.7678876771668358,
+  "p90": 8.161153014077726,
+  "prop": 0.05218436050690559,
+  "geo": 47.266259275582065
+ },
+ "evals": 89
+}

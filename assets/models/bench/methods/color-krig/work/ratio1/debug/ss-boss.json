@@ -1,0 +1,96 @@
+{
+ "id": "ss-boss",
+ "align_iou": 0.859,
+ "stations": 288,
+ "tris": 4212,
+ "parts": 10,
+ "parts_skipped": 4,
+ "mean_abs_loggain": 0.0468,
+ "clipped_frac": 0.0,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0
+ },
+ "parts_stats": [
+  {
+   "part": "bits0",
+   "n": 576,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "bits1",
+   "n": 508,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "bits2",
+   "n": 398,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "bits3",
+   "n": 440,
+   "st": 0,
+   "none": true
+  },
+  {
+   "part": "bits4",
+   "n": 288,
+   "st": 3,
+   "trend": [
+    0.44,
+    -0.005,
+    0.207
+   ],
+   "conf_mean": 0.483
+  },
+  {
+   "part": "core",
+   "skip": true,
+   "n": 90,
+   "st": 0
+  },
+  {
+   "part": "crown",
+   "n": 290,
+   "st": 50,
+   "trend": [
+    0.551,
+    0.386,
+    0.61
+   ],
+   "conf_mean": 0.855
+  },
+  {
+   "part": "crowngem",
+   "skip": true,
+   "n": 80,
+   "st": 14
+  },
+  {
+   "part": "inner",
+   "skip": true,
+   "n": 80,
+   "st": 0
+  },
+  {
+   "part": "jelly",
+   "skip": true,
+   "n": 1462,
+   "st": 219
+  }
+ ]
+}

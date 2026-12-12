@@ -1,0 +1,99 @@
+{
+ "id": "ss-eboss",
+ "lam": 1.5,
+ "axes": [
+  {
+   "label": "手臂長度",
+   "kind": "scale",
+   "parts": "^arm",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂長度：不變"
+  },
+  {
+   "label": "手臂粗細",
+   "kind": "scale",
+   "parts": "^arm",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "手臂粗細：不變"
+  },
+  {
+   "label": "肩距",
+   "kind": "spread",
+   "parts": "^arm",
+   "u": -0.375,
+   "value": -0.0188,
+   "text": "肩距：每邊往內 1.9% 身高"
+  },
+  {
+   "label": "軀幹寬度",
+   "kind": "scale",
+   "parts": "^(body|crys_earth|crys_thunder|crys_wind)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "軀幹寬度：比原本小／短 5%"
+  },
+  {
+   "label": "軀幹高度",
+   "kind": "scale",
+   "parts": "^(body|crys_earth|crys_thunder|crys_wind)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "軀幹高度：比原本大／長 6%"
+  },
+  {
+   "label": "頭大小",
+   "kind": "scale",
+   "parts": "^(head|glow_eyes)",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "頭大小：比原本小／短 5%"
+  },
+  {
+   "label": "肩上晶石大小",
+   "kind": "scale",
+   "parts": "^(crys_fire|crys_ice)",
+   "u": 0.0,
+   "value": 1.0,
+   "text": "肩上晶石大小：不變"
+  },
+  {
+   "label": "腿長",
+   "kind": "scale",
+   "parts": "^leg",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "腿長：比原本大／長 6%"
+  },
+  {
+   "label": "背後符文環大小",
+   "kind": "scale",
+   "parts": "^(ringstones|runering)",
+   "u": 0.25,
+   "value": 1.0574,
+   "text": "背後符文環大小：比原本大／長 6%"
+  },
+  {
+   "label": "環繞晶石半徑",
+   "kind": "scale",
+   "parts": "^crys_orbit",
+   "u": -0.25,
+   "value": 0.9457,
+   "text": "環繞晶石半徑：比原本小／短 5%"
+  }
+ ],
+ "base": {
+  "iou": 0.6882464750772876,
+  "p90": 5.482683143600859,
+  "prop": 0.1072703637926552,
+  "geo": 44.80119291908501
+ },
+ "new": {
+  "iou": 0.7009948157488946,
+  "p90": 4.629824201312427,
+  "prop": 0.07468548110461778,
+  "geo": 47.66574621592352
+ },
+ "evals": 119
+}

@@ -1,0 +1,58 @@
+{
+ "id": "ss-scene-forest",
+ "name": "劇情場景・森林",
+ "group": "場景（劇情黑魂版）",
+ "kind": "scene",
+ "tag": "skyline-layout",
+ "model": "assets/models/bench/methods/skyline-layout/out/ss-scene-forest.glb",
+ "tris": 8328,
+ "bench": "bench-1",
+ "time": "2026-12-12 23:08:40",
+ "view": {
+  "loc": [
+   3.25,
+   -4.5,
+   1.325
+  ],
+  "yaw": 5.0,
+  "pitch": 9.38,
+  "lens": 18.0,
+  "fit_obj": 0.4279
+ },
+ "camera": {
+  "loc": [
+   3.25,
+   -4.5,
+   1.325
+  ],
+  "target": [
+   3.164,
+   -3.5171,
+   1.488
+  ],
+  "lens": 18.0
+ },
+ "concept": "assets/concept/story-souls/scene-forest.jpeg",
+ "concept_status": "own",
+ "scores": {
+  "layer_miou": 0.4602296215761168,
+  "depth_rho": 0.6805655695911578,
+  "struct": 0.828804417138387,
+  "hist_inter": 0.32122878086419754,
+  "de_grid": 6.286995580876857,
+  "dL": -0.13322805534824056,
+  "db": -4.945344275469841,
+  "edge_c": 0.05008689175769613,
+  "edge_r": 0.000782025819265144,
+  "edge_ratio": 0.015613382899628252,
+  "sky_frac": 0.3240379050925926,
+  "sub": {
+   "lay": 0.43371603596019465,
+   "rho": 0.6805655695911578,
+   "struct": 0.5720110428459676,
+   "col": 0.5820269456711381,
+   "det": 0.015613382899628252
+  },
+  "total": 50.10854749892202
+ }
+}

@@ -1,0 +1,297 @@
+{
+ "id": "ss-mole",
+ "align_iou": 0.7243,
+ "stations": 751,
+ "tris": 4786,
+ "parts": 27,
+ "parts_skipped": 2,
+ "mean_abs_loggain": 5.0536,
+ "clipped_frac": 0.0038,
+ "params": {
+  "eps": 0.02,
+  "blur": 2.0,
+  "min_px": 2,
+  "rho": 0.15,
+  "nugget": 0.6,
+  "lam": 0.3,
+  "lam_mat": 0.2,
+  "clamp": 1.3862943611198906,
+  "slope_max": 0.5,
+  "ridge": 4.0,
+  "trim": 2.5,
+  "strength": 1.0,
+  "mode": "lab",
+  "clampL": 35.0,
+  "clampab": 15.0,
+  "gain_max": 6.0,
+  "keep_contrast": true,
+  "contrast_max": 2.5,
+  "krige": true,
+  "shrink": 40.0
+ },
+ "parts_stats": [
+  {
+   "part": "body",
+   "n": 1112,
+   "st": 82,
+   "trend": [
+    11.652,
+    -1.11,
+    0.432
+   ],
+   "conf_mean": 0.622
+  },
+  {
+   "part": "body",
+   "n": 137,
+   "st": 6,
+   "trend": [
+    0.235,
+    -7.036,
+    -2.055
+   ],
+   "conf_mean": 0.704
+  },
+  {
+   "part": "body",
+   "n": 141,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.173
+  },
+  {
+   "part": "body",
+   "n": 404,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.101
+  },
+  {
+   "part": "arm_l",
+   "n": 118,
+   "st": 37,
+   "trend": [
+    10.682,
+    -0.294,
+    0.243
+   ],
+   "conf_mean": 0.898
+  },
+  {
+   "part": "arm_l",
+   "n": 149,
+   "st": 23,
+   "trend": [
+    0.66,
+    -7.138,
+    -2.529
+   ],
+   "conf_mean": 0.933
+  },
+  {
+   "part": "arm_l",
+   "n": 31,
+   "st": 4,
+   "trend": [
+    -10.256,
+    -10.705,
+    -7.057
+   ],
+   "conf_mean": 0.938
+  },
+  {
+   "part": "arm_l",
+   "n": 196,
+   "st": 66,
+   "trend": [
+    -21.052,
+    1.237,
+    -17.449
+   ],
+   "conf_mean": 0.966
+  },
+  {
+   "part": "arm_r",
+   "n": 148,
+   "st": 36,
+   "trend": [
+    7.857,
+    -1.735,
+    -0.26
+   ],
+   "conf_mean": 0.89
+  },
+  {
+   "part": "arm_r",
+   "n": 146,
+   "st": 20,
+   "trend": [
+    -5.371,
+    -8.464,
+    -3.834
+   ],
+   "conf_mean": 0.939
+  },
+  {
+   "part": "arm_r",
+   "n": 34,
+   "st": 3,
+   "trend": [
+    -11.032,
+    -10.986,
+    -7.477
+   ],
+   "conf_mean": 0.939
+  },
+  {
+   "part": "arm_r",
+   "n": 196,
+   "st": 38,
+   "trend": [
+    -28.173,
+    0.195,
+    -20.086
+   ],
+   "conf_mean": 0.933
+  },
+  {
+   "part": "head",
+   "n": 180,
+   "st": 30,
+   "trend": [
+    11.885,
+    -0.629,
+    1.916
+   ],
+   "conf_mean": 0.869
+  },
+  {
+   "part": "head",
+   "n": 204,
+   "st": 24,
+   "trend": [
+    -3.806,
+    -9.411,
+    -3.752
+   ],
+   "conf_mean": 0.827
+  },
+  {
+   "part": "head",
+   "n": 450,
+   "st": 193,
+   "trend": [
+    -12.515,
+    -11.326,
+    -6.959
+   ],
+   "conf_mean": 0.969
+  },
+  {
+   "part": "head",
+   "n": 48,
+   "st": 10,
+   "trend": [
+    -18.635,
+    0.006,
+    -17.301
+   ],
+   "conf_mean": 0.977
+  },
+  {
+   "part": "glow_eye_l",
+   "skip": true,
+   "n": 36,
+   "st": 9
+  },
+  {
+   "part": "glow_eye_r",
+   "skip": true,
+   "n": 36,
+   "st": 0
+  },
+  {
+   "part": "jaw",
+   "n": 76,
+   "st": 53,
+   "trend": [
+    -1.85,
+    -6.664,
+    -7.698
+   ],
+   "conf_mean": 0.977
+  },
+  {
+   "part": "jaw",
+   "n": 56,
+   "st": 16,
+   "trend": [
+    -16.31,
+    1.21,
+    -15.449
+   ],
+   "conf_mean": 0.978
+  },
+  {
+   "part": "leg_l",
+   "n": 134,
+   "st": 21,
+   "trend": [
+    6.858,
+    -1.123,
+    -0.497
+   ],
+   "conf_mean": 0.866
+  },
+  {
+   "part": "leg_l",
+   "n": 42,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.175
+  },
+  {
+   "part": "leg_l",
+   "n": 88,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.1
+  },
+  {
+   "part": "leg_r",
+   "n": 134,
+   "st": 18,
+   "trend": [
+    11.981,
+    -0.485,
+    0.684
+   ],
+   "conf_mean": 0.864
+  },
+  {
+   "part": "leg_r",
+   "n": 42,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.199
+  },
+  {
+   "part": "leg_r",
+   "n": 88,
+   "st": 0,
+   "from_material": true,
+   "conf_mean": 0.102
+  },
+  {
+   "part": "mound",
+   "n": 360,
+   "st": 57,
+   "trend": [
+    7.529,
+    -0.64,
+    -0.24
+   ],
+   "conf_mean": 0.746
+  }
+ ]
+}
