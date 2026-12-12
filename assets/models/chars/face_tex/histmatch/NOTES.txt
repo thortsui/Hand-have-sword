@@ -1,0 +1,26 @@
+照片間校色（直方圖）（histmatch）—— 主角臉部顏色貼圖實驗（2026-12-13）
+========================================
+
+一、原理
+同上，但每個 Lab 通道用 CDF（直方圖）對 CDF，能對上伽瑪／對比曲線差異。
+
+二、參數
+共識參考、2 輪、1～99 百分位
+
+三、數字（Lee 標準答案頭）
+  一致組：UV ΔE2000 中位 4.84／P90 14.41；算圖 4.06／12.94；高頻 能量比 0.89、相關 0.87；中頻相關 0.88；接縫比 1.15；看得到 4.47／看不到 6.28
+    分區：其他 8.16、額頭 3.63、臉頰 4.33、鼻 4.40、唇 4.19、眼周 5.49
+  不一致組：UV ΔE2000 中位 6.04／P90 10.14；算圖 5.69／9.12；高頻 能量比 0.64、相關 0.30；中頻相關 0.72；接縫比 1.12；看得到 5.73／看不到 8.86
+    分區：其他 6.51、額頭 5.72、臉頰 5.40、鼻 6.38、唇 7.67、眼周 6.39
+  主角：正面照片重投影 ΔE 3.28、接縫比 2.09、臉頰中位色 sRGB (201, 160, 138)
+
+四、結論／失敗原因
+校色類最好：不一致組 ΔE 6.04／P90 10.1。代價是高頻能量比降到 0.64（直方圖壓縮了對比）。
+
+五、檔案
+  lee_cons_tex.jpg／lee_inc_tex.jpg：Lee 重建貼圖（1024）；hero01_face_c_histmatch.jpg：主角新臉部貼圖（2048，臉部範圍外＝原貼圖，羽化 10 格）
+  proc.jpg（＝網頁 tex-histmatch_proc.jpg）過程圖；skin.jpg（＝tex-histmatch_skin.jpg）Blender 三視角＋參考照；metrics.json 全部數字
+
+六、重跑
+  python C:/Users/ethan/AppData/Local/Temp/claude/s/815745965785/scratchpad/local_run.py python -X utf8 src/face_tex_histmatch.py
+  （共用：src/face_tex_bench.py、face_tex_ops.py、face_tex_lib.py；總表 face_tex/SUMMARY.md）

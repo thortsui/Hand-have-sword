@@ -1,0 +1,55 @@
+法線／凹凸貼圖方法 unsharp：網格高頻加強（不看照片）（2026-12-13，Claude）
+============================================================
+
+一、原理（程式 src/face_nrm_unsharp.py 開頭）
+  法線／凹凸貼圖方法 unsharp：底網格自己的高頻起伏加強（網格「銳化」當凹凸），不看照片
+  H＝g·(P − 低通σ(P))·N：把底網格上本來就有的小起伏放大 g 倍（g<0 等於再平滑）。
+  想法：GLS 融合是好幾個方法的加權平均，會把五官的小起伏抹平一點；加回一點高頻也許比較接近真臉。
+  地理對應：地形誇張（vertical exaggeration）＋高通濾波的「地形強化暈渲」。
+  用法：python -X utf8 /fm/src/face_nrm_unsharp.py [all|tune|test|lee|hero]
+
+二、參數
+  選定：{"sig": 2.0, "gain": 0.25}
+  調整組格點搜尋最好：{"sig": 2.0, "gain": 0.25}（目標 ang_med＝7.550）
+  格點 12 組，前 5：
+    7.550  {"sig": 2.0, "gain": 0.25}
+    7.606  {"sig": 4.0, "gain": 0.25}
+    7.626  {"sig": 2.0, "gain": 0.5}
+    7.633  {"sig": 2.0, "gain": -0.5}
+    7.854  {"sig": 8.0, "gain": 0.25}
+
+三、數字（驗收組 v01～v04 平均；補回＝(無貼圖−方法)/(無貼圖−全頻上限)）
+  底網格 G（GLS）：法線角度 5.06／12.89°（無貼圖 5.02／12.77，補回 -1%）；位移 RMS 1.428 mm（1.424）；明暗 同光 5.93%（5.88）換光 7.19%（7.03）頂光 12.22%（12.10）
+     分區角度：鼻唇溝 5.29（5.25）、眼皮摺 16.70（16.13）、唇紋 6.86（6.72）、法令 4.90（4.85）、下巴凹 6.57（7.16）
+     加位移後表面（face_more_gt）：固定點 0.73／2.16、中線 1.37、正面深度 1.13／2.85（RMS 3.97）mm
+  底網格 M（中性臉）：法線角度 8.76／20.65°（無貼圖 8.75／20.57，補回 -0%）；位移 RMS 2.649 mm（2.649）；明暗 同光 10.49%（10.45）換光 10.17%（10.07）頂光 20.29%（20.16）
+     分區角度：鼻唇溝 7.20（7.27）、眼皮摺 21.41（21.59）、唇紋 10.61（10.54）、法令 9.95（9.95）、下巴凹 16.86（16.42）
+     加位移後表面（face_more_gt）：固定點 1.73／3.58、中線 4.08、正面深度 2.08／6.35（RMS 5.80）mm
+  Lee：法線角度 2.74／7.36°（無貼圖 2.65／7.36，補回 -8%）；明暗 同光 3.13%（3.03）換光 4.90%（4.84）
+     分區角度：鼻唇溝 2.68（2.31）、眼皮摺 2.81（2.95）、唇紋 3.96（4.11）、法令 2.45（2.24）、下巴凹 —（—）
+  參考上限（真值位移當貼圖）：G 全頻 2.03°、σ8 3.57、σ4 4.35、σ2 4.97；Lee 全頻（積分後）1.45°
+
+四、結論
+  無效。調參選小增益（0.25、σ2 mm），整體 ±1% 內；Lee 是所有方法裡最接近不加的（2.74°）。GLS 並沒有把真值的小起伏抹平到需要銳化。
+
+五、失敗原因／限制
+  不看照片，只放大網格自己的起伏：網格錯的地方也一起放大。
+
+六、檔案
+  本資料夾：params.json、tune.json（格點全部結果）、eval_test.json（驗收組逐頭）、eval_lee.json、eval_surf.json（加位移後 face_more_gt）、
+    H_<頭>_<底>.npz（驗收組高度圖）、H_lee.npz、H_hero.npz、hero_height.png（16 位元，0.5＝0、±16 mm）、hero_normal.png（切線空間 OpenGL）、dbg_*.npz（中間量）、
+    nrm-unsharp_proc.jpg（過程圖）、nrm-unsharp_skin.jpg（主角貼膚色 5 視角：上排對照、下排加貼圖）、renders/（原始算圖）
+  網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\nrm-unsharp_proc.jpg、nrm-unsharp_skin.jpg
+
+七、重跑（DGX；規則 dgx:~/projects/CLAUDE.md；重任務包 facemethods_run.sh）
+  cd ~/projects/face-more
+  # 一次性準備（全部方法共用）：pack → photos → prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_nrm_common.py pack
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py photos
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_unsharp.py all      # tune＋test＋lee＋hero
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py surf unsharp
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_figs.py figs unsharp
+  主角算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T blender \
+    blender-run -b --factory-startup --python /work/face_nrm/src/face_nrm_render.py -- /work/faceskin/in/01-hero.glb /work/face_nrm/in /work/face_nrm/out none,unsharp
+  拼圖：python face_nrm_render.py compose <out> <img> unsharp

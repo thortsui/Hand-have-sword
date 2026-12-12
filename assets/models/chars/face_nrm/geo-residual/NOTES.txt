@@ -1,0 +1,54 @@
+法線／凹凸貼圖方法 geo-residual：幾何殘差烘焙（GLS−網格）（2026-12-13，Claude）
+============================================================
+
+一、原理（程式 src/face_nrm_geo-residual.py 開頭）
+  法線／凹凸貼圖方法 geo-residual：幾何方法的殘差（融合結果 − 主角網格）烘成位移／法線貼圖，網格本身不動
+  底網格 M（ICT 中性 m00，等於「主角網格不動」）：H＝從 m00 每個貼圖格沿法線打到 cube-fusion GLS 網格的距離（GLS 同拓樸烘到同一張 UV，牛頓迭代找交點），乘增益 g。
+  主角：H＝(hero_vgls − 主角網格)·法線（GLS 主角結果跟主角同拓樸）。底網格 G 本身就是 GLS → 這個方法＝0（不適用）；Lee 不適用。
+  地理對應：DEM 差分（新舊測量相減的「改正面」）做成一張改正格網，套在舊圖上而不重畫舊圖。
+  用法：python -X utf8 /fm/src/face_nrm_geo-residual.py [all|tune|test|hero]
+
+二、參數
+  選定：{"gain": 1.0, "sig_h": 0.0}
+  調整組格點搜尋最好：{"gain": 1.0, "sig_h": 0.0}（目標 ang_med＝5.961）
+  格點 4 組，前 5：
+    5.961  {"gain": 1.0, "sig_h": 0.0}
+    5.979  {"gain": 0.75, "sig_h": 0.0}
+    6.526  {"gain": 1.25, "sig_h": 0.0}
+    6.733  {"gain": 0.5, "sig_h": 0.0}
+
+三、數字（驗收組 v01～v04 平均；補回＝(無貼圖−方法)/(無貼圖−全頻上限)）
+  底網格 M（中性臉）：法線角度 5.55／13.66°（無貼圖 8.75／20.57，補回 49%）；位移 RMS 1.439 mm（2.649）；明暗 同光 6.28%（10.45）換光 7.72%（10.07）頂光 13.17%（20.16）
+     分區角度：鼻唇溝 5.77（7.27）、眼皮摺 15.48（21.59）、唇紋 6.64（10.54）、法令 5.37（9.95）、下巴凹 5.97（16.42）
+     加位移後表面（face_more_gt）：固定點 0.76／2.35、中線 1.36、正面深度 1.13／2.87（RMS 4.12）mm
+  參考上限（真值位移當貼圖）：G 全頻 2.03°、σ8 3.57、σ4 4.35、σ2 4.97；Lee 全頻（積分後）1.45°
+
+四、結論
+  有效（網格不動時最好的單一方法）。M（中性臉＋GLS 殘差貼圖）角度 8.75→5.55°，補回 49%；
+  當位移用時表面誤差跟 GLS 幾何一模一樣（正面深度 1.13／2.87、中線 1.36 vs GLS 1.11／2.85、1.36）→ 一張位移貼圖就能把 cube-fusion GLS 的結果完整帶到不動的網格上。
+  只當法線貼圖（不動頂點）時角度 5.55° 比真的改網格（5.02°）差一點，剪影當然也不會變。
+
+五、失敗原因／限制
+  主角的 GLS 殘差到 ±12 mm（下巴、鼻子），這麼大的量當法線貼圖會「看起來凹凸、輪廓不變」，側面最明顯——大起伏應該改網格或用真的位移，貼圖只適合 1～2 mm 以下。
+
+六、檔案
+  本資料夾：params.json、tune.json（格點全部結果）、eval_test.json（驗收組逐頭）、eval_lee.json、eval_surf.json（加位移後 face_more_gt）、
+    H_<頭>_<底>.npz（驗收組高度圖）、H_lee.npz、H_hero.npz、hero_height.png（16 位元，0.5＝0、±16 mm）、hero_normal.png（切線空間 OpenGL）、dbg_*.npz（中間量）、
+    nrm-geo-residual_proc.jpg（過程圖）、nrm-geo-residual_skin.jpg（主角貼膚色 5 視角：上排對照、下排加貼圖）、renders/（原始算圖）
+  網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\nrm-geo-residual_proc.jpg、nrm-geo-residual_skin.jpg
+
+七、重跑（DGX；規則 dgx:~/projects/CLAUDE.md；重任務包 facemethods_run.sh）
+  cd ~/projects/face-more
+  # 一次性準備（全部方法共用）：pack → photos → prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_nrm_common.py pack
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py photos
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_geo-residual.py all      # tune＋test＋lee＋hero
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py surf geo-residual
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_figs.py figs geo-residual
+  主角算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T blender \
+    blender-run -b --factory-startup --python /work/face_nrm/src/face_nrm_render.py -- /work/faceskin/in/01-hero.glb /work/face_nrm/in /work/face_nrm/out none,geo-residual
+  拼圖：python face_nrm_render.py compose <out> <img> geo-residual
+
+補充（主角算圖實看，04:10）：主角 geo-residual 貼成凹凸後看得到明顯的多邊形面感（hero_vgls 本身是較粗的 GLS 網格，±10 mm 的差當凹凸會把它的稜角全變成明暗）以及 UV 接縫線（主角臉部 UV 有重疊／接縫，見 SUMMARY 問題②）。
+結論不變：大起伏請改網格或做真的位移，不要用法線／凹凸貼圖帶。

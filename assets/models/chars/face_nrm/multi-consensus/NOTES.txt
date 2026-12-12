@@ -1,0 +1,58 @@
+法線／凹凸貼圖方法 multi-consensus：多張照片一致性（2026-12-13，Claude）
+============================================================
+
+一、原理（程式 src/face_nrm_multi-consensus.py 開頭）
+  法線／凹凸貼圖方法 multi-consensus：多張照片一致性——四個角度各自做 SfS，只保留多張都同意的凹凸（對抗 AI 照片每張重畫）
+  1) front、q34L、q34R、side 各自：投影 → 光照擬合 → 線性 SfS → 高通（σh）；權重＝可見度×(N·朝相機)²（平滑）；
+  2) 每格：加權平均 μ、加權標準差 s、看得到的張數 n；一致度 a＝clip(1 − s/(|μ|+τ))；
+  3) n≥2 的格用 μ·a；只有一張看得到的格打折（solo 倍）；乘增益 g。
+  地理對應：多測回觀測取一致（測量的「多測回、互差超限就捨棄」），也像多期 InSAR 只留相干性高的像元。
+  用法：python -X utf8 /fm/src/face_nrm_multi-consensus.py [all|tune|test|lee|hero]
+
+二、參數
+  選定：{"sig_a": 5.0, "lam": 3.0, "sig_h": 0.0, "gain": 1.5, "tau": 0.15, "solo": 0.3}
+  調整組格點搜尋最好：{"sig_a": 5.0, "lam": 3.0, "sig_h": 0.0, "gain": 1.5, "tau": 0.15, "solo": 0.3}（目標 ang_med＝7.375）
+  格點 24 組，前 5：
+    7.375  {"sig_a": 5.0, "lam": 3.0, "sig_h": 0.0, "gain": 1.5, "tau": 0.15, "solo": 0.3}
+    7.396  {"sig_a": 5.0, "lam": 0.3, "sig_h": 0.0, "gain": 1.0, "tau": 0.15, "solo": 0.3}
+    7.399  {"sig_a": 5.0, "lam": 3.0, "sig_h": 0.0, "gain": 1.5, "tau": 0.03, "solo": 0.3}
+    7.418  {"sig_a": 5.0, "lam": 0.3, "sig_h": 0.0, "gain": 1.0, "tau": 0.03, "solo": 0.3}
+    7.418  {"sig_a": 5.0, "lam": 3.0, "sig_h": 0.0, "gain": 1.0, "tau": 0.15, "solo": 0.3}
+
+三、數字（驗收組 v01～v04 平均；補回＝(無貼圖−方法)/(無貼圖−全頻上限)）
+  底網格 G（GLS）：法線角度 4.97／12.45°（無貼圖 5.02／12.77，補回 2%）；位移 RMS 1.418 mm（1.424）；明暗 同光 5.70%（5.88）換光 6.87%（7.03）頂光 11.81%（12.10）
+     分區角度：鼻唇溝 5.14（5.25）、眼皮摺 15.71（16.13）、唇紋 6.60（6.72）、法令 4.72（4.85）、下巴凹 7.34（7.16）
+     加位移後表面（face_more_gt）：固定點 0.73／2.14、中線 1.37、正面深度 1.11／2.83（RMS 4.07）mm
+  底網格 M（中性臉）：法線角度 8.56／19.92°（無貼圖 8.75／20.57，補回 3%）；位移 RMS 2.628 mm（2.649）；明暗 同光 10.02%（10.45）換光 9.70%（10.07）頂光 19.45%（20.16）
+     分區角度：鼻唇溝 7.45（7.27）、眼皮摺 19.41（21.59）、唇紋 10.29（10.54）、法令 9.80（9.95）、下巴凹 16.49（16.42）
+     加位移後表面（face_more_gt）：固定點 1.65／3.51、中線 4.06、正面深度 2.04／6.33（RMS 5.75）mm
+  Lee：法線角度 3.14／8.60°（無貼圖 2.65／7.36，補回 -41%）；明暗 同光 3.47%（3.03）換光 5.59%（4.84）
+     分區角度：鼻唇溝 2.64（2.31）、眼皮摺 2.59（2.95）、唇紋 5.20（4.11）、法令 2.52（2.24）、下巴凹 —（—）
+  參考上限（真值位移當貼圖）：G 全頻 2.03°、σ8 3.57、σ4 4.35、σ2 4.97；Lee 全頻（積分後）1.45°
+
+四、結論
+  部分有效（極小）。G 4.97°（2%）、M 8.56°（3%），跟單張 SfS 差不多。
+  AI 不一致壓力測試：G 4.99、M 8.58、Lee 3.11——沒有比單張 SfS（4.99／8.60／3.12）更抗不一致。
+
+五、失敗原因／限制
+  光固定在世界座標，四張照片看到的是同一種光 → 多張只是多看幾次同樣的明暗，沒有新資訊（不像光度立體）。
+  側面照能用的格只有 ~30%，一致度大多只靠正面＋兩張 3/4。
+
+六、檔案
+  本資料夾：params.json、tune.json（格點全部結果）、eval_test.json（驗收組逐頭）、eval_lee.json、eval_surf.json（加位移後 face_more_gt）、
+    H_<頭>_<底>.npz（驗收組高度圖）、H_lee.npz、H_hero.npz、hero_height.png（16 位元，0.5＝0、±16 mm）、hero_normal.png（切線空間 OpenGL）、dbg_*.npz（中間量）、
+    nrm-multi-consensus_proc.jpg（過程圖）、nrm-multi-consensus_skin.jpg（主角貼膚色 5 視角：上排對照、下排加貼圖）、renders/（原始算圖）
+  網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\nrm-multi-consensus_proc.jpg、nrm-multi-consensus_skin.jpg
+
+七、重跑（DGX；規則 dgx:~/projects/CLAUDE.md；重任務包 facemethods_run.sh）
+  cd ~/projects/face-more
+  # 一次性準備（全部方法共用）：pack → photos → prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_nrm_common.py pack
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py photos
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_multi-consensus.py all      # tune＋test＋lee＋hero
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py surf multi-consensus
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_figs.py figs multi-consensus
+  主角算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T blender \
+    blender-run -b --factory-startup --python /work/face_nrm/src/face_nrm_render.py -- /work/faceskin/in/01-hero.glb /work/face_nrm/in /work/face_nrm/out none,multi-consensus
+  拼圖：python face_nrm_render.py compose <out> <img> multi-consensus

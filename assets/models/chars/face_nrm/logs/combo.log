@@ -1,0 +1,32 @@
+time="2026-12-13T03:29:15+08:00" level=warning msg="No services to build"
+time="2026-12-13T03:29:15+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-ca7add37c8c2 Creating 
+ Container face-more-fm-run-ca7add37c8c2 Created 
+[combo] 底網格 M 權重 {"geo-residual": 0.832, "stat-transfer": 0.079, "unsharp": 0.0, "sfs-hf": 0.0, "retinex-sfs": 1.6113, "multi-consensus": 0.0136, "freqsep": 0.0, "featcurve": 0.2068, "anat-lib": 0.1392}
+[combo] 底網格 G 權重 {"geo-residual": 0.0, "stat-transfer": 0.2519, "unsharp": 0.0, "sfs-hf": 0.0, "retinex-sfs": 1.9228, "multi-consensus": 0.2086, "freqsep": 0.0, "featcurve": 0.0381, "anat-lib": 0.0223}
+[combo test M] 角度 5.48／12.90°（無貼圖 8.75／20.57）位移 RMS 1.445（2.649）明暗 同光 6.01% 換光 7.23%（10.45／10.07）
+[combo test G] 角度 5.00／12.13°（無貼圖 5.02／12.77）位移 RMS 1.411（1.424）明暗 同光 5.57% 換光 6.73%（5.88／7.03）
+[combo] 完成 13s
+[combo lee] 角度 3.08／8.44°（無貼圖 2.65／7.36）明暗 同光 3.56% 換光 5.40%（3.03／4.84）
+[combo] 完成 8s
+Traceback (most recent call last):
+  File "/fm/src/face_nrm_combo.py", line 80, in <module>
+    N.run_method("combo", predict, dict(W=W), None, argv=["lee"]); N.run_method("combo", predict, dict(W=W), None, argv=["hero"])
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_common.py", line 867, in run_method
+    H, dbg = predict(C, hp)
+             ^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_combo.py", line 66, in predict
+    Hs = comps(C)
+         ^^^^^^^^
+  File "/fm/src/face_nrm_combo.py", line 32, in comps
+    out.append(md.predict(C, pp)[0])
+               ^^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_anat-lib.py", line 43, in predict
+    cv = curves(C["pts"]); H = np.zeros(m.shape)
+         ^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_anat-lib.py", line 31, in curves
+    cv["phil_" + sd] = np.array([p["sn"] + [sx * 3.5, 0, -1.5], p["lip_peak_" + sd]])
+                                                                ~^^^^^^^^^^^^^^^^^^
+KeyError: 'lip_peak_R'
+

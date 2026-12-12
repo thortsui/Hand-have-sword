@@ -1,0 +1,37 @@
+time="2026-12-13T03:38:05+08:00" level=warning msg="No services to build"
+time="2026-12-13T03:38:05+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-e278935ddb4f Creating 
+ Container face-more-fm-run-e278935ddb4f Created 
+[combo test M] 角度 5.52／12.99°（無貼圖 8.75／20.57）位移 RMS 1.449（2.649）明暗 同光 6.11% 換光 7.26%（10.45／10.07）
+[combo test G] 角度 5.04／12.27°（無貼圖 5.02／12.77）位移 RMS 1.415（1.424）明暗 同光 5.67% 換光 6.75%（5.88／7.03）
+[combo] 完成 13s
+time="2026-12-13T03:38:19+08:00" level=warning msg="No services to build"
+time="2026-12-13T03:38:19+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-db284fdcbd17 Creating 
+ Container face-more-fm-run-db284fdcbd17 Created 
+Traceback (most recent call last):
+  File "/fm/src/face_nrm_combo.py", line 78, in <module>
+    N.run_method("combo", predict, dict(W=W), None, argv=["test" if cmd == "all" else cmd] if cmd != "all" else ["test"])
+  File "/fm/src/face_nrm_common.py", line 857, in run_method
+    H, dbg = predict(C, params)
+             ^^^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_combo.py", line 66, in predict
+    Hs = comps(C)
+         ^^^^^^^^
+  File "/fm/src/face_nrm_combo.py", line 32, in comps
+    out.append(md.predict(C, pp)[0])
+               ^^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_stat-transfer.py", line 77, in predict
+    Cm = N.get_case("t01", "M")
+         ^^^^^^^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_common.py", line 753, in get_case
+    C = build_case(h, base)
+        ^^^^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_common.py", line 727, in build_case
+    photos = {v: np.asarray(Image.open(os.path.join(PHOTOS, "%s_%s.png" % (h, v))).convert("RGB")) for v in VIEWS}
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/fm/out/face-nrm/pack/photos_ai/t01_front.png'
+

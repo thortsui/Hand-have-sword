@@ -1,0 +1,55 @@
+法線／凹凸貼圖方法 freqsep：頻率分離（照片高頻→凹凸）（2026-12-13，Claude）
+============================================================
+
+一、原理（程式 src/face_nrm_freqsep.py 開頭）
+  法線／凹凸貼圖方法 freqsep：頻率分離——照片的高頻亮度直接轉凹凸（美術常用的「cavity」做法：暗＝凹）
+  正面照投到 UV → 亮度 Y → r＝Y / 低通σ(Y) − 1（只留高頻）→ H＝g·r（mm）。不估光照、不解方程。
+  地理對應：遙測影像的「高通濾波＋紋理當地形粗糙度」——只看相對明暗起伏，不管光從哪來。
+  用法：python -X utf8 /fm/src/face_nrm_freqsep.py [all|tune|test|lee|hero]
+
+二、參數
+  選定：{"sig": 1.5, "gain": 0.25, "view": "front"}
+  調整組格點搜尋最好：{"sig": 1.5, "gain": 0.25, "view": "front"}（目標 ang_med＝7.532）
+  格點 12 組，前 5：
+    7.532  {"sig": 1.5, "gain": 0.25, "view": "front"}
+    7.545  {"sig": 3.0, "gain": 0.25, "view": "front"}
+    7.551  {"sig": 6.0, "gain": 0.25, "view": "front"}
+    7.566  {"sig": 1.5, "gain": 0.5, "view": "front"}
+    7.601  {"sig": 3.0, "gain": 0.5, "view": "front"}
+
+三、數字（驗收組 v01～v04 平均；補回＝(無貼圖−方法)/(無貼圖−全頻上限)）
+  底網格 G（GLS）：法線角度 5.04／12.83°（無貼圖 5.02／12.77，補回 -1%）；位移 RMS 1.424 mm（1.424）；明暗 同光 5.91%（5.88）換光 7.05%（7.03）頂光 12.11%（12.10）
+     分區角度：鼻唇溝 5.33（5.25）、眼皮摺 15.96（16.13）、唇紋 6.75（6.72）、法令 4.86（4.85）、下巴凹 7.42（7.16）
+     加位移後表面（face_more_gt）：固定點 0.75／2.17、中線 1.37、正面深度 1.11／2.85（RMS 4.09）mm
+  底網格 M（中性臉）：法線角度 8.76／20.68°（無貼圖 8.75／20.57，補回 -0%）；位移 RMS 2.649 mm（2.649）；明暗 同光 10.45%（10.45）換光 10.09%（10.07）頂光 20.13%（20.16）
+     分區角度：鼻唇溝 7.22（7.27）、眼皮摺 21.31（21.59）、唇紋 10.52（10.54）、法令 9.99（9.95）、下巴凹 16.39（16.42）
+     加位移後表面（face_more_gt）：固定點 1.72／3.56、中線 4.10、正面深度 2.08／6.37（RMS 5.76）mm
+  Lee：法線角度 2.83／7.61°（無貼圖 2.65／7.36，補回 -15%）；明暗 同光 3.24%（3.03）換光 4.99%（4.84）
+     分區角度：鼻唇溝 2.48（2.31）、眼皮摺 2.88（2.95）、唇紋 4.53（4.11）、法令 2.33（2.24）、下巴凹 —（—）
+  參考上限（真值位移當貼圖）：G 全頻 2.03°、σ8 3.57、σ4 4.35、σ2 4.97；Lee 全頻（積分後）1.45°
+
+四、結論
+  無效。調參把增益壓到格點最小（0.25）還是 G −1%、Lee −15%；「暗＝凹」在真皮膚上不成立（鬍渣、痣、眉毛、嘴唇顏色都是暗的）。
+
+五、失敗原因／限制
+  沒有光照模型：光從左上來時，凸起的右下側也是暗的，被當成凹。
+  AI 照片的妝感、痣、毛孔每張都重畫，高頻大半是花色。
+
+六、檔案
+  本資料夾：params.json、tune.json（格點全部結果）、eval_test.json（驗收組逐頭）、eval_lee.json、eval_surf.json（加位移後 face_more_gt）、
+    H_<頭>_<底>.npz（驗收組高度圖）、H_lee.npz、H_hero.npz、hero_height.png（16 位元，0.5＝0、±16 mm）、hero_normal.png（切線空間 OpenGL）、dbg_*.npz（中間量）、
+    nrm-freqsep_proc.jpg（過程圖）、nrm-freqsep_skin.jpg（主角貼膚色 5 視角：上排對照、下排加貼圖）、renders/（原始算圖）
+  網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\nrm-freqsep_proc.jpg、nrm-freqsep_skin.jpg
+
+七、重跑（DGX；規則 dgx:~/projects/CLAUDE.md；重任務包 facemethods_run.sh）
+  cd ~/projects/face-more
+  # 一次性準備（全部方法共用）：pack → photos → prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_nrm_common.py pack
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py photos
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_freqsep.py all      # tune＋test＋lee＋hero
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py surf freqsep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_figs.py figs freqsep
+  主角算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T blender \
+    blender-run -b --factory-startup --python /work/face_nrm/src/face_nrm_render.py -- /work/faceskin/in/01-hero.glb /work/face_nrm/in /work/face_nrm/out none,freqsep
+  拼圖：python face_nrm_render.py compose <out> <img> freqsep

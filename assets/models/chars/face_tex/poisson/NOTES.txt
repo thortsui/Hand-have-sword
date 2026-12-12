@@ -1,0 +1,26 @@
+泊松梯度域接縫融合（poisson）—— 主角臉部顏色貼圖實驗（2026-12-13）
+========================================
+
+一、原理
+screened Poisson：梯度取最佳視角（跨分界時兩張梯度平均），低頻用 λ 拉向加權平均，共軛梯度解。
+
+二、參數
+λ=0.006、CG 500 次、Jacobi 前置
+
+三、數字（Lee 標準答案頭）
+  一致組：UV ΔE2000 中位 4.87／P90 14.47；算圖 4.06／13.00；高頻 能量比 0.90、相關 0.86；中頻相關 0.88；接縫比 1.17；看得到 4.52／看不到 6.20
+    分區：其他 8.14、額頭 3.60、臉頰 4.39、鼻 4.55、唇 4.23、眼周 5.53
+  不一致組：UV ΔE2000 中位 7.42／P90 12.31；算圖 7.20／12.38；高頻 能量比 0.98、相關 0.21；中頻相關 0.61；接縫比 1.13；看得到 7.19／看不到 10.04
+    分區：其他 7.60、額頭 7.47、臉頰 7.07、鼻 8.40、唇 7.89、眼周 7.19
+  主角：正面照片重投影 ΔE 2.13、接縫比 1.65、臉頰中位色 sRGB (198, 157, 134)
+
+四、結論／失敗原因
+數字跟 pyramid 差不多、略差；計算慢一倍。分界的色階跳動被抹平，但跟 pyramid 一樣解不了偏移。
+
+五、檔案
+  lee_cons_tex.jpg／lee_inc_tex.jpg：Lee 重建貼圖（1024）；hero01_face_c_poisson.jpg：主角新臉部貼圖（2048，臉部範圍外＝原貼圖，羽化 10 格）
+  proc.jpg（＝網頁 tex-poisson_proc.jpg）過程圖；skin.jpg（＝tex-poisson_skin.jpg）Blender 三視角＋參考照；metrics.json 全部數字
+
+六、重跑
+  python C:/Users/ethan/AppData/Local/Temp/claude/s/815745965785/scratchpad/local_run.py python -X utf8 src/face_tex_poisson.py
+  （共用：src/face_tex_bench.py、face_tex_ops.py、face_tex_lib.py；總表 face_tex/SUMMARY.md）

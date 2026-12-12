@@ -1,0 +1,58 @@
+法線／凹凸貼圖方法 featcurve：特徵曲線程序化摺痕（2026-12-13，Claude）
+============================================================
+
+一、原理（程式 src/face_nrm_featcurve.py 開頭）
+  法線／凹凸貼圖方法 featcurve：用特徵曲線（featcurve 的眼皮、唇線、鼻唇溝、頦唇溝）程序化生成摺痕，位置和深度從照片描
+  1) 具名點 → 先驗摺痕曲線（鼻唇溝左右、上眼皮摺左右、頦唇溝、唇線；跟 featcurve-rubbersheet 同一組解剖曲線）；
+  2) 沿曲線每 1 mm 取樣，往垂直方向 ±R mm 在照片相對明暗 r（正面、σ 3 mm 高通）找最暗處（加一點「離先驗越遠越貴」）→ 描出實際摺痕；
+  3) 摺痕深度＝g·(最暗處的相對暗度)，沿曲線平滑；4) 高度＝−深度·exp(−d²/2w²)（d＝到描出曲線的距離）。
+  地理對應：數位化「斷裂線／谷線」——先用地形圖上的谷線位置，再拿航照的陰影帶修正，最後依谷線生成 V 形谷剖面。
+  用法：python -X utf8 /fm/src/face_nrm_featcurve.py [all|tune|test|lee|hero]
+
+二、參數
+  選定：{"gain": 1.0, "w": 1.0, "R": 4.0, "pen": 0.03, "sig": 3.0}
+  調整組格點搜尋最好：{"gain": 1.0, "w": 1.0, "R": 4.0, "pen": 0.03, "sig": 3.0}（目標 ang_med＝7.562）
+  格點 12 組，前 5：
+    7.562  {"gain": 1.0, "w": 1.0, "R": 4.0, "pen": 0.03, "sig": 3.0}
+    7.570  {"gain": 1.0, "w": 1.0, "R": 2.0, "pen": 0.03, "sig": 3.0}
+    7.594  {"gain": 1.0, "w": 2.0, "R": 2.0, "pen": 0.03, "sig": 3.0}
+    7.595  {"gain": 1.0, "w": 2.0, "R": 4.0, "pen": 0.03, "sig": 3.0}
+    7.658  {"gain": 3.0, "w": 1.0, "R": 2.0, "pen": 0.03, "sig": 3.0}
+
+三、數字（驗收組 v01～v04 平均；補回＝(無貼圖−方法)/(無貼圖−全頻上限)）
+  底網格 G（GLS）：法線角度 5.04／12.98°（無貼圖 5.02／12.77，補回 -1%）；位移 RMS 1.426 mm（1.424）；明暗 同光 5.95%（5.88）換光 7.12%（7.03）頂光 12.10%（12.10）
+     分區角度：鼻唇溝 5.32（5.25）、眼皮摺 17.71（16.13）、唇紋 7.17（6.72）、法令 4.99（4.85）、下巴凹 6.57（7.16）
+     加位移後表面（face_more_gt）：固定點 0.75／2.15、中線 1.38、正面深度 1.11／2.87（RMS 4.20）mm
+  底網格 M（中性臉）：法線角度 8.72／20.73°（無貼圖 8.75／20.57，補回 0%）；位移 RMS 2.647 mm（2.649）；明暗 同光 10.43%（10.45）換光 10.12%（10.07）頂光 20.14%（20.16）
+     分區角度：鼻唇溝 7.29（7.27）、眼皮摺 20.74（21.59）、唇紋 10.56（10.54）、法令 9.89（9.95）、下巴凹 16.04（16.42）
+     加位移後表面（face_more_gt）：固定點 1.70／3.49、中線 4.10、正面深度 2.07／6.37（RMS 6.28）mm
+  Lee：法線角度 2.81／8.11°（無貼圖 2.65／7.36，補回 -14%）；明暗 同光 3.32%（3.03）換光 5.26%（4.84）
+     分區角度：鼻唇溝 2.78（2.31）、眼皮摺 3.49（2.95）、唇紋 7.55（4.11）、法令 2.48（2.24）、下巴凹 —（—）
+  參考上限（真值位移當貼圖）：G 全頻 2.03°、σ8 3.57、σ4 4.35、σ2 4.97；Lee 全頻（積分後）1.45°
+
+四、結論
+  無效（整體）。G −1%、Lee −14%。分區看：下巴凹 7.16→6.57°（變好），但眼皮摺 16.13→17.71°、唇紋 6.72→7.17°（變差）。
+  照片描出的摺痕位置大致對，但「多深」用暗度估不準；唇線（嘴縫本來就暗）被做成太深的溝。
+
+五、失敗原因／限制
+  深度只靠照片暗度：暗度同時受光向、花色影響。
+  曲線只有 6 條，真臉的起伏不只在摺痕上。
+
+六、檔案
+  本資料夾：params.json、tune.json（格點全部結果）、eval_test.json（驗收組逐頭）、eval_lee.json、eval_surf.json（加位移後 face_more_gt）、
+    H_<頭>_<底>.npz（驗收組高度圖）、H_lee.npz、H_hero.npz、hero_height.png（16 位元，0.5＝0、±16 mm）、hero_normal.png（切線空間 OpenGL）、dbg_*.npz（中間量）、
+    nrm-featcurve_proc.jpg（過程圖）、nrm-featcurve_skin.jpg（主角貼膚色 5 視角：上排對照、下排加貼圖）、renders/（原始算圖）
+  網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\nrm-featcurve_proc.jpg、nrm-featcurve_skin.jpg
+
+七、重跑（DGX；規則 dgx:~/projects/CLAUDE.md；重任務包 facemethods_run.sh）
+  cd ~/projects/face-more
+  # 一次性準備（全部方法共用）：pack → photos → prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_nrm_common.py pack
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py photos
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_featcurve.py all      # tune＋test＋lee＋hero
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py surf featcurve
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_figs.py figs featcurve
+  主角算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T blender \
+    blender-run -b --factory-startup --python /work/face_nrm/src/face_nrm_render.py -- /work/faceskin/in/01-hero.glb /work/face_nrm/in /work/face_nrm/out none,featcurve
+  拼圖：python face_nrm_render.py compose <out> <img> featcurve

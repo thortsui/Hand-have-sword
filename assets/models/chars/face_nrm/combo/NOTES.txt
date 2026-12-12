@@ -1,0 +1,49 @@
+法線／凹凸貼圖方法 combo：疊加組合（梯度域 nnls）（2026-12-13，Claude）
+============================================================
+
+一、原理（程式 src/face_nrm_combo.py 開頭）
+  法線／凹凸貼圖方法 combo：把其他方法的高度圖疊起來（梯度域非負最小平方，權重在調整組學）
+  目標：Σ_k w_k ∇H_k ≈ ∇D（D＝真值位移；梯度域＝直接對應法線誤差），w ≥ 0（nnls）。每種底網格各學一組權重；
+  Lee 用底網格 G 的權重（拿掉 geo-residual、stat-transfer 的 ICT 部分），主角用底網格 M 的權重。
+  地理對應：多源 DEM 融合裡的「加權疊加」（像 cube-fusion，但是在坡度域、對細節層）。
+  用法：python -X utf8 /fm/src/face_nrm_combo.py [all|tune|test|lee|hero]
+
+二、參數
+  選定：{"W": {"M": {"geo-residual": 0.832, "stat-transfer": 0.079, "unsharp": 0.0, "sfs-hf": 0.0, "retinex-sfs": 1.6113, "multi-consensus": 0.0136, "freqsep": 0.0, "featcurve": 0.2068, "anat-lib": 0.1392}, "G": {"geo-residual": 0.0, "stat-transfer": 0.2519, "unsharp": 0.0, "sfs-hf": 0.0, "retinex-sfs": 1.9228, "multi-consensus": 0.2086, "freqsep": 0.0, "featcurve": 0.0381, "anat-lib": 0.0223}}}
+
+三、數字（驗收組 v01～v04 平均；補回＝(無貼圖−方法)/(無貼圖−全頻上限)）
+  底網格 G（GLS）：法線角度 5.00／12.13°（無貼圖 5.02／12.77，補回 1%）；位移 RMS 1.411 mm（1.424）；明暗 同光 5.57%（5.88）換光 6.73%（7.03）頂光 11.61%（12.10）
+     分區角度：鼻唇溝 5.24（5.25）、眼皮摺 14.25（16.13）、唇紋 6.90（6.72）、法令 4.88（4.85）、下巴凹 7.05（7.16）
+     加位移後表面（face_more_gt）：固定點 0.71／2.18、中線 1.38、正面深度 1.11／2.80（RMS 3.54）mm
+  底網格 M（中性臉）：法線角度 5.48／12.90°（無貼圖 8.75／20.57，補回 50%）；位移 RMS 1.445 mm（2.649）；明暗 同光 6.01%（10.45）換光 7.23%（10.07）頂光 12.51%（20.16）
+     分區角度：鼻唇溝 5.59（7.27）、眼皮摺 13.65（21.59）、唇紋 6.83（10.54）、法令 5.45（9.95）、下巴凹 6.81（16.42）
+     加位移後表面（face_more_gt）：固定點 0.78／2.46、中線 1.42、正面深度 1.13／2.97（RMS 4.24）mm
+  Lee：法線角度 3.08／8.44°（無貼圖 2.65／7.36，補回 -37%）；明暗 同光 3.56%（3.03）換光 5.40%（4.84）
+     分區角度：鼻唇溝 2.55（2.31）、眼皮摺 2.79（2.95）、唇紋 5.03（4.11）、法令 2.62（2.24）、下巴凹 —（—）
+  參考上限（真值位移當貼圖）：G 全頻 2.03°、σ8 3.57、σ4 4.35、σ2 4.97；Lee 全頻（積分後）1.45°
+
+四、結論
+  M 上最好（5.48°，補回 50%，幾乎全靠 geo-residual 0.83＋retinex-sfs）；G 上 5.00°（1%）但 P90 12.77→12.13° 是 G 上最好的 P90。
+  Lee 變差（3.08°）：權重在 ICT 學，搬到真實細節不適用。
+
+五、失敗原因／限制
+  權重在梯度域學（對應法線），各成分在驗收組上的增益很小，疊起來也小。
+
+六、檔案
+  本資料夾：params.json、tune.json（格點全部結果）、eval_test.json（驗收組逐頭）、eval_lee.json、eval_surf.json（加位移後 face_more_gt）、
+    H_<頭>_<底>.npz（驗收組高度圖）、H_lee.npz、H_hero.npz、hero_height.png（16 位元，0.5＝0、±16 mm）、hero_normal.png（切線空間 OpenGL）、dbg_*.npz（中間量）、
+    nrm-combo_proc.jpg（過程圖）、nrm-combo_skin.jpg（主角貼膚色 5 視角：上排對照、下排加貼圖）、renders/（原始算圖）
+  網頁圖：C:\Users\ethan\AppData\Local\Temp\claude\s\815745965785\scratchpad\facesite\img\nrm-combo_proc.jpg、nrm-combo_skin.jpg
+
+七、重跑（DGX；規則 dgx:~/projects/CLAUDE.md；重任務包 facemethods_run.sh）
+  cd ~/projects/face-more
+  # 一次性準備（全部方法共用）：pack → photos → prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T -e FM_CAM=ba fm python -X utf8 /fm/src/face_nrm_common.py pack
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py photos
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py prep
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_combo.py all      # tune＋test＋lee＋hero
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_common.py surf combo
+  ~/projects/facemethods_run.sh docker compose run --rm -T fm python -X utf8 /fm/src/face_nrm_figs.py figs combo
+  主角算圖：cd ~/projects/sword-chars-blender && ~/projects/facemethods_run.sh env USE_XVFB=0 CPUS=8 MEM_LIMIT=12g docker compose run --rm -T blender \
+    blender-run -b --factory-startup --python /work/face_nrm/src/face_nrm_render.py -- /work/faceskin/in/01-hero.glb /work/face_nrm/in /work/face_nrm/out none,combo
+  拼圖：python face_nrm_render.py compose <out> <img> combo

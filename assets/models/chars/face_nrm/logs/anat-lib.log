@@ -1,0 +1,26 @@
+time="2026-12-13T03:20:49+08:00" level=warning msg="No services to build"
+time="2026-12-13T03:20:49+08:00" level=warning msg="No services to build"
+ Container face-more-fm-run-f1fb61a54333 Creating 
+ Container face-more-fm-run-f1fb61a54333 Created 
+[anat-lib tune] {"gain": 0.0} → ang_med 7.524（6s）
+[anat-lib tune] {"gain": 0.5} → ang_med 7.579（9s）
+[anat-lib tune] {"gain": 1.0} → ang_med 7.652（12s）
+[anat-lib tune] {"gain": 2.0} → ang_med 7.809（15s）
+[anat-lib] 選定參數 {"gain": 1.0}
+[anat-lib test M] 角度 8.86／20.60°（無貼圖 8.75／20.57）位移 RMS 2.646（2.649）明暗 同光 10.47% 換光 10.13%（10.45／10.07）
+[anat-lib test G] 角度 5.16／12.96°（無貼圖 5.02／12.77）位移 RMS 1.423（1.424）明暗 同光 5.95% 換光 7.16%（5.88／7.03）
+[anat-lib lee] 角度 2.98／7.89°（無貼圖 2.65／7.36）明暗 同光 3.21% 換光 5.23%（3.03／4.84）
+Traceback (most recent call last):
+  File "/fm/src/face_nrm_anat-lib.py", line 58, in <module>
+    N.run_method("anat-lib", predict, DEFAULT, GRID, keep_default=True)
+  File "/fm/src/face_nrm_common.py", line 863, in run_method
+    H, dbg = predict(C, hp)
+             ^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_anat-lib.py", line 43, in predict
+    cv = curves(C["pts"]); H = np.zeros(m.shape)
+         ^^^^^^^^^^^^^^^^
+  File "/fm/src/face_nrm_anat-lib.py", line 31, in curves
+    cv["phil_" + sd] = np.array([p["sn"] + [sx * 3.5, 0, -1.5], p["lip_peak_" + sd]])
+                                                                ~^^^^^^^^^^^^^^^^^^
+KeyError: 'lip_peak_R'
+
