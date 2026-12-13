@@ -1,0 +1,257 @@
+time="2026-12-13T18:46:27+08:00" level=warning msg="No services to build"
+time="2026-12-13T18:46:27+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-614ffd122f80 Creating 
+ Container hand-variants-test-test-run-614ffd122f80 Created 
+{
+ "grid": [
+  {
+   "rx": -0.24,
+   "ry": 0.03,
+   "bx": null,
+   "by": 0.06,
+   "bz": 0.32,
+   "inBox": false
+  },
+  {
+   "rx": -0.18,
+   "ry": 0.03,
+   "bx": 0.5,
+   "by": 0.06,
+   "bz": 0.32,
+   "inBox": true
+  },
+  {
+   "rx": -0.12,
+   "ry": 0.03,
+   "bx": 0.33,
+   "by": 0.06,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": -0.06,
+   "ry": 0.03,
+   "bx": 0.16,
+   "by": 0.06,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0,
+   "ry": 0.03,
+   "bx": -0.02,
+   "by": 0.06,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0.06,
+   "ry": 0.03,
+   "bx": -0.19,
+   "by": 0.05,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0.12,
+   "ry": 0.03,
+   "bx": -0.37,
+   "by": 0.05,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0.18,
+   "ry": 0.03,
+   "bx": null,
+   "by": 0.05,
+   "bz": 0.31,
+   "inBox": false
+  },
+  {
+   "rx": 0.24,
+   "ry": 0.03,
+   "bx": null,
+   "by": 0.03,
+   "bz": 0.31,
+   "inBox": false
+  },
+  {
+   "rx": -0.24,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.11,
+   "bz": 0.3,
+   "inBox": false
+  },
+  {
+   "rx": -0.18,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.11,
+   "bz": 0.3,
+   "inBox": false
+  },
+  {
+   "rx": -0.12,
+   "ry": -0.03,
+   "bx": 0.34,
+   "by": -0.11,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": -0.06,
+   "ry": -0.03,
+   "bx": 0.16,
+   "by": -0.11,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0,
+   "ry": -0.03,
+   "bx": -0.02,
+   "by": -0.12,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0.06,
+   "ry": -0.03,
+   "bx": -0.19,
+   "by": -0.12,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0.12,
+   "ry": -0.03,
+   "bx": -0.37,
+   "by": -0.12,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0.18,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.13,
+   "bz": 0.28,
+   "inBox": false
+  },
+  {
+   "rx": 0.24,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.14,
+   "bz": 0.29,
+   "inBox": false
+  }
+ ],
+ "inside": 11,
+ "pick": {
+  "R": {
+   "x": -0.18,
+   "y": 0.03,
+   "bx": 0.5
+  },
+  "L": {
+   "x": 0.12,
+   "y": 0.03,
+   "bx": -0.37
+  },
+  "M": {
+   "x": 0,
+   "y": 0.03,
+   "bx": -0.02
+  }
+ },
+ "cool": {
+  "start": 5,
+  "afterLeft": 6,
+  "afterQuickBack": 6
+ },
+ "flip": {
+  "start": 1,
+  "afterRtoM": 2,
+  "beforeL": 2,
+  "afterLtoM": 1,
+  "afterMtoR": 0,
+  "flick": {
+   "start": 5,
+   "tipFrom": 0.3512049512439469,
+   "tipTo": -0.3851693479855856,
+   "afterFlickA": 6,
+   "beforeB": 6,
+   "afterFlickB": 5
+  }
+ },
+ "notOpen": {
+  "start": 3,
+  "afterFist": 3,
+  "afterPoint": 3
+ },
+ "flipInfo": {
+  "pages": 26,
+  "log": []
+ },
+ "pass": true,
+ "block": {
+  "inBox": true,
+  "canCast0": true,
+  "canCast1": false
+ },
+ "ballInBox": {
+  "throws": 0,
+  "log": [],
+  "st": [
+   "ball",
+   "none"
+  ],
+  "inBox": [
+   false,
+   false
+  ],
+  "vis": [
+   true,
+   false
+  ]
+ },
+ "ballOutside": {
+  "throws": 2,
+  "log": [
+   "grow-throw",
+   "throw",
+   "fly3d"
+  ],
+  "st": [
+   "none",
+   "none"
+  ],
+  "inBox": [
+   false,
+   false
+  ],
+  "vis": [
+   true,
+   false
+  ]
+ },
+ "lookFwd": {
+  "hands": [
+   {
+    "i": 0,
+    "x": 0,
+    "y": 0.99,
+    "z": 0.87,
+    "inBox": false,
+    "bx": null
+   }
+  ],
+  "page": 3,
+  "flip": false
+ },
+ "bookSpellFirst": false
+}
+exit=0

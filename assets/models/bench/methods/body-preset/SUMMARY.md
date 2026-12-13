@@ -113,3 +113,63 @@ blender -b --python humanoid_from_body.py -- humanoid_cfg/<id>.json out/<id>.glb
 | 分數 | `assets/models/bench/results/body-preset{,-r2,-r3,-final}/` |
 | 遊戲實測 | `game/{old,new}/`、`compare/<id>.jpg`、`src/montage.py`；DGX `~/projects/hand-variants-test/game-hb`、`data/hb-out/` |
 | DGX 建模工作區 | `~/projects/sword-chars-blender/workspace/humanoid/`（src、out） |
+
+## 9. 解剖 ROM 修正（2026-12-13 第二階段；只做實驗，沒換進遊戲）
+
+使用者看了對照圖後的新規則：「所有的人體結構，你都要按照生物學的骨骼這些去做編輯，避免出現不符合人體工學的姿勢（除非是特殊設計）」。主控指出 knight：劍從手斜伸出去不像握在掌中、盾浮在手臂外、手臂張開角度怪。
+
+### 9.1 工具：`assets/models/src_monsters/anat_rom.py`
+- **ROM 表**（度，主動活動範圍正常值；來源 AAOS 1965《Joint Motion: Method of Measuring and Recording》、Norkin & White《Measurement of Joint Motion》5th ed. 2016、Soucie et al. 2011 Haemophilia 17:500；憑既有知識整理，沒有重新上網核對頁碼）：頸 屈 45／伸 45／側彎 45／轉 60；胸腰椎 屈 80／伸 25／側彎 35／轉 45；肩 屈 180／伸 60／外展 180／內收 30／內旋 70／外旋 90；肘 屈 150、過伸 ≤10；前臂 旋前 80／旋後 80（點資料量不到，只列出）；腕 屈 80／伸 70／橈偏 20／尺偏 30；髖 屈 120／伸 30／外展 45／內收 30／內外旋 45；膝 屈 135、過伸 ≤10；踝 背屈 20／蹠屈 50。判定加容許 5°。
+- **方向性**：肘只能往前（掌側）彎、膝只能往後彎；參考方向＝站直時的前／後方跟著上臂／大腿擺過去，允許肱骨自轉（偏 ≤110°）、髖自轉（偏 ≤65°）。
+- **(a) 靜態**：從 GLB 節點樞紐取肩、肘、髖、膝；腕、踝、拇指、頸、軀幹用 `<id>_info.json` 的骨頭端點（工具新輸出 `bones`）；舊模型沒有 → 用肢體網格 75～80% 處那圈頂點估計，腕、踝、頸、軀幹靜態跳過。**握持**：握把中心到拳心 ≤5 cm、刃跟前臂延長線 10～110°（錘握握把斜躺掌心＋腕尺偏）、刃在拇指側；**盾**：盾板中心到前臂軸 ≤12 cm、在肘到腕之間、盾面法線跟前臂約 90°（±35）。
+- **(b) 動畫**：把 `fx3d/glbmon.js` ANIM 裡 knight／skeleton／mirror／jiangshi 的公式照抄成 Python，靜止 4 秒、走路 2 步、攻擊 0→1、特殊（殭屍另有跳、暴走）每格 1/30 秒，正向運動學算每格角度，報告超出的關節、最大角度、幀數。`--anat` 用解剖修正版公式。
+- 用法：`python assets/models/src_monsters/anat_rom.py <glb...> [--anat] [--md 報告.md] [--json 報告.json]`（不用 Blender，筆電幾秒）。
+
+### 9.2 檢查結果（違規數：靜態／握持＋盾／動畫項目，動畫括號＝違規格數）
+
+| 版本 | skeleton | jiangshi | knight | mirror | 合計 |
+|---|---|---|---|---|---|
+| V0.3.7 舊模型＋現行 glbmon | 0／1／2（28 格） | 0／0／0 | 0／2／2（48 格） | 0／0／0 | **7** |
+| V0.3.8 現版（第 1 版）＋現行 glbmon | 0／2／4（36 格） | 2／0／12（690 格） | 0／2／2（28 格） | 0／0／0 | **24** |
+| 第 3 版（解剖修正）＋現行 glbmon | 0／0／4（36 格） | 0／0／0 | 0／0／2（29 格） | 0／0／0 | **6**（全部是 glbmon 公式） |
+| **第 3 版＋glbmon `?anat=1`** | 0／0／0 | 0／0／0 | 0／0／0 | 0／0／0 | **0** |
+
+報告：`rom/rom_{v037,v1,v2,v3}{,_anat}.{md,json,txt}`。
+- **glbmon 本身的問題**（舊模型也有）：knight、skeleton 走路時 `shin.rotation.x` 用負號 → 小腿往**前**擺＝膝蓋反折 22～40°；skeleton 大腿擺 0.6 rad＝髖伸展 35°（上限 30）。
+- **第 1 版模型的問題**：knight 握把離拳心 15 cm、盾面跟前臂歪 30°；skeleton 握把離拳心 9.4 cm、盾面跟前臂只差 19.5°（前臂插進盾面）；jiangshi 前臂比上臂往下、往內偏 → 肘反向彎 18.9°（過伸＋內偏）。
+
+### 9.3 修正
+- **工具**（`humanoid_from_body.py`）：新增 `H.fist`（拳心、前臂方向、拇指方向，從 MPFB 骨頭算）、`H.grip(側, phi)`（刃從拇指側、跟前臂延長線夾 phi 度）、`H.strap(側, 朝向)`（盾綁前臂外側，量前臂半徑）、`H.frame_rot`；info.json 多輸出 `bones`、`dz`。
+- **knight、skeleton**（第 3 版）：右臂外展約 27°、肘往前屈約 20°，劍握把中心在拳心、刃沿前臂延長線往拇指側偏 20° → 劍尖往外下（像概念圖）；左肘屈約 90°、前臂朝前，盾綁在前臂外側、盾面朝外前；knight 護手包在拳心。
+- **jiangshi**：前臂改成略往上（肘微屈約 4°）；設定檔加 `special`：雙臂平舉（肩屈曲約 92°）、手掌下垂（腕屈曲約 55°）是殭屍的招牌造型，角度本身在 ROM 內。
+- **mirror**：沒有違規，只重建（多輸出 bones）。
+- **glbmon.js**：加旗標 `?anat=1`（預設關，遊戲行為完全不變）：knight、skeleton 的膝改成往後彎（`KNEE = +1`）、skeleton 大腿擺幅 0.6→0.5；其他怪物不受影響。要正式採用時把 `ANAT` 改成預設 true 即可。
+
+### 9.4 分數（bench，`results/body-preset-rom-final/`）
+
+| id | V0.3.7 | V0.3.8 現版 | 解剖第 3 版 | 第 2 版（失敗） |
+|---|---|---|---|---|
+| skeleton | 57.2 | 62.3 | **64.3** | 58.6 |
+| jiangshi | 66.6 | 69.1 | **70.6** | 70.6 |
+| knight | 55.5 | 66.8 | **62.8** | 52.7 |
+| mirror | 61.7 | 63.4 | **63.6** | 63.6 |
+
+- knight 比 V0.3.8 低 4.0：第 1 版劍是硬擺成「往外下斜」（不握在手裡，但剪影很像概念圖），現在劍要握在拳裡、刃沿前臂延長線，劍尖離身體近一點、盾改成綁在前臂外側（從正面看是側邊），細節比 0.40→0.21。還是比 V0.3.7 高 7.3。這是「解剖正確 vs 概念圖剪影」的取捨。
+- 三角形、檔案大小跟第 1 版一樣（skeleton 893、jiangshi 877、knight 2,551、mirror 660）。
+
+### 9.5 失敗的嘗試
+1. **第 2 版**：左前臂橫在身前、盾面朝正前、刃偏 40° → ROM 全部過，但 knight 52.7（−14.1）、skeleton 58.6（−3.7）：劍變成水平往前、盾擋住身體，剪影跟概念圖差很多。第 3 版改成「劍往外下、盾在身側」才把分數拉回來。
+2. **ROM 工具第 1 版的誤判**：
+   - 舊骷髏的脛骨是 5 邊稜柱、中段沒頂點 → 量不到腳踝；改成取投影最接近的 8 個頂點。
+   - 舊殭屍的腿藏在袍子裡、只有鞋（大腿沒網格、膝樞紐離地 15 cm）→ 把鞋尖當腳踝、誤判膝過伸 30°；改成大腿沒網格就不量膝。
+   - 殭屍雙手平舉時冠狀面投影不穩（外展看起來像 100°）→ 肩屈曲 >60° 時不判外展。
+   - 肘方向參考每格重算（從正下方最小旋轉）→ knight 舉劍到頭上那格參考方向翻掉，誤判肘反向彎；改成靜態算好、存在上臂節點區域座標跟著轉。
+   - 盾心用整個盾子樹的頂點平均（含前面的符文）→ 偏 2～4 cm；改成盾板包圍盒中心。
+3. 第 1 版 v037／v1 數字是用最後版本的工具重算的（上面表格），工具修正前的初步數字不採用。
+
+### 9.6 遊戲內實測（DGX `game-hb2`＝V0.3.8 程式＋旗標版 glbmon＋第 3 版模型；`data/hb2-full.sh`）
+- `hb-monswap-anat.js`（＝monswap-test.js 網址加 `&anat=1`）：15 種全部載入、pageerror 0、console error 0、HTTP 4xx 0、glbmon 例外 0；四種姿勢有動的節點數跟 V0.3.8 現版一樣（skeleton 7/3/2、jiangshi 2/5/5、knight 8/4/2、mirror 6/3/3）、沒有 NaN、AI 5 秒正常。
+- 對照圖（左 V0.3.8 現版、右解剖修正版；上近照、下靜止｜走路｜攻擊｜特殊）：`rom/compare/<id>.jpg`；原始截圖 `rom/game/{old,new}/`。
+- 從正面看：knight、skeleton 的盾現在綁在前臂外側，正面看是側邊（第 1 版盾面朝前、但浮在手外）。
+- **完整回歸**（game-hb2，預設不開 `anat`；`rom/game/hb2-out/full/`）：19 項全部 exit 0、全部通過——cls-sim／cls-desk（newTotal 0、errs 10，跟現版一樣是原本就有的警告）、reg（ALLDONE）、劇情（END、82 次點擊、ERRS []）、標題（ALL PASS）、story-throw（PASS）、arvr、yj、coop、seal、xr、vr-reach、shadow、forest-pack、newmon、book-box、tutorial-nomon（PASS）、stack（PAGEERRORS []）、手勢 handvar-gr 474/512（現版 473～474）。
+- **還沒做**：`?anat=1` 只跑了怪物載入／姿勢測試，完整回歸是用預設（旗標關）；要正式開旗標時建議再跑一次回歸。

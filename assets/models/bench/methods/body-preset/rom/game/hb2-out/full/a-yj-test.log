@@ -1,0 +1,190 @@
+time="2026-12-13T18:37:15+08:00" level=warning msg="No services to build"
+time="2026-12-13T18:37:15+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-bd23de77f861 Creating 
+ Container hand-variants-test-test-run-bd23de77f861 Created 
+{
+ "往左揮": {
+  "dmax": 0.47,
+  "last": {
+   "s0": -0.2,
+   "aimX": -1.06,
+   "mons": [
+    [
+     -0.83,
+     0.02,
+     -10.1
+    ],
+    [
+     0.83,
+     0.02,
+     -10.1
+    ]
+   ]
+  },
+  "summoned": true,
+  "log": [
+   "summon:1",
+   "launch:1:swing:mon@-5.0:-1.00,0.02",
+   "hit:1"
+  ],
+  "dmg": [
+   3,
+   0
+  ],
+  "st": [
+   "none",
+   "back"
+  ]
+ },
+ "往右揮": {
+  "dmax": 0.48,
+  "last": {
+   "s0": 0.14,
+   "aimX": 1.05,
+   "mons": [
+    [
+     -0.83,
+     0.07,
+     -10
+    ],
+    [
+     0.83,
+     0.02,
+     -10.1
+    ]
+   ]
+  },
+  "summoned": true,
+  "log": [
+   "summon:1",
+   "launch:1:swing:mon@5.0:1.00,0.00",
+   "hit:1"
+  ],
+  "dmg": [
+   0,
+   3
+  ],
+  "st": [
+   "none",
+   "back"
+  ]
+ },
+ "劍指轉向左": {
+  "dmax": 0.08,
+  "last": {
+   "s0": -0.48,
+   "aimX": -0.74,
+   "mons": [
+    [
+     -0.83,
+     0.1,
+     -10
+    ],
+    [
+     0.83,
+     0.1,
+     -10
+    ]
+   ]
+  },
+  "summoned": true,
+  "log": [
+   "summon:1",
+   "launch:1:turn:mon@-5.0:-0.92,-0.39",
+   "hit:1"
+  ],
+  "dmg": [
+   3,
+   0
+  ],
+  "st": [
+   "none",
+   "back"
+  ]
+ },
+ "劍指轉向右": {
+  "dmax": 0.06,
+  "last": {
+   "s0": 0.27,
+   "aimX": 0.79,
+   "mons": [
+    [
+     -0.83,
+     0.02,
+     -10.1
+    ],
+    [
+     0.83,
+     0.04,
+     -10
+    ]
+   ]
+  },
+  "summoned": true,
+  "log": [
+   "summon:1",
+   "launch:1:turn:mon@5.0:0.99,-0.12",
+   "hit:1"
+  ],
+  "dmg": [
+   0,
+   3
+  ],
+  "st": [
+   "none",
+   "back"
+  ]
+ },
+ "往上揮（沒怪物）": {
+  "dmax": 0.52,
+  "last": {
+   "s0": -0.02,
+   "aimX": -0.01,
+   "mons": [
+    [
+     -0.83,
+     0.06,
+     -10
+    ],
+    [
+     0.83,
+     0.02,
+     -10.1
+    ]
+   ]
+  },
+  "summoned": true,
+  "log": [
+   "summon:0",
+   "launch:0:swing:none:-0.01,1.00",
+   "miss:0",
+   "back:0"
+  ],
+  "dmg": [
+   0,
+   0
+  ],
+  "st": [
+   "hover",
+   "none"
+  ]
+ },
+ "不動": {
+  "dmax": 0,
+  "last": null,
+  "summoned": true,
+  "log": [
+   "summon:1"
+  ],
+  "dmg": [
+   0,
+   0
+  ],
+  "st": [
+   "none",
+   "hover"
+  ]
+ },
+ "errors": []
+}
+exit=0

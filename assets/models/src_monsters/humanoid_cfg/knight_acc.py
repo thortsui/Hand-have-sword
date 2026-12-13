@@ -42,7 +42,7 @@ def build(H):
         kn = J('calf_' + s); fy = H.front(kn.z, kn.x, 0.06)
         o = prim('sphere', 'knee_' + s, N['leg_' + s], loc=at('leg_' + s, Vector((kn.x, fy + 0.02, kn.z + 0.02))), scale=(0.075, 0.05, 0.075), u=10, v=6); set_mat(o, m_iron)
         # 護手（拳頭蓋一顆）
-        hd = (J('hand_' + s) + J('middle_01_%s' % s)) / 2
+        hd = H.fist(s)['c']   # 解剖修正：護手包在拳頭（握持點）上
         o = prim('sphere', 'gauntlet_' + s, N['fore_' + s], loc=at('fore_' + s, hd), scale=(0.065, 0.075, 0.075), u=10, v=6); set_mat(o, m_iron)
     # 腰帶、鎖子裙、腿甲片、碎布
     s1 = J('spine_01'); pv = J('pelvis')
@@ -57,23 +57,26 @@ def build(H):
         for vv in bm.verts: vv.co -= W('pelvis')
         t = mesh_from_bm('tabard%d' % k, bm, N['pelvis']); set_mat(t, m_cloth); so = t.modifiers.new('sol', 'SOLIDIFY'); so.thickness = 0.008
     # 盾（左前臂外側）：鳶形盾＋紫色十字紋
-    hl = J('lowerarm_l') * 0.4 + J('hand_l') * 0.6
-    shd = empty('shield', N['fore_l'], loc=at('fore_l', hl + Vector((0.1, -0.08, -0.02))))
+    # 解剖修正（ROM 檢查）：盾綁在左前臂外側——盾背貼前臂（前臂躺在盾背平面上）、盾面朝外前；第一版只放在手附近，盾心離前臂軸 14.7 cm、盾面歪 30°
+    st = H.strap('l', outward=(1, -0.6, 0))
+    shd = empty('shield', N['fore_l'], loc=at('fore_l', st['c'] + st['n'] * (st['r'] + 0.035)))
     sb = prim('cube', 'shieldplate', shd, loc=(0, 0, 0), scale=(0.25, 0.025, 0.37)); set_mat(sb, m_iron)
     deform(sb, lambda v: Vector((v.x * (1 - 0.75 * max(0, -v.z / 0.37) ** 1.6), v.y - 0.05 * (1 - (v.x / 0.25) ** 2), v.z)))
     o = prim('cube', 'shieldrune', shd, loc=(0, -0.08, 0.05), scale=(0.02, 0.01, 0.15)); set_mat(o, m_glow)
     o = prim('cube', 'shieldrune2', shd, loc=(0, -0.08, 0.1), scale=(0.1, 0.01, 0.02)); set_mat(o, m_glow)
-    shd.rotation_euler = (0, 0, math.radians(28))
+    shd.rotation_euler = H.frame_rot(st['n'], (0, 0, 1))   # 區域 −Y（盾面）朝外、長軸朝上
     # 劍（右手）：劍柄在拳頭，劍尖朝前下
-    hr_ = (J('hand_r') + J('middle_01_r')) / 2
-    sw = empty('sword', N['fore_r'], loc=at('fore_r', hr_))
+    # 解剖修正（ROM 檢查）：握把中心（區域 z −0.04）放在拳心，刃從拇指側伸出、跟前臂延長線夾 20°（錘握斜躺掌心＋腕尺偏；第 2 版 40° 劍太水平、bench 掉分）；
+    # 第一版劍柄原點放在手腕和指根中間、方向用世界向量硬給 → 握把離拳心 15 cm，看起來劍從手外面斜伸出去
+    gd = H.grip('r', 20); fc = H.fist('r')['c']
+    sw = empty('sword', N['fore_r'], loc=at('fore_r', fc + gd * 0.04))
     bl = prim('cube', 'blade', sw, loc=(0, 0, 0.62), scale=(0.035, 0.008, 0.55)); set_mat(bl, m_blade)
     deform(bl, lambda v: Vector((v.x * (1 - 0.85 * max(0, (v.z - 0.35) / 0.2)), v.y * (1 - abs(v.x) / 0.04 * 0.6), v.z)))
     o = prim('cube', 'fuller', sw, loc=(0, -0.009, 0.5), scale=(0.006, 0.002, 0.38)); set_mat(o, m_glow)
     o = prim('cube', 'guard', sw, loc=(0, 0, 0.06), scale=(0.13, 0.025, 0.02)); set_mat(o, m_iron)
     o = prim('cyl', 'grip', sw, loc=(0, 0, -0.04), scale=(0.018, 0.018, 0.08), seg=6); set_mat(o, m_leather)
     o = prim('sphere', 'pommel', sw, loc=(0, 0, -0.14), scale=(0.03, 0.03, 0.03), u=6, v=4); set_mat(o, m_iron)
-    sw.rotation_euler = Vector((-0.62, -0.38, -0.69)).to_track_quat('Z', 'Y').to_euler()   # 劍尖往右外側前下（概念圖）
+    sw.rotation_euler = gd.to_track_quat('Z', 'Y').to_euler()
     # 破披風（背後，從肩膀垂到小腿）
     s3 = J('spine_03.tail'); by = H.back(s3.z, 0, 0.1)
     bm = bmesh.new(); Wd, Ht, NX, NZ = 0.5, 1.15, 6, 8

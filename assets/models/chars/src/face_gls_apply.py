@@ -41,8 +41,9 @@ face_gls_apply.py — 把「臉形結果」（例如 cube-fusion 的 GLS 相關�
   python -X utf8 src/face_gls_apply.py render --id 01-hero [--suffix _gls] [--blender "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe"]
       → face_gls/skin/*.png（Blender 自動包在 LOCAL_RUN（local_run.py 防閃退閘門）裡、6 執行緒；FS_RES／FS_SAMPLES 可用環境變數改；
         local_run.py 備份在 docs/experiments/scratch_backup/local_run.py，scratchpad 被清掉時複製回去或改 LOCAL_RUN）
-  python -X utf8 src/face_gls_apply.py compose --id 01-hero [--suffix _gls]
-      → face_gls/<id><suffix>_compare.jpg
+  python -X utf8 src/face_gls_apply.py compose --id 01-hero [--suffix _gls] [--rows _gls50,_gls]
+      → face_gls/<id><第一個後綴>_compare.jpg（每列一版、欄＝正面／3/4／側面）、_closeup.jpg（眼鼻近拍，裁 1000 px 原圖）
+  render／compose 的 --rows：一次比較多個版本（原主角固定在第一列）；render 只算 skin/ 裡還沒有的列。
 
 換到其他人物：--id 03-xxx --gls <該人物的臉形 npz>（npz 的頂點要照上面「頭頸網格」順序；--zcut＝該人物瞳孔高度 − 260 mm）。
 
@@ -50,6 +51,11 @@ face_gls_apply.py — 把「臉形結果」（例如 cube-fusion 的 GLS 相關�
   # 主角（定案參數＝預設值）
   python -X utf8 src/face_gls_apply.py apply --id 01-hero
   python -X utf8 src/face_gls_apply.py render --id 01-hero && python -X utf8 src/face_gls_apply.py compose --id 01-hero
+  # 半量（使用者 2026-12-13 選的）：位移 ×0.5 → 01-hero_gls50.glb／_m.glb，再跟 100% 一起出對照圖
+  python -X utf8 src/face_gls_apply.py apply --id 01-hero --amount 0.5 --suffix _gls50
+  python -X utf8 src/face_gls_apply.py render --id 01-hero --rows _gls50,_gls && python -X utf8 src/face_gls_apply.py compose --id 01-hero --rows _gls50,_gls
+  # 鼻翼污塊量測（不打光貼圖／簡單打光，見 src/face_gls_albedo_check.py）
+  python -X utf8 src/face_gls_albedo_check.py face_gls/albedo_check.json orig=01-hero.glb gls100=01-hero_gls.glb gls50=01-hero_gls50.glb
   # 比較用：直接用 GLS 位移只修翻面／不寫手機版、另存成 _try
   python -X utf8 src/face_gls_apply.py apply --id 01-hero --mode raw --mobile none --suffix _try
   # harmonic-transfer 的結果（同樣是 MPFB 頭頸 6360 頂點順序）也可以餵進來修翻面
@@ -65,6 +71,11 @@ face_gls_apply.py — 把「臉形結果」（例如 cube-fusion 的 GLS 相關�
   face_gls/<id><suffix>_diff.png、_compare.jpg：見上。
 
 參數與預設值的由來（數字出自 docs/experiments/MODELING_EXPERIMENTS.md 6.7 節，同一顆主角實測）
+  --amount 1      最終位移倍率（乘完再修翻面；附件、眼球、手機版用同一個最終位移所以同步）。100% 版使用者看了覺得臉變窄、眼變小、
+                  鼻翼有深色塊 → 選 0.5。0.5 版：翻面 0（不用再修）、粗糙度 P90 6.9°（原 6.6）、鼻子打光高頻 3.95（原 3.84、100% 4.47）。
+  --tangent 1     位移「切向」（沿表面滑）部分倍率；0＝只沿原法線。原以為鼻翼污塊是貼圖跟著滑，量了：0 時貼圖 ΔE 中位 1.89→1.35，
+                  鼻子粗糙度 P90 10.97→13.64°（變皺，倍率後翻面 157 要修）→ 不用，保持 1。
+  --smooth_disp 0 最終位移再全臉平滑 N 次。50% 版 10／30 次：鼻子打光高頻 3.95→3.94／3.91，幾乎沒差 → 預設 0。
   --mode lap      raw（只修翻面）粗糙度 P90 16.0°、fit（向量平滑）10.9～12.2°、fit scalar 擬合後翻面 530～708 → lap 8.4° 且翻面 0。
   --lam 2         lap 的位移雙調和權重。λ 1／5／20（不降權時）粗糙度 11.0／10.6／10.4°、表面中位 0.22／0.31／0.38 mm；
                   搭配降權後 λ 1 要修 944～1354 頂點，λ 2 只修 629 → 取 2。
@@ -81,6 +92,7 @@ face_gls_apply.py — 把「臉形結果」（例如 cube-fusion 的 GLS 相關�
   --feather 10、--lam_bad、--field、--irls   只給 --mode fit 用（比較用）。注意 --field 預設 scalar；6.7 節 fit 的表格數字是 vector 跑的。
 
 已知限制
+  0. 100% GLS 版外觀：臉變窄、眼變小、鼻翼兩側打光有波浪狀深色塊（GLS 摺疊區用內插補的起伏，不是貼圖滑動）；使用者改用 50%。
   1. 底版要跟 npz 對得上：npz 是用「工作區（未 commit）的 01-hero.glb」做的；HEAD 版頭頸只有 4672 頂點，會直接報錯停下。
      換底版（例如人物重建後）就要重新產生臉形 npz，不能沿用。
   2. 眼瞼穿進眼球：眼球只做整顆平移；主角朝前眼瞼穿入眼球球面最深 0.8 mm → 右 1.7、左 2.4 mm（±4 mm 內找不到更淺的平移）。
@@ -385,7 +397,7 @@ def lap_fit(V0, Dg, T, a):
     return D, inf, dict(pocket=pocket, valid=~zero, Dun=Dg)
 
 
-def fix_flips(V0, D, T, lock, ring=1, sweeps=8, maxit=60, lam=0.5, tag=""):
+def fix_flips(V0, D, T, lock, ring=1, sweeps=8, maxit=60, lam=0.5, tag="", max_ring=99):
     """最後保險：翻面三角形的頂點＋ring 圈，對「位移場」做局部拉普拉斯平滑（D ← (1−lam)D＋lam·鄰點平均，每輪 sweeps 次），
        每 5 輪範圍多 1 圈，直到翻面＝0 或 maxit。lock（脖子切口附近）不動，免得跟沒在頭頸網格裡的身體三角形接不起來。
        平滑的是位移不是位置 → 原本的眼瞼、鼻孔形狀保留。單獨用（--mode raw）時摺疊只是被抹開（粗糙度 P90 16°、動 1581 頂點），
@@ -406,7 +418,7 @@ def fix_flips(V0, D, T, lock, ring=1, sweeps=8, maxit=60, lam=0.5, tag=""):
         for _ in range(sweeps):
             Dn = Ar @ D
             D[R] = (1 - lam) * D[R] + lam * Dn[R]
-        if it % 5 == 4: ring += 1
+        if it % 5 == 4: ring = min(ring + 1, max_ring)      # --max_ring：範圍上限（由粗到細的結果整張臉都有位移，範圍一直擴大會把整個形狀抹掉）
     print("%s修翻面：%s" % (tag, " → ".join("%d" % h["flips"] for h in hist)), "（最後範圍 %d 圈，動到 %d 頂點）" % (ring, touched.sum()))
     return D, hist, touched
 
@@ -542,7 +554,7 @@ def apply_full(glb_path, gls_path, a):
     flp, bgp, _ = flips(Vw0, Vw0 + Dpre, Tw)
     info["flips_after_fit"] = int(flp.sum()); info["over60_after_fit"] = int(bgp.sum())
     # 剩下的翻面局部修到 0（lap 後主角剩 9 個）
-    Dfix, hist, touched = fix_flips(Vw0, Dpre, Tw, lock, ring=a.ring, sweeps=a.sweeps, maxit=a.maxit, tag="桌機版 ")
+    Dfix, hist, touched = fix_flips(Vw0, Dpre, Tw, lock, ring=a.ring, sweeps=a.sweeps, maxit=a.maxit, tag="桌機版 ", max_ring=a.max_ring)
     fl1, big1, cos1 = flips(Vw0, Vw0 + Dfix, Tw)
     fl_any, _, _ = flips(Vw0, Vw0 + Dfix, Tw, area_min=0.0)
     info["degenerate_flipped_after"] = int((fl_any & degen).sum())
@@ -550,6 +562,26 @@ def apply_full(glb_path, gls_path, a):
                        touched_verts=int(touched.sum()), iterations=len(hist) - 1, hist=hist,
                        fix_shift_max_mm=round(float(np.linalg.norm(Dfix - Dw, axis=1).max()), 3),
                        fix_shift_p90_touched_mm=round(float(np.percentile(np.linalg.norm(Dfix - Dw, axis=1)[touched], 90)) if touched.any() else 0, 3))
+    # --tangent：位移的「切向」（沿原表面滑動）部分乘倍率。lap 讓頂點沿 GLS 表面滑（主角切向 P90 2.3 mm、鼻子 2.7、最大 5.7），
+    #   UV 不動 → 貼圖跟著滑：鼻孔／鼻翼溝的深色貼圖被拉到鼻翼外面（對照圖的鼻翼污塊）。0＝只留沿原法線的位移。
+    # --amount：最終位移整體乘倍率（使用者 2026-12-13 看完 100% 對照圖覺得臉變窄、眼變小，選 50%）。
+    #   乘完再修一次翻面；附件、眼球、手機版都用這個最終位移，所以會同步。
+    # --smooth_disp：最終位移場再做 N 次全臉拉普拉斯平滑（λ 0.5；鎖脖子、外圍沒動的頂點保持 0）。
+    #   100% 版鼻翼兩側打光後有波浪狀深色塊（鼻子 GLS 摺疊區用內插補的地方起伏），這一步把波浪抹平。
+    if a.smooth_disp > 0:
+        Ad = adjacency(Tw, nw); Ard = sparse.diags(1 / np.maximum(np.asarray(Ad.sum(1)).ravel(), 1)) @ Ad
+        keep0 = np.linalg.norm(Dfix, axis=1) < 1e-6
+        for _ in range(a.smooth_disp):
+            Dn_ = Ard @ Dfix; mm_ = ~lock & ~keep0
+            Dfix[mm_] = 0.5 * Dfix[mm_] + 0.5 * Dn_[mm_]
+    if a.tangent != 1.0 or a.amount != 1.0 or a.smooth_disp > 0:
+        dn_ = (Dfix * vert_normals(Vw0, Tw)).sum(1)[:, None] * vert_normals(Vw0, Tw)
+        Dfix = (dn_ + a.tangent * (Dfix - dn_)) * a.amount
+        Dfix, hist2, touched2 = fix_flips(Vw0, Dfix, Tw, lock, ring=a.ring, sweeps=a.sweeps, maxit=a.maxit, tag="倍率後 ")
+        fl2, big2, _ = flips(Vw0, Vw0 + Dfix, Tw)
+        info["scale"] = dict(amount=a.amount, tangent=a.tangent, smooth_disp=a.smooth_disp, flips_after_scale=hist2[0]["flips"], flips_after=int(fl2.sum()),
+                             over60_after=int(big2.sum()), touched_verts=int(touched2.sum()))
+        info["fix"]["flips_after"] = int(fl2.sum()); info["fix"]["over60_after"] = int(big2.sum())
     Vh_new = Vh + Dfix[wid]                  # 拆回原頂點：接縫兩邊同位移 → 不裂
     Vb_new = Vb.copy(); Vb_new[hidx] = Vh_new
     # ---- 量測 ----
@@ -819,13 +851,25 @@ def verify(src, dst, newV):
 # ---------------------------------------------------------------------------------------------
 # 算圖對照
 # ---------------------------------------------------------------------------------------------
+def _rows(a):
+    """對照圖的列：原主角＋--rows 列出的後綴（逗號分隔，預設＝--suffix）。列名＝後綴去掉底線（_gls50 → gls50），原主角＝orig"""
+    sufs = [x for x in (a.rows or a.suffix).split(",") if x]
+    return [("orig", os.path.join(CH, a.glb or a.id + ".glb"), "原主角\n（%s.glb）" % a.id)] + \
+           [(x.lstrip("_"), os.path.join(CH, a.id + x + ".glb"), "%s\n（%s%s.glb）" % (ROWLAB.get(x, x.lstrip("_")), a.id, x)) for x in sufs]
+
+
+ROWLAB = {"_gls": "GLS 100%", "_gls50": "GLS 50%"}
+
+
 def cmd_render(a):
-    """render 子指令：寫 jobs.json，呼叫 face_skin_render.py（Blender 4.2 Cycles；固定鏡頭／燈；row a＝原、b＝新）。
-       筆電上一定包 LOCAL_RUN（記憶體 < 3 GB 會砍掉、6 執行緒），主角 6 張 1000 px／128 samples 約 20 分鐘。"""
+    """render 子指令：寫 jobs.json，呼叫 face_skin_render.py（Blender 4.2 Cycles；固定鏡頭／燈；主角自帶膚色貼圖＋SSS）。
+       列＝_rows(a)；skin/gls__<列名>__<視角>.png 已經有的列不重算（例：已有 orig、gls，只要算 gls50）。
+       筆電上一定包 LOCAL_RUN（記憶體 < 3 GB 會砍掉、6 執行緒）；1000 px／128 samples 每張約 3.5 分鐘。"""
     out_dir = os.path.join(CH, a.out, "skin"); os.makedirs(out_dir, exist_ok=True)
-    orig = os.path.join(CH, a.glb or a.id + ".glb"); new = os.path.join(CH, a.id + a.suffix + ".glb")
-    jobs = dict(hero=orig, jobs=[dict(key="gls", rows=[dict(name="a", kind="hero", path=orig, skin="tex"),
-                                                        dict(name="b", kind="hero", path=new, skin="tex")])])
+    rows = [r for r in _rows(a) if not all(os.path.exists(os.path.join(out_dir, "gls__%s__%s.png" % (r[0], v))) for v in ("front", "q34", "side"))]
+    if not rows:
+        print("全部列都已經算過"); return
+    jobs = dict(hero=_rows(a)[0][1], jobs=[dict(key="gls", rows=[dict(name=n, kind="hero", path=pth, skin="tex") for n, pth, _ in rows])])
     jp = os.path.join(out_dir, "jobs.json"); json.dump(jobs, open(jp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     env = dict(os.environ)
     for k, v in (("FS_VT", "Standard"), ("FS_EXPO", "-1"), ("FS_RES", "1000"), ("FS_SAMPLES", "128"), ("FS_THREADS", "6")):
@@ -838,7 +882,9 @@ def cmd_render(a):
 
 
 def cmd_compose(a):
-    """compose 子指令：skin/ 的 6 張算圖拼成 2 列×3 欄（上原、下新；正面／3/4／側面）＋中文標籤"""
+    """compose 子指令：
+       ① <id><第一個後綴>_compare.jpg：每列一個版本（原主角＋--rows），欄＝正面／3/4／側面（整顆頭）
+       ② <id><第一個後綴>_closeup.jpg：同樣的列，欄＝正面、3/4 的眼鼻近拍（1000 px 原圖直接裁切放大，不重算圖）"""
     from PIL import Image, ImageDraw, ImageFont
     src = os.path.join(CH, a.out, "skin")
     def font(n):
@@ -846,17 +892,25 @@ def cmd_compose(a):
         for f in (r"C:\Windows\Fonts\msjhbd.ttc", r"C:\Windows\Fonts\msjh.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"):
             if os.path.exists(f): return ImageFont.truetype(f, n)
         return ImageFont.load_default()
-    S, L, TOP = 520, 190, 46; BG = (186, 186, 188)
-    views = (("front", "正面"), ("q34", "3/4"), ("side", "側面")); rows = (("a", "原主角\n（%s.glb）" % a.id), ("b", "GLS 臉形\n（%s%s.glb）" % (a.id, a.suffix)))
-    W = Image.new("RGB", (L + S * 3, TOP + S * 2), BG); d = ImageDraw.Draw(W)
-    for j, (v, vl) in enumerate(views):
-        d.text((L + j * S + S // 2 - 20, 8), vl, fill=(20, 20, 20), font=font(26))
-    for i, (r, rl) in enumerate(rows):
-        d.multiline_text((12, TOP + i * S + S // 2 - 40), rl, fill=(20, 20, 20), font=font(22), spacing=8)
-        for j, (v, _) in enumerate(views):
-            im = Image.open(os.path.join(src, "gls__%s__%s.png" % (r, v))).convert("RGBA").resize((S, S), Image.LANCZOS)
-            b = Image.new("RGB", (S, S), BG); b.paste(im, mask=im.split()[3]); W.paste(b, (L + j * S, TOP + i * S))
-    p = os.path.join(CH, a.out, a.id + a.suffix + "_compare.jpg"); W.save(p, quality=90); print("存", p)
+    def tile(r, v, S, box=None):
+        """一格：skin/gls__<列>__<視角>.png（透明背景）→ 灰底；box＝裁切範圍（比例）"""
+        im = Image.open(os.path.join(src, "gls__%s__%s.png" % (r, v))).convert("RGBA")
+        if box: w, h = im.size; im = im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
+        im = im.resize((S, int(S * im.size[1] / im.size[0])), Image.LANCZOS)
+        b = Image.new("RGB", im.size, BG); b.paste(im, mask=im.split()[3]); return b
+    L, TOP = 210, 46; BG = (186, 186, 188)
+    rows = _rows(a); first = (a.rows or a.suffix).split(",")[0]
+    for kind, views, S in (("compare", (("front", "正面", None), ("q34", "3/4", None), ("side", "側面", None)), 520),
+                           ("closeup", (("front", "正面 眼鼻近拍", (0.30, 0.38, 0.70, 0.72)), ("q34", "3/4 眼鼻近拍", (0.28, 0.38, 0.68, 0.72))), 640)):
+        Hs = tile(rows[0][0], views[0][0], S, views[0][2]).size[1]
+        W = Image.new("RGB", (L + S * len(views), TOP + Hs * len(rows)), BG); d = ImageDraw.Draw(W)
+        for j, (v, vl, _) in enumerate(views):
+            d.text((L + j * S + 12, 8), vl, fill=(20, 20, 20), font=font(26))
+        for i, (r, _, rl) in enumerate(rows):
+            d.multiline_text((12, TOP + i * Hs + Hs // 2 - 40), rl, fill=(20, 20, 20), font=font(22), spacing=8)
+            for j, (v, _, box) in enumerate(views):
+                W.paste(tile(r, v, S, box), (L + j * S, TOP + i * Hs))
+        p = os.path.join(CH, a.out, (a.name or a.id + first) + "_%s.jpg" % kind); W.save(p, quality=90); print("存", p)
 
 
 def main():
@@ -870,8 +924,12 @@ def main():
     ap.add_argument("--suffix", default="_gls")
     ap.add_argument("--out", default="face_gls")
     ap.add_argument("--zcut", type=float, default=1337.5, help="頭頸範圍：z（mm）大於這個（主角＝瞳孔 1597.5 − 260）")
+    ap.add_argument("--max_ring", type=int, default=99, help="修翻面範圍最多擴幾圈（face_coarse2fine 的結果用 4：整臉都有位移，擴太大會抹掉形狀）")
     ap.add_argument("--ring", type=int, default=1); ap.add_argument("--sweeps", type=int, default=8); ap.add_argument("--maxit", type=int, default=60)
     ap.add_argument("--mode", default="lap", choices=["lap", "fit", "raw"], help="lap＝拉普拉斯曲面編輯＋點到平面 ICP（預設）；fit＝位移場加權平滑擬合；raw＝直接用 GLS 位移只修翻面")
+    ap.add_argument("--amount", type=float, default=1.0, help="最終位移倍率（0.5＝半量；乘完再修翻面，附件／眼球／手機版同步）")
+    ap.add_argument("--smooth_disp", type=int, default=0, help="最終位移場全臉拉普拉斯平滑次數（抹掉鼻翼波浪）")
+    ap.add_argument("--tangent", type=float, default=1.0, help="位移切向（沿表面滑動）部分的倍率；0＝只沿原法線（避免貼圖跟著滑）")
     ap.add_argument("--mu", type=float, default=0.05, help="lap：切向拉住（避免整片滑走）")
     ap.add_argument("--w_bad", type=float, default=0.01, help="lap：GLS 翻面三角形頂點的資料權重")
     ap.add_argument("--w_outer", type=float, default=1000.0, help="lap：外圍（GLS 沒動）頂點的釘住權重")
@@ -886,6 +944,8 @@ def main():
     ap.add_argument("--irls", type=int, default=4)
     ap.add_argument("--feather", type=float, default=10.0, help="外圍羽化寬度 mm（GLS 原本也是 10）")
     ap.add_argument("--near", type=float, default=8.0); ap.add_argument("--far", type=float, default=25.0)
+    ap.add_argument("--rows", default=None, help="render／compose：要比較的後綴，逗號分隔（例 _gls50,_gls）；預設＝--suffix")
+    ap.add_argument("--name", default=None, help="compose 輸出檔名前綴（預設 <id><第一個後綴>；例 01-hero_c2f_evolution）")
     ap.add_argument("--blender", default=BLENDER)
     ap.add_argument("--no_guard", action="store_true", help="render 不包 local_run.py（只在 DGX／不是筆電時用）")
     a = ap.parse_args()

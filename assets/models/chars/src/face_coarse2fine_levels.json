@@ -1,0 +1,65 @@
+{
+ "說明": "face_coarse2fine.py 每一級的定位點表（--levels 可換成自己的 json）；ell＝克利金長度 mm、sf＝訊號標準差 mm",
+ "levels": [
+  {
+   "name": "L1",
+   "title": "大形（10 點）",
+   "kind": "points",
+   "ell": 50.0,
+   "sf": 4.0,
+   "points": [
+    "eye_in_R",
+    "eye_in_L",
+    "eye_out_R",
+    "eye_out_L",
+    "prn",
+    "mouth_R",
+    "mouth_L",
+    "me",
+    "tragus_R",
+    "tragus_L"
+   ],
+   "why": "眼、鼻、嘴、下巴、耳朵各一兩個點就定出臉的長寬深與五官位置；這些點在四張照片都清楚（點深度工具 STABLE 組）"
+  },
+  {
+   "name": "L2",
+   "title": "五官（＋12 點）",
+   "kind": "points",
+   "ell": 12.0,
+   "sf": 3.0,
+   "points": [
+    "nasion",
+    "g",
+    "sn",
+    "ala_R",
+    "ala_L",
+    "ls",
+    "sto",
+    "li",
+    "sl",
+    "pg",
+    "ear_bot_R",
+    "ear_bot_L"
+   ],
+   "why": "鼻根、眉間、鼻下、鼻翼、上下唇、頦唇溝、頦前、耳垂：五官的形狀，大多是中線點（側面剪影量得準）"
+  },
+  {
+   "name": "L3",
+   "title": "剪影（側面剖面＋3/4 輪廓）",
+   "kind": "silhouette",
+   "lx": 10.0,
+   "lz": 6.0,
+   "sf": 4.0,
+   "why": "點跟點之間的起伏（鼻樑、上唇、下巴前緣、臉頰輪廓）只有剪影量得到；只改前後 Y",
+   "points": "側面剪影中線剖面（每 1 mm）＋3/4 臉頰輪廓（|x|≥30 mm）＋前兩級定位點當錨（σ 3 mm）；只改 Y"
+  }
+ ],
+ "共用參數": {
+  "prior_mm": 4,
+  "side_sig_hero": 2,
+  "L3_lx": 10,
+  "L3_lz": 6,
+  "L3_sf": 4,
+  "L3_pts": true
+ }
+}

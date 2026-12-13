@@ -1,0 +1,1164 @@
+{
+ "tool": "src/face_gls_apply.py",
+ "id": "01-hero",
+ "gls": "face_coarse2fine/dgx_out/hero_L3.npz",
+ "base_glb": {
+  "path": "assets/models/chars/01-hero.glb",
+  "worktree_blob": "87f7d3c9313dd07de59fe48d692d089e026a045b",
+  "head_blob": "e56259bfe76ac2d628ae17f716e71591f916412d",
+  "same_as_HEAD": false
+ },
+ "out_glb": "01-hero_c2f3.glb",
+ "params": {
+  "cmd": "apply",
+  "id": "01-hero",
+  "gls": "face_coarse2fine/dgx_out/hero_L3.npz",
+  "glb": null,
+  "mobile": null,
+  "suffix": "_c2f3",
+  "out": "face_coarse2fine",
+  "zcut": 1337.5,
+  "max_ring": 4,
+  "ring": 1,
+  "sweeps": 8,
+  "maxit": 100,
+  "mode": "raw",
+  "amount": 1.0,
+  "smooth_disp": 0,
+  "tangent": 1.0,
+  "mu": 0.05,
+  "w_bad": 0.01,
+  "w_outer": 1000.0,
+  "bad_ring": 2,
+  "icp": 4,
+  "rounds": 6,
+  "stiff_mul": 2.0,
+  "lam": 2.0,
+  "field": "scalar",
+  "lam_bad": 0.0,
+  "huber": 3.0,
+  "irls": 4,
+  "feather": 10.0,
+  "near": 8.0,
+  "far": 25.0,
+  "rows": null,
+  "blender": "C:/Program Files/Blender Foundation/Blender 4.2/blender.exe",
+  "no_guard": false
+ },
+ "full": {
+  "body_node": "hero01_body",
+  "body_verts": 8126,
+  "head_verts": 6360,
+  "unchanged_frac": 0.0028,
+  "weld": {
+   "welded": 6286,
+   "seam_split_verts": 147,
+   "seam_gap_max_mm": 3.105,
+   "seam_gap_p90_mm": 1.196
+  },
+  "flips_raw_unwelded": 2,
+  "tris": 12514,
+  "degenerate_tris_lt_0_05mm2": 124,
+  "fit": null,
+  "flips_after_fit": 2,
+  "over60_after_fit": 24,
+  "degenerate_flipped_after": 23,
+  "fix": {
+   "flips_before": 2,
+   "over60_before": 24,
+   "flips_after": 2,
+   "over60_after": 24,
+   "touched_verts": 228,
+   "iterations": 100,
+   "hist": [
+    {
+     "it": 0,
+     "flips": 2,
+     "over60": 24,
+     "ring": 1,
+     "touched": 0
+    },
+    {
+     "it": 1,
+     "flips": 2,
+     "over60": 24,
+     "ring": 1,
+     "touched": 28
+    },
+    {
+     "it": 2,
+     "flips": 2,
+     "over60": 24,
+     "ring": 1,
+     "touched": 28
+    },
+    {
+     "it": 3,
+     "flips": 2,
+     "over60": 24,
+     "ring": 1,
+     "touched": 28
+    },
+    {
+     "it": 4,
+     "flips": 2,
+     "over60": 24,
+     "ring": 1,
+     "touched": 28
+    },
+    {
+     "it": 5,
+     "flips": 2,
+     "over60": 24,
+     "ring": 2,
+     "touched": 28
+    },
+    {
+     "it": 6,
+     "flips": 2,
+     "over60": 24,
+     "ring": 2,
+     "touched": 67
+    },
+    {
+     "it": 7,
+     "flips": 2,
+     "over60": 24,
+     "ring": 2,
+     "touched": 67
+    },
+    {
+     "it": 8,
+     "flips": 2,
+     "over60": 24,
+     "ring": 2,
+     "touched": 67
+    },
+    {
+     "it": 9,
+     "flips": 2,
+     "over60": 24,
+     "ring": 2,
+     "touched": 67
+    },
+    {
+     "it": 10,
+     "flips": 2,
+     "over60": 24,
+     "ring": 3,
+     "touched": 67
+    },
+    {
+     "it": 11,
+     "flips": 2,
+     "over60": 24,
+     "ring": 3,
+     "touched": 133
+    },
+    {
+     "it": 12,
+     "flips": 2,
+     "over60": 24,
+     "ring": 3,
+     "touched": 133
+    },
+    {
+     "it": 13,
+     "flips": 2,
+     "over60": 24,
+     "ring": 3,
+     "touched": 133
+    },
+    {
+     "it": 14,
+     "flips": 2,
+     "over60": 24,
+     "ring": 3,
+     "touched": 133
+    },
+    {
+     "it": 15,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 133
+    },
+    {
+     "it": 16,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 17,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 18,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 19,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 20,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 21,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 22,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 23,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 24,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 25,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 26,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 27,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 28,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 29,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 30,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 31,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 32,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 33,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 34,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 35,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 36,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 37,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 38,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 39,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 40,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 41,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 42,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 43,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 44,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 45,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 46,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 47,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 48,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 49,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 50,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 51,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 52,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 53,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 54,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 55,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 56,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 57,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 58,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 59,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 60,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 61,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 62,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 63,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 64,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 65,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 66,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 67,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 68,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 69,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 70,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 71,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 72,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 73,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 74,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 75,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 76,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 77,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 78,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 79,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 80,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 81,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 82,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 83,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 84,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 85,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 86,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 87,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 88,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 89,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 90,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 91,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 92,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 93,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 94,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 95,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 96,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 97,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 98,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 99,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    },
+    {
+     "it": 100,
+     "flips": 2,
+     "over60": 24,
+     "ring": 4,
+     "touched": 228
+    }
+   ],
+   "fix_shift_max_mm": 0.186,
+   "fix_shift_p90_touched_mm": 0.16
+  },
+  "vs_gls": {
+   "all_moved": {
+    "verts": 6252,
+    "med_mm": 0.0,
+    "p90_mm": 0.0,
+    "max_mm": 0.186,
+    "normal_absmed_mm": 0.0
+   },
+   "core_not_faded": {
+    "verts": 6252,
+    "med_mm": 0.0,
+    "p90_mm": 0.0,
+    "max_mm": 0.186,
+    "normal_absmed_mm": 0.0
+   },
+   "note": "all_moved＝GLS 有動的頂點；core＝離 GLS 沒算的頂點 >10 mm（GLS 沒被淡出的地方）。距離＝同一頂點新舊位置差（3D），normal＝沿原法線",
+   "surface_core": {
+    "new_to_gls_med_mm": 0.0,
+    "new_to_gls_p90_mm": 0.0,
+    "new_to_gls_max_mm": 0.84,
+    "gls_to_new_med_mm": 0.0,
+    "gls_to_new_p90_mm": 0.0,
+    "gls_to_new_max_mm": 0.84
+   }
+  },
+  "roughness_deg_p50_p90_p99": {
+   "orig": [
+    3.984,
+    12.581,
+    23.886
+   ],
+   "gls_raw": [
+    4.257,
+    13.104,
+    24.546
+   ],
+   "new": [
+    4.245,
+    13.079,
+    24.546
+   ]
+  },
+  "midline": {
+   "note": "中線＝x=0、朝前、GLS 核心區的頂點",
+   "verts": 106,
+   "z_range": [
+    1446.964,
+    1700.675
+   ],
+   "rms_normal_final_vs_gls_mm": 0.0,
+   "rms_gls_vs_orig_mm": 6.209,
+   "rms_final_vs_gls_mm": 0.0,
+   "max_final_vs_gls_mm": 0.0,
+   "rms_final_vs_orig_mm": 6.209
+  },
+  "vs_orig": {
+   "moved_verts": 6273,
+   "normal_min_mm": -10.612,
+   "normal_max_mm": 12.027,
+   "abs_med_mm": 3.35,
+   "abs_p90_mm": 6.725,
+   "abs_max_mm": 14.472,
+   "moved_x_range": [
+    -94.339,
+    94.169
+   ],
+   "moved_z_range_rel_zcut": [
+    92.689,
+    363.175
+   ]
+  },
+  "feather": {
+   "note": "GLS 本身在選取區外 10 mm smoothstep 淡出（cube-fusion herov）；這裡量「離完全沒動頂點的距離」分段的位移中位數",
+   "bands": [
+    {
+     "dist": [
+      0,
+      2
+     ],
+     "n": 0,
+     "abs_med_mm": null
+    },
+    {
+     "dist": [
+      2,
+      4
+     ],
+     "n": 0,
+     "abs_med_mm": null
+    },
+    {
+     "dist": [
+      4,
+      6
+     ],
+     "n": 0,
+     "abs_med_mm": null
+    },
+    {
+     "dist": [
+      6,
+      8
+     ],
+     "n": 2,
+     "abs_med_mm": 0.02
+    },
+    {
+     "dist": [
+      8,
+      10
+     ],
+     "n": 1,
+     "abs_med_mm": 0.013
+    },
+    {
+     "dist": [
+      10,
+      15
+     ],
+     "n": 8,
+     "abs_med_mm": 0.048
+    },
+    {
+     "dist": [
+      15,
+      99
+     ],
+     "n": 482,
+     "abs_med_mm": 0.755
+    }
+   ],
+   "edge_verts_lt10mm": 3
+  },
+  "disp_gradient": {
+   "p99_before": 0.883,
+   "max_before": 4.067,
+   "p99_after": 0.883,
+   "max_after": 4.067
+  },
+  "accessories": {
+   "hero01_eyelashes": {
+    "kind": "follow_skin",
+    "verts": 204,
+    "follow_full": 204,
+    "follow_part": 0,
+    "shift_med_mm": 2.06,
+    "shift_max_mm": 3.631
+   },
+   "hero01_eyeocc": {
+    "kind": "follow_skin",
+    "verts": 132,
+    "follow_full": 132,
+    "follow_part": 0,
+    "shift_med_mm": 1.555,
+    "shift_max_mm": 3.324
+   },
+   "hero01_eyes": {
+    "kind": "eyes_rigid",
+    "sides": [
+     {
+      "side": "R",
+      "center": [
+       -31.165,
+       123.965,
+       1585.596
+      ],
+      "radius_mm": 17.719,
+      "sphere_fit_res_p90_mm": 0.065,
+      "shift_mm": [
+       -1.61,
+       -0.368,
+       -0.228
+      ],
+      "shift_skin_avg_mm": [
+       -1.61,
+       -0.368,
+       -0.228
+      ],
+      "pen_sum_before_mm": 49.029,
+      "pen_max_before_mm": 0.825,
+      "pen_sum_after_mm": 28.167,
+      "pen_max_after_mm": 0.956,
+      "pen_sum_if_skin_avg_mm": 28.167,
+      "front_skin_pen_before": [
+       64,
+       0.797
+      ],
+      "front_skin_pen_after": [
+       46,
+       0.956
+      ],
+      "skin_inside_ball_before": 65,
+      "after": 76,
+      "gls_raw_with_same_shift": 76
+     },
+     {
+      "side": "L",
+      "center": [
+       31.133,
+       123.997,
+       1585.59
+      ],
+      "radius_mm": 17.719,
+      "sphere_fit_res_p90_mm": 0.078,
+      "shift_mm": [
+       0.655,
+       -0.202,
+       -0.989
+      ],
+      "shift_skin_avg_mm": [
+       1.155,
+       -0.202,
+       -0.489
+      ],
+      "pen_sum_before_mm": 47.603,
+      "pen_max_before_mm": 0.825,
+      "pen_sum_after_mm": 47.326,
+      "pen_max_after_mm": 1.79,
+      "pen_sum_if_skin_avg_mm": 50.747,
+      "front_skin_pen_before": [
+       64,
+       0.775
+      ],
+      "front_skin_pen_after": [
+       38,
+       1.79
+      ],
+      "skin_inside_ball_before": 65,
+      "after": 72,
+      "gls_raw_with_same_shift": 72
+     }
+    ]
+   },
+   "hero01_hair": {
+    "kind": "follow_skin",
+    "verts": 15106,
+    "follow_full": 4728,
+    "follow_part": 10374,
+    "shift_med_mm": 0.78,
+    "shift_max_mm": 11.214
+   },
+   "hero01_robe": {
+    "kind": "follow_skin",
+    "verts": 1485,
+    "follow_full": 0,
+    "follow_part": 20,
+    "shift_med_mm": 0.065,
+    "shift_max_mm": 0.432
+   },
+   "hero01_shirt": {
+    "kind": "follow_skin",
+    "verts": 192,
+    "follow_full": 22,
+    "follow_part": 18,
+    "shift_med_mm": 0.582,
+    "shift_max_mm": 2.878
+   },
+   "hero01_tearline": {
+    "kind": "follow_skin",
+    "verts": 56,
+    "follow_full": 56,
+    "follow_part": 0,
+    "shift_med_mm": 1.509,
+    "shift_max_mm": 3.115
+   }
+  }
+ },
+ "base_glb_m": {
+  "path": "assets/models/chars/01-hero_m.glb",
+  "worktree_blob": "20bc6a4144dd50cde4884d9354942a88d905c8b3",
+  "head_blob": "957df5cdd93a6143f72151ddeff0a38a1b9972cc",
+  "same_as_HEAD": false
+ },
+ "out_glb_m": "01-hero_c2f3_m.glb",
+ "mobile": {
+  "hero01_body": {
+   "verts": 3511,
+   "map_dist_p90_mm": 0.302,
+   "map_dist_max_mm": 1.762,
+   "head_verts": 2790,
+   "flips_before": 4,
+   "over60_before": 9,
+   "flips_after": 0,
+   "over60_after": 4,
+   "touched_verts": 31,
+   "iterations": 1,
+   "dist_to_full_final_p90_mm": 0.115,
+   "dist_to_full_final_max_mm": 1.693,
+   "dist_to_full_orig_p90_mm": 0.112
+  },
+  "hero01_eyelashes": {
+   "verts": 113,
+   "map_dist_p90_mm": 0.284,
+   "map_dist_max_mm": 1.418
+  },
+  "hero01_eyeocc": {
+   "verts": 132,
+   "map_dist_p90_mm": 0.0,
+   "map_dist_max_mm": 0.0
+  },
+  "hero01_eyes": {
+   "verts": 108,
+   "map_dist_p90_mm": 0.745,
+   "map_dist_max_mm": 0.881
+  },
+  "hero01_hair": {
+   "verts": 8243,
+   "map_dist_p90_mm": 0.629,
+   "map_dist_max_mm": 5.389
+  },
+  "hero01_robe": {
+   "verts": 813,
+   "map_dist_p90_mm": 2.493,
+   "map_dist_max_mm": 6.894
+  },
+  "hero01_shirt": {
+   "verts": 168,
+   "map_dist_p90_mm": 3.701,
+   "map_dist_max_mm": 5.966
+  },
+  "hero01_tearline": {
+   "verts": 56,
+   "map_dist_p90_mm": 0.0,
+   "map_dist_max_mm": 0.0
+  }
+ },
+ "verify": {
+  "size_src": 9935220,
+  "size_dst": 9935220,
+  "changed_accessors": [
+   13,
+   14,
+   55,
+   56,
+   61,
+   62,
+   67,
+   73,
+   74,
+   79,
+   80,
+   91,
+   92,
+   103,
+   104,
+   115,
+   116
+  ],
+  "only_position_normal_changed": true,
+  "animations_same": true,
+  "skins_same": true,
+  "position_roundtrip_err_mm": 0.0
+ },
+ "verify_m": {
+  "size_src": 4882296,
+  "size_dst": 4882288,
+  "changed_accessors": [
+   13,
+   14,
+   55,
+   56,
+   61,
+   62,
+   67,
+   73,
+   74,
+   79,
+   80,
+   91,
+   92,
+   103,
+   104,
+   115,
+   116
+  ],
+  "only_position_normal_changed": true,
+  "animations_same": true,
+  "skins_same": true
+ }
+}

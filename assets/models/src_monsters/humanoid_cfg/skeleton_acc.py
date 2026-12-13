@@ -56,18 +56,20 @@ def build(H):
         for v in bm.verts: v.co -= W('pelvis')
         t = mesh_from_bm('rag%d' % k, bm, N['pelvis']); set_mat(t, m_cloth); so = t.modifiers.new('sol', 'SOLIDIFY'); so.thickness = 0.008
     # 鏽劍（右手）：劍柄在手掌中心，劍尖朝前下
-    hr = (J('hand_r') + J('middle_01_r')) / 2
-    sw = empty('sword', N['fore_r'], loc=at('fore_r', hr))
+    # 解剖修正（ROM 檢查）：握把中心（區域 z −0.01）放在拳心、刃從拇指側沿前臂延長線偏 20° 伸出（第一版握把離拳心 9.4 cm）
+    gd = H.grip('r', 20); fc = H.fist('r')['c']
+    sw = empty('sword', N['fore_r'], loc=at('fore_r', fc + gd * 0.01))
     bl = prim('cube', 'blade', sw, loc=(0, 0, 0.36), scale=(0.026, 0.006, 0.3)); set_mat(bl, m_rust)
     deform(bl, lambda v: Vector((v.x * (1 - 0.9 * max(0, (v.z - 0.18) / 0.12)), v.y, v.z)))
     g = prim('cube', 'guard', sw, loc=(0, 0, 0.05), scale=(0.07, 0.014, 0.012)); set_mat(g, m_rust)
     gr = prim('cyl', 'grip', sw, loc=(0, 0, -0.01), scale=(0.013, 0.013, 0.05), seg=5); set_mat(gr, m_wood)
-    sw.rotation_euler = Vector((-0.55, -0.35, -0.75)).to_track_quat('Z', 'Y').to_euler()   # 劍尖往右外側前下（概念圖）
-    # 破圓盾（左前臂外側）
-    hl_ = (J('lowerarm_l') * 0.35 + J('hand_l') * 0.65)
-    sh = empty('shield', N['fore_l'], loc=at('fore_l', hl_ + Vector((0.07, -0.07, 0))))
-    sp = prim('cyl', 'shieldplate', sh, loc=(0, 0, 0), rot=(math.radians(90), 0, math.radians(30)), scale=(0.24, 0.24, 0.016), seg=8); set_mat(sp, m_wood)
+    sw.rotation_euler = gd.to_track_quat('Z', 'Y').to_euler()
+    # 破圓盾綁在左前臂外側（解剖修正：第一版盾面跟前臂只差 19.5°＝前臂插進盾面）；盾面（區域 −Y）朝外前
+    st = H.strap('l', outward=(1, -0.6, 0))
+    sh = empty('shield', N['fore_l'], loc=at('fore_l', st['c'] + st['n'] * (st['r'] + 0.03)))
+    sh.rotation_euler = H.frame_rot(st['n'], (0, 0, 1))
+    sp = prim('cyl', 'shieldplate', sh, loc=(0, 0, 0), rot=(math.radians(90), 0, 0), scale=(0.24, 0.24, 0.016), seg=8); set_mat(sp, m_wood)
     bms = bmesh.new(); bms.from_mesh(sp.data); vs = sorted(bms.verts, key=lambda v: -(v.co.x + v.co.y))[:4]
     for v in vs: v.co.x *= 0.8; v.co.y *= 0.8   # 缺一角
     bmesh.ops.triangulate(bms, faces=bms.faces[:]); bms.to_mesh(sp.data); bms.free()
-    ub = prim('ico', 'shieldboss', sh, loc=(0.012, -0.022, 0), scale=(0.045, 0.03, 0.045), sub=1); set_mat(ub, m_rust)
+    ub = prim('ico', 'shieldboss', sh, loc=(0, -0.025, 0), scale=(0.045, 0.03, 0.045), sub=1); set_mat(ub, m_rust)

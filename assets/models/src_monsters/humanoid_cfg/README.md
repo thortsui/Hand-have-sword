@@ -33,8 +33,16 @@ bash assets/models/src_monsters/humanoid_dgx.sh skeleton,jiangshi,knight,mirror 
 | `ground` | true/false | 自動著地（預設 true；只看腳，武器碰地不算） |
 | `seed` | 整數 | 亂數種子（預設 1）；同設定＋同種子輸出完全一樣 |
 | `jitter` | 數 | 全域每面亮度隨機（預設 0.07） |
+| `anat_note` | 字串 | 解剖修正說明（工具不讀） |
+| `special` | {what, why, rom_fix} | 特殊設計（不照一般人體姿勢的造型）：是什麼、為什麼、ROM 檢查時怎麼處理（工具不讀，給人和 anat_rom 報告看） |
 
 錨點（`J()`、`d()`、配件 `H.J()`）：骨頭名＝頭端、`骨頭.tail`＝尾端；MPFB 關節：`l-eye`、`r-eye`、`mouth`、`jaw`、`neck`…（基本網格 `joint-*` 群組去掉前綴）；另外 `head_top`、`chin`、`face_front`。
+
+## 解剖學規則（2026-12-13）
+使用者：「所有的人體結構都要按照生物學的骨骼去編輯，避免不符合人體工學的姿勢（除非是特殊設計）」。
+- 改完姿勢一定跑 `python assets/models/src_monsters/anat_rom.py <glb>`（同資料夾的 `<id>_info.json` 會自動讀），靜態、握持、動畫（`--anat`）違規都要 0。
+- 武器用 `H.grip`／`H.fist` 放（握把中心在拳心、刃從拇指側沿前臂延長線偏 15～60°），盾用 `H.strap`＋`H.frame_rot` 綁在前臂外側。
+- 特殊設計寫在 `special`（例：jiangshi 雙手平舉）。
 
 ## 這裡的四隻
 | 檔 | 重點 |

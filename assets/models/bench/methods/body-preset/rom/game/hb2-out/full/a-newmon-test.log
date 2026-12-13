@@ -1,0 +1,81 @@
+time="2026-12-13T18:46:24+08:00" level=warning msg="No services to build"
+time="2026-12-13T18:46:24+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-c58519214f80 Creating 
+ Container hand-variants-test-test-run-c58519214f80 Created 
+{
+ "mon2": true,
+ "mon1": true,
+ "lizard": {
+  "fired": true,
+  "hpBefore": 10,
+  "hpAfter": 9.25,
+  "stopped": 1
+ },
+ "mole": {
+  "underAtStart": true,
+  "hpAfterHitWhileUnder": 3.5,
+  "emerged": true,
+  "dist": 2.1
+ },
+ "knight": {
+  "shieldDmg": 0.3,
+  "normalDmg": 2
+ },
+ "mirror": {
+  "first": 1,
+  "sameAgain": 0,
+  "other": 4.5
+ },
+ "icehog": {
+  "iceDmg": 0,
+  "playerHp": 9.7
+ },
+ "fairy": {
+  "before": 0.9,
+  "after": 1.5
+ },
+ "mimic": {
+  "buff": 3,
+  "buffDmg": 1.5
+ },
+ "crow": {
+  "n": 3,
+  "hpEach": 0.2
+ },
+ "wave4": [
+  "bat",
+  "icehog",
+  "slime",
+  "icehog",
+  "slime"
+ ],
+ "skeleton": {
+  "n": 4,
+  "types": [
+   "skeleton"
+  ],
+  "hpEach": 1.8,
+  "hpVsSlime": 0.6,
+  "spVsSlime": 1.4,
+  "moved1s": 1.41
+ },
+ "jiangshi": {
+  "moved2s": 1.52,
+  "maxHopH": 0.35,
+  "airFrac": 0.33,
+  "hpVsSlime": 2.2,
+  "fuAtStart": true,
+  "rageAfter2": false,
+  "rageAfter3": true,
+  "fuAfter3": false,
+  "dmgPlain": 1,
+  "dmgFire": 2
+ },
+ "newTypesWave": {
+  "w5": 0,
+  "w6": 19,
+  "w9": 28
+ },
+ "errors": []
+}
+exit=0

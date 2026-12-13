@@ -50,7 +50,9 @@
 #                 jitter：每面亮度隨機 ±（預設用全域 jitter 0.07）；glow：true＝拆成獨立零件、遊戲讓它發光
 #   acc／acc_tris  配件腳本檔名、配件總三角形預算（依各配件高模面數比例分配）
 #   進階：node_at {節點: [x,y,z]} 手動指定樞紐；mesh_names {部位: 零件名}；mirror_lr（預設 true）；ground（預設 true）；
-#         seed（亂數種子，預設 1；同一設定檔＋同一種子輸出完全一樣）；jitter（全域色差）
+#         seed（亂數種子，預設 1；同設定＋同種子通常一樣，但 Blender 減面偶爾不穩定：knight 的球形配件頂點數每次可能差幾個）；jitter（全域色差）
+#   說明用（工具不讀）：note、anat_note（解剖修正說明）、special（特殊設計：what／why／rom_fix）
+#   輸出 info.json 另有 bones（姿勢後骨頭端點，Blender 座標）、dz（著地平移量）→ anat_rom.py 用來量腕、踝、頸、軀幹、拇指方向
 #
 # 【輸出 GLB 規格】（跟 glbmon.js 現有怪物一樣，才不用改遊戲程式）
 #   原點在腳底、公尺、Blender −Y 朝前（glTF +Z）；只有一個材質 <id>_lp（COLOR_0 頂點色，遊戲用 flatShading）、
@@ -67,6 +69,11 @@
 #   - 預覽用 Cycles：第一版用 xvfb-run＋Workbench，Blender 沒有輸出就結束、xvfb-run 卡住不退（容器要手動停），DGX 無頭沒有 OpenGL。
 #   - 骷髏頭：MPFB 的臉在低面數下還是人臉（像乾屍頭），概念圖是光滑頭骨；只能靠暗色眼窩、鼻孔、牙齒配件補（見 skeleton.json／skeleton_acc.py）。
 #   - 配件直接沿用 bmon.py 的工具，因為舊的 build_*.py 都是用它寫的，搬過來只要把座標改成對齊身體錨點。
+#   - 解剖學擺放（2026-12-13 加，使用者規則「人體結構要照生物學的骨骼，避免不符合人體工學的姿勢」）：配件腳本用
+#     H.fist(側)（拳心、前臂方向、拇指方向）、H.grip(側, phi)（刃從拇指側、跟前臂延長線夾 phi 度）、H.strap(側)（盾綁前臂外側）、
+#     H.frame_rot(法線, 上)。第一版 knight 的劍柄放在「手腕和指根中間」、方向用世界向量硬給 → 握把離拳心 15 cm、劍像從手外面伸出；
+#     盾只放在手附近 → 盾面跟前臂歪 30°。檢查工具：anat_rom.py（ROM 表、肘膝方向、握持、glbmon 動畫）。
+#   - 姿勢角度要在 ROM 內（anat_rom.py 的 ROM 表）；特殊設計（例：殭屍雙手平舉）在設定檔 special 欄位寫明理由。
 # =====================================================================================================
 import bpy, bmesh, sys, os, json, math, random, importlib, re, time
 from mathutils import Vector, Matrix, Euler, Quaternion
@@ -368,6 +375,35 @@ def _ext(key, sel_, default):
 H.front = lambda z, x=0.0, tol=0.03, part=None: _ext(lambda c: min(v.y for v in c), lambda v, p: abs(v.z - z) < tol and abs(v.x - x) < tol and (part is None or p == part), 0.0)
 H.back = lambda z, x=0.0, tol=0.03, part=None: _ext(lambda c: max(v.y for v in c), lambda v, p: abs(v.z - z) < tol and abs(v.x - x) < tol and (part is None or p == part), 0.0)
 H.side = lambda z, sgn=1, tol=0.03, part=None: _ext(lambda c: max(sgn * v.x for v in c) * sgn, lambda v, p: abs(v.z - z) < tol and (part is None or p == part), 0.0)
+# ---- 解剖學擺放（2026-12-13 ROM 修正加）：武器握在掌心、盾綁在前臂 ----
+# 使用者規則：「所有的人體結構都要按照生物學的骨骼去編輯，避免不符合人體工學的姿勢」。第一版 knight 的劍從手外面斜伸出去、
+# 盾浮在手臂外（只是在手附近擺一個大概位置）→ 改成用 MPFB 骨頭量出拳頭中心、前臂方向、拇指方向來放。
+def fist(side):
+    """拳頭（掌心握持點）：回傳 dict(c＝握持中心, fwd＝前臂方向（肘→腕）, thumb＝拇指側方向（垂直前臂）, radial＝同 thumb)。
+    中心取腕（hand 頭端）到中指掌指關節（middle_01 頭端）的 65% 處，再往掌側（拇指側的反向不動）——就是握拳時握把穿過的位置。"""
+    el, wr, mc = J('lowerarm_' + side), J('hand_' + side), J('middle_01_' + side)
+    fwd = (wr - el).normalized(); c = wr.lerp(mc, 0.65)
+    th = J('thumb_01_' + side) - c; th = (th - fwd * th.dot(fwd)).normalized()
+    return dict(c=c, fwd=fwd, thumb=th, radial=th)
+def grip(side, phi=45.0, ulnar=0.0):
+    """握武器的方向（世界單位向量）：握把穿過拳頭，刃從拇指側伸出，跟前臂延伸方向夾 phi 度（往拇指側）。
+    解剖依據：錘握時握把斜躺在掌心（跟前臂約成 90°～110°），再加腕關節尺偏（0～30°）可以讓刃更接近前臂延長線；
+    phi 建議 30～60（＝前臂延長線往拇指側偏 30～60°）。ulnar 保留（目前不用）。"""
+    f = fist(side); a = math.radians(phi)
+    return (f['fwd'] * math.cos(a) + f['thumb'] * math.sin(a)).normalized()
+def strap(side, outward=None):
+    """盾綁前臂：回傳 dict(c＝前臂中點, fwd＝前臂方向, n＝盾面朝外的法線（垂直前臂）, r＝前臂半徑)。
+    outward：希望盾面朝的大方向（世界向量，預設＝前方 −Y）；會去掉沿前臂的分量，保證前臂躺在盾背的平面上。"""
+    el, wr = J('lowerarm_' + side), J('hand_' + side); fwd = (wr - el).normalized(); c = el.lerp(wr, 0.55)
+    o = Vector(outward or (0, -1, 0)); n = (o - fwd * o.dot(fwd)).normalized()
+    rs = [((v - c) - fwd * (v - c).dot(fwd)).length for v, p in BV if p == 'lower_' + side and abs((v - c).dot(fwd)) < 0.05]
+    r = sorted(rs)[len(rs) // 2] if rs else 0.04
+    return dict(c=c, fwd=fwd, n=n, r=r)
+def frame_rot(n_out, up_hint=(0, 0, 1)):
+    """物件的旋轉（Euler）：讓物件區域 −Y 朝 n_out（正面朝外）、區域 +Z 盡量朝 up_hint（盾的長軸）。"""
+    y = -Vector(n_out).normalized(); z = Vector(up_hint); z = (z - y * z.dot(y)).normalized(); x = y.cross(z).normalized()
+    return Matrix((x, y, z)).transposed().to_euler()
+H.fist, H.grip, H.strap, H.frame_rot = fist, grip, strap, frame_rot
 ACC = []
 if CFG.get('acc'):
     ns = dict(globals()); exec(compile(open(os.path.join(CFG_DIR, CFG['acc']), encoding='utf8').read(), CFG['acc'], 'exec'), ns)
@@ -495,7 +531,9 @@ except TypeError: bpy.ops.export_scene.gltf(export_colors=True, **kw)
 co = [o.matrix_world @ v.co for o in allp for v in o.data.vertices]
 bb = [round(min(c[i] for c in co), 3) for i in range(3)] + [round(max(c[i] for c in co), 3) for i in range(3)]
 INFO = dict(id=ID, glb=OUT_GLB, tris=tris, bytes=os.path.getsize(OUT_GLB), parts=len(allp), bbox=bb, secs=round(time.time() - T0, 1),
-            nodes={n: [round(c, 3) for c in NODE_AT[n]] for n in NODES}, glow=[o.name for o in allp if o.get('glow')])
+            nodes={n: [round(c, 3) for c in NODE_AT[n]] for n in NODES}, glow=[o.name for o in allp if o.get('glow')],
+            # 姿勢後的骨頭端點（Blender 座標、公尺；anat_rom.py 檢查腕、踝、頸、軀幹角度用；著地平移前的值，dz＝著地平移量）
+            bones={b: [[round(c, 4) for c in PB[b][0]], [round(c, 4) for c in PB[b][1]]] for b in PB if not re.match(r'(index|middle|ring|pinky|thumb)_0[23]', b)}, dz=round(-zmin if (CFG.get('ground', True) and abs(zmin) > 1e-4) else 0.0, 4))
 json.dump(INFO, open(OUT_GLB[:-4] + '_info.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 log('完成', json.dumps(INFO, ensure_ascii=False))
 

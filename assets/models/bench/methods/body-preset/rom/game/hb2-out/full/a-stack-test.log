@@ -1,0 +1,486 @@
+time="2026-12-13T18:49:29+08:00" level=warning msg="No services to build"
+time="2026-12-13T18:49:29+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-92368c596595 Creating 
+ Container hand-variants-test-test-run-92368c596595 Created 
+{
+ "flat": [
+  {
+   "連招": "mr>four>point>three>four>three",
+   "每一步": [
+    {
+     "比": "mr",
+     "ps": [
+      "mr",
+      "none"
+     ],
+     "k": [
+      1,
+      0
+     ],
+     "layers": [],
+     "els": [],
+     "seq": [
+      "mr",
+      ""
+     ]
+    },
+    {
+     "比": "four",
+     "ps": [
+      "four",
+      "none"
+     ],
+     "k": [
+      2,
+      0
+     ],
+     "layers": [
+      2
+     ],
+     "els": [
+      "1,1"
+     ],
+     "seq": [
+      "mr>four",
+      ""
+     ]
+    },
+    {
+     "比": "point",
+     "ps": [
+      "point",
+      "none"
+     ],
+     "k": [
+      3,
+      0
+     ],
+     "layers": [
+      3
+     ],
+     "els": [
+      "1,1,1"
+     ],
+     "seq": [
+      "mr>four>point",
+      ""
+     ]
+    },
+    {
+     "比": "three",
+     "ps": [
+      "three",
+      "none"
+     ],
+     "k": [
+      4,
+      0
+     ],
+     "layers": [
+      4
+     ],
+     "els": [
+      "1,1,1,1"
+     ],
+     "seq": [
+      "mr>four>point>three",
+      ""
+     ]
+    },
+    {
+     "比": "four",
+     "ps": [
+      "four",
+      "none"
+     ],
+     "k": [
+      5,
+      0
+     ],
+     "layers": [
+      5
+     ],
+     "els": [
+      "1,1,1,1,1"
+     ],
+     "seq": [
+      "mr>four>point>three>four",
+      ""
+     ]
+    },
+    {
+     "比": "three",
+     "ps": [
+      "three",
+      "none"
+     ],
+     "k": [
+      6,
+      0
+     ],
+     "layers": [
+      6
+     ],
+     "els": [
+      "1,1,1,1,1,1"
+     ],
+     "seq": [
+      "mr>four>point>three>four>three",
+      ""
+     ]
+    }
+   ],
+   "放出去後": {
+    "layers": [
+     0
+    ],
+    "log": [
+     "seq:mr@0.37 four@0.57 point@0.60 three@0.47 four@0.57 three@0.50 open@0.43",
+     "cast:冰柱・神【連廣連】"
+    ]
+   }
+  },
+  {
+   "連招": "mr>sword>four>point",
+   "每一步": [
+    {
+     "比": "mr",
+     "ps": [
+      "mr",
+      "none"
+     ],
+     "k": [
+      1,
+      0
+     ],
+     "layers": [
+      0
+     ],
+     "els": [
+      ""
+     ],
+     "seq": [
+      "mr",
+      ""
+     ]
+    },
+    {
+     "比": "sword",
+     "ps": [
+      "sword",
+      "none"
+     ],
+     "k": [
+      2,
+      0
+     ],
+     "layers": [
+      2
+     ],
+     "els": [
+      "1,0"
+     ],
+     "seq": [
+      "mr>sword",
+      ""
+     ]
+    },
+    {
+     "比": "four",
+     "ps": [
+      "four",
+      "none"
+     ],
+     "k": [
+      3,
+      0
+     ],
+     "layers": [
+      3
+     ],
+     "els": [
+      "1,0,0"
+     ],
+     "seq": [
+      "mr>sword>four",
+      ""
+     ]
+    },
+    {
+     "比": "point",
+     "ps": [
+      "point",
+      "none"
+     ],
+     "k": [
+      4,
+      0
+     ],
+     "layers": [
+      4
+     ],
+     "els": [
+      "1,0,0,0"
+     ],
+     "seq": [
+      "mr>sword>four>point",
+      ""
+     ]
+    }
+   ],
+   "放出去後": {
+    "layers": [
+     0
+    ],
+    "log": [
+     "cast:冰柱・神【連廣連】",
+     "seq:mr@0.33 sword@0.57 four@0.53 point@0.53 open@0.43",
+     "cast:冰火元素柱"
+    ]
+   }
+  }
+ ],
+ "forest": [
+  {
+   "連招": "mr>four>point>three>four>three",
+   "每一步": [
+    {
+     "比": "mr",
+     "ps": [
+      "mr",
+      "none"
+     ],
+     "k": [
+      1,
+      0
+     ],
+     "layers": [
+      0
+     ],
+     "els": [
+      ""
+     ],
+     "seq": [
+      "mr",
+      ""
+     ]
+    },
+    {
+     "比": "four",
+     "ps": [
+      "four",
+      "none"
+     ],
+     "k": [
+      2,
+      0
+     ],
+     "layers": [
+      2
+     ],
+     "els": [
+      "1,1"
+     ],
+     "seq": [
+      "mr>four",
+      ""
+     ]
+    },
+    {
+     "比": "point",
+     "ps": [
+      "point",
+      "none"
+     ],
+     "k": [
+      3,
+      0
+     ],
+     "layers": [
+      3
+     ],
+     "els": [
+      "1,1,1"
+     ],
+     "seq": [
+      "mr>four>point",
+      ""
+     ]
+    },
+    {
+     "比": "three",
+     "ps": [
+      "three",
+      "none"
+     ],
+     "k": [
+      4,
+      0
+     ],
+     "layers": [
+      4
+     ],
+     "els": [
+      "1,1,1,1"
+     ],
+     "seq": [
+      "mr>four>point>three",
+      ""
+     ]
+    },
+    {
+     "比": "four",
+     "ps": [
+      "four",
+      "none"
+     ],
+     "k": [
+      5,
+      0
+     ],
+     "layers": [
+      5
+     ],
+     "els": [
+      "1,1,1,1,1"
+     ],
+     "seq": [
+      "mr>four>point>three>four",
+      ""
+     ]
+    },
+    {
+     "比": "three",
+     "ps": [
+      "three",
+      "none"
+     ],
+     "k": [
+      6,
+      0
+     ],
+     "layers": [
+      6
+     ],
+     "els": [
+      "1,1,1,1,1,1"
+     ],
+     "seq": [
+      "mr>four>point>three>four>three",
+      ""
+     ]
+    }
+   ],
+   "放出去後": {
+    "layers": [
+     0
+    ],
+    "log": [
+     "seq:mr@0.30 four@0.57 point@0.60 three@0.47 four@0.57 three@0.50 open@0.43",
+     "cast:冰柱・神【連廣連】"
+    ]
+   }
+  },
+  {
+   "連招": "mr>sword>four>point",
+   "每一步": [
+    {
+     "比": "mr",
+     "ps": [
+      "mr",
+      "none"
+     ],
+     "k": [
+      1,
+      0
+     ],
+     "layers": [
+      0
+     ],
+     "els": [
+      ""
+     ],
+     "seq": [
+      "mr",
+      ""
+     ]
+    },
+    {
+     "比": "sword",
+     "ps": [
+      "sword",
+      "none"
+     ],
+     "k": [
+      2,
+      0
+     ],
+     "layers": [
+      2
+     ],
+     "els": [
+      "1,0"
+     ],
+     "seq": [
+      "mr>sword",
+      ""
+     ]
+    },
+    {
+     "比": "four",
+     "ps": [
+      "four",
+      "none"
+     ],
+     "k": [
+      3,
+      0
+     ],
+     "layers": [
+      3
+     ],
+     "els": [
+      "1,0,0"
+     ],
+     "seq": [
+      "mr>sword>four",
+      ""
+     ]
+    },
+    {
+     "比": "point",
+     "ps": [
+      "point",
+      "none"
+     ],
+     "k": [
+      4,
+      0
+     ],
+     "layers": [
+      4
+     ],
+     "els": [
+      "1,0,0,0"
+     ],
+     "seq": [
+      "mr>sword>four>point",
+      ""
+     ]
+    }
+   ],
+   "放出去後": {
+    "layers": [
+     0
+    ],
+    "log": [
+     "cast:冰柱・神【連廣連】",
+     "seq:mr@0.33 sword@0.57 four@0.53 point@0.53 open@0.43",
+     "cast:冰火元素柱"
+    ]
+   }
+  }
+ ]
+}
+PAGEERRORS []
+exit=0

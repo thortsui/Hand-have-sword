@@ -19,6 +19,11 @@ const glbDone = () => { glbRun--; const nx = glbQ.shift(); if (nx) nx(); };
 const glbFetch = url => glbSlot().then(() => fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })).then(b => (glbDone(), b), e => { glbDone(); throw e; });
 export const TYPES = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss', 'skeleton', 'jiangshi'];   // 已經用 Blender 做好的種類（其他種類還是用 monsters1／monsters2）
 const cache = new Map(), loader = new GLTFLoader(), _q = new THREE.Quaternion();
+// 2026-12-13 解剖修正（預設開；網址加 ?anat=0 可關回舊公式比較）：使用者規則「所有的人體結構都要按照生物學的骨骼去編輯，避免出現不符合人體工學的姿勢（除非是特殊設計）」。
+// anat_rom.py（assets/models/src_monsters/）檢查發現舊公式：knight、skeleton 走路時 shin.rotation.x 用負號＝小腿往「前」擺＝膝蓋反折（過伸 22～40°，上限 10°）；
+// skeleton 大腿擺 0.6 rad＝髖伸展 35°（上限 30°）。修正：膝蓋改成往後彎（正號）、skeleton 大腿擺幅 0.6→0.5。只影響這兩種人形怪物，其他怪物完全不變。
+const ANAT = (() => { try { return new URLSearchParams(location.search).get('anat') !== '0'; } catch (e) { return true; } })();
+const KNEE = ANAT ? 1 : -1;
 
 // 黃昏環境貼圖（金屬盔甲、鏡片才有東西可以反射；場景本身沒有 environment）：6 張畫布漸層——上暗藍、地平線橘、下暗褐
 let ENV = null;
@@ -181,7 +186,7 @@ const ANIM = {
   knight(P, s, t, dt) {   // 走路擺手腳；attack＝右手舉劍砍下；special＝左手舉盾擋在胸前
     const w = s.moving ? Math.sin(t * 6) : 0, a = s.attack || 0, sp = s.special || 0;
     if (P.legL) P.legL.rotation.x = w * 0.45; if (P.legR) P.legR.rotation.x = -w * 0.45;
-    if (P.shinL) P.shinL.rotation.x = -Math.max(0, -w) * 0.5; if (P.shinR) P.shinR.rotation.x = -Math.max(0, w) * 0.5;
+    if (P.shinL) P.shinL.rotation.x = KNEE * Math.max(0, -w) * 0.5; if (P.shinR) P.shinR.rotation.x = KNEE * Math.max(0, w) * 0.5;   // 解剖修正：膝往後彎（?anat=0＝舊公式）
     if (P.armR) P.armR.rotation.x = -w * 0.25 + (a > 0 ? (a < 0.4 ? -2.4 * a / 0.4 : -2.4 + 3.2 * (a - 0.4) / 0.6) : 0);
     if (P.armL) { const k = P.shieldK = (P.shieldK || 0) + (sp - (P.shieldK || 0)) * Math.min(1, dt * 10); P.armL.rotation.x = w * 0.25 - k * 1.2; P.armL.rotation.z = k * 0.5; }
     if (P.body) { P.body.rotation.y = Math.sin(t * 6) * (s.moving ? 0.06 : 0) - a * 0.3; P.body.position.y = P.body0.y + Math.abs(w) * 0.02; }
@@ -189,8 +194,9 @@ const ANIM = {
   },
   skeleton(P, s, t, dt) {   // V0.1.28 骷髏士兵：骨頭鬆鬆的快步（手腳擺幅大、頭晃）；attack＝右手舉劍砍下
     const w = s.moving ? Math.sin(t * 9) : 0, a = s.attack || 0;
-    if (P.legL) P.legL.rotation.x = w * 0.6; if (P.legR) P.legR.rotation.x = -w * 0.6;
-    if (P.shinL) P.shinL.rotation.x = -Math.max(0, -w) * 0.7; if (P.shinR) P.shinR.rotation.x = -Math.max(0, w) * 0.7;
+    const la = ANAT ? 0.5 : 0.6;   // 解剖修正：髖伸展 ≤30°（?anat=0＝舊的 0.6）
+    if (P.legL) P.legL.rotation.x = w * la; if (P.legR) P.legR.rotation.x = -w * la;
+    if (P.shinL) P.shinL.rotation.x = KNEE * Math.max(0, -w) * 0.7; if (P.shinR) P.shinR.rotation.x = KNEE * Math.max(0, w) * 0.7;   // 解剖修正：膝往後彎（?anat=0＝舊公式）
     if (P.armR) P.armR.rotation.x = -w * 0.4 + (a > 0 ? (a < 0.4 ? -2.2 * a / 0.4 : -2.2 + 3.0 * (a - 0.4) / 0.6) : 0);
     if (P.armL) P.armL.rotation.x = w * 0.4;
     if (P.body) { P.body.rotation.y = w * 0.1 - a * 0.3; P.body.rotation.z = Math.sin(t * 4.5) * 0.04; P.body.position.y = P.body0.y + Math.abs(w) * 0.025; }
