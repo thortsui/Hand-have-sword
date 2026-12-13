@@ -1,0 +1,577 @@
+{
+ "_說明": "盔甲貼合規則表（armor_fit.py 讀）。長度單位公尺。來源與理由見 armor_fit.py 檔頭【門檻與現實來源】。新增人物：在 models 加一筆；match 用正規表示式比對「節點名:材質名」（去掉 .001 尾碼）。 pieces 欄位：node（節點名正規表示式）、types（材質→甲片種類，* ＝全部；trim＝跟著甲片動不單獨檢查）、pair（左右對應那片，做對稱、權重一起換）、under（選填：這片甲只壓在哪些內層上，例：膝甲＝褲子＋靴子）。模型欄位：skin、under、info_only（只報告）、root_fix（拿掉 Root 權重的網格）、bones（量寬度的骨頭；@ 開頭＝沒有末端節點、用皮膚主軸推）、mobile（手機版，另外修一次）。",
+ "types": {
+  "plate": {
+   "desc": "鋼板甲（胸甲、肩甲、護臂、膝甲）：鋼 1.5 mm，下面穿 gambeson 內襯 ≥1 cm",
+   "liner_skin": 0.01,
+   "gap_under": 0.002,
+   "shell": 0.0015,
+   "fix": true
+  },
+  "mail": {
+   "desc": "鎖子甲：整片厚約 3 mm，下面穿內襯",
+   "liner_skin": 0.008,
+   "gap_under": 0.001,
+   "shell": 0.003,
+   "fix": true
+  },
+  "leather": {
+   "desc": "皮甲／皮護腕：5 mm 皮革直接綁在袖子或皮膚上",
+   "liner_skin": 0.0,
+   "gap_under": 0.0,
+   "shell": 0.004,
+   "fix": true
+  },
+  "helm": {
+   "desc": "頭盔：鋼 2 mm＋內襯帽約 1 cm",
+   "liner_skin": 0.01,
+   "gap_under": 0.002,
+   "shell": 0.002,
+   "fix": true
+  },
+  "helm_bare_skull": {
+   "desc": "骷髏頭盔：沒有肉、沒有內襯帽，只要不穿進頭骨",
+   "liner_skin": 0.0,
+   "gap_under": 0.0,
+   "shell": 0.002,
+   "fix": true
+  },
+  "plate_on_plate": {
+   "desc": "甲疊甲（knight 身體本身塗成板甲，配件疊在外面）：至少一片甲厚＋1 mm 空隙",
+   "liner_skin": 0.003,
+   "gap_under": 0.003,
+   "shell": 0.002,
+   "fix": true
+  },
+  "mail_on_plate": {
+   "desc": "鎖子裙疊在板甲／鎖子甲身體外",
+   "liner_skin": 0.002,
+   "gap_under": 0.002,
+   "shell": 0.003,
+   "fix": true
+  },
+  "strap": {
+   "desc": "皮帶、綁帶（不是盔甲，但不能穿進下層；跟著所屬甲片一起動）",
+   "liner_skin": 0.0,
+   "gap_under": 0.0,
+   "shell": 0.002,
+   "fix": true
+  },
+  "trim": {
+   "desc": "鉚釘、飾邊、扣環：不單獨檢查，跟著所屬甲片一起動",
+   "check": false
+  },
+  "helm_nohead": {
+   "desc": "沒有頭的頭盔（knight 頭不輸出）：只檢查有沒有接在脖子上、不懸空",
+   "check": false,
+   "float_only": true
+  },
+  "crystal": {
+   "desc": "身體上的鏡片／晶體（mirror）：不是盔甲，只報告、不修",
+   "liner_skin": 0.0,
+   "gap_under": 0.0,
+   "shell": 0.0,
+   "fix": false
+  }
+ },
+ "tol": {
+  "_說明": "pen＝穿透容許（量測誤差）；float＝甲片最近接觸 > 這個距離算懸空；smooth_sigma＝位移場平滑半徑；skin_far＝皮膚太遠（被刪掉）就改用內層衣物；cover_edge＝內層往內收只限離甲片邊界這麼遠以上；anim_pen＝動畫格穿透比例上限；甲片累計位移上限＝第一次量到的最大不足量＋1 cm",
+  "pen": 0.002,
+  "float": 0.03,
+  "smooth_sigma": 0.025,
+  "skin_far": 0.06,
+  "cover_edge": 0.015,
+  "cover_dist": 0.04,
+  "anim_pen": 0.02
+ },
+ "width_rule": {
+  "_說明": "穿甲後每邊至少加寬（公尺）。對真皮膚＝內襯＋甲厚；對內層衣物（已經是內襯）＝甲厚＋空隙。現實：肩寬 +4～8 cm、胸厚 +3～5 cm、腰圍 +8～15 cm、肢體半徑 +1.2～2 cm",
+  "vs_skin": 0.0115,
+  "vs_under": 0.0035
+ },
+ "models": {
+  "13-guard": {
+   "file": "assets/models/chars/13-guard.glb",
+   "mobile": "assets/models/chars/13-guard_m.glb",
+   "note": "城門守衛：胸甲、肩甲、護臂、膝甲是鋼板（M_steel），鎖子甲在 gambeson 外（M_mail），手套皮革。皮膚只剩頭頸（衣服下刪掉）→ 參考面＝gambeson 外層、褲子、手套、靴子。膝甲的參考面只用褲子＋靴子",
+   "skin": [
+    "^guard13_body:"
+   ],
+   "under": [
+    "^guard13_gambeson:M_gambeson$",
+    "^guard13_trousers:",
+    "^guard13_gloves:",
+    "^guard13_boots:"
+   ],
+   "pieces": [
+    {
+     "node": "guard13_breastplate",
+     "types": {
+      "M_steel": "plate"
+     }
+    },
+    {
+     "node": "guard13_pauldron_l",
+     "types": {
+      "M_steel": "plate",
+      "M_brass": "trim"
+     },
+     "pair": "guard13_pauldron_r"
+    },
+    {
+     "node": "guard13_pauldron_r",
+     "types": {
+      "M_steel": "plate",
+      "M_brass": "trim"
+     },
+     "pair": "guard13_pauldron_l"
+    },
+    {
+     "node": "guard13_vambrace_l",
+     "types": {
+      "M_steel": "plate"
+     },
+     "pair": "guard13_vambrace_r",
+     "under": [
+      "^guard13_gambeson:M_gambeson$",
+      "^guard13_gloves:"
+     ]
+    },
+    {
+     "node": "guard13_vambrace_r",
+     "types": {
+      "M_steel": "plate"
+     },
+     "pair": "guard13_vambrace_l",
+     "under": [
+      "^guard13_gambeson:M_gambeson$",
+      "^guard13_gloves:"
+     ]
+    },
+    {
+     "node": "guard13_knee_l",
+     "types": {
+      "M_steel": "plate",
+      "M_leather": "strap"
+     },
+     "pair": "guard13_knee_r",
+     "under": [
+      "^guard13_trousers:",
+      "^guard13_boots:"
+     ]
+    },
+    {
+     "node": "guard13_knee_r",
+     "types": {
+      "M_steel": "plate",
+      "M_leather": "strap"
+     },
+     "pair": "guard13_knee_l",
+     "under": [
+      "^guard13_trousers:",
+      "^guard13_boots:"
+     ]
+    },
+    {
+     "node": "guard13_mail",
+     "types": {
+      "M_mail": "mail"
+     }
+    }
+   ],
+   "info_only": [
+    "^guard13_belt:",
+    "^guard13_baldric:",
+    "^guard13_clasps:"
+   ],
+   "root_fix": [
+    "^guard13_gloves:"
+   ],
+   "bones": {
+    "spine": [
+     "pelvis",
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "neck_01"
+    ],
+    "upperarm": [
+     "upperarm_l",
+     "lowerarm_l"
+    ],
+    "forearm": [
+     "lowerarm_l",
+     "hand_l"
+    ],
+    "thigh": [
+     "thigh_l",
+     "calf_l"
+    ],
+    "calf": [
+     "calf_l",
+     "foot_l"
+    ]
+   }
+  },
+  "20-coop-warrior": {
+   "file": "assets/models/chars/20-coop-warrior.glb",
+   "mobile": "assets/models/chars/20-coop-warrior_m.glb",
+   "note": "連機戰士：胸甲 M_plate、肩甲／護臂／膝甲 M_steel、鐵飾邊 M_iron、皮綁帶；皮膚只剩頭頸手 → 參考面＝gambeson、褲子、手套、靴子。盾、劍是手持物不算。gambeson 是長外套，下襬蓋到膝蓋 → 膝甲的參考面只用褲子＋靴子（pieces 的 under）",
+   "skin": [
+    "^warrior20_body:"
+   ],
+   "under": [
+    "^warrior20_gambeson:M_gambeson$",
+    "^warrior20_trousers:",
+    "^warrior20_gloves:",
+    "^warrior20_boots:"
+   ],
+   "pieces": [
+    {
+     "node": "warrior20_breastplate",
+     "types": {
+      "M_plate": "plate"
+     }
+    },
+    {
+     "node": "warrior20_pauldron_l",
+     "types": {
+      "M_steel": "plate",
+      "M_iron": "trim"
+     },
+     "pair": "warrior20_pauldron_r"
+    },
+    {
+     "node": "warrior20_pauldron_r",
+     "types": {
+      "M_steel": "plate",
+      "M_iron": "trim"
+     },
+     "pair": "warrior20_pauldron_l"
+    },
+    {
+     "node": "warrior20_vambrace_l",
+     "types": {
+      "M_steel": "plate",
+      "M_leather": "strap"
+     },
+     "pair": "warrior20_vambrace_r",
+     "under": [
+      "^warrior20_gambeson:M_gambeson$",
+      "^warrior20_gloves:"
+     ]
+    },
+    {
+     "node": "warrior20_vambrace_r",
+     "types": {
+      "M_steel": "plate",
+      "M_leather": "strap"
+     },
+     "pair": "warrior20_vambrace_l",
+     "under": [
+      "^warrior20_gambeson:M_gambeson$",
+      "^warrior20_gloves:"
+     ]
+    },
+    {
+     "node": "warrior20_knee_l",
+     "types": {
+      "M_steel": "plate",
+      "M_leather": "strap"
+     },
+     "pair": "warrior20_knee_r",
+     "under": [
+      "^warrior20_trousers:",
+      "^warrior20_boots:"
+     ]
+    },
+    {
+     "node": "warrior20_knee_r",
+     "types": {
+      "M_steel": "plate",
+      "M_leather": "strap"
+     },
+     "pair": "warrior20_knee_l",
+     "under": [
+      "^warrior20_trousers:",
+      "^warrior20_boots:"
+     ]
+    }
+   ],
+   "info_only": [
+    "^warrior20_belt:",
+    "^warrior20_baldric:",
+    "^warrior20_tabard:M_tabard$"
+   ],
+   "root_fix": [],
+   "bones": {
+    "spine": [
+     "pelvis",
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "neck_01"
+    ],
+    "upperarm": [
+     "upperarm_l",
+     "lowerarm_l"
+    ],
+    "forearm": [
+     "lowerarm_l",
+     "hand_l"
+    ],
+    "thigh": [
+     "thigh_l",
+     "calf_l"
+    ],
+    "calf": [
+     "calf_l",
+     "foot_l"
+    ]
+   }
+  },
+  "07-tavern": {
+   "file": "assets/models/chars/07-tavern.glb",
+   "mobile": "assets/models/chars/07-tavern_m.glb",
+   "note": "酒館老闆娘：只有皮護腕（M_bracer）",
+   "skin": [
+    "^tavern07_body:"
+   ],
+   "under": [
+    "^tavern07_chemise:"
+   ],
+   "pieces": [
+    {
+     "node": "tavern07_bracer_l",
+     "types": {
+      "M_bracer": "leather"
+     },
+     "pair": "tavern07_bracer_r"
+    },
+    {
+     "node": "tavern07_bracer_r",
+     "types": {
+      "M_bracer": "leather"
+     },
+     "pair": "tavern07_bracer_l"
+    }
+   ],
+   "bones": {
+    "forearm": [
+     "lowerarm_l",
+     "hand_l"
+    ]
+   }
+  },
+  "16-couple-man": {
+   "file": "assets/models/chars/16-couple-man.glb",
+   "mobile": "assets/models/chars/16-couple-man_m.glb",
+   "note": "情侶（男）：只有皮護腕（M_bracer＋銅扣）",
+   "skin": [
+    "^couple16_body:"
+   ],
+   "under": [
+    "^couple16_shirt:"
+   ],
+   "pieces": [
+    {
+     "node": "couple16_bracer_l",
+     "types": {
+      "M_bracer": "leather",
+      "M_brass": "trim"
+     },
+     "pair": "couple16_bracer_r"
+    },
+    {
+     "node": "couple16_bracer_r",
+     "types": {
+      "M_bracer": "leather",
+      "M_brass": "trim"
+     },
+     "pair": "couple16_bracer_l"
+    }
+   ],
+   "bones": {
+    "forearm": [
+     "lowerarm_l",
+     "hand_l"
+    ]
+   }
+  },
+  "knight": {
+   "file": "assets/models/knight.glb",
+   "monster": true,
+   "note": "暗影騎士（不可重建，只在現有 glb 上修）：身體 skin_* 本身塗成胸甲／鎖子甲（knight.json zones），配件是甲疊甲；頭不輸出 → 頭盔只查懸空。寬度比另外用 knight.json 的 ops（身體加粗倍數）推回裸身體",
+   "skin": [
+    "^skin_"
+   ],
+   "under": [],
+   "cfg": "assets/models/src_monsters/humanoid_cfg/knight.json",
+   "pieces": [
+    {
+     "node": "pauldron0_l",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "pauldron1_l",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "pauldron2_l",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "pauldron0_r",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "pauldron1_r",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "pauldron2_r",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "gauntlet_l",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "gauntlet_r",
+     "types": {
+      "*": "plate_on_plate"
+     }
+    },
+    {
+     "node": "knee_l",
+     "types": {
+      "*": "plate_on_plate"
+     },
+     "pair": "knee_r"
+    },
+    {
+     "node": "knee_r",
+     "types": {
+      "*": "plate_on_plate"
+     },
+     "pair": "knee_l"
+    },
+    {
+     "node": "belt",
+     "types": {
+      "*": "strap"
+     }
+    },
+    {
+     "node": "skirt",
+     "types": {
+      "*": "mail_on_plate"
+     }
+    },
+    {
+     "node": "tasset_l",
+     "types": {
+      "*": "plate_on_plate"
+     },
+     "pair": "tasset_r"
+    },
+    {
+     "node": "tasset_r",
+     "types": {
+      "*": "plate_on_plate"
+     },
+     "pair": "tasset_l"
+    },
+    {
+     "node": "helm",
+     "types": {
+      "*": "helm_nohead"
+     }
+    },
+    {
+     "node": "helmtop",
+     "types": {
+      "*": "helm_nohead"
+     }
+    }
+   ],
+   "bones": {
+    "spine": [
+     "pelvis",
+     "body",
+     "head"
+    ],
+    "upperarm": [
+     "arm_l",
+     "fore_l"
+    ],
+    "forearm": [
+     "fore_l",
+     "@hand_l"
+    ],
+    "thigh": [
+     "leg_l",
+     "shin_l"
+    ],
+    "calf": [
+     "shin_l",
+     "@foot_l"
+    ]
+   }
+  },
+  "skeleton": {
+   "file": "assets/models/skeleton.glb",
+   "monster": true,
+   "note": "骷髏兵：只有頭盔（直接戴在頭骨上）；盾是手持物",
+   "skin": [
+    "^skin_"
+   ],
+   "under": [],
+   "pieces": [
+    {
+     "node": "helm",
+     "types": {
+      "*": "helm_bare_skull"
+     }
+    }
+   ],
+   "bones": {}
+  },
+  "mirror": {
+   "file": "assets/models/mirror.glb",
+   "monster": true,
+   "note": "鏡像魔：mirror_* 是長在身體上的鏡片（不是盔甲）→ 只報告嵌入多少、不修",
+   "skin": [
+    "^skin_"
+   ],
+   "under": [],
+   "pieces": [
+    {
+     "node": "mirror_.*",
+     "types": {
+      "*": "crystal"
+     }
+    }
+   ],
+   "bones": {}
+  }
+ },
+ "no_armor": {
+  "jiangshi": "官服、官帽、長袍下襬，沒有盔甲",
+  "chars": "01、03～06、08～12、14、15、17～19、21、22 沒有盔甲零件（06／08／10／18 的 steel／iron 材質是工具、飾品；21 劍客是袍子）"
+ }
+}

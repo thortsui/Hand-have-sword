@@ -854,11 +854,12 @@ def verify(src, dst, newV):
 def _rows(a):
     """對照圖的列：原主角＋--rows 列出的後綴（逗號分隔，預設＝--suffix）。列名＝後綴去掉底線（_gls50 → gls50），原主角＝orig"""
     sufs = [x for x in (a.rows or a.suffix).split(",") if x]
-    return [("orig", os.path.join(CH, a.glb or a.id + ".glb"), "原主角\n（%s.glb）" % a.id)] + \
+    # 2026-12-14：其他人物（face_c2f_npc.py）也用這個 compose → 第一列名稱主角以外寫「原本」
+    return [("orig", os.path.join(CH, a.glb or a.id + ".glb"), "%s\n（%s.glb）" % ("原主角" if a.id == "01-hero" else "原本", a.id))] + \
            [(x.lstrip("_"), os.path.join(CH, a.id + x + ".glb"), "%s\n（%s%s.glb）" % (ROWLAB.get(x, x.lstrip("_")), a.id, x)) for x in sufs]
 
 
-ROWLAB = {"_gls": "GLS 100%", "_gls50": "GLS 50%"}
+ROWLAB = {"_gls": "GLS 100%", "_gls50": "GLS 50%", "_c2fh2": "半臉鏡像 L2"}
 
 
 def cmd_render(a):

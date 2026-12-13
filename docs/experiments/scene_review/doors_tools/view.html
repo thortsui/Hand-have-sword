@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#9cc}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(900,640);R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0xbcd4e6);
+S.add(new THREE.HemisphereLight(0xfff4e0,0x8a7a60,1.4));const D=new THREE.DirectionalLight(0xfff0d0,2.6);D.position.set(-30,40,25);D.castShadow=true;D.shadow.mapSize.set(2048,2048);S.add(D);S.add(D.target);
+const C=new THREE.PerspectiveCamera(45,900/640,0.02,400);
+const g=await new GLTFLoader().loadAsync('/assets/models/street/street.glb');
+g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});S.add(g.scene);
+window.shot=(p,t,fov=45)=>{C.fov=fov;C.position.set(...p);C.lookAt(...t);C.updateProjectionMatrix();
+ const c=new THREE.Vector3(...t);D.target.position.copy(c);D.position.set(c.x-12,c.y+20,c.z+(c.z<0?14:-14));const sc=D.shadow.camera;sc.left=sc.bottom=-12;sc.right=sc.top=12;sc.updateProjectionMatrix();
+ R.render(S,C);return R.domElement.toDataURL('image/jpeg',0.85);};
+window.ready=true;
+</script></body></html>

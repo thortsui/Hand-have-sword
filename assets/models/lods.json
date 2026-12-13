@@ -1,0 +1,474 @@
+{
+"note": "make_lods.py stats 產生；遊戲 fx3d/lod.js 讀。每個模型每一級：[檔名（相對 assets/models）, 位元組, 內容雜湊前 10 碼]",
+"models": {
+"chars/01-hero": {
+"l": [
+"chars/01-hero_toon_l.glb",
+1355176,
+"477aa0a695"
+],
+"m": [
+"chars/01-hero_toon_m.glb",
+1686084,
+"5947166b9e"
+],
+"h": [
+"chars/01-hero.glb",
+9935224,
+"a023092c1c"
+],
+"u": [
+"chars/01-hero_u.glb",
+12279232,
+"acab2f9d67"
+]
+},
+"chars/03-fiancee": {
+"l": [
+"chars/03-fiancee_toon_l.glb",
+1019948,
+"c628271f0f"
+],
+"m": [
+"chars/03-fiancee_toon_m.glb",
+1232936,
+"8c422183d4"
+],
+"h": [
+"chars/03-fiancee.glb",
+6359388,
+"b0f6e74e70"
+],
+"u": [
+"chars/03-fiancee_u.glb",
+9143676,
+"143d01bf43"
+]
+},
+"chars/04-baker": {
+"l": [
+"chars/04-baker_toon_l.glb",
+801840,
+"5a9310b1f5"
+],
+"m": [
+"chars/04-baker_toon_m.glb",
+1006728,
+"c5f76f7d45"
+],
+"h": [
+"chars/04-baker.glb",
+5912720,
+"258ae8cbab"
+],
+"u": [
+"chars/04-baker_u.glb",
+8780096,
+"063461403a"
+]
+},
+"chars/05-flower-girl": {
+"l": [
+"chars/05-flower-girl_toon_l.glb",
+1045048,
+"3f227fa380"
+],
+"m": [
+"chars/05-flower-girl_toon_m.glb",
+1306956,
+"45da4c34f2"
+],
+"h": [
+"chars/05-flower-girl.glb",
+6094828,
+"1ca84ded18"
+],
+"u": [
+"chars/05-flower-girl_u.glb",
+9561732,
+"9cb90373dc"
+]
+},
+"chars/06-crafter": {
+"l": [
+"chars/06-crafter_toon_l.glb",
+813724,
+"b023504b62"
+],
+"m": [
+"chars/06-crafter_toon_m.glb",
+1025452,
+"373b44fe8d"
+],
+"h": [
+"chars/06-crafter.glb",
+6412320,
+"7f73ed4e01"
+],
+"u": [
+"chars/06-crafter_u.glb",
+9260940,
+"84005ee09e"
+]
+},
+"chars/13-guard": {
+"l": [
+"chars/13-guard_toon_l.glb",
+972012,
+"93ca659304"
+],
+"m": [
+"chars/13-guard_toon_m.glb",
+1196452,
+"483f407657"
+],
+"h": [
+"chars/13-guard.glb",
+5832956,
+"f09e97bfe4"
+],
+"u": [
+"chars/13-guard_u.glb",
+9072996,
+"93a38e9f44"
+]
+},
+"icehog": {
+"l": [
+"icehog_l.glb",
+58356,
+"207e628e16"
+],
+"m": [
+"icehog_m.glb",
+61012,
+"b0242d1b5d"
+],
+"h": [
+"icehog.glb",
+78528,
+"3c14942167"
+],
+"u": [
+"icehog_u.glb",
+144536,
+"ccf5d8e810"
+]
+},
+"golem": {
+"l": [
+"golem_l.glb",
+123860,
+"66f9c181b5"
+],
+"m": [
+"golem_m.glb",
+175708,
+"3e266b05e8"
+],
+"h": [
+"golem.glb",
+253240,
+"e50285e66d"
+],
+"u": [
+"golem_u.glb",
+593832,
+"aaa311b671"
+]
+},
+"bat": {
+"l": [
+"bat_l.glb",
+96732,
+"95e33a34e8"
+],
+"m": [
+"bat_m.glb",
+121156,
+"5728cf0ccb"
+],
+"h": [
+"bat.glb",
+170308,
+"4462a83314"
+],
+"u": [
+"bat_u.glb",
+354240,
+"782064705b"
+]
+},
+"knight": {
+"l": [
+"knight_l.glb",
+164876,
+"6a02bd1988"
+],
+"m": [
+"knight_m.glb",
+230168,
+"97fb90a751"
+],
+"h": [
+"knight.glb",
+326476,
+"7ab41f406d"
+],
+"u": [
+"knight_u.glb",
+736604,
+"33de2ea9ba"
+]
+},
+"crow": {
+"l": [
+"crow_l.glb",
+141444,
+"15ce21ccc0"
+],
+"m": [
+"crow_m.glb",
+168576,
+"c1eab45408"
+],
+"h": [
+"crow.glb",
+209792,
+"c5d6940aae"
+],
+"u": [
+"crow_u.glb",
+403864,
+"e3159d3aac"
+]
+},
+"lizard": {
+"l": [
+"lizard_l.glb",
+146652,
+"b04de40698"
+],
+"m": [
+"lizard_m.glb",
+170352,
+"21d532275b"
+],
+"h": [
+"lizard.glb",
+226616,
+"1c88303383"
+],
+"u": [
+"lizard_u.glb",
+443320,
+"62cd1eb5f8"
+]
+},
+"mole": {
+"l": [
+"mole_l.glb",
+131164,
+"4a4e106c4d"
+],
+"m": [
+"mole_m.glb",
+161120,
+"5c1e2303a5"
+],
+"h": [
+"mole.glb",
+212852,
+"d801c71c3b"
+],
+"u": [
+"mole_u.glb",
+438136,
+"65558f4584"
+]
+},
+"mirror": {
+"l": [
+"mirror_l.glb",
+61592,
+"184995c84b"
+],
+"m": [
+"mirror_m.glb",
+73396,
+"d16b554405"
+],
+"h": [
+"mirror.glb",
+98428,
+"36496de166"
+],
+"u": [
+"mirror_u.glb",
+190760,
+"e7ab80e2a1"
+]
+},
+"mimic": {
+"l": [
+"mimic_l.glb",
+112280,
+"77fd8761fc"
+],
+"m": [
+"mimic_m.glb",
+146420,
+"e65746a819"
+],
+"h": [
+"mimic.glb",
+198324,
+"5d256da1a9"
+],
+"u": [
+"mimic_u.glb",
+351788,
+"4d8fc3c6b6"
+]
+},
+"fairy": {
+"l": [
+"fairy_l.glb",
+87876,
+"4fc8dd56af"
+],
+"m": [
+"fairy_m.glb",
+114612,
+"3480307d94"
+],
+"h": [
+"fairy.glb",
+156812,
+"171480cf34"
+],
+"u": [
+"fairy_u.glb",
+298032,
+"c1b16da524"
+]
+},
+"slime": {
+"m": [
+"slime_m.glb",
+29188,
+"6a003d4a0f"
+],
+"h": [
+"slime.glb",
+32684,
+"808cf20a73"
+],
+"u": [
+"slime_u.glb",
+55060,
+"830495beba"
+]
+},
+"boss": {
+"l": [
+"boss_l.glb",
+117072,
+"8e6392218c"
+],
+"m": [
+"boss_m.glb",
+156460,
+"d7e72e7b39"
+],
+"h": [
+"boss.glb",
+213992,
+"00c22093e7"
+],
+"u": [
+"boss_u.glb",
+437276,
+"5bcd61cc0f"
+]
+},
+"eboss": {
+"l": [
+"eboss_l.glb",
+262212,
+"bc27a7d4db"
+],
+"m": [
+"eboss_m.glb",
+349136,
+"10a07f0ec0"
+],
+"h": [
+"eboss.glb",
+486732,
+"8fb36c2856"
+],
+"u": [
+"eboss_u.glb",
+1091060,
+"319213f4d9"
+]
+},
+"skeleton": {
+"l": [
+"skeleton_l.glb",
+100784,
+"c1d8bac466"
+],
+"m": [
+"skeleton_m.glb",
+113296,
+"e221225ee2"
+],
+"h": [
+"skeleton.glb",
+140704,
+"680730e93e"
+],
+"u": [
+"skeleton_u.glb",
+261592,
+"f01fd231a8"
+]
+},
+"jiangshi": {
+"m": [
+"jiangshi_m.glb",
+112916,
+"3a96516026"
+],
+"h": [
+"jiangshi.glb",
+142632,
+"f70cb8e408"
+],
+"u": [
+"jiangshi_u.glb",
+267732,
+"9fd2aaf084"
+]
+},
+"street/street": {
+"l": [
+"street/street_l.glb",
+2706384,
+"4c39583884"
+],
+"m": [
+"street/street_m.glb",
+5302724,
+"6ab49b789a"
+],
+"h": [
+"street/street.glb",
+11673352,
+"dd422e515d"
+]
+}
+}
+}

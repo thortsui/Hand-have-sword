@@ -1,6 +1,7 @@
 # 商店街建模共用函式庫（Blender 4.2 無頭執行時由 build_street.py 匯入）
 # 所有建模座標都用 three.js 座標（X 沿街、Y 朝上、Z 朝南），建網格時才換成 Blender (X, -Z, Y)。
 import bpy, bmesh, math, os, random
+import numpy as np
 from mathutils import Matrix, Vector, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +67,56 @@ ACC = {}            # key：('seg', k) 或 ('obj', 名稱)
 TARGET = [None]     # 目前的獨立物件名稱（None＝依 x 分段合併）
 SEG_W = 40.0
 
+# ── UV 群組（2026-12-14 場景寫實修正）──────────────────────────────
+# 舊做法：_uv() 每個面各自平面投影 → 同一塊石頭／木頭在轉角兩側貼圖錯位 40～87 cm（stone.md #1、furniture.md F6）。
+# 新做法：每次 add()（＝一個零件）或 with uvgroup():（＝好幾個零件當成同一塊材料，例如整面牆的分段）共用一個「UV 框架」：
+#   軸 A（石材＝世界 Y；木材＝零件長軸＝木紋方向）、垂直 A 的平面上把所有點做 2D 凸包，
+#   側面 U＝沿凸包周長累積的弧長、V＝沿 A 的座標 → 繞過直立轉角時 U、V 都連續；
+#   頂／底面從「正面」那條稜線折過去（V 接著側面往內延伸）→ 頂面和正面在前緣也連續；
+#   周長接縫放在離鏡頭最遠的角（FRONT_FN 指向鏡頭那一側）；每個群組加固定亂數位移（種子＝群組編號），相鄰房子石層不會一模一樣。
+#   不在凸包上的面（門窗洞內側）用面切線投影；斜面（屋頂、倒角）用舊的平面投影。
+UVG = [None]        # 目前的 UV 群組編號（None＝每次 add 自己一個）
+GROUPS = []         # 群組：dict(axis, front, pts(list), mats(set), F(框架快取))
+PART = [0]          # 零件流水號（scene_realism dump 用）
+TAGS = [None]       # 語意標籤（scene_realism dump 用；with tag('door'):）
+FRONT_FN = None     # f(中心 Vector) → 朝鏡頭的水平方向；None＝(0,0,1)
+GRAIN_LIBS = {'plank', 'darkwood', 'bark', 'grain_door', 'grain_furn', 'grain_log'}   # 木紋沿貼圖 V 的貼圖
+
+
+def _new_group(axis=None, front=None):
+    GROUPS.append(dict(axis=axis, front=front, pts=[], mats=set(), F=None))
+    return len(GROUPS) - 1
+
+
+class uvgroup:
+    """with uvgroup(): 裡面的零件共用一個 UV 框架（整面牆的分段、一棟房子的一樓四面牆）。
+    axis：None＝依材質自動（石材 Y、木材長軸）、'y'、'h'（水平長軸，橫疊圓木）、或 Vector"""
+    def __init__(s, axis=None, front=None):
+        s.axis, s.front = axis, front
+
+    def __enter__(s):
+        UVG.append(_new_group(s.axis, s.front))
+
+    def __exit__(s, *a):
+        UVG.pop()
+
+
+class tag:
+    def __init__(s, name):
+        s.name = name
+
+    def __enter__(s):
+        TAGS.append(s.name)
+
+    def __exit__(s, *a):
+        TAGS.pop()
+
+
+class Acc:
+    def __init__(s):
+        s.v = []
+        s.f = []      # (索引 tuple, 材質名, smooth, 群組, 指定 UV（公尺）或 None, 零件編號, 標籤)
+
 
 class target:
     """with target('oven'): 裡面加的幾何都進獨立物件 oven"""
@@ -90,9 +141,10 @@ def _acc_for(cx):
     return a
 
 
-def add(pts, faces, mat, smooth=False, convex=True, world=False):
+def add(pts, faces, mat, smooth=False, convex=True, world=False, uv=None, axis=None):
     """pts：本地點（three 空間）；faces：索引 tuple；convex＝依形心修正面朝外。
-    smooth 可以是 bool 或每個面一個 bool 的 list。"""
+    smooth 可以是 bool 或每個面一個 bool 的 list。uv＝每個點的 (u,v)（公尺，會再除以材質 tile）；
+    axis＝這個零件的 UV 軸（沒有 uvgroup 時才用）。"""
     M = XF[-1]
     P = [Vector(p) if world else M @ Vector(p) for p in pts]
     if not P:
@@ -101,6 +153,11 @@ def add(pts, faces, mat, smooth=False, convex=True, world=False):
     a = _acc_for(cen.x)
     base = len(a.v)
     a.v.extend(P)
+    gid = UVG[-1] if UVG[-1] is not None else _new_group(axis)
+    g = GROUPS[gid]
+    g['pts'].extend(P); g['mats'].add(mat)
+    PART[0] += 1
+    pid = PART[0]
     for i, f in enumerate(faces):
         if convex and len(f) >= 3:
             fc = sum((P[j] for j in f), Vector()) / len(f)
@@ -110,7 +167,8 @@ def add(pts, faces, mat, smooth=False, convex=True, world=False):
             if n.dot(fc - cen) < 0:
                 f = tuple(reversed(f))
         sm = smooth[i] if isinstance(smooth, (list, tuple)) else smooth
-        a.f.append((tuple(base + j for j in f), mat, sm))
+        fuv = tuple(uv[j] for j in f) if uv is not None else None
+        a.f.append((tuple(base + j for j in f), mat, sm, gid, fuv, pid, TAGS[-1]))
 
 
 BOX_F = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
@@ -204,12 +262,14 @@ def cyl(p0, p1, r0, r1=None, n=8, mat='wood', caps=True, smooth=True, phase=0.0)
     add(P, F, mat, S)
 
 
-def sphere(c, r, mat, seg=8, rings=5, jitter=0.0, smooth=True, rnd=None):
+def sphere(c, r, mat, seg=8, rings=5, jitter=0.0, smooth=True, rnd=None, uv=False):
+    """uv=True：經緯度展開（磚砌圓頂讓磚成一圈一圈）；預設用群組框架"""
     rnd = rnd or R
     c = Vector(c)
     if not isinstance(r, (tuple, list)):
         r = (r, r, r)
     P = [c + Vector((0, -r[1], 0))]
+    rm = (r[0] + r[2]) / 2
     for i in range(1, rings):
         th = math.pi * i / rings
         for k in range(seg):
@@ -231,12 +291,34 @@ def sphere(c, r, mat, seg=8, rings=5, jitter=0.0, smooth=True, rnd=None):
     b0 = 1 + (rings - 2) * seg
     for k in range(seg):
         F.append((b0 + k, b0 + (k + 1) % seg, top))
-    add(P, F, mat, smooth)
+    if not uv:
+        add(P, F, mat, smooth, axis='planar')
+        return
+    # 經緯度 UV（磚一圈一圈）：每個面用自己那一圈的周長（sin θ 取面中間），頂點各自複製 → 不會因為上下兩圈周長不同而剪切拉伸
+    th = [0.0] + [math.pi * (1 + (q - 1) // seg) / rings for q in range(1, len(P) - 1)] + [math.pi]
+    ph = [0.0] + [2 * math.pi * ((q - 1) % seg) / seg + (0.5 * math.pi / seg if ((q - 1) // seg + 1) % 2 else 0) for q in range(1, len(P) - 1)] + [0.0]
+    P2, F2, UV2 = [], [], []
+    for f in F:
+        tm = sum(th[q] for q in f) / len(f)
+        rr = rm * max(0.15, math.sin(tm))
+        phs = [ph[q] for q in f if 0 < q < top]
+        p0 = phs[0] if phs else 0.0
+        base = len(P2)
+        for q in f:
+            phq = ph[q] if 0 < q < top else p0
+            d = (phq - p0 + math.pi) % (2 * math.pi) - math.pi
+            P2.append(P[q]); UV2.append(((p0 + d) * rr, th[q] * r[1]))
+        F2.append(tuple(range(base, base + len(f))))
+    add(P2, F2, mat, smooth, uv=UV2)
 
 
 def wall_holes(x0, x1, y0, y1, z0, z1, holes, mat, ends=True):
     """x0..x1 × y0..y1 的牆（厚度 z0..z1），挖掉 holes=[(hx0,hx1,hy0,hy1)]。
     相鄰牆塊之間、上下樓層接縫的面不輸出（ends=False 時連牆兩端的面也不輸出）"""
+    if UVG[-1] is None:        # 整面牆的分段共用一個 UV 框架（分段之間、轉角都接得上）
+        with uvgroup():
+            return wall_holes(x0, x1, y0, y1, z0, z1, holes, mat, ends)
+
     def in_hole(x, y):
         return any(h[0] < x < h[1] and h[2] < y < h[3] for h in holes)
     xs = sorted(set([x0, x1] + [min(max(h[i], x0), x1) for h in holes for i in (0, 1)]))
@@ -252,6 +334,7 @@ def wall_holes(x0, x1, y0, y1, z0, z1, holes, mat, ends=True):
             y = max(y, hb)
         if y < y1:
             segs.append((y, y1))
+        thin = abs(z1 - z0) < 0.1          # 薄牆（勒腳 5 cm）：分段之間的面照樣輸出（不然會變成只有兩個平行面的板）
         for ya, yb in segs:
             ym = (ya + yb) / 2
             sk = []
@@ -259,9 +342,9 @@ def wall_holes(x0, x1, y0, y1, z0, z1, holes, mat, ends=True):
                 sk.append(0)
             if yb >= y1 - 1e-4:
                 sk.append(1)
-            if not ((xa <= x0 + 1e-4 and ends) or in_hole(xa - 1e-3, ym)):
+            if not ((xa <= x0 + 1e-4 and ends) or in_hole(xa - 1e-3, ym)) and not thin:
                 sk.append(5)
-            if not ((xb >= x1 - 1e-4 and ends) or in_hole(xb + 1e-3, ym)):
+            if not ((xb >= x1 - 1e-4 and ends) or in_hole(xb + 1e-3, ym)) and not thin:
                 sk.append(3)
             bx(xa, xb, ya, yb, z0, z1, mat, skip=tuple(sk))
 
@@ -289,7 +372,10 @@ def _img(lib, suf, texdir):
     k = (lib, suf)
     im = _IMG.get(k)
     if im is None:
-        im = bpy.data.images.load(os.path.join(texdir, f'{lib}_{suf}.jpg'), check_existing=False)
+        fn = os.path.join(texdir, f'{lib}_{suf}.jpg')
+        if not os.path.exists(fn):
+            fn = fn[:-4] + '.png'
+        im = bpy.data.images.load(fn, check_existing=False)
         im.name = f'{lib}_{suf}'
         im.colorspace_settings.name = 'sRGB' if suf == 'col' else 'Non-Color'
         _IMG[k] = im
@@ -316,7 +402,9 @@ def build_mat(name, texdir):
     out = nt.nodes.new('ShaderNodeOutputMaterial'); out.location = (900, 0)
     b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.location = (550, 0)
     L.new(b.outputs['BSDF'], out.inputs['Surface'])
-    if d['lib'] is None:      # 無貼圖（玻璃、發光）
+    if d.get('double'):
+        m.use_backface_culling = False
+    if d['lib'] is None:      # 無貼圖（玻璃、發光、純色）
         b.inputs['Base Color'].default_value = (*_lin(d['tint']), 1)
         b.inputs['Roughness'].default_value = d.get('rough', 0.5)
         b.inputs['Metallic'].default_value = d.get('metal', 0.0)
@@ -326,6 +414,22 @@ def build_mat(name, texdir):
         return m
     lib = d['lib']
     tc = nt.nodes.new('ShaderNodeTexImage'); tc.image = _img(lib, 'col', texdir); tc.location = (-500, 300)
+    if d.get('alpha'):       # 葉簇卡片：PNG 透明 → 匯出後 scene_realism.py finalize 設 alphaMode=MASK
+        L.new(tc.outputs['Alpha'], b.inputs['Alpha'])
+        try:
+            m.blend_method = 'CLIP'
+        except Exception:
+            pass
+    if d.get('flat_tex'):    # 只有顏色圖（沒有法線、ORM）
+        base = tc.outputs['Color']
+        if tuple(d['tint']) != (1, 1, 1):
+            mt = nt.nodes.new('ShaderNodeMix'); mt.data_type = 'RGBA'; mt.blend_type = 'MULTIPLY'
+            mt.inputs['Factor'].default_value = 1.0
+            L.new(base, mt.inputs[6]); mt.inputs[7].default_value = (*_lin(d['tint']), 1.0)
+            base = mt.outputs[2]
+        L.new(base, b.inputs['Base Color'])
+        b.inputs['Roughness'].default_value = d.get('rough', 0.8)
+        return m
     tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = _img(lib, 'nor', texdir); tn.location = (-500, -350)
     to = nt.nodes.new('ShaderNodeTexImage'); to.image = _img(lib, 'orm', texdir); to.location = (-500, -50)
     base = tc.outputs['Color']
@@ -353,8 +457,9 @@ def build_mat(name, texdir):
 
 # ───────────────────────── 建網格 ─────────────────────────
 def _uv(p, n, tile):
+    """舊的逐面平面投影（斜面、退回用）。回傳公尺（呼叫端再除 tile）"""
     if abs(n.y) > 0.9:
-        return (p.x / tile, p.z / tile)
+        return (p.x, p.z)
     t = Vector((n.z, 0, -n.x))
     if t.length < 1e-6:
         t = Vector((1, 0, 0))
@@ -362,7 +467,155 @@ def _uv(p, n, tile):
     v = n.cross(t)
     if v.y < 0:
         v = -v
-    return (p.dot(t) / tile, p.dot(v) / tile)
+    return (p.dot(t), p.dot(v))
+
+
+def _hull2(q):
+    """2D 凸包（逆時針，去掉共線點）"""
+    pts = sorted(set((round(a, 4), round(b, 4)) for a, b in q))
+    if len(pts) < 3:
+        return pts
+
+    def cr(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cr(lo[-2], lo[-1], p) <= 1e-9:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cr(hi[-2], hi[-1], p) <= 1e-9:
+            hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def _frame(gid):
+    """群組的 UV 框架（見 UVG 說明）。回傳 dict 或 None（退回逐面投影）"""
+    g = GROUPS[gid]
+    if g['F'] is not None:
+        return g['F'] or None
+    if isinstance(g['axis'], str) and g['axis'] == 'planar':      # 球、葉團：逐面平面投影（等距、不拉伸）
+        g['F'] = False
+        return None
+    P = np.array([tuple(p) for p in g['pts']], dtype=float)
+    grain = any(MATS.get(m, {}).get('lib') in GRAIN_LIBS for m in g['mats'])
+    ax = g['axis']
+    c = P.mean(0)
+    if isinstance(ax, str) and ax == 'y':
+        A = np.array([0.0, 1.0, 0.0])
+    elif ax is not None and not isinstance(ax, str):
+        A = np.array(tuple(ax), float); A /= np.linalg.norm(A)
+    elif grain or ax == 'h':
+        X = P - c
+        w, V = np.linalg.eigh(X.T @ X)
+        A = V[:, -1]
+        if ax == 'h':
+            A = np.array([A[0], 0.0, A[2]])
+            if np.linalg.norm(A) < 1e-6:
+                A = np.array([1.0, 0, 0])
+            A /= np.linalg.norm(A)
+        # 固定方向（讓 V 往上或往 +x/+z 增加）
+        k = int(np.argmax(np.abs(A)))
+        if A[k] < 0:
+            A = -A
+    else:
+        A = np.array([0.0, 1.0, 0.0])
+    t = np.array([0.0, 1.0, 0.0]) if abs(A[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    e1 = np.cross(A, t); e1 /= np.linalg.norm(e1)
+    e2 = np.cross(A, e1)          # e1 × e2 = A
+    q = np.stack([P @ e1, P @ e2], 1)
+    H = _hull2(q.tolist())
+    if len(H) < 3:
+        g['F'] = False
+        return None
+    H = np.array(H)
+    # 接縫放在離鏡頭最遠的頂點
+    fr = g['front']
+    if fr is None:
+        fr = FRONT_FN(Vector(tuple(c))) if FRONT_FN else Vector((0, 0, 1))
+    f2 = np.array([float(np.dot(tuple(fr), e1)), float(np.dot(tuple(fr), e2))])
+    if np.linalg.norm(f2) < 1e-6:
+        f2 = np.array([1.0, 0.0])
+    s0 = int(np.argmin(H @ f2))
+    H = np.roll(H, -s0, axis=0)
+    nH = len(H)
+    E = []
+    arc = 0.0
+    for i in range(nH):
+        a, b = H[i], H[(i + 1) % nH]
+        L = float(np.linalg.norm(b - a))
+        if L < 1e-6:
+            continue
+        d = (b - a) / L
+        o = np.array([d[1], -d[0]])          # 逆時針多邊形的外法線
+        E.append((a, d, o, L, arc))
+        arc += L
+    tile = min(MATS.get(m, {}).get('tile', 2.0) for m in g['mats']) if g['mats'] else 2.0
+    sc = 1.0
+    nt = arc / tile
+    if nt >= 1.2 and abs(round(nt) / nt - 1) < 0.06:      # 周長剛好是整數張貼圖 → 第 4 個角也接得上
+        sc = round(nt) / nt
+    fe = max(range(len(E)), key=lambda i: float(E[i][2] @ f2) + 1e-3 * E[i][3])
+    rg = random.Random(1000 + gid)
+    g['F'] = F = dict(A=A, e1=e1, e2=e2, E=E, sc=sc, fe=fe, ou=rg.uniform(0, 7.3), ov=rg.uniform(0, 7.3))
+    return F
+
+
+def face_uv(P, n, gid, mat):
+    """一個面的每個頂點 UV（貼圖單位）。P：世界座標 Vector list；n：面法線"""
+    tile = MATS[mat]['tile']
+    F = _frame(gid) if gid is not None else None
+    if F is None:
+        return [tuple(x / tile for x in _uv(p, n, tile)) for p in P]
+    A, e1, e2 = F['A'], F['e1'], F['e2']
+    nn = np.array(tuple(n))
+    c = float(nn @ A)
+    Q = [(float(np.dot(tuple(p), e1)), float(np.dot(tuple(p), e2)), float(np.dot(tuple(p), A))) for p in P]
+    out = None
+    if abs(c) < 0.2:
+        n2 = np.array([float(nn @ e1), float(nn @ e2)])
+        for (a, d, o, L, arc) in F['E']:
+            if float(o @ n2) < 0.5:
+                continue
+            ok = True
+            ts = []
+            for (x, y, h) in Q:
+                r = np.array([x, y]) - a
+                if abs(float(r @ o)) > 0.003:
+                    ok = False; break
+                t = float(r @ d)
+                if t < -0.003 or t > L + 0.003:
+                    ok = False; break
+                ts.append(t)
+            if ok:
+                out = [((arc + t) * F['sc'], h) for t, (x, y, h) in zip(ts, Q)]
+                break
+        if out is None:          # 洞口側面（門窗洞的 reveal）：繞著跟正面共用的那條稜線「攤平」到正面上 → 洞口轉角也接得上
+            for (a, d, o, L, arc) in F['E']:
+                if abs(float(o @ n2)) > 0.2:
+                    continue
+                rs = [np.array([x, y]) - a for (x, y, h) in Q]
+                ts = [float(r @ d) for r in rs]
+                dp = [-float(r @ o) for r in rs]
+                if min(dp) < -0.003 or min(dp) > 0.003 or max(ts) - min(ts) > 0.003 or min(ts) < -0.003 or max(ts) > L + 0.003:
+                    continue
+                sg = 1.0 if float(n2 @ d) > 0 else -1.0
+                out = [((arc + t + sg * dd) * F['sc'], h) for t, dd, (x, y, h) in zip(ts, dp, Q)]
+                break
+        if out is None:
+            T = np.cross(A, nn); T /= max(1e-9, np.linalg.norm(T))
+            out = [(float(np.dot(tuple(p), T)), h) for p, (x, y, h) in zip(P, Q)]
+    elif abs(c) > 0.97:          # 只有真正水平的頂／底面才從正面稜線折過去（斜面折會拉伸）
+        a, d, o, L, arc = F['E'][F['fe']]
+        sg = 1.0 if c > 0 else -1.0
+        out = []
+        for (x, y, h) in Q:
+            r = np.array([x, y]) - a
+            out.append(((arc + float(r @ d)) * F['sc'], h + sg * (-float(r @ o))))
+    else:
+        out = [_uv(p, n, tile) for p in P]
+    return [((u + F['ou']) / tile, (v + F['ov']) / tile) for u, v in out]
 
 
 CAM_BOX = None     # (xmin,xmax,ymin,ymax,zmin,zmax)：鏡頭可能在的範圍；看不到的面（背面、貼地底面）不輸出
@@ -389,13 +642,13 @@ def make_mesh(name, acc, origin=(0, 0, 0), mats=None, cull=False):
     BV = [bm.verts.new(tb(p - org)) for p in acc.v]
     uvl = bm.loops.layers.uv.new('UVMap')
     names = []
-    for f, mn, sm in acc.f:
+    for f, mn, *_ in acc.f:
         if mn not in names:
             names.append(mn)
     for mn in names:
         me.materials.append(mats[mn])
     idx = {mn: i for i, mn in enumerate(names)}
-    for f, mn, sm in acc.f:
+    for f, mn, sm, gid, fuv, pid, tg in acc.f:
         P = [acc.v[i] for i in f]
         n = (P[1] - P[0]).cross(P[2] - P[0])
         if n.length < 1e-12 and len(P) > 3:
@@ -413,8 +666,9 @@ def make_mesh(name, acc, origin=(0, 0, 0), mats=None, cull=False):
         face.material_index = idx[mn]
         face.smooth = bool(sm)
         tile = MATS[mn]['tile']
-        for l, p in zip(face.loops, P):
-            l[uvl].uv = _uv(p, n, tile)
+        UV = [(a / tile, b / tile) for a, b in fuv] if fuv is not None else face_uv(P, n, gid, mn)
+        for l, uv in zip(face.loops, UV):
+            l[uvl].uv = uv
     for v in [v for v in bm.verts if not v.link_faces]:
         bm.verts.remove(v)
     bm.to_mesh(me); bm.free()

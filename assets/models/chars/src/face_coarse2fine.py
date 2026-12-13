@@ -74,6 +74,7 @@ face_coarse2fine.py — 由粗到細的定位點建模：先用少數定位點�
     --fuse 1（另一半同名點鏡射過來合併）、--mirror_floor 1（量真值頭自己鏡像的誤差下限）；
     ... face_coarse2fine.py sym --in <主角結果 npz> --out <npz> [--half R]（把任一主角結果整臉鏡像，例如 GLS 50%）
   本機做 GLB：python -X utf8 src/face_gls_apply.py apply --id 01-hero --gls face_coarse2fine/hero_L<k>.npz --mode raw --suffix _c2f<k>
+  其他人物（03～22）：用 src/face_c2f_npc.py（2026-12-14 新增的驅動程式，直接呼叫本檔 run_levels，本檔不用改；--half auto --fuse 1、停 L2）。
 """
 import os, sys, time, json
 import numpy as np

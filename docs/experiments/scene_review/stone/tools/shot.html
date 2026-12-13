@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>石材審查算圖</title>
+<style>html,body{margin:0;overflow:hidden}canvas{display:block}</style></head><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+// 用遊戲的 fx3d/town.js＋street.glb 建場景（白天，霧和背景照遊戲），shotLook 拍照；mask(true) 換成分類純色（量亮度用）
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const W = 1000, H = 750;
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(1); ren.setSize(W, H);
+ren.outputColorSpace = THREE.SRGBColorSpace; ren.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(ren.domElement);
+const sc = new THREE.Scene();
+const T = await import('/fx3d/town.js');
+const t = T.buildTown({ mobile: false, glbUrl: '/assets/models/street/street.glb' }); sc.add(t.root); window.glbOk = await t.glbReady; t.setTime('day');
+sc.background = t.background; sc.fog = t.fog; window.fogOn = f => { sc.fog = f ? t.fog : null; };
+sc.updateMatrixWorld(true);
+const CAT = n => { n = n || '';
+  if (/^(cobble|pave|curb|ground)$/.test(n)) return 1;
+  if (/^(stone|stone_grey|stone_trim|stone_step|brick|soot|interior)$/.test(n) || n.startsWith('plaster_')) return 2;
+  if (n.startsWith('roof_')) return 3;
+  if (/^(beam|logwood|floor)$/.test(n)) return 5;
+  if (/^(bark|foliage|foliage2|hedge|woodend)$/.test(n)) return 6;
+  if (n) return 4; return 7; };
+const COL = [0x000000, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0x808080];
+const orig = new Map(); const mm = COL.map(c => new THREE.MeshBasicMaterial({ color: c }));
+window.mask = on => { sc.traverse(o => { if (!o.isMesh) return; if (on) { orig.set(o, o.material); const m = Array.isArray(o.material) ? o.material[0] : o.material; o.material = mm[CAT(m && m.name)]; } else if (orig.has(o)) o.material = orig.get(o); });
+  sc.background = on ? new THREE.Color(0) : t.background; sc.fog = on ? null : t.fog; ren.toneMapping = on ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; };
+const cam = new THREE.PerspectiveCamera(62, W / H, 0.02, 400);
+window.shotLook = (px, py, pz, tx, ty, tz, fov = 62) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); ren.render(sc, cam); return true; };
+window.ready = true;
+</script></body></html>

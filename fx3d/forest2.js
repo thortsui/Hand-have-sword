@@ -1,6 +1,8 @@
 // fx3d/forest2.js — VR 森林（V0.1.27 低多邊形魂系）：餘燼黃昏裡的切面雲杉、碎石、殘牆、墓碑、斷劍；全部用程式產生的平面著色幾何＋頂點色
 // V0.1.27 改（舊版照片貼圖做法見 old/V0.1.26/fx3d/forest2.js；assets/forest/ 的照片貼圖檔保留給舊版用，新版不載入）
-// 用法：const F = buildForest(scene, { mobile, renderer, seed, shadows })
+// 用法：const F = buildForest(scene, { mobile, renderer, seed, shadows, detail })
+//   V0.3.10 detail＝畫質等級的面數（0 低、1 中、2 高、3 極高；沒給＝手機 1、電腦 2，跟以前一樣）：只管樹／石頭／草的數量、樹的層數與邊數、地面格子大小；
+//     材質、燈光、陰影、粒子照舊看 mobile。中＝原本手機版的數字、高＝原本電腦版的數字（低、極高是新加的）
 //   → { root, fog, background, lights, renderer: 建議的 renderer 設定, layout, ready（Promise，新版沒有要載的貼圖，直接回傳 0）, update(dt, t), dispose(), setShadows(on), sun, sunDir }
 //   root 已經加進 scene；fog / background 只回傳建議值，要不要套由主程式決定（buildForest 不改 scene.fog / scene.background / renderer）。
 // 佈局跟舊版一樣：玩家在原點面向 -z；路沿著 z 軸（x≈0、半寬約 2.2～3.5 公尺）；營火 (6, -7)；小木屋 (13.5, -14) 轉 -0.82；
@@ -8,6 +10,8 @@
 //   地面：路、營地、木屋、玩家附近、前方怪物走的地方幾乎是 y=0（起伏 ≤ 5 公分）；離開 20 公尺以上才有明顯的切面起伏（layout.groundY 可以查）。
 // 四個方向的地標（A 標準 §7-2）：前＝路＋路燈＋遠處的斷塔；右＝營火＋小木屋；後＝插在地上的巨大斷劍＋火盆＋墓碑；左＝倒塌的石牆和石拱＋火盆＋墓碑
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+// 2026-12-14 場景寫實修正：背景淡化數字、一片一片的草葉、霧先去彩度（跟 town.js 共用同一份；帶同樣的 ?v= → 同一個模組）
+const SS = await import('./scenesoft.js' + new URL(import.meta.url).search);
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
 const CAMP = { x: 6, z: -7 }, CAB = { x: 13.5, z: -14, ry: -0.82, W: 5, D: 4 };
@@ -96,7 +100,8 @@ function Kit(R, list) {
 // 雲杉：一層層「大切面錐體」疊起來（參考圖那種），每層＝錐尖→中圈→下緣（下緣有缺口、往下垂）＋底面；每層色差；下面的層比較暗（遮蔽）
 function spruceGeo(R, H, tiers, n, kind = 0) {
   const b = new FB(R, 0.1), parts = [];
-  const tr = new THREE.CylinderGeometry(0.06, 0.2, H * (kind === 2 ? 0.95 : 0.4), 5, 1, true).translate(0, H * (kind === 2 ? 0.475 : 0.2), 0);
+  // 2026-12-14：樹幹一路穿到最上層樹冠裡（看不到），每一層樹冠都插在樹幹上（原本 0.4H 以上的層只靠上下層互碰，有的差 1 cm）
+  const tr = new THREE.CylinderGeometry(0.03, 0.2, H * (kind === 2 ? 0.95 : 0.82), 5, 1, true).translate(0, H * (kind === 2 ? 0.475 : 0.41), 0);
   parts.push(facet(tr, (x, y) => mul(mix3(PAL.bark, PAL.barkL, R() * 0.6), 0.7 + 0.35 * sstep(0, 1.4, y)), R, 0.1));
   const tones = [PAL.needleD, PAL.needle, PAL.olive, PAL.needleL];
   for (let i = 0; i < tiers; i++) { const t = tiers > 1 ? i / (tiers - 1) : 0;
@@ -118,8 +123,9 @@ function spruceGeo(R, H, tiers, n, kind = 0) {
 // 枯樹：歪斜的樹幹、幾根往上張開的枯枝（4～5 面的切面枝）
 function deadGeo(R, H = 6.5) {
   const parts = [], P = [new V3(0, 0, 0)]; for (let k = 1; k <= 4; k++) P.push(new V3(Math.sin(k * 1.3) * 0.22 * k / 4, H * k / 4, Math.cos(k * 0.9) * 0.15 * k / 4));
-  for (let k = 0; k < 4; k++) parts.push(limb(P[k], P[k + 1], 0.32 * (1 - k / 4.4) * (k ? 1 : 1.4), 0.32 * (1 - (k + 1) / 4.4) + 0.02, 5));
-  for (let k = 0; k < 6; k++) { const y = 2.0 + R() * 4.0, a = k * 1.9 + R(), up = 0.55 + R() * 0.55, L = (1.3 + R() * 1.6) * (1 - (y - 2) / 8), p0 = new V3(0, y, 0), dir = new V3(Math.cos(a) * Math.sin(up), Math.cos(up), Math.sin(a) * Math.sin(up)), p1 = p0.clone().addScaledVector(dir, L);
+  for (let k = 0; k < 4; k++) parts.push(limb(P[k], P[k + 1], 0.32 * (1 - k / 4.4) * (k ? 1 : 1.4), 0.32 * (1 - (k + 1) / 4.4) + (k === 3 ? 0.02 : 0), 5));   // 2026-12-14：上一段的頂半徑＝下一段的底半徑（原本差 2 cm → 兩段開口圓柱互不接觸，上面整截樹幹＋樹枝懸空）
+  const axisAt = y => { const f = clamp(y / H * 4, 0, 3.999), i = Math.floor(f); return P[i].clone().lerp(P[i + 1], f - i); };   // 2026-12-14：樹幹中心線（樹枝要從這裡長出來，原本從 (0,y,0) → 離樹幹最多 16.6 cm 懸空）
+  for (let k = 0; k < 6; k++) { const y = 2.0 + R() * 4.0, a = k * 1.9 + R(), up = 0.55 + R() * 0.55, L = (1.3 + R() * 1.6) * (1 - (y - 2) / 8), p0 = axisAt(y), dir = new V3(Math.cos(a) * Math.sin(up), Math.cos(up), Math.sin(a) * Math.sin(up)), p1 = p0.clone().addScaledVector(dir, L);
     parts.push(limb(p0, p1, 0.09 * (1.2 - (y - 2) / 6), 0.02, 4)); const pm = p0.clone().addScaledVector(dir, L * 0.6), d2 = dir.clone().applyAxisAngle(new V3(0, 1, 0), (R() - 0.5) * 2).add(new V3(0, 0.4, 0)).normalize();
     parts.push(limb(pm, pm.clone().addScaledVector(d2, L * 0.5), 0.035, 0.008, 3)); }
   return facet(merge(parts), (x, y) => mix3(PAL.dead, PAL.deadL, sstep(0, 4, y) * 0.8), R, 0.14);
@@ -139,53 +145,64 @@ function logGeo(R) { const g = new THREE.CylinderGeometry(0.27, 0.31, 3.2, 6, 1,
 function stumpGeo(R) { const g = jit(new THREE.CylinderGeometry(0.34, 0.5, 0.65, 6, 1, false), 0.04), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) if (P.getY(i) > 0.3) P.setY(i, P.getY(i) + (hash3(P.getX(i) * 9, 1, P.getZ(i) * 9) - 0.3) * 0.25);   // 斷口參差不齊
   g.translate(0, 0.3, 0); return facet(g, (x, y, z, nx, ny) => ny > 0.5 ? C3(0x5e4e3e) : mul(PAL.bark, 0.7 + 0.4 * sstep(0, 0.6, y)), R, 0.12); }
-// 草叢：4～5 片尖三角（橄欖灰），法線朝上（跟地面一樣亮）
-function grassGeo(R) { const p = [], n = [], c = [];
-  for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + R() * 0.8, r = 0.05 + R() * 0.08, x = Math.cos(a) * r, z = Math.sin(a) * r, w = 0.045 + R() * 0.03, h = 0.28 + R() * 0.3, lean = 0.08 + R() * 0.14, sa = -Math.sin(a), ca = Math.cos(a);
-    const base = mul(PAL.grass, 0.55), tip = mix3(PAL.grassL, C3(0x52533f), R() * 0.6);
-    p.push(x - sa * w, 0, z - ca * w, x + sa * w, 0, z + ca * w, x + Math.cos(a) * lean, h, z + Math.sin(a) * lean); for (let v = 0; v < 3; v++) n.push(0, 1, 0); c.push(...base, ...base, ...tip); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; }
 // 路燈：鐵柱（底座、柱身、頂飾）、往路那邊伸出去的橫臂和斜撐、吊著的四柱提燈（4～6 面、鏽在下半）
 function lampGeo(R) { const L = [], K = Kit(R, L), fn = (x, y, z, nx, ny) => mix3(PAL.rust, PAL.iron, sstep(0.1, 0.9, y)).map(v => v * (ny > 0.6 ? 1.3 : 1));
-  K.cy(0.13, 0.17, 0.28, 6, 0, { y: 0.14, fn }); K.cy(0.045, 0.065, 2.62, 5, 0, { y: 1.45, fn, j: 0.008 }); K.cy(0.075, 0.075, 0.06, 6, 0, { y: 0.3, fn });
+  K.cy(0.13, 0.17, 0.58, 6, 0, { y: -0.01, fn });   // 2026-12-14：底座往下延伸 0.3 m 埋進土裡（坡地上不翹起，原本最多懸空 9.8 cm）
+  K.cy(0.045, 0.065, 2.62, 5, 0, { y: 1.45, fn, j: 0.008 }); K.cy(0.075, 0.075, 0.06, 6, 0, { y: 0.3, fn });
   K.cy(0.0, 0.07, 0.22, 4, 0, { y: 2.84, fn }); K.bx(0.62, 0.05, 0.05, 0, { x: 0.3, y: 2.56, fn, j: 0.006 });
   L.push(facet(limb(new V3(0, 2.15, 0), new V3(0.34, 2.54, 0), 0.016, 0.016, 4), fn, R)); K.bx(0.016, 0.1, 0.016, 0, { x: 0.52, y: 2.5, fn, j: 0 });
   K.cy(0.0, 0.17, 0.16, 4, 0, { y: 2.38, x: 0.52, ry: Math.PI / 4, fn, j: 0.01 }); K.bx(0.2, 0.03, 0.2, 0, { x: 0.52, y: 2.0, fn, j: 0.005 }); K.cy(0.06, 0.0, 0.08, 4, 0, { x: 0.52, y: 1.95, ry: Math.PI / 4, fn, j: 0 });
   for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.bx(0.022, 0.32, 0.022, 0, { x: 0.52 + dx * 0.085, y: 2.16, z: dz * 0.085, fn, j: 0 });
   return merge(L); }
 const LANTERN = new V3(0.52, 2.16, 0);   // 提燈中心（路燈的本地座標）
+// 2026-12-14：地面三角形的精確高度（P＝地面幾何的位置陣列，每 9 個數一個三角形）。2 m 一格的格子索引，查 (x, z) 落在哪個三角形、用重心座標內插
+function groundSampler(P) {
+  const S = 2, O = 170, NB = Math.ceil(2 * O / S), bins = new Map(), nt = P.length / 9, cellOf = v => Math.floor((v + O) / S);
+  for (let t = 0; t < nt; t++) { const o = t * 9, x0 = Math.min(P[o], P[o + 3], P[o + 6]), x1 = Math.max(P[o], P[o + 3], P[o + 6]), z0 = Math.min(P[o + 2], P[o + 5], P[o + 8]), z1 = Math.max(P[o + 2], P[o + 5], P[o + 8]);
+    for (let i = cellOf(x0); i <= cellOf(x1); i++) for (let j = cellOf(z0); j <= cellOf(z1); j++) { const k = i * NB + j; let L = bins.get(k); if (!L) bins.set(k, L = []); L.push(t); } }
+  return (x, z) => { const L = bins.get(cellOf(x) * NB + cellOf(z));
+    if (L) for (const t of L) { const o = t * 9, ax = P[o], az = P[o + 2], bx = P[o + 3], bz = P[o + 5], cx = P[o + 6], cz = P[o + 8], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
+      const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, l3 = 1 - l1 - l2;
+      if (l1 >= -1e-6 && l2 >= -1e-6 && l3 >= -1e-6) return l1 * P[o + 1] + l2 * P[o + 4] + l3 * P[o + 7]; }
+    return groundY(x, z); };
+}
 
 // ---------- 小木屋（本地座標：門在 +z）：石塊牆基、一條條木板牆（每條色差）、階梯狀山牆、木板屋頂（左後一塊塌了、露出椽）、煙囪、門、窗 ----------
 function cabinGeo(R) {
   const S = [], G = [], K = Kit(R, S), KG = Kit(R, G), glows = [], pools = [], W = CAB.W, D = CAB.D, FH = 0.55, WH = 2.45, TOP = FH + WH, APEX = TOP + 1.65, OV = 0.45;
   const wood = () => mix3(PAL.wood, PAL.woodL, R()), glass = () => () => C3(0xffd8a0);
   for (const s of [1, -1]) { K.bx(W + 0.4, FH, 0.42, PAL.stone, { y: FH / 2, z: s * D / 2, j: 0.06 }); K.bx(0.42, FH, D, PAL.stone, { x: s * W / 2, y: FH / 2, j: 0.06 }); }   // 牆基
+  // 2026-12-14（使用者：木板不能彎）：木頭零件 j＝0（不再逐頂點亂數扭曲，原本板面不平 2～4 cm），手作感只留整塊的小角度旋轉；
+  //   板縫 3.5 cm → 1 cm（bh×0.97），後面補一層暗色內牆板擋住透光（像填縫）
   const nb = 7, bh = WH / nb;
   for (let k = 0; k < nb; k++) { const y = FH + bh * (k + 0.5);
-    for (const s of [1, -1]) { K.bx(W + 0.25, bh * 0.9, 0.16, wood(), { y, z: s * (D / 2 - 0.06), rz: (R() - 0.5) * 0.012, j: 0.02, y0: 0 }); K.bx(0.16, bh * 0.9, D + 0.25, wood(), { x: s * (W / 2 - 0.06), y, rx: (R() - 0.5) * 0.012, j: 0.02, y0: 0 }); } }
-  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const hh = (APEX - TOP) / 4; K.bx(W * (1 - (k + 0.6) / 4.2), hh * 0.9, 0.14, wood(), { y: TOP + hh * (k + 0.5), z: s * (D / 2 - 0.07), j: 0.02, y0: 0 }); }   // 山牆
+    for (const s of [1, -1]) { K.bx(W + 0.25, bh * 0.97, 0.16, wood(), { y, z: s * (D / 2 - 0.06), rz: (R() - 0.5) * 0.012, j: 0, y0: 0 }); K.bx(0.16, bh * 0.97, D + 0.25, wood(), { x: s * (W / 2 - 0.06), y, rx: (R() - 0.5) * 0.012, j: 0, y0: 0 }); } }
+  for (const s of [1, -1]) { K.bx(W - 0.1, WH, 0.05, mul(PAL.woodD, 0.6), { y: FH + WH / 2, z: s * (D / 2 - 0.15), j: 0 }); K.bx(0.05, WH, D - 0.1, mul(PAL.woodD, 0.6), { x: s * (W / 2 - 0.15), y: FH + WH / 2, j: 0 }); }   // 內牆板（填縫）
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const hh = (APEX - TOP) / 4; K.bx(W * (1 - (k + 0.6) / 4.2), hh * 0.97, 0.14, wood(), { y: TOP + hh * (k + 0.5) - 0.01, z: s * (D / 2 - 0.07), j: 0, y0: 0 }); }   // 山牆
   const run = W / 2 + OV, ta = (APEX - TOP) / (W / 2), a = Math.atan(ta), L = run / Math.cos(a), eave = APEX - run * ta, PD = (D + 0.9) / 3;
   for (const s of [1, -1]) for (let p = 0; p < 3; p++) { const zc = -(D + 0.9) / 2 + (p + 0.5) * PD;
     if (s === -1 && p === 0) {   // 塌掉的一塊：只剩半片往下垂，露出兩根椽
-      K.bx(L * 0.55, 0.12, PD - 0.05, PAL.roof, { rz: -s * (a + 0.42), x: s * run * 0.32, y: (APEX + eave) / 2 + 0.25, z: zc, j: 0.03 });
-      for (const dz of [-0.45, 0.45]) K.bx(L, 0.09, 0.09, PAL.woodD, { rz: -s * a, x: s * run / 2, y: (APEX + eave) / 2 - 0.02, z: zc + dz, j: 0.01 });
+      K.bx(L * 0.55, 0.12, PD - 0.05, PAL.roof, { rz: -s * (a + 0.42), x: s * run * 0.32, y: (APEX + eave) / 2 + 0.25, z: zc, j: 0 });
+      for (const dz of [-0.45, 0.45]) K.bx(L, 0.16, 0.08, PAL.woodD, { rz: -s * a, x: s * run / 2, y: (APEX + eave) / 2 - 0.02, z: zc + dz, j: 0 });   // 椽 8×16（原 9×9 偏細）
       continue; }
-    K.bx(L + 0.12, 0.13, PD - 0.04, PAL.roof, { rz: -s * a + (R() - 0.5) * 0.03, x: s * run / 2, y: (APEX + eave) / 2 + 0.08, z: zc, j: 0.03 }); }
-  K.bx(0.22, 0.2, D + 1.0, PAL.woodD, { y: APEX + 0.12, j: 0.02 });
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.bx(0.22, WH + 0.05, 0.22, PAL.woodD, { x: x * W / 2, y: FH + WH / 2, z: z * D / 2, j: 0.02 });
-  K.bx(1.0, 1.95, 0.08, mul(PAL.woodD, 0.85), { y: FH + 0.975, z: D / 2 + 0.06, j: 0.01 }); K.bx(1.26, 0.14, 0.14, PAL.woodD, { y: FH + 2.02, z: D / 2 + 0.07, j: 0.01 });
-  for (const x of [-0.56, 0.56]) K.bx(0.12, 2.0, 0.14, PAL.woodD, { x, y: FH + 1.0, z: D / 2 + 0.07, j: 0.01 });
+    K.bx(L + 0.12, 0.13, PD - 0.04, PAL.roof, { rz: -s * a + (R() - 0.5) * 0.03, x: s * run / 2, y: (APEX + eave) / 2 + 0.08, z: zc, j: 0 }); }
+  K.bx(0.22, 0.2, D + 1.0, PAL.woodD, { y: APEX + 0.12, j: 0 });
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.bx(0.22, WH + 0.05, 0.22, PAL.woodD, { x: x * W / 2, y: FH + WH / 2, z: z * D / 2, j: 0 });   // 角柱（牆角收邊）
+  K.bx(1.0, 1.95, 0.08, mul(PAL.woodD, 0.85), { y: FH + 0.975, z: D / 2 + 0.06, j: 0 }); K.bx(1.26, 0.14, 0.14, PAL.woodD, { y: FH + 2.02, z: D / 2 + 0.07, j: 0 });   // 門＋門楣
+  for (const x of [-0.56, 0.56]) K.bx(0.12, 2.0, 0.14, PAL.woodD, { x, y: FH + 1.0, z: D / 2 + 0.07, j: 0 });   // 門框
   const win = (x, y, z, ry) => { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-    for (const [w, h, d, px, py] of [[0.98, 0.1, 0.12, 0, 0.42], [0.98, 0.1, 0.14, 0, -0.42], [0.1, 0.84, 0.12, -0.44, 0], [0.1, 0.84, 0.12, 0.44, 0], [0.05, 0.76, 0.06, 0, 0], [1.1, 0.07, 0.22, 0, -0.5]]) K.bx(w, h, d, PAL.woodD, { x: px, y: py, z: 0.04, m, j: 0.008 });
+    for (const [w, h, d, px, py] of [[0.98, 0.1, 0.12, 0, 0.42], [0.98, 0.1, 0.14, 0, -0.42], [0.1, 0.84, 0.12, -0.44, 0], [0.1, 0.84, 0.12, 0.44, 0], [0.05, 0.76, 0.06, 0, 0], [1.1, 0.07, 0.22, 0, -0.5]]) K.bx(w, h, d, PAL.woodD, { x: px, y: py, z: 0.04, m, j: 0 });   // 窗框、窗台（不扭曲）
     KG.bx(0.8, 0.76, 0.02, 0, { z: -0.02, m, j: 0, jt: 0, fn: glass() }); glows.push({ l: new V3(0, 0, 0.2).applyMatrix4(m), s: 1.5, c: [0.45, 0.3, 0.16], f: 0.3 }); };
   win(-1.55, FH + 1.3, D / 2 + 0.03, 0); win(1.55, FH + 1.3, D / 2 + 0.03, 0); win(W / 2 + 0.03, FH + 1.3, 0.3, Math.PI / 2);
   { let y = 0; const cx = -(W / 2 + 0.34), cz = -0.7; for (const [w, h] of [[0.86, 1.4], [0.78, 1.5], [0.72, 1.4], [0.66, 1.0], [0.6, 0.9]]) { if (y + h > APEX + 0.9) break; K.bx(w, h, w, PAL.stone, { x: cx + (R() - 0.5) * 0.06, y: y + h / 2, z: cz + (R() - 0.5) * 0.06, ry: (R() - 0.5) * 0.15, j: 0.05 }); y += h; }
     K.bx(0.72, 0.12, 0.72, PAL.stoneD, { x: cx, y: y + 0.06, z: cz, j: 0.03 }); }
   K.bx(1.8, 0.2, 0.95, PAL.stone, { y: 0.1, z: D / 2 + 0.6, j: 0.05 }); K.bx(1.5, 0.4, 0.5, PAL.stone, { y: 0.2, z: D / 2 + 0.38, j: 0.05 });
   const ironFn = (x, y, z, nx, ny) => mul(PAL.iron, ny > 0.6 ? 1.3 : 1);
-  for (const x of [-0.92, 0.92]) { K.bx(0.04, 0.22, 0.04, 0, { x, y: FH + 2.0, z: D / 2 + 0.1, fn: ironFn, j: 0 }); K.bx(0.2, 0.03, 0.2, 0, { x, y: FH + 1.82, z: D / 2 + 0.25, fn: ironFn, j: 0 });
+  // 壁燈（2026-12-14：原本燈離牆 15 cm、只有一根不相連的鐵桿 → 加牆上的鐵板＋水平橫臂吊住燈頂；玻璃上下各接到底盤和燈罩）
+  for (const x of [-0.92, 0.92]) { K.bx(0.08, 0.3, 0.03, 0, { x, y: FH + 2.1, z: D / 2 + 0.03, fn: ironFn, j: 0 }); K.bx(0.03, 0.03, 0.3, 0, { x, y: FH + 2.19, z: D / 2 + 0.17, fn: ironFn, j: 0 });
+    K.bx(0.2, 0.03, 0.2, 0, { x, y: FH + 1.82, z: D / 2 + 0.25, fn: ironFn, j: 0 });
     K.cy(0, 0.15, 0.13, 4, 0, { x, y: FH + 2.13, z: D / 2 + 0.25, ry: Math.PI / 4, fn: ironFn, j: 0 });
-    KG.bx(0.13, 0.2, 0.13, 0, { x, y: FH + 1.95, z: D / 2 + 0.25, j: 0, jt: 0, fn: glass() });
+    KG.bx(0.13, 0.25, 0.13, 0, { x, y: FH + 1.952, z: D / 2 + 0.25, j: 0, jt: 0, fn: glass() });
     glows.push({ l: new V3(x, FH + 1.95, D / 2 + 0.25), s: 1.3, c: [0.9, 0.55, 0.25], f: 1 }); pools.push({ l: new V3(x * 0.5, 0, D / 2 + 1.0), s: 4.0, c: [0.3, 0.2, 0.1] }); }
   return { solid: merge(S), glass: merge(G), glows, pools };
 }
@@ -305,7 +322,7 @@ function skyMesh(map, fogC, sun, U, cloud, mobile) {
 
 // =================== 主函式 ===================
 export function buildForest(scene, opts = {}) {
-  const mobile = !!opts.mobile, R = rng(opts.seed ?? 12345), N = Noise((opts.seed ?? 12345) * 7 + 3), shadows = !!opts.shadows && !mobile, TIME = { value: 0 }, texs = [];
+  const mobile = !!opts.mobile, DL = Math.max(0, Math.min(3, opts.detail ?? (mobile ? 1 : 2))), Q = (...v) => v[DL], R = rng(opts.seed ?? 12345), N = Noise((opts.seed ?? 12345) * 7 + 3), shadows = !!opts.shadows && !mobile, TIME = { value: 0 }, texs = [];
   const root = new THREE.Group(); root.name = 'forest2'; scene.add(root);
   const FOGC = new THREE.Color(0x272b34), fog = new THREE.Fog(FOGC.getHex(), 10, 88), SUN = new V3(-0.62, 0.13, -0.77).normalize();
   const skyT = genSky(mobile ? 256 : 512, mobile ? 128 : 256, SUN), radT = genRadial(32); texs.push(skyT, radT);
@@ -313,7 +330,7 @@ export function buildForest(scene, opts = {}) {
   const M = p => { if (mobile) { const q = { ...p }; delete q.roughness; delete q.metalness; return new THREE.MeshLambertMaterial(q); } return new THREE.MeshStandardMaterial(p); };
   const mFlat = M({ vertexColors: true, flatShading: true, roughness: 0.93 });
   const mTree = addWind(M({ vertexColors: true, flatShading: true, roughness: 0.92 }), 0.035, 'clamp(position.y / 10.0, 0.0, 1.0)', TIME);
-  const mGrass = addWind(M({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), 0.05, 'position.y * 2.0', TIME, true);
+  const mGrass = SS.grassMaterial(M({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), TIME, SUN, 0xffb07a, 0.45);   // 草葉：風（高度平方）＋逆光透光＋雙面不翻法線
   const mIron = M({ vertexColors: true, flatShading: true, roughness: 0.6, metalness: 0.55 });
   const mGlow = new THREE.MeshBasicMaterial({ vertexColors: true }), mLampG = new THREE.MeshBasicMaterial({ color: 0xffdca8 });
   const castAll = [], recv = []; const add = (o, cast) => { root.add(o); if (cast) castAll.push(o); return o; };
@@ -322,7 +339,9 @@ export function buildForest(scene, opts = {}) {
   // 效能：同一個材質不能同時給一般 Mesh 和 InstancedMesh 用（three.js 每畫一次就要在兩種著色器之間重新比對一次，每格好幾次）→ InstancedMesh 用自己的一份（設定完全一樣，畫面不變）
   const instMat = new Map(), ownMat = m => { if (m !== mFlat) return m; let c = instMat.get(m); if (!c) instMat.set(m, c = m.clone()); return c; };
   const inst = (geo, material, list, cols, cast) => { const im = new THREE.InstancedMesh(geo, ownMat(material), Math.max(1, list.length)); list.forEach((m, i) => im.setMatrixAt(i, m)); if (cols) cols.forEach((c, i) => im.setColorAt(i, c)); im.count = list.length; im.computeBoundingSphere(); return add(im, cast); };
-  const gy = groundY;
+  // 2026-12-14：地面網格是三角形線性內插，跟 groundY 雜訊在大格子（遠處 3～4.6 m 一格）裡差好幾公分 → 東西放在 groundY 上會懸空。
+  //   地面建好後 gy 換成「查實際地面三角形」的精確高度；gm(x, z, r)＝底面一圈（半徑 r）最低的地面，坡地上整個底面都插進土裡
+  let gy = groundY; const gm = (x, z, r) => Math.min(gy(x, z), gy(x + r, z), gy(x - r, z), gy(x, z + r), gy(x, z - r));
   // ---- 地標位置（四個方向）＋不放樹的範圍 ----
   const SWORD = { x: -5.8, z: 13 }, BRZ_B = { x: -3.9, z: 10.4 }, RUIN = { x: -15.5, z: -1 }, BRZ_L = { x: -12.4, z: -1.2 }, TOWER = { x: -15, z: -62 }, DEADBIG = { x: 8, z: 18.5 };
   const BRZ_X = [{ x: -6.2, z: -14.5 }, { x: 11, z: 0.4 }, { x: 7.4, z: 10.2 }, { x: -8.4, z: 8.4 }, { x: -9.6, z: -9.4 }];   // 另外五個火盆：前方路邊、東、東南、西南、西北（每個方向都有 L>80 的焦點光，A §18-1）
@@ -333,14 +352,14 @@ export function buildForest(scene, opts = {}) {
   // ---- 樹：成群（3～7 棵一群），群之間留空地（A §7-4）----
   const trees = [];   // [x, z, 大小, 造型]
   { const tooClose = (x, z, r) => trees.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < r * r);
-    const groups = mobile ? 44 : 64;
+    const groups = Q(32, 44, 64, 80);   // 畫質：低／中／高／極高（中＝舊手機版、高＝舊電腦版）
     for (let gI = 0; gI < groups; gI++) { let cx, cz, ok = false; for (let t = 0; t < 40 && !ok; t++) { const a = R() * TAU, r = 7 + Math.pow(R(), 0.8) * 52; cx = Math.cos(a) * r; cz = Math.sin(a) * r; ok = free(cx, cz, 1) && !(open(cx, cz) && R() < 0.6); }
       if (!ok) continue; const n = 3 + ((R() * 5) | 0);
       for (let k = 0; k < n; k++) { const a = R() * TAU, r = k ? 1.6 + R() * 3.6 : 0, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!free(x, z, 0.9) || combat(x, z) || tooClose(x, z, 1.5)) continue;
         trees.push([x, z, 0.75 + R() * 0.6, R() < 0.12 ? 2 : R() < 0.35 ? 1 : 0]); } }
-    for (let i = 0; i < (mobile ? 70 : 130); i++) { const a = R() * TAU, r = 58 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 1) || (open(x, z) && R() < 0.4) || tooClose(x, z, 2.2)) continue; trees.push([x, z, 0.9 + R() * 0.6, R() < 0.3 ? 1 : 0]); }   // 遠處的林牆
+    for (let i = 0; i < Q(45, 70, 130, 170); i++) { const a = R() * TAU, r = 58 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 1) || (open(x, z) && R() < 0.4) || tooClose(x, z, 2.2)) continue; trees.push([x, z, 0.9 + R() * 0.6, R() < 0.3 ? 1 : 0]); }   // 遠處的林牆
   }
-  const deads = [[DEADBIG.x, DEADBIG.z, 1.55]]; for (let i = 0; i < (mobile ? 6 : 10); i++) { for (let t = 0; t < 30; t++) { const a = R() * TAU, r = 9 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 0.8) && !combat(x, z)) { deads.push([x, z, 0.7 + R() * 0.4]); break; } } }
+  const deads = [[DEADBIG.x, DEADBIG.z, 1.55]]; for (let i = 0; i < Q(4, 6, 10, 14); i++) { for (let t = 0; t < 30; t++) { const a = R() * TAU, r = 9 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 0.8) && !combat(x, z)) { deads.push([x, z, 0.7 + R() * 0.4]); break; } } }
   // ---- 光池（烤進地面頂點色＋地上的硬邊光圈）----
   const pools = [], glows = [], BAKE = [];   // BAKE：[x, z, 半徑, 強度]
   const lampLit = LAMPS.map((L, i) => !(i === 5 || i === 15));   // 兩盞熄掉的燈（歪的、不亮：歲月感，A §11 路燈）
@@ -349,7 +368,7 @@ export function buildForest(scene, opts = {}) {
   { const cr = Math.cos(CAB.ry), sr = Math.sin(CAB.ry), lz = CAB.D / 2 + 1.0; BAKE.push([CAB.x + lz * sr, CAB.z + lz * cr, 4.0, 0.6]); }
   // ---- 地面：切面地形（非等距的格子，玩家附近 0.9～1.5 公尺一格、遠處越來越大），每一面一個顏色：泥土／橄欖灰草地／路／營地灰；樹下暗（遮蔽）、光池暖 ----
   { const axis = (lim, steps) => { const a = [0]; let x = 0; const last = steps[steps.length - 1]; while (x < lim) { const s = steps.find(v => x < v[0]); x += s ? s[1] : last[1] * (1 + (x - last[0]) / 16); a.push(Math.min(x, lim)); } return [...a.slice(1).map(v => -v).reverse(), ...a]; };
-    const xs = axis(160, mobile ? [[7, 1.2], [45, 2.6], [70, 3.6]] : [[7, 0.9], [45, 1.5], [70, 2.4]]), zs = axis(160, mobile ? [[50, 2.2], [75, 3.4]] : [[60, 1.4], [80, 2.4]]), nx = xs.length, nz = zs.length;
+    const xs = axis(160, Q([[7, 1.6], [45, 3.4], [70, 4.6]], [[7, 1.2], [45, 2.6], [70, 3.6]], [[7, 0.9], [45, 1.5], [70, 2.4]], [[7, 0.7], [45, 1.1], [70, 1.8]])), zs = axis(160, Q([[50, 3.0], [75, 4.4]], [[50, 2.2], [75, 3.4]], [[60, 1.4], [80, 2.4]], [[60, 1.05], [80, 1.8]])), nx = xs.length, nz = zs.length;
     const V = new Float32Array(nx * nz * 3);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let x = xs[i], z = zs[j];
       if (i > 0 && i < nx - 1) x += (R() - 0.5) * 0.4 * Math.min(xs[i] - xs[i - 1], xs[i + 1] - xs[i]); if (j > 0 && j < nz - 1) z += (R() - 0.5) * 0.4 * Math.min(zs[j] - zs[j - 1], zs[j + 1] - zs[j]);
@@ -364,31 +383,32 @@ export function buildForest(scene, opts = {}) {
       if (dc < 4.6) c = mix3(c, dc < 1.4 ? PAL.ash : PAL.pathD, sstep(4.6, 3.2, dc + (N.n(x * 2, z * 2) - 0.5)));
       c = mul(c, ao(x, z));
       for (const [bx, bz, br, bs] of BAKE) { const d = Math.hypot(x - bx, z - bz); if (d < br) { const k = Math.pow(1 - d / br, 1.6) * bs; c = [c[0] + PAL.warm[0] * k * 0.22, c[1] + PAL.warm[1] * k * 0.22, c[2] + PAL.warm[2] * k * 0.22]; } }
-      return mul(c, 1.3); };
+      c = mul(c, SS.SOFT.forest.groundMul); const lu = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; return mix3(c, [lu, lu, lu], SS.SOFT.forest.groundGray); };   // 背景淡化：抬一點亮度、去彩度（原 ×1.3）
     const P = new Float32Array((nx - 1) * (nz - 1) * 18), C = new Float32Array(P.length), Nn = new Float32Array(P.length), a = new V3(), b = new V3(), c = new V3(), e1 = new V3(), e2 = new V3(), nn = new V3(); let o = 0;
     const tri = (ia, ib, ic) => { a.fromArray(V, ia * 3); b.fromArray(V, ib * 3); c.fromArray(V, ic * 3); nn.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize(); if (nn.y < 0) { const t = b.clone(); b.copy(c); c.copy(t); nn.negate(); }
-      const cl = faceCol((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3), k = 1 + (R() * 2 - 1) * 0.11;
+      const cl = faceCol((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3), k = 1 + (R() * 2 - 1) * SS.SOFT.forest.groundJit[DL];   // 每面亂數 ±11% → ±6%（大色塊雜訊少一點）
       for (const p of [a, b, c]) { P[o] = p.x; P[o + 1] = p.y; P[o + 2] = p.z; Nn[o] = nn.x; Nn[o + 1] = nn.y; Nn[o + 2] = nn.z; C[o] = cl[0] * k; C[o + 1] = cl[1] * k; C[o + 2] = cl[2] * k; o += 3; } };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const A = j * nx + i, B = A + 1, Cc = A + nx, D = Cc + 1; if (R() < 0.5) { tri(A, Cc, B); tri(B, Cc, D); } else { tri(A, Cc, D); tri(A, D, B); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-    const gm = add(new THREE.Mesh(g, mFlat)); gm.receiveShadow = shadows; gm.frustumCulled = false; recv.push(gm); }
+    const gmh = add(new THREE.Mesh(g, mFlat)); gmh.receiveShadow = shadows; gmh.frustumCulled = false; recv.push(gmh); gy = groundSampler(P); }
   // ---- 天空 ----
   add(skyMesh(skyT, FOGC, SUN, TIME, null, mobile));
   // ---- 樹（InstancedMesh：每種造型一次畫完；樹幹＋樹冠合併成一個幾何）----
-  { const kinds = mobile ? [spruceGeo(R, 10, 3, 6, 0), spruceGeo(R, 11, 4, 6, 1), spruceGeo(R, 9.5, 3, 6, 2)] : [spruceGeo(R, 10, 4, 7, 0), spruceGeo(R, 11.5, 5, 7, 1), spruceGeo(R, 10, 4, 7, 2)];
-    kinds.forEach((G, kI) => { const mt = [], ct = []; for (const [x, z, k, kd] of trees) { if (kd !== kI) continue; mt.push(mat(x, gy(x, z) - 0.05, z, R() * TAU, k, k * (0.88 + R() * 0.25), k, (R() - 0.5) * 0.05, (R() - 0.5) * 0.05));
+  { const kinds = Q([spruceGeo(R, 10, 3, 5, 0), spruceGeo(R, 11, 3, 5, 1), spruceGeo(R, 9.5, 3, 5, 2)], [spruceGeo(R, 10, 3, 6, 0), spruceGeo(R, 11, 4, 6, 1), spruceGeo(R, 9.5, 3, 6, 2)],
+      [spruceGeo(R, 10, 4, 7, 0), spruceGeo(R, 11.5, 5, 7, 1), spruceGeo(R, 10, 4, 7, 2)], [spruceGeo(R, 10, 5, 9, 0), spruceGeo(R, 11.5, 6, 9, 1), spruceGeo(R, 10, 5, 9, 2)]);
+    kinds.forEach((G, kI) => { const mt = [], ct = []; for (const [x, z, k, kd] of trees) { if (kd !== kI) continue; mt.push(mat(x, gm(x, z, 0.2 * k) - 0.05, z, R() * TAU, k, k * (0.88 + R() * 0.25), k, (R() - 0.5) * 0.05, (R() - 0.5) * 0.05));
       const v = 0.82 + R() * 0.3, h = R(); ct.push(col.setRGB(v * (0.97 + h * 0.06), v, v * (1.03 - h * 0.08)).clone()); }
       inst(G, mTree, mt, ct, true); }); }
-  inst(deadGeo(R), mTree, deads.map(([x, z, k]) => mat(x, gy(x, z) - 0.05, z, R() * TAU, k, k, k, (R() - 0.5) * 0.12, (R() - 0.5) * 0.12)), null, true);
+  inst(deadGeo(R), mTree, deads.map(([x, z, k]) => mat(x, gm(x, z, 0.35 * k) - 0.06, z, R() * TAU, k, k, k, (R() - 0.5) * 0.12, (R() - 0.5) * 0.12)), null, true);
   // ---- 石頭（成群）、圓木、樹樁 ----
   const rocksS = [], rocksB = [], logs = [], stumps = [];
-  for (let gI = 0; gI < (mobile ? 14 : 24); gI++) { let cx = 0, cz = 0, ok = false; for (let t = 0; t < 30 && !ok; t++) { const a = R() * TAU, r = 6 + R() * 50; cx = Math.cos(a) * r; cz = Math.sin(a) * r; ok = free(cx, cz, 0.3); } if (!ok) continue;
+  for (let gI = 0; gI < Q(10, 14, 24, 30); gI++) { let cx = 0, cz = 0, ok = false; for (let t = 0; t < 30 && !ok; t++) { const a = R() * TAU, r = 6 + R() * 50; cx = Math.cos(a) * r; cz = Math.sin(a) * r; ok = free(cx, cz, 0.3); } if (!ok) continue;
     const n = 3 + ((R() * 5) | 0); for (let k = 0; k < n; k++) { const x = cx + (R() - 0.5) * 3.4, z = cz + (R() - 0.5) * 3.4; if (!free(x, z, 0)) continue; let s = (k ? 0.25 + Math.pow(R(), 2) * 0.8 : 0.8 + R() * 0.8); if (combat(x, z)) s = Math.min(s, 0.35);
-      (s > 0.85 ? rocksB : rocksS).push(mat(x, gy(x, z) - 0.04, z, R() * TAU, s * (0.9 + R() * 0.4), s, s * (0.9 + R() * 0.4))); } }
-  for (let i = 0; i < (mobile ? 30 : 60); i++) { const z = (R() * 2 - 1) * 50, x = (R() < 0.5 ? -1 : 1) * (pathW(z) - 0.2 + R() * 1.4); if (Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || Math.abs(z - 3) < 1) continue;   // 路邊的小碎石
-    const k = 0.06 + Math.pow(R(), 2) * 0.16; rocksS.push(mat(x, -0.03, z, R() * TAU, k * 1.3, k, k)); }
-  for (let i = 0; i < (mobile ? 10 : 18); i++) { for (let t = 0; t < 20; t++) { const a = R() * TAU, r = 8 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 1.4) || combat(x, z)) continue; logs.push(mat(x, gy(x, z), z, R() * TAU, 0.75 + R() * 0.5)); break; } }
-  for (let i = 0; i < (mobile ? 10 : 18); i++) { for (let t = 0; t < 20; t++) { const a = R() * TAU, r = 7 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 0.5) || combat(x, z)) continue; const k = 0.7 + R() * 0.6; stumps.push(mat(x, gy(x, z) - 0.05, z, R() * TAU, k)); break; } }
+      (s > 0.85 ? rocksB : rocksS).push(mat(x, gm(x, z, 0.6 * s) - 0.04 - 0.08 * s, z, R() * TAU, s * (0.9 + R() * 0.4), s, s * (0.9 + R() * 0.4))); } }
+  for (let i = 0; i < Q(20, 30, 60, 80); i++) { const z = (R() * 2 - 1) * 50, x = (R() < 0.5 ? -1 : 1) * (pathW(z) - 0.2 + R() * 1.4); if (Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || Math.abs(z - 3) < 1) continue;   // 路邊的小碎石
+    const k = 0.06 + Math.pow(R(), 2) * 0.16; rocksS.push(mat(x, gm(x, z, k) - 0.02 - 0.08 * k, z, R() * TAU, k * 1.3, k, k)); }
+  for (let i = 0; i < Q(7, 10, 18, 24); i++) { for (let t = 0; t < 20; t++) { const a = R() * TAU, r = 8 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 1.4) || combat(x, z)) continue; const ry = R() * TAU, k = 0.75 + R() * 0.5, ex = Math.cos(ry) * 1.6 * k, ez = -Math.sin(ry) * 1.6 * k; logs.push(mat(x, Math.min(gm(x, z, 0.3), gm(x + ex, z + ez, 0.3), gm(x - ex, z - ez, 0.3)) - 0.03, z, ry, k)); break; } }   // 兩端都量地面（坡地上不懸空）
+  for (let i = 0; i < Q(7, 10, 18, 24); i++) { for (let t = 0; t < 20; t++) { const a = R() * TAU, r = 7 + R() * 45, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 0.5) || combat(x, z)) continue; const k = 0.7 + R() * 0.6; stumps.push(mat(x, gm(x, z, 0.5 * k) - 0.05, z, R() * TAU, k)); break; } }
   // ---- 營火：切面石圈、燒黑的木柴塔＋灰燼、火焰 shader、火星、會閃的火光、四根圓木椅 ----
   const camp = new THREE.Group(); camp.position.set(CAMP.x, 0, CAMP.z); root.add(camp); let fireL, embers;
   { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * 0.2, k = 0.22 + R() * 0.08; rocksS.push(mat(CAMP.x + Math.cos(a) * 0.85, -0.04, CAMP.z + Math.sin(a) * 0.85, R() * TAU, k * 1.15, k * 0.85, k)); }
@@ -424,19 +444,23 @@ export function buildForest(scene, opts = {}) {
     for (const o of C.glows) glows.push({ p: cab.localToWorld(o.l.clone()).toArray(), s: o.s, c: o.c, f: o.f }); for (const o of C.pools) { const w = cab.localToWorld(o.l.clone()); pools.push({ p: [w.x, 0.03, w.z], s: o.s, c: o.c }); }
     if (!mobile) { const l = new THREE.PointLight(0xffb060, 5, 10, 1.5); l.position.set(0, 2.4, CAB.D / 2 + 1.3); cab.add(l); cab.userData.light = l; } }
   // 柵欄：從木屋兩邊各往外排一段（跟舊版同一個位置公式）；兩格缺掉、一格歪倒
-  { const L = [], K = Kit(R, L); K.bx(0.14, 1.15, 0.14, PAL.woodD, { x: -1.02, y: 0.55, j: 0.03 }); K.bx(0.14, 1.1, 0.14, PAL.woodD, { x: 1.02, y: 0.53, j: 0.03 });
-    K.bx(2.15, 0.1, 0.08, PAL.wood, { y: 0.42, z: 0.06, rz: 0.03, j: 0.02 }); K.bx(2.15, 0.1, 0.08, PAL.wood, { y: 0.86, z: 0.06, rz: -0.035, j: 0.02 });
-    const g = merge(L), mt = [], cr = Math.cos(CAB.ry), sr = Math.sin(CAB.ry);
-    for (let i = 0; i < 12; i++) { if (i === 3 || i === 9) continue; const lx = (i < 6 ? -1 : 1) * (3.7 + (i % 6) * 2.1), lz = 1.2 + Math.sin(i * 1.7) * 0.25, x = CAB.x + lx * cr + lz * sr, z = CAB.z - lx * sr + lz * cr;
-      mt.push(mat(x, gy(x, z), z, CAB.ry + Math.sin(i * 2.3) * 0.07, 1, 1, 1, i === 7 ? 0.5 : 0, Math.sin(i * 3.1) * 0.04)); }
-    inst(g, mFlat, mt, null, true); }
+  // 2026-12-14：立柱往下延伸 0.5 m 埋進土裡（原本只埋 2.5 cm）；相鄰兩段共用立柱（原本交界處兩根柱只差 6 cm）→ 每段只帶左邊一根，
+  //   一排的最後一段（右邊沒有下一段）另外補一根；木頭零件不扭曲（j＝0），柱頂斜切（防雨）
+  { const L = [], K = Kit(R, L), PL = [], KP = Kit(R, PL); K.bx(0.14, 1.65, 0.14, PAL.woodD, { x: -1.05, y: 0.3, j: 0 }); K.cy(0, 0.1, 0.1, 4, PAL.woodD, { x: -1.05, y: 1.17, ry: Math.PI / 4, j: 0 });
+    K.bx(2.2, 0.1, 0.08, PAL.wood, { y: 0.42, z: 0.09, rz: 0.03, j: 0 }); K.bx(2.2, 0.1, 0.08, PAL.wood, { y: 0.86, z: 0.09, rz: -0.035, j: 0 });
+    KP.bx(0.14, 1.6, 0.14, PAL.woodD, { x: 1.05, y: 0.28, j: 0 }); KP.cy(0, 0.1, 0.1, 4, PAL.woodD, { x: 1.05, y: 1.12, ry: Math.PI / 4, j: 0 });
+    const g = merge(L), mt = [], ends = [], cr = Math.cos(CAB.ry), sr = Math.sin(CAB.ry), has = i => i >= 0 && i < 12 && i !== 3 && i !== 9;
+    for (let i = 0; i < 12; i++) { if (!has(i)) continue; const lx = (i < 6 ? -1 : 1) * (3.7 + (i % 6) * 2.1), lz = 1.2 + Math.sin(i * 1.7) * 0.25, x = CAB.x + lx * cr + lz * sr, z = CAB.z - lx * sr + lz * cr;
+      const M4 = mat(x, gy(x, z), z, CAB.ry + Math.sin(i * 2.3) * 0.07, 1, 1, 1, i === 7 ? 0.5 : 0, Math.sin(i * 3.1) * 0.04); mt.push(M4);
+      const nxt = i < 6 ? i - 1 : i + 1; if (!(i < 6 ? nxt >= 0 && has(nxt) : nxt < 12 && has(nxt))) ends.push(M4); }   // 本地 +x 那一邊沒有下一段 → 補右柱
+    inst(g, mFlat, mt, null, true); inst(merge(PL), mFlat, ends, null, true); }
   // ---- 魂系地標（合併成一個模型一次畫完）：巨大斷劍、墓碑、殘牆、石拱、火盆、斷塔、插在地上的斷劍 ----
   const RU = [], RK = Kit(R, RU), EG = [], EK = Kit(R, EG), lights = [fireL], lampLs = [];
   const stoneFn = (x, y, z, nx, ny) => mul(mix3(PAL.stoneD, PAL.stone, hash3(x * 2, y * 2, z * 2)), (ny > 0.6 ? 1.15 : ny < -0.6 ? 0.55 : 1) * (y < 0.4 ? 0.7 : 1));
-  const brazier = (x, z) => { const y = gy(x, z); RK.cy(0.16, 0.24, 0.75, 5, PAL.stoneD, { x, y: y + 0.36, z, j: 0.03 }); RK.cy(0.5, 0.26, 0.34, 6, PAL.iron, { x, y: y + 0.88, z, j: 0.03, fn: (a, b, c, nx, ny) => mul(mix3(PAL.rust, PAL.iron, 0.5), ny > 0.5 ? 0.4 : 1) });
+  const brazier = (x, z) => { const y = gm(x, z, 0.25) - 0.02; RK.cy(0.16, 0.24, 0.75, 5, PAL.stoneD, { x, y: y + 0.36, z, j: 0.03 }); RK.cy(0.5, 0.26, 0.34, 6, PAL.iron, { x, y: y + 0.88, z, j: 0.03, fn: (a, b, c, nx, ny) => mul(mix3(PAL.rust, PAL.iron, 0.5), ny > 0.5 ? 0.4 : 1) });
     EK.cy(0.42, 0.42, 0.06, 6, 0, { x, y: y + 1.04, z, j: 0.04, jt: 0.25, fn: () => C3(0xffb868) });
     glows.push({ p: [x, y + 1.3, z], s: 2.8, c: [1.1, 0.6, 0.26], f: 1.4 }); pools.push({ p: [x, 0.03, z], s: 7.5, c: [0.3, 0.17, 0.08], f: 1 }); };
-  const grave = (x, z, ry, kind) => { const y = gy(x, z), m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.25, ry, (R() - 0.5) * 0.25)), new V3(1, 1, 1));
+  const grave = (x, z, ry, kind) => { const y = gm(x, z, 0.7) - 0.05, m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.25, ry, (R() - 0.5) * 0.25)), new V3(1, 1, 1));
     if (kind === 0) { RK.bx(0.62, 0.85, 0.16, 0, { y: 0.36, m, j: 0.03, fn: stoneFn }); RK.cy(0.31, 0.31, 0.16, 5, 0, { rx: Math.PI / 2, y: 0.78, m, j: 0.02, fn: stoneFn }); }
     else if (kind === 1) { RK.bx(0.16, 1.15, 0.14, 0, { y: 0.5, m, j: 0.02, fn: stoneFn }); RK.bx(0.62, 0.15, 0.14, 0, { y: 0.78, x: 0.04, m, rz: 0.05, j: 0.02, fn: stoneFn }); }
     else { RK.bx(0.55, 0.5, 0.2, 0, { y: 0.18, m, rz: 0.12, j: 0.06, fn: stoneFn }); }   // 斷掉的墓碑
@@ -455,51 +479,72 @@ export function buildForest(scene, opts = {}) {
     RK.bx(1.9, 0.2, 0.3, PAL.iron, { y: Lb + 0.1, m, j: 0.03, x: -0.12, rz: 0.04 }); RK.bx(0.5, 0.16, 0.26, PAL.rust, { y: Lb + 0.05, x: 0.95, rz: -0.5, m, j: 0.03 });   // 護手（一邊斷掉翹起）
     RK.cy(0.07, 0.08, 1.15, 5, PAL.woodD, { y: Lb + 0.78, m, j: 0.01 }); RK.cy(0.16, 0.16, 0.22, 6, PAL.iron, { y: Lb + 1.45, m, j: 0.02 });
     // 斷下來的那截劍身躺在地上
-    const m2 = new THREE.Matrix4().compose(new V3(SWORD.x + 2.2, gy(SWORD.x + 2.2, SWORD.z + 1.8) + 0.07, SWORD.z + 1.8), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.08, 0, 0.9)), new V3(1, 1, 1));
+    const m2 = new THREE.Matrix4().compose(new V3(SWORD.x + 2.2, gm(SWORD.x + 2.2, SWORD.z + 1.8, 0.8) + 0.03, SWORD.z + 1.8), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.08, 0, 0.9)), new V3(1, 1, 1));
     RK.bx(0.62, 1.6, 0.14, PAL.blade, { m: m2, j: 0.04, fn: (x, y, z, nx, ny) => Math.abs(nx) > 0.5 ? PAL.blade : PAL.bladeF });
     brazier(BRZ_B.x, BRZ_B.z);
     [[-8.6, 16.6, 0.3, 0], [-9.4, 13.2, 0.1, 1], [-7.6, 18.8, -0.2, 2], [-3.8, 17.8, 0.4, 0], [5.0, 12.0, -0.3, 1], [6.4, 13.4, -0.1, 0], [4.6, 14.6, 0.2, 2]].forEach(([x, z, ry, k]) => grave(x, z, ry, k));
     smallSword(-5.0, 18.6, 0.6, 0.2); smallSword(6.0, 11.4, -0.4, -0.25); }
   // 左方：倒塌的石牆（上緣參差）＋石拱（拱頂斷了一半）＋掉在地上的石塊＋火盆＋墓碑
   { const blk = (x, y, z, w, h, d, ry) => RK.bx(w, h, d, 0, { x, y, z, ry, j: 0.05, fn: stoneFn });
-    const wall = (z0, z1, x0, hMax, drop) => { const n = Math.round(Math.abs(z1 - z0) / 0.62); for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * (i + 0.5) / n, t = i / (n - 1 || 1), x = x0 + Math.sin(i * 1.3) * 0.05, h = hMax * (drop ? 1 - 0.75 * t : 0.25 + 0.75 * t) * (0.7 + R() * 0.45), y0 = gy(x, z);
-        let y = 0; let r = 0; while (y < h) { const bh = 0.38 + R() * 0.14; blk(x + (R() - 0.5) * 0.06, y0 + y + bh / 2, z, 0.55, bh, 0.6 + (r % 2) * 0.05, (R() - 0.5) * 0.08); y += bh; r++; } } };
+    const wall = (z0, z1, x0, hMax, drop) => { const n = Math.round(Math.abs(z1 - z0) / 0.62); for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * (i + 0.5) / n, t = i / (n - 1 || 1), x = x0 + Math.sin(i * 1.3) * 0.05, h = hMax * (drop ? 1 - 0.75 * t : 0.25 + 0.75 * t) * (0.7 + R() * 0.45), y0 = gm(x, z, 0.35);
+        let y = -0.08; let r = 0; while (y < h) { const bh = 0.38 + R() * 0.14; blk(x + (R() - 0.5) * 0.06, y0 + y + bh / 2, z, 0.55, bh, 0.6 + (r % 2) * 0.05, (R() - 0.5) * 0.08); y += bh - 0.06; r++; } } };   // 2026-12-14：每塊往下壓 6 cm（角的亂數抖動 ±3 cm，原本會留縫懸空）；第一塊埋進土 8 cm
     wall(RUIN.z - 7, RUIN.z - 1.9, RUIN.x, 2.4, false); wall(RUIN.z + 1.9, RUIN.z + 6, RUIN.x + 0.3, 2.0, true);
-    for (const dz of [-1.6, 1.6]) { const z = RUIN.z + dz, y0 = gy(RUIN.x, z); for (let k = 0; k < (dz < 0 ? 7 : 5); k++) blk(RUIN.x, y0 + 0.25 + k * 0.5, z, 0.8, 0.48, 0.8, (R() - 0.5) * 0.1); }
+    for (const dz of [-1.6, 1.6]) { const z = RUIN.z + dz, y0 = gm(RUIN.x, z, 0.45); for (let k = 0; k < (dz < 0 ? 7 : 5); k++) blk(RUIN.x, y0 + 0.22 + k * 0.5, z, 0.8, 0.56, 0.8, (R() - 0.5) * 0.1); }   // 拱腳：石塊 0.48→0.56 高（上下重疊 6 cm，原本每塊間 2 cm 縫）
     { const y0 = gy(RUIN.x, RUIN.z - 1.6) + 3.5; RK.bx(0.7, 0.5, 1.7, 0, { x: RUIN.x, y: y0 + 0.1, z: RUIN.z - 0.75, rx: -0.35, j: 0.06, fn: stoneFn }); }   // 拱頂（只剩一半，斜著）
-    for (let i = 0; i < 9; i++) { const x = RUIN.x + 1.2 + R() * 2.6, z = RUIN.z - 5 + R() * 10; if (Math.abs(z - RUIN.z) < 1.2) continue; const s = 0.35 + R() * 0.3; RK.bx(s * 1.2, s * 0.8, s, 0, { x, y: gy(x, z) + s * 0.3, z, ry: R() * 3, rx: (R() - 0.5) * 0.5, rz: (R() - 0.5) * 0.5, j: 0.05, fn: stoneFn }); }
+    for (let i = 0; i < 9; i++) { const x = RUIN.x + 1.2 + R() * 2.6, z = RUIN.z - 5 + R() * 10; if (Math.abs(z - RUIN.z) < 1.2) continue; const s = 0.35 + R() * 0.3; RK.bx(s * 1.2, s * 0.8, s, 0, { x, y: gm(x, z, 0.6 * s) + s * 0.25, z, ry: R() * 3, rx: (R() - 0.5) * 0.5, rz: (R() - 0.5) * 0.5, j: 0.05, fn: stoneFn }); }
     brazier(BRZ_L.x, BRZ_L.z);
     [[-10.4, 6.4, 1.2, 0], [-9.2, 7.4, 1.6, 1], [-11.4, 7.8, 1.4, 2]].forEach(([x, z, ry, k]) => grave(x, z, ry, k));
     smallSword(-11.6, -4.2, 1.3, 0.3); }
   // 路邊的殘牆兩段（前方 20 公尺以外）
-  for (const [x, z, n] of [[-5.6, -23, 4], [5.4, -35, 3]]) for (let i = 0; i < n; i++) { const zz = z + (i - n / 2) * 0.62, h = (0.5 + R() * 1.1) * (i === 0 || i === n - 1 ? 0.6 : 1); let y = 0; while (y < h) { const bh = 0.34 + R() * 0.12; RK.bx(0.5, bh, 0.6, 0, { x: x + (R() - 0.5) * 0.08, y: gy(x, zz) + y + bh / 2, z: zz, ry: (R() - 0.5) * 0.1, j: 0.05, fn: stoneFn }); y += bh; } }
+  for (const [x, z, n] of [[-5.6, -23, 4], [5.4, -35, 3]]) for (let i = 0; i < n; i++) { const zz = z + (i - n / 2) * 0.62, h = (0.5 + R() * 1.1) * (i === 0 || i === n - 1 ? 0.6 : 1); let y = -0.08; const y0 = gm(x, zz, 0.35); while (y < h) { const bh = 0.34 + R() * 0.12; RK.bx(0.5, bh, 0.6, 0, { x: x + (R() - 0.5) * 0.08, y: y0 + y + bh / 2, z: zz, ry: (R() - 0.5) * 0.1, j: 0.05, fn: stoneFn }); y += bh - 0.06; } }
   // 前方遠處：斷塔（六角、上緣崩壞），塔頂一扇暗暗的窗
   { const g = jit(new THREE.CylinderGeometry(1.75, 2.1, 9, 6, 3, true), 0.12), P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 4) P.setY(i, P.getY(i) - hash3(P.getX(i) * 5, 2, P.getZ(i) * 5) * 3.2);
-    g.translate(TOWER.x, gy(TOWER.x, TOWER.z) + 4.3, TOWER.z); RU.push(facet(g, stoneFn, R, 0.12));
-    for (let i = 0; i < 6; i++) { const a = R() * TAU, r = 2.6 + R() * 2, x = TOWER.x + Math.cos(a) * r, z = TOWER.z + Math.sin(a) * r, s = 0.5 + R() * 0.5; RK.bx(s * 1.3, s * 0.8, s, 0, { x, y: gy(x, z) + s * 0.3, z, ry: R() * 3, rz: (R() - 0.5) * 0.6, j: 0.06, fn: stoneFn }); }
+    g.translate(TOWER.x, gm(TOWER.x, TOWER.z, 2.1) + 4.3, TOWER.z); RU.push(facet(g, stoneFn, R, 0.12));
+    for (let i = 0; i < 6; i++) { const a = R() * TAU, r = 2.6 + R() * 2, x = TOWER.x + Math.cos(a) * r, z = TOWER.z + Math.sin(a) * r, s = 0.5 + R() * 0.5; RK.bx(s * 1.3, s * 0.8, s, 0, { x, y: gm(x, z, 0.7 * s) + s * 0.25, z, ry: R() * 3, rz: (R() - 0.5) * 0.6, j: 0.06, fn: stoneFn }); }
     glows.push({ p: [TOWER.x + 1.2, gy(TOWER.x, TOWER.z) + 5.2, TOWER.z + 1.5], s: 1.4, c: [0.5, 0.3, 0.14], f: 0.4 }); }
   for (const b of BRZ_X) brazier(b.x, b.z);
   smallSword(-4.3, -14.5, 0.4, -0.2); smallSword(4.6, -27, -0.8, 0.25);
   { const m = add(new THREE.Mesh(merge(RU), mFlat), true); m.receiveShadow = shadows; recv.push(m); m.layers.enable(1); add(new THREE.Mesh(merge(EG), mGlow)); }
   // ---- 路燈：沿著路每 14 公尺一盞、左右交錯；兩盞熄掉（歪）；燈罩發光＋光暈＋地上的光圈；桌機只給離起點最近的兩盞真的點光源 ----
-  { const mt = [], gc = []; LAMPS.forEach((L, i) => { const ry = L.side > 0 ? Math.PI : 0, lit = lampLit[i]; mt.push(mat(L.x, 0, L.z, ry, 1, 1, 1, lit ? 0 : 0.12, lit ? 0 : -0.08)); gc.push(col.setRGB(lit ? 1 : 0.06, lit ? 1 : 0.05, lit ? 1 : 0.05).clone()); if (!lit) return;
-      const lx = L.x + Math.cos(ry) * LANTERN.x; glows.push({ p: [lx, LANTERN.y, L.z], s: 1.5, c: [0.95, 0.6, 0.3], f: 1 }); pools.push({ p: [lx * 0.85, 0.03, L.z], s: 6.0, c: [0.26, 0.17, 0.09], f: 0.7 }); });
+  const lampY = LAMPS.map(L => gm(L.x, L.z, 0.2) - 0.02);   // 2026-12-14：路燈放在底座一圈最低的地面（原本一律 y＝0，坡地上懸空最多 9.8 cm）
+  { const mt = [], gc = []; LAMPS.forEach((L, i) => { const ry = L.side > 0 ? Math.PI : 0, lit = lampLit[i], ly = lampY[i]; mt.push(mat(L.x, ly, L.z, ry, 1, 1, 1, lit ? 0 : 0.12, lit ? 0 : -0.08)); gc.push(col.setRGB(lit ? 1 : 0.06, lit ? 1 : 0.05, lit ? 1 : 0.05).clone()); if (!lit) return;
+      const lx = L.x + Math.cos(ry) * LANTERN.x; glows.push({ p: [lx, LANTERN.y + ly, L.z], s: 1.5, c: [0.95, 0.6, 0.3], f: 1 }); pools.push({ p: [lx * 0.85, gy(lx * 0.85, L.z) + 0.03, L.z], s: 6.0, c: [0.26, 0.17, 0.09], f: 0.7 }); });
     inst(lampGeo(R), mIron, mt, null, true); inst(new THREE.BoxGeometry(0.15, 0.27, 0.15).translate(LANTERN.x, LANTERN.y, 0), mLampG, mt, gc);
-    if (!mobile) for (const L of LAMPS.filter(l => Math.abs(l.z + 5) < 9)) { const ry = L.side > 0 ? Math.PI : 0, l = new THREE.PointLight(0xffa458, 4, 12, 1.6); l.position.set(L.x + Math.cos(ry) * LANTERN.x, LANTERN.y - 0.1, L.z); root.add(l); lights.push(l); lampLs.push(l); } }
+    if (!mobile) for (const L of LAMPS.filter(l => Math.abs(l.z + 5) < 9)) { const ry = L.side > 0 ? Math.PI : 0, l = new THREE.PointLight(0xffa458, 4, 12, 1.6); l.position.set(L.x + Math.cos(ry) * LANTERN.x, LANTERN.y - 0.1 + lampY[LAMPS.indexOf(L)], L.z); root.add(l); lights.push(l); lampLs.push(l); } }
   if (cab.userData.light) lights.push(cab.userData.light);
   if (!mobile) for (const B of [BRZ_B, BRZ_L]) { const l = new THREE.PointLight(0xff8a3c, 3.2, 9, 1.6); l.position.set(B.x, gy(B.x, B.z) + 1.5, B.z); root.add(l); lights.push(l); }   // 後、左兩個火盆（只有桌機有真的光）
   glows.push({ p: [CAMP.x, 0.75, CAMP.z], s: 3.2, c: [0.55, 0.24, 0.08], f: 1.5 }); pools.push({ p: [CAMP.x, 0.03, CAMP.z], s: 9, c: [0.34, 0.16, 0.06], f: 1.2 });
   add(glowMesh(glows, false, fog, TIME)); add(glowMesh(pools, true, fog, TIME));
-  // ---- 草叢：成群（每群 5～14 叢），路中間、營火石圈、木屋裡面、前方戰鬥區不長 ----
-  { const inCab = (x, z) => { const dx = x - CAB.x, dz = z - CAB.z, lx = dx * Math.cos(CAB.ry) - dz * Math.sin(CAB.ry), lz = dx * Math.sin(CAB.ry) + dz * Math.cos(CAB.ry); return Math.abs(lx) < 3.3 && lz > -2.6 && lz < 3.6; };
+  // ---- 草葉（2026-12-14 使用者：草要一枝一枝、一片一片；vegetation_ground.md 第 5 節）----
+  //   0～R1 公尺：葉片幾何（每叢 N 片窄長條、2×段數−1 個三角形，根暗尖亮、10～20% 枯葉、隨機彎曲傾斜）；R1～R2：十字草卡片（貼圖執行期畫，0 下載；低畫質沒有）；更遠只留地面顏色
+  //   分布＝適合度：路中間踩實不長、路緣外 0～1 m 最茂密、雲杉樹冠下 ×0.15、石頭／樹樁／圓木旁 +50%、越遠越疏；營火、木屋、前方戰鬥區照舊不長
+  //   畫質（SOFT.grass.levels）：低 500 叢×8 片×1 三角形（≈4k）、中 900×12×3、高 1600×20×5、極高 2600×30×7；每種叢型一個 InstancedMesh
+  { const GL = SS.SOFT.grass.levels[DL], GS = SS.SOFT.grass;
+    const inCab = (x, z) => { const dx = x - CAB.x, dz = z - CAB.z, lx = dx * Math.cos(CAB.ry) - dz * Math.sin(CAB.ry), lz = dx * Math.sin(CAB.ry) + dz * Math.cos(CAB.ry); return Math.abs(lx) < 3.3 && lz > -2.6 && lz < 3.6; };
     const ok = (x, z) => Math.abs(x) > pathW(z) - 0.3 && Math.hypot(x - CAMP.x, z - CAMP.z) > 3.4 && !inCab(x, z) && !combat(x, z);
-    const gm = [], gc = []; const NG = mobile ? 70 : 150;
-    for (let i = 0; i < NG; i++) { let cx, cz, t = 0; do { if (R() < 0.5) { cz = (R() * 2 - 1) * 45; cx = (R() < 0.5 ? -1 : 1) * (pathW(cz) + R() * 5); } else { const a = R() * TAU, r = 4 + R() * 40; cx = Math.cos(a) * r; cz = Math.sin(a) * r; } } while (!ok(cx, cz) && ++t < 20); if (t >= 20) continue;
-      const n = 5 + ((R() * 10) | 0); for (let k = 0; k < n; k++) { const x = cx + (R() - 0.5) * 3, z = cz + (R() - 0.5) * 3; if (!ok(x, z)) continue; const s = 0.7 + R() * 0.8; gm.push(mat(x, gy(x, z) - 0.02, z, R() * TAU, s, s * (0.75 + R() * 0.5), s)); const v = 0.8 + R() * 0.35; gc.push(col.setRGB(v, v, v * 0.95).clone()); } }
-    inst(grassGeo(R), mGrass, gm, gc); }
-  inst(rockGeo(N, R, 0), mFlat, rocksS, null, true); inst(rockGeo(N, R, 1), mFlat, rocksB, null, true); const logIM = inst(logGeo(R), mFlat, logs, null, true); inst(stumpGeo(R), mFlat, stumps, null, true);
+    const cell = 6, tg = new Map(); for (const t of trees) { const k = `${Math.floor(t[0] / cell)},${Math.floor(t[1] / cell)}`; if (!tg.has(k)) tg.set(k, []); tg.get(k).push(t); }
+    const canopy = (x, z) => { let a = 1; const ci = Math.floor(x / cell), cj = Math.floor(z / cell); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const L = tg.get(`${ci + di},${cj + dj}`); if (L) for (const t of L) { const r = 2.6 * t[2], d = Math.hypot(x - t[0], z - t[1]); if (d < r) a *= 0.15 + 0.85 * (d / r) * (d / r); } } return a; };
+    const props = [...rocksB, ...stumps, ...logs].map(m => [m.elements[12], m.elements[14]]);
+    const suit = (x, z) => { if (!ok(x, z)) return 0; const e = Math.abs(x) - pathW(z); let s = e < 1.0 ? 1.6 : 1; s *= canopy(x, z); if (props.some(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 < 1.6)) s *= 1.5; return s; };
+    const sample = (n, r0, r1, fall) => { const out = []; for (let t = 0; t < n * 14 && out.length < n; t++) { const r = Math.sqrt(r0 * r0 + R() * (r1 * r1 - r0 * r0)), a = R() * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (R() < suit(x, z) / 2.4 * (1 - fall * ((r - r0) / (r1 - r0 || 1)) ** 2)) out.push([x, z, Math.abs(x) - pathW(z) < 1.0]); } return out; };
+    const base = new THREE.Color(...mul(mix3(PAL.grass, PAL.grassL, 0.6), 1.3)), dryCol = new THREE.Color(...mul(C3(0x6a5a3a), 0.75)), fogL = FOGC.clone();   // Color(hex) 已經是線性
+    const KIND = [{ hMin: 0.18, hMax: 0.42, rMax: 0.08, leanMax: 0.6, dry: GS.dry, w: 0.45 }, { hMin: 0.30, hMax: 0.62, rMax: 0.1, leanMax: 0.5, dry: 0.1, w: 0.2 },
+      { hMin: 0.08, hMax: 0.22, rMax: 0.06, leanMax: 0.65, dry: 0.1, w: 0.2 }, { hMin: 0.15, hMax: 0.38, rMax: 0.08, leanMax: 0.6, dry: 0.55, w: 0.15 }].slice(0, GL.kinds);
+    if (GL.kinds === 2) KIND[1] = { hMin: 0.1, hMax: 0.28, rMax: 0.07, leanMax: 0.6, dry: 0.3, w: 0.45 };   // 低畫質：一般＋矮枯兩種
+    const wsum = KIND.reduce((a, k) => a + k.w, 0), lists = KIND.map(() => [[], []]);
+    for (const [x, z, edge] of sample(GL.clumps, 0, GL.R1, 0.45)) { let u = R() * wsum, kI = 0; if (edge && GL.kinds > 2 && R() < 0.35) kI = 1; else for (; kI < KIND.length - 1 && u > KIND[kI].w; kI++) u -= KIND[kI].w;
+      const s = 0.8 + R() * 0.45; lists[kI][0].push(mat(x, gm(x, z, 0.1 * s), z, R() * TAU, s, s * (0.85 + R() * 0.3), s)); const v = 0.92 + R() * 0.16; lists[kI][1].push(col.setRGB(v * (0.98 + R() * 0.04), v, v * 0.96).clone()); }
+    KIND.forEach((K, kI) => { const im = inst(SS.grassClumpGeo(R, { blades: GL.blades, segs: GL.segs, hMin: K.hMin, hMax: K.hMax, rMax: K.rMax, wRoot: GL.wRoot, leanMax: K.leanMax, dry: K.dry, base, dryCol, fog: fogL }), mGrass, lists[kI][0], lists[kI][1]); im.name = 'grassBlades'; });
+    if (GL.cards) { const ct = SS.grassCardTex(GL.tex); texs.push(ct); const cm = SS.grassMaterial(M({ map: ct, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 }), TIME, SUN, 0xffb07a, 0.38), cl = [], cc = [];
+      for (const [x, z] of sample(GL.cards, GL.R1, GL.R2, 0.3)) { const s = 0.8 + R() * 0.5; cl.push(mat(x, gm(x, z, 0.3 * s), z, R() * TAU, s, s * (0.8 + R() * 0.4), s)); const v = 0.85 + R() * 0.2; cc.push(col.setRGB(v, v, v * 0.95).clone()); }
+      const im = inst(SS.grassCardGeo(0.7, 0.38), cm, cl, cc); im.name = 'grassCards'; } }
+  inst(rockGeo(N, R, DL >= 3 ? 1 : 0), mFlat, rocksS, null, true); inst(rockGeo(N, R, DL >= 3 ? 2 : DL ? 1 : 0), mFlat, rocksB, null, true); const logIM = inst(logGeo(R), mFlat, logs, null, true); inst(stumpGeo(R), mFlat, stumps, null, true);
   // ---- 光：低角度的暖色夕陽（前方偏左）＋冷色天光（地色改偏冷，A §11）；陰影只給桌機、而且要 opts.shadows ----
   const hemi = new THREE.HemisphereLight(0x8496b8, 0x1e2026, 2.3), sun = new THREE.DirectionalLight(0xffb07a, 1.6); sun.position.copy(SUN).multiplyScalar(60); root.add(hemi, sun, sun.target); lights.push(hemi, sun);
+  // 2026-12-14 重點補光（vegetation_ground.md A4：森林裡人物／怪物 L*12 比地面 L*21 還暗）：從玩家背後低角度打的冷色天光，
+  //   直立面（人物、怪物正面）吃到 cos(仰角)≈0.98、平的地面只吃 sin(仰角)≈0.18 → 重點變亮、背景幾乎不變；不用改 chars.js／glbmon.js
+  { const F = SS.SOFT.forest.fill, fill = new THREE.DirectionalLight(F.color, F.intensity); fill.position.set(0, Math.sin(F.elev) * 60, Math.cos(F.elev) * 60); fill.name = 'fillLight'; root.add(fill); lights.push(fill); }
   const ready = Promise.resolve(0);   // 新版沒有照片貼圖要載
   if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 140 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.position.set(SUN.x * 60, SUN.y * 60, SUN.z * 60 - 10); sun.target.position.set(0, 0, -10);
     for (const o of castAll) o.castShadow = true; }

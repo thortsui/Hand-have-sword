@@ -16,7 +16,9 @@ const GLB_PAR = 4, glbQ = []; let glbRun = 0;
 const glbSlot = () => new Promise(ok => { const go = () => { glbRun++; ok(); }; if (glbRun < GLB_PAR) go(); else glbQ.push(go); });
 const glbDone = () => { glbRun--; const nx = glbQ.shift(); if (nx) nx(); };
 // 名額只算「下載」：檔案一到就讓下一個開始抓，解析（主執行緒）另外做——主執行緒正忙（例如進模式時在準備法術特效）也不會拖住後面的下載
-const glbFetch = url => glbSlot().then(() => fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })).then(b => (glbDone(), b), e => { glbDone(); throw e; });
+// V0.3.10 畫質等級：檔案由 fx3d/lod.js 依「畫質」設定挑（低 _l／中 _m／高 原檔／極高 _u，沒有就退回原檔），從頁面快取讀；lod.js 壞掉就照舊抓原檔
+const LODP = import('./lod.js' + VQ).catch(() => null);
+const glbFetchLod = t => glbSlot().then(() => LODP).then(L => (L ? L.getGlb(t) : Promise.reject(new Error('lod.js'))).catch(e => { console.warn('怪物模型（畫質等級）載入失敗，改用原檔', t, e); return fetch(BASE + t + '.glb' + VQ).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }); })).then(b => (glbDone(), b), e => { glbDone(); throw e; });
 export const TYPES = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss', 'skeleton', 'jiangshi'];   // 已經用 Blender 做好的種類（其他種類還是用 monsters1／monsters2）
 const cache = new Map(), loader = new GLTFLoader(), _q = new THREE.Quaternion();
 // 2026-12-13 解剖修正（預設開；網址加 ?anat=0 可關回舊公式比較）：使用者規則「所有的人體結構都要按照生物學的骨骼去編輯，避免出現不符合人體工學的姿勢（除非是特殊設計）」。
@@ -66,7 +68,7 @@ export function preload(types = TYPES, mobile = false) {
   return Promise.all(types.filter(t => TYPES.includes(t)).map(t => {
     if (cache.has(t)) return cache.get(t).p;
     const c = { scene: null, p: null }; cache.set(t, c);
-    c.p = glbFetch(BASE + t + '.glb' + VQ).then(b => loader.parseAsync(b, BASE)).then(g => {
+    c.p = glbFetchLod(t).then(b => loader.parseAsync(b, BASE)).then(g => {
       g.scene.traverse(o => { if (!o.isMesh || !o.material) return; o.castShadow = o.receiveShadow = true; const m = o.material = o.material.clone();   // 每個零件自己一份（發光與否不同）
         if (!m.map && o.geometry.attributes.color) {   // V0.1.27 低多邊形版（委員會標準）：頂點色每面色差、平面著色、不反光；只有 glow 零件（眼、核心、水晶、符文…）發光
           m.vertexColors = true; m.flatShading = true; m.roughness = 0.85; m.metalness = 0; m.envMap = null; m.emissiveMap = null; m.normalMap = null;

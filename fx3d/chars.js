@@ -2,7 +2,7 @@
 // 使用者：「法師的人的建模要換一個更好的，要是一個完整的建模，並且對上骨骼後才製建模以及動畫」「衣服要另外的製作，衣服要用布料的柔軟度那些的」
 // 匯出：
 //   loadChar(id, { mobile }) → Promise<{ obj, play(name, { fade, loop, speed, once }), update(dt), actions, spring, dispose() }>
-//     id：'01-hero' 這類檔名（不含 .glb）；手機版載 '<id>_m.glb'
+//     id：'01-hero' 這類檔名（不含 .glb）；V0.3.10 起載哪個檔由畫質設定決定（fx3d/lod.js），mobile 只在 lod.js 失敗時用來選舊檔
 //     obj：THREE.Group，原點＝腳底、面向 -Z、單位公尺
 //     play('walk')：切換動作（預設淡入 0.25 秒、循環）；once:true＝播一次停在最後一格
 //     update(dt)：動畫＋布料彈簧（cloth_* 骨頭鏈）
@@ -21,9 +21,15 @@ const V3 = THREE.Vector3, Q = THREE.Quaternion;
 
 export function hasChar(id) { return cache.has(id); }
 
+// V0.3.10 畫質等級：檔案由 fx3d/lod.js 依「畫質」設定挑（低 _l／中 _m／高 原檔／極高 _u，沒有就退回），從頁面快取讀；mobile 參數不再決定檔案
+//   lod.js 載不到（離線又沒快取等）→ 退回舊做法（手機 _m、電腦原檔）
+const LODP = import('./lod.js' + VQ).catch(() => null);
 function loadGltf(id, mobile) {
-  const key = id + (mobile ? '_m' : '');
-  if (!cache.has(key)) cache.set(key, loader.loadAsync(BASE + key + '.glb' + VQ).catch(e => { if (mobile) return loader.loadAsync(BASE + id + '.glb' + VQ); throw e; }));
+  const key = id;
+  if (!cache.has(key)) cache.set(key, LODP.then(L => (L ? L.getGlb('chars/' + id).then(b => loader.parseAsync(b, BASE)) : Promise.reject(new Error('lod.js')))).catch(e => {
+    console.warn('人物模型（畫質等級）載入失敗，改用舊檔', id, e);
+    return loader.loadAsync(BASE + id + (mobile ? '_m' : '') + '.glb' + VQ).catch(e2 => { if (mobile) return loader.loadAsync(BASE + id + '.glb' + VQ); throw e2; });
+  }));
   return cache.get(key);
 }
 
@@ -77,10 +83,28 @@ function makeSpring(root) {
   return { update, joints, reset() { for (const j of joints) j.init = false; }, params: SPRING };
 }
 
+// ---------- 動漫版（畫質 低／中）----------
+// 2026-12-14 使用者：「大部分改成低面數的模型配上一張貼圖，人臉從 3D 寫實改成類似動漫的風格」→ 低、中＝動漫，高、極高＝寫實。
+// 低／中 的檔（<id>_toon_l／_toon_m，assets/models/src_lod/make_toon_lod.py 產生）只有一個材質「M_toon」＋一張合成貼圖（五官畫在貼圖上）。
+// 這裡把它換成 MeshToonMaterial（三階色，跟開場 title.js 的 gradMap 一樣 90/175/255，風格一致），保留貼圖、髮片的鏤空（alphaTest）、雙面。
+// 名稱不是 M_toon 的（寫實的 高／極高）原樣不動。
+// 同一個來源材質只換一次（SkeletonUtils.clone 的人物共用材質）。
+const TOON = new WeakMap(); let toonGrad = null;
+function toonMat(m) {
+  if (!m || m.name !== 'M_toon') return m;
+  if (TOON.has(m)) return TOON.get(m);
+  if (!toonGrad) {
+    toonGrad = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
+    toonGrad.minFilter = toonGrad.magFilter = THREE.NearestFilter; toonGrad.needsUpdate = true;
+  }
+  const t = new THREE.MeshToonMaterial({ map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, gradientMap: toonGrad, side: m.side, alphaTest: m.alphaTest || 0, transparent: false });
+  t.name = 'M_toon'; TOON.set(m, t); return t;
+}
+
 export async function loadChar(id, { mobile = false } = {}) {
   const gl = await loadGltf(id, mobile);
   const obj = SkeletonUtils.clone(gl.scene); obj.name = 'char-' + id;
-  obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = Array.isArray(o.material) ? o.material.map(toonMat) : toonMat(o.material); } });
   const mixer = new THREE.AnimationMixer(obj), actions = {};
   for (const c of gl.animations) actions[c.name] = mixer.clipAction(c);
   const spring = makeSpring(obj);

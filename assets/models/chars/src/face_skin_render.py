@@ -211,7 +211,8 @@ def build_row(row, ref):
     if k == "hero":
         objs = import_glb(row["path"])
         for o in objs:
-            if o.type == "MESH" and any(h in o.name.lower() for h in HIDE):
+            # 2026-12-14：只比對「人物前綴_」後面的部分（books09_body、swordm21_body 的前綴含 book／sword，整隻被藏掉、算出空白圖）
+            if o.type == "MESH" and any(h in o.name.lower().split("_", 1)[-1] for h in HIDE):
                 o.hide_render = True
         for m in bpy.data.materials:
             if m.name.startswith(("M_face", "M_skin")):

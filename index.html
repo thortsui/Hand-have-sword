@@ -130,6 +130,19 @@ body.vr #flipBtn{display:none}
 #title.btns #tBtns button:nth-child(2){transition-delay:.18s;animation-delay:-1s}#title.btns #tBtns button:nth-child(3){transition-delay:.36s;animation-delay:-2s}
 @keyframes tFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #title.go #tBtns{visibility:hidden}
+/* V0.3.10 畫質（模型面數）：開始畫面左下角＋設定分頁，同一套元件（qualUI） */
+#tQual{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(2px + env(safe-area-inset-bottom));pointer-events:auto;z-index:3;transition:opacity .7s}
+#title:not(.btns) #tQual{opacity:0;pointer-events:none}
+#title.go #tQual{visibility:hidden}
+.qual{font-size:13px;color:#f0e4c8;position:relative}
+.qual select{font:inherit;font-size:14px;min-height:32px;padding:3px 8px;border-radius:2px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6)}
+.qual .qBox{margin-top:8px;padding:10px 12px;border-radius:3px;background:rgba(14,12,10,.92);border:1px solid rgba(200,168,96,.5);line-height:1.5;text-shadow:none}
+#tQual .qBox{position:absolute;left:0;bottom:40px;margin:0;width:min(270px,calc(100vw - 24px));box-sizing:border-box;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.qual .qBox[hidden]{display:none}
+.qual .qBar{height:6px;margin:8px 0 4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.qual .qBar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.qual .qBtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.qual .qBtns button{min-height:36px;padding:4px 12px;font-size:14px;flex:1}
 #tMsg{color:#ffd6c0;text-shadow:0 1px 3px #000;font-size:14px;min-height:1em;text-align:center;max-width:420px}
 canvas.anime{filter:saturate(1.3) brightness(1.03) contrast(1.06)}   /* 開場動漫風：整個畫面高飽和（只在開場） */
 #tFade{position:fixed;inset:0;z-index:3;background:#fff8ec;opacity:0;pointer-events:none}
@@ -243,7 +256,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.7 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.10 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -261,7 +274,7 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tTest" class="sub">測試場</button></div></div>
+<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tTest" class="sub">測試場</button></div><div id="tQual" class="qual"></div></div>
 <div id="tFade"></div>
 <div id="phoneHud" hidden></div>
 <div id="toast" hidden></div>
@@ -318,6 +331,7 @@ body.monster.ar #ver:not(.new){display:none}
   <div id="skSet" hidden>
     <h3>畫面</h3>
     <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
+    <div class="setRow" style="cursor:default"><span style="flex:1"><b>畫質（模型面數）</b><br><small>畫質越高，人物、怪物、街道、森林的模型越精細，也越吃效能。預設「低」；選中／高／極高會先下載那一級的模型（顯示大小），下載過的存在手機裡，下次不用再下載。</small><div id="setQual" class="qual" style="margin-top:6px"></div></span></div>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
     <h3>舒適與無障礙</h3>
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
@@ -375,7 +389,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.9';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.10';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -386,9 +400,10 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   SETTINGS.reduceFlash（減少閃光：全畫面白閃改暗場淡入、受傷不閃；Quest 3 預設開）、SETTINGS.shake（畫面震動；關掉 shake() 直接不做）、
 //   SETTINGS.colorblind（色盲輔助：元素／狀態加形狀記號）、SETTINGS.hintLite（施法提示精簡）。body 也會掛 class：reduce-flash、cb-assist、hint-lite。
 //   網址參數（測試用）：?flash=0/1、?shake=0/1、?cb=0/1、?hint=lite。改了設定會發出 window 事件 'rune-settings'。
+//   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false };   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）
+const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false, quality: 'low' };   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell');
@@ -397,6 +412,15 @@ window.SETTINGS = SETTINGS;
 function settingsApply() { const c = document.body.classList; c.toggle('reduce-flash', !!SETTINGS.reduceFlash); c.toggle('cb-assist', !!SETTINGS.colorblind); c.toggle('hint-lite', !!SETTINGS.hintLite); try { dispatchEvent(new CustomEvent('rune-settings', { detail: SETTINGS })); } catch (e) {} }
 function settingsSave() { try { localStorage.setItem('runeSettings', JSON.stringify(SETTINGS)); } catch (e) {} settingsApply(); }
 settingsApply();
+// ---------- V0.3.10 畫質（模型面數）----------
+// 使用者：「開始畫面左下角加畫質設定：低／中／高／極高，畫質越高載入的模型面數越多」「預設＝低；一開始只下載低的模型，選了才額外下載那一級，顯示大小＋進度條，存進快取」
+//   檔案怎麼挑、怎麼存：fx3d/lod.js（低 _l／中 _m／高 原檔／極高 _u；沒有就退回）。森林是程式產生的 → buildForest 的 detail（QLV）。
+//   只管模型面數；特效品質（__fxq、FXQ 自動降級）、材質、燈光照舊看 LOWFX。
+//   換等級：還沒下載過 → 先下載（可取消；失敗留在原本的等級、可重試）→ 存好設定 → 開始畫面直接重新載入；設定分頁（可能在遊戲中）給一個「立即重新整理」按鈕
+const QUAL_LV = ['low', 'mid', 'high', 'ultra'], QUAL_NAME = { low: '低', mid: '中', high: '高', ultra: '極高' };
+const QUAL = (() => { const q = new URLSearchParams(location.search).get('q'); return QUAL_LV.includes(q) ? q : (QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'); })();
+const QLV = QUAL_LV.indexOf(QUAL);   // 0 低、1 中、2 高、3 極高（森林 detail 用）
+const LODP = import('./fx3d/lod.js?v=' + APP_VER).catch(e => { console.warn('lod.js 載入失敗，模型一律用原檔', e); return null; });
 const FT_TITLE = '"Noto Serif TC","Songti TC",serif', FT_BODY = 'system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif';   // 畫布字也只用這兩種字體角色（標題襯線、內文黑體）
 var TITLE = null;   // V0.3.0 開場動畫（初始化在檔案最後面；var：前面的函式先用到也不會出錯）
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, stencil: true, powerPreference: 'high-performance' });   // stencil：模板圖層（手背朝鏡頭時，火球不畫在手的範圍）
@@ -7086,7 +7110,7 @@ function vrBuild() {
   VR.lamp = new THREE.PointLight(0xffffff, 0, 16, 1.2); sc.add(VR.lamp);   // 特效的光：照亮玩家前面的地面、樹、怪物（取代蓋在畫面上的透明片）
   // V0.1.25 寫實黑暗奇幻森林（fx3d/forest2.js，Poly Haven 照片貼圖 assets/forest/）；模組沒載到或出錯就用下面的舊森林。網址加 ?oldforest 可強制用舊的
   if (FOREST2 && !new URLSearchParams(location.search).has('oldforest')) {
-    try { const F = VR.forest = FOREST2.buildForest(sc, { mobile: LOWFX, renderer, seed: 12345, shadows: false }); sc.fog = F.fog; sc.background = F.background; VR.anim = dt => F.update(dt); setTimeout(shadowApply, 0); return; }
+    try { const F = VR.forest = FOREST2.buildForest(sc, { mobile: LOWFX, renderer, seed: 12345, shadows: false, detail: QLV }); sc.fog = F.fog; sc.background = F.background; VR.anim = dt => F.update(dt); setTimeout(shadowApply, 0); return; }
     catch (e) { console.warn('forest2 失敗，改用舊森林', e); if (VR.forest && VR.forest.root) sc.remove(VR.forest.root); VR.forest = null; }
   }
   // ---- 森林（V0.1.1 重做）：低多邊形、一面一個顏色的造型；黃昏的天空、營地（營火、圓木椅、小木屋、柵欄、提燈）----
@@ -8000,8 +8024,10 @@ function stEpilogue(n) {
     { k: 'leave' }, stNar('我輕輕閉上眼睛，嘴角帶著一抹釋然而溫柔的微笑，轉身消失在深藍色的夜色之中。'), { k: 'end' }]);
 }
 // V0.3.3（使用者：「人物先不上」→ 遊戲裡先用舊人形）：寫實人物模型預設不載；網址加 ?chars=1 才用（開場主角、城鎮老闆、她、守衛）
-const CHARS_ON = new URLSearchParams(location.search).get('chars') === '1';
-function streetUrl() { return new URL('assets/models/street/' + (LOWFX ? 'street_m.glb' : 'street.glb'), location.href).href; }   // V0.3.0 單條商店街的寫實模型
+// V0.3.10（使用者選「換模型，並把寫實人物改成預設開」）：預設改成開（主角換成半臉＋鏡像 L2 新臉）；網址加 ?chars=0 退回舊人形
+const CHARS_ON = new URLSearchParams(location.search).get('chars') !== '0';
+function streetUrl() { return new URL('assets/models/street/' + (LOWFX ? 'street_m.glb' : 'street.glb'), location.href).href; }   // V0.3.0 單條商店街的寫實模型（V0.3.10 起只在 lod.js 壞掉時用）
+function streetGlb() { return LODP.then(L => (L ? L.getGlb('street/street') : Promise.reject(new Error('lod.js')))).catch(e => { console.warn('街道（畫質等級）載入失敗，改用舊檔', e); return fetch(streetUrl()).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }); }); }   // V0.3.10 畫質等級挑檔（town.js 收函式）
 async function stLoad() {
   if (!STORY.mod) STORY.mod = await import('./fx3d/town.js?v=' + APP_VER);
   if (!STORY.avMod) STORY.avMod = COOP.avMod || AVMOD || await import('./fx3d/avatar.js?v=' + APP_VER);
@@ -8015,8 +8041,8 @@ async function storyStart() {
   if (!MON.vr) return; toast('');
   storyClear();
   const ca = STORY.avMod.createAvatar;
-  STORY.town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: ca, glbUrl: streetUrl(), loadChar: STORY.charMod.loadChar }); VR.scene.add(STORY.town.root);
-  STORY.gate = STORY.mod.buildGate({ mobile: LOWFX, createAvatar: ca, z: WALL_Z, loadChar: STORY.charMod.loadChar }); STORY.gate.root.visible = false; VR.scene.add(STORY.gate.root);
+  STORY.town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: ca, glbUrl: streetGlb, loadChar: STORY.charMod.loadChar, detail: QLV }); VR.scene.add(STORY.town.root);
+  STORY.gate = STORY.mod.buildGate({ mobile: LOWFX, createAvatar: ca, z: WALL_Z, loadChar: STORY.charMod.loadChar, detail: QLV });   // 2026-12-14：畫質傳進去（低＝程式物件不貼貼圖、雜草最少） STORY.gate.root.visible = false; VR.scene.add(STORY.gate.root);
   Object.assign(STORY, { on: true, steps: storySteps(), rew: 0, age: 24, fake: null, third: null, lock: null, clock: null, bt: 0, meStage: '' });
   document.body.classList.add('story'); ST_UI.skip.hidden = false; stAgeHands(); VR.lim = 400;
   if (!BOOK.g) bookBuild(); stGo(0);
@@ -9430,6 +9456,54 @@ $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.targ
 for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關']])
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; settingsSave(); toast(SETTINGS[k] ? on : off, 1500); };
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
+// V0.3.10 畫質（模型面數）選單：開始畫面左下角（#tQual）和設定分頁（#setQual）用同一個元件
+//   選了別的等級 → 算還要下載多少（快取裡有的不算）→ 0 MB 直接套用；否則顯示大小＋「下載」「取消」→ 進度條（可取消）
+//   → 下載完存好設定：開始畫面直接重新載入（還沒開始玩，最穩）；設定分頁（可能正在玩）顯示「立即重新整理」按鈕，不打斷遊戲
+//   下載失敗／取消：設定不變、選單跳回目前等級，顯示原因和「重試」；已經下載完的檔留在快取，重試只抓剩下的
+function qualReload() { const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u.toString()); }   // 網址的 ?q= 測試參數要拿掉，不然蓋過新設定
+function qualUI(root, inTitle) {
+  if (!root) return;
+  root.innerHTML = `<label>畫質 <select aria-label="畫質（模型面數）">${QUAL_LV.map(v => `<option value="${v}">${QUAL_NAME[v]}</option>`).join('')}</select></label><div class="qBox" hidden><div class="qMsg"></div><div class="qBar" hidden><i></i></div><div class="qBtns"></div></div>`;
+  const sel = root.querySelector('select'), box = root.querySelector('.qBox'), msgEl = root.querySelector('.qMsg'), bar = root.querySelector('.qBar'), barI = bar.querySelector('i'), btns = root.querySelector('.qBtns');
+  let ac = null;
+  sel.value = QUAL;
+  const show = (t, buttons = [], prog = null) => {
+    box.hidden = false; msgEl.textContent = t; bar.hidden = prog === null; if (prog !== null) barI.style.width = (prog * 100).toFixed(1) + '%';
+    btns.innerHTML = ''; for (const [label, fn, cls] of buttons) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = e => { e.preventDefault(); e.stopPropagation(); fn(); }; btns.appendChild(b); }
+  };
+  const close = () => { box.hidden = true; if (!ac) sel.value = QUAL; };
+  const apply = lv => {
+    SETTINGS.quality = lv; settingsSave();
+    if (inTitle) { show(`「${QUAL_NAME[lv]}」準備好了，重新載入中…`); setTimeout(qualReload, 300); }
+    else show(`「${QUAL_NAME[lv]}」已下載，重新整理後生效。`, [['立即重新整理', qualReload, 'primary'], ['稍後', () => { box.hidden = true; }]]);
+  };
+  const fail = (lv, e) => {
+    ac = null; sel.value = QUAL; const why = e && e.name === 'AbortError' ? '已取消' : '下載失敗' + (navigator.onLine === false ? '（沒有網路）' : '');
+    show(`${why}，仍使用「${QUAL_NAME[QUAL]}」。`, [['重試', () => choose(lv)], ['關閉', close]]);
+  };
+  const go = async (lv, L) => {
+    ac = new AbortController(); sel.disabled = true;
+    show('下載中…', [['取消', () => ac && ac.abort()]], 0);
+    try {
+      await L.download(lv, (d, t) => { msgEl.textContent = `下載「${QUAL_NAME[lv]}」模型：${(d / 1e6).toFixed(1)} / ${(t / 1e6).toFixed(1)} MB`; barI.style.width = (t ? d / t * 100 : 100).toFixed(1) + '%'; }, ac.signal);
+      ac = null; sel.disabled = false; apply(lv);
+    } catch (e) { sel.disabled = false; console.warn('畫質下載', e); fail(lv, e); }
+  };
+  const choose = async lv => {
+    if (ac) return;
+    if (lv === QUAL && SETTINGS.quality === QUAL) { box.hidden = true; return; }
+    const L = await LODP;
+    if (!L) { sel.value = QUAL; show('畫質元件載入失敗，請重新整理後再試。', [['關閉', close]]); return; }
+    show('計算下載大小…');
+    let n; try { n = await L.need(lv); } catch (e) { fail(lv, e); return; }
+    if (!n.bytes) { apply(lv); return; }
+    show(`切換到「${QUAL_NAME[lv]}」要下載 ${(n.bytes / 1e6).toFixed(1)} MB（${n.files.length} 個模型檔），下載過的會存在這台裝置。`, [['下載', () => go(lv, L), 'primary'], ['取消', close]]);
+  };
+  sel.onchange = () => choose(sel.value);
+  for (const ev of ['pointerdown', 'click', 'touchstart']) root.addEventListener(ev, e => e.stopPropagation());   // 開始畫面：點選單不要算成點畫面
+}
+qualUI($('tQual'), true); qualUI($('setQual'), false);
+LODP.then(L => { if (L) setTimeout(() => L.prune().catch(() => {}), 30000); });   // 快取裡換版前的舊模型檔：開頁 30 秒後清掉（不搶載入）
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------
 function hardReload() {
@@ -9731,7 +9805,7 @@ function coopSwordTouch(y) {
     try {
       await stLoad();   // 城鎮、人形模組（劇情也要用，先偷偷載好）
       const loadChar = STORY.charMod.loadChar || null;   // V0.3.1 寫實人物（stLoad 已載；V0.3.2 城鎮的老闆也換）
-      const town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: STORY.avMod.createAvatar, glbUrl: streetUrl(), loadChar });
+      const town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: STORY.avMod.createAvatar, glbUrl: streetGlb, loadChar, detail: QLV });
       const { buildTitle } = await import('./fx3d/title.js?v=' + APP_VER);
       TITLE.api = buildTitle({ town, createAvatar: STORY.avMod.createAvatar, handPoints: STORY.avMod.handPoints, loadChar, mobile: LOWFX });
       TITLE.town = town;

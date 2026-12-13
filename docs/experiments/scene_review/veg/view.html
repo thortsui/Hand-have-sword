@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><title>veg review</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// 審查用：用遊戲自己的 forest2.js / town.js / title.js 算圖，並輸出分類遮罩（重點=白、地面=紅、植物=綠、其他背景=藍、天空=黑）
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search), MODE = q.get('m') || 'forest', DL = +(q.get('d') ?? 2), W = +(q.get('w') || 960), H = +(q.get('h') || 540);
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false }); ren.setPixelRatio(1); ren.setSize(W, H); document.body.appendChild(ren.domElement);
+console.log('start'); const AV = await import('/fx3d/avatar.js'); console.log('av ok'); const focal = new Set();
+const markFocal = o => { o.traverse(c => focal.add(c)); };
+let scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, W / H, 0.1, 400), F = null, T = null, TI = null, update = () => {};
+const glbAB = u => fetch(u).then(r => r.arrayBuffer());
+async function monsters(sc, list) {
+  const GM = await import('/fx3d/glbmon.js'); await GM.preload(list.map(l => l[0]));
+  for (const [t, x, z, s, ry] of list) { const m = GM.createMonster(t, {}); const o = m.obj || m.root || m; o.position.set(x, 0, z); o.rotation.y = ry ?? 0; if (s) o.scale.multiplyScalar(s); sc.add(o); markFocal(o); }
+}
+if (MODE === 'forest' || MODE === 'gate') {
+  const FM = await import('/fx3d/forest2.js'); F = FM.buildForest(scene, { mobile: q.has('mobile'), renderer: ren, seed: 12345, shadows: false, detail: DL });
+  scene.fog = F.fog; scene.background = F.background; update = dt => F.update(dt);
+  const a = AV.createAvatar({ noTag: true, cls: 'warrior', color: 0x8a2a20 }); a.setPose({ pos: [1.4, 0, -4.5], yaw: 0.3, pitch: 0, busy: 0, blockHp: 1 }); a.update(0.016); scene.add(a.obj); markFocal(a.obj);
+  console.log('forest built'); try { await Promise.race([monsters(scene, [['knight', -1.2, -8, 0, 0], ['golem', 2.5, -14, 0, 0], ['slime', -0.3, -5.5, 0, 0]]), new Promise((_, rj) => setTimeout(() => rj(new Error('mon timeout')), 60000))]); console.log('mon ok'); } catch (e) { console.warn('mon', e); }
+  if (MODE === 'gate') { const TM = await import('/fx3d/town.js'); const G = TM.buildGate({ createAvatar: AV.createAvatar, mobile: false }); scene.add(G.root); markFocal(G.root); }
+} else {
+  const TM = await import('/fx3d/town.js');
+  T = TM.buildTown({ mobile: false, createAvatar: AV.createAvatar, glbUrl: () => glbAB('/assets/models/street/street.glb') });
+  await T.glbReady;
+  if (MODE === 'title') { const TT = await import('/fx3d/title.js'); TI = TT.buildTitle({ town: T, createAvatar: AV.createAvatar, handPoints: AV.handPoints, mobile: false }); scene = TI.scene || scene; markFocal(TI.me.obj); }
+  else { scene.add(T.root); scene.background = T.background; scene.fog = T.fog; }
+  if (MODE !== 'title') {
+    for (const k of Object.keys(T.npc || {})) { const n = T.npc[k]; if (n && n.obj) markFocal(n.obj); }
+    const a = AV.createAvatar({ noTag: true, cls: 'mage', color: 0x2a4a9a, robe: 0x1b2a55 }); a.setPose({ pos: [q.get('ax') ? +q.get('ax') : 41, 0, q.get('az') ? +q.get('az') : -1.5], yaw: 0.6, pitch: 0, busy: 0, blockHp: 1 }); a.update(0.016); T.root.add(a.obj); markFocal(a.obj);
+  }
+  const FOC = /flower_stall|oven|stairs|step_broken|crate|log_L|log_R|gate_door|keeper|lamp_\d|sign|door/i;
+  T.root.traverse(o => { if (o.name && FOC.test(o.name)) markFocal(o); });
+}
+window.ready = true;
+window.info = () => ({ mode: MODE, title: !!TI, keys: TI ? Object.keys(TI) : null });
+window.place = (px, py, pz, lx, ly, lz, fov) => { cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if (fov) { cam.fov = fov; } cam.aspect = W / H; cam.updateProjectionMatrix(); };
+window.titleStep = (sec) => { let s = TI.scene ? TI.scene : scene; for (let t = 0; t < sec; t += 1 / 30) TI.update(1 / 30, W / H); return true; };
+const vegMat = /foliage|hedge|flower_|bark|leaf/i, gndMat = /^(cobble|pave|curb|ground)/i;
+function classOf(o, m) {
+  if (focal.has(o)) return 1;
+  if (F) { if (o.geometry && o.geometry.parameters && o.geometry.parameters.radius === 100) return 0;
+    if (o.isInstancedMesh) { const bb = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox); if (bb.max.y - bb.min.y > 4 || m.side === THREE.DoubleSide) return 3; return 4; }
+    if (!o.isInstancedMesh && o.geometry && o.frustumCulled === false && o.geometry.attributes.position.count > 20000) return 2; return 4; }
+  const n = (m && m.name) || ''; if (gndMat.test(n)) return 2; if (vegMat.test(n)) return 3; if (o === T.root.children[0]) return 2; return 4;
+}
+window.shot = (camera) => {
+  const c = camera || (TI ? TI.cam || cam : cam); const sc = TI ? (TI.scene || scene) : scene;
+  update(1 / 60); ren.render(sc, c); const img = ren.domElement.toDataURL('image/png');
+  // 遮罩
+  const saved = [], bg = sc.background, fog = sc.fog, COL = [0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff], MM = COL.map(x => new THREE.MeshBasicMaterial({ color: x, fog: false }));
+  const MMi = COL.map(x => new THREE.MeshBasicMaterial({ color: x, fog: false }));
+  sc.traverse(o => { if (o.isSprite || o.isPoints || o.isLine) { saved.push([o, 'v', o.visible]); o.visible = false; return; }
+    if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.5))) { saved.push([o, 'v', o.visible]); o.visible = false; return; }
+    const k = classOf(o, m); saved.push([o, 'm', o.material]); o.material = o.isInstancedMesh ? MMi[k] : MM[k]; });
+  sc.background = new THREE.Color(0); sc.fog = null; ren.render(sc, c); const mask = ren.domElement.toDataURL('image/png');
+  for (const [o, t, v] of saved) { if (t === 'v') o.visible = v; else o.material = v; } sc.background = bg; sc.fog = fog;
+  return { img, mask };
+};
+window.camOf = () => { const c = TI ? (TI.cam || cam) : cam; return [c.position.toArray(), c.fov]; };
+</script></body></html>

@@ -1,0 +1,205 @@
+parts 5353
+== tavern_table+benches (street_*)
+  floor-check #136 iron lo_y 0.120 support_y 0.120..0.130 -> sunk +0.010
+  floor-check #3495 beam lo_y -0.026 support_y 0.130..0.130 -> sunk +0.156
+  floor-check #3497 beam lo_y -0.026 support_y 0.000..0.000 -> sunk +0.026
+  floor-check #3499 beam lo_y 0.000 support_y 0.120..0.120 -> sunk +0.120
+  floor-check #3500 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #3575 beam lo_y -0.026 support_y 0.130..0.130 -> sunk +0.156
+  floor-check #3577 beam lo_y -0.026 support_y 0.000..0.000 -> sunk +0.026
+  floor-check #3579 beam lo_y 0.000 support_y 0.120..0.120 -> sunk +0.120
+  floor-check #3580 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  uv #3495 beam   dims[0.08, 0.752, 0.651] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.71m
+  uv #3497 beam   dims[0.08, 0.752, 0.651] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.73m
+  uv #3499 beam   dims[0.08, 0.42, 0.24] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.63m
+  uv #3500 beam   dims[0.08, 0.42, 0.24] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.64m
+  uv #3522 wood   dims[1.6, 0.05, 0.3] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.92m
+  uv #3524 wood   dims[1.6, 0.05, 0.3] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.95m
+  uv #3526 wood   dims[1.6, 0.06, 0.75] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 1.05m
+  uv #3575 beam   dims[0.08, 0.752, 0.651] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.61m
+  uv #3577 beam   dims[0.08, 0.752, 0.651] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.70m
+  uv #3579 beam   dims[0.08, 0.42, 0.24] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.70m
+  uv #3580 beam   dims[0.08, 0.42, 0.24] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.71m
+== tavern_barrels (street_*)
+  floor-check #3367 wood lo_y 0.120 support_y 0.120..0.130 -> sunk +0.010
+  floor-check #3368 iron lo_y 0.205 support_y 0.120..0.130 -> sunk -0.075
+  floor-check #3443 wood lo_y 0.120 support_y 0.120..0.130 -> sunk +0.010
+  floor-check #3444 iron lo_y 0.205 support_y 0.120..0.130 -> sunk -0.075
+  uv #3367 wood   dims[0.609, 0.85, 0.64] stretch 1.00..1.00 med 1.00 | corner-edges 80 jump>1cm 88% max 0.98m
+  uv #3443 wood   dims[0.609, 0.85, 0.64] stretch 1.00..1.00 med 1.00 | corner-edges 80 jump>1cm 88% max 0.94m
+== blacksmith_barrel (street_*)
+  floor-check #1977 wood lo_y 0.000 support_y 0.000..0.130 -> sunk +0.130
+  floor-check #1978 iron lo_y 0.075 support_y 0.000..0.130 -> sunk +0.055
+  uv #1977 wood   dims[0.571, 0.75, 0.6] stretch 1.00..1.00 med 1.00 | corner-edges 80 jump>1cm 88% max 1.06m
+== bakery_shelf+bread (street_0)
+  uv #568 wood   dims[3.0, 0.06, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.60m
+== bakery_bench+sack (street_0)
+  floor-check #468 wood lo_y 0.000 support_y 0.120..0.120 -> sunk +0.120
+  uv #468 wood   dims[0.55, 0.45, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.81m
+== oven_firewood (street_0)
+  floor-check #600 bark lo_y 0.046 support_y 0.000..0.130 -> sunk +0.084
+  floor-check #601 bark lo_y 0.216 support_y 0.000..0.130 -> sunk -0.086
+  uv #600 bark   dims[0.7, 0.147, 0.51] stretch 1.00..1.00 med 1.00 | corner-edges 50 jump>1cm 100% max 0.89m
+  uv #601 bark   dims[0.7, 0.147, 0.51] stretch 1.00..1.00 med 1.00 | corner-edges 50 jump>1cm 98% max 0.90m
+== flower_stall (node)
+  floor-check #26 wood lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #29 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #31 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #35 wood lo_y 0.180 support_y 0.000..0.000 -> sunk -0.180
+  floor-check #67 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #69 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #74 wood lo_y 0.000 support_y 0.000..0.130 -> sunk +0.130
+  floor-check #78 wood lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  uv #26 wood   dims[0.4, 0.38, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.01m
+  uv #28 wood   dims[1.6, 0.06, 0.8] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.62m
+  uv #29 beam   dims[0.08, 0.72, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.58m
+  uv #31 beam   dims[0.08, 0.72, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.26m
+  uv #35 wood   dims[1.52, 0.04, 0.72] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.75m
+  uv #36 wood   dims[1.5, 0.136, 0.301] stretch 0.96..1.00 med 0.98 | corner-edges 4 jump>1cm 100% max 0.45m
+  uv #39 wood   dims[0.26, 0.26, 0.26] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.00m
+  uv #51 wood   dims[0.26, 0.26, 0.26] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.01m
+  uv #62 wood   dims[0.26, 0.26, 0.26] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 0.99m
+  uv #67 beam   dims[0.08, 0.72, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.50m
+  uv #69 beam   dims[0.08, 0.72, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.46m
+  uv #74 wood   dims[0.4, 0.38, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.01m
+  uv #78 wood   dims[0.4, 0.38, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.02m
+== crate (node)
+  floor-check #0 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #2 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #6 beam lo_y 0.140 support_y 0.000..0.000 -> sunk -0.140
+  floor-check #8 beam lo_y 0.140 support_y 0.000..0.000 -> sunk -0.140
+  floor-check #14 wood lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #15 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  floor-check #17 beam lo_y 0.000 support_y 0.000..0.000 -> sunk +0.000
+  uv #0 beam   dims[0.07, 0.6, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.57m
+  uv #2 beam   dims[0.07, 0.6, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.37m
+  uv #6 beam   dims[0.6, 0.08, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.79m
+  uv #8 beam   dims[0.6, 0.08, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.75m
+  uv #10 beam   dims[0.6, 0.08, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.76m
+  uv #12 beam   dims[0.6, 0.08, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.80m
+  uv #14 wood   dims[0.56, 0.58, 0.56] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 1.03m
+  uv #15 beam   dims[0.07, 0.6, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.37m
+  uv #17 beam   dims[0.07, 0.6, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.57m
+== crafter_shelves+goods (street_4)
+  uv #2712 wood   dims[6.4, 0.04, 0.32] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.43m
+  uv #2714 wood   dims[6.4, 0.04, 0.32] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.67m
+  uv #2716 wood   dims[6.4, 0.04, 0.32] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.17m
+  uv #2734 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.68m
+  uv #2736 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.61m
+  uv #2738 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.69m
+  uv #2743 beam   dims[0.24, 0.28, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.64m
+  uv #2806 wood   dims[0.178, 0.125, 0.142] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 1.07m
+  uv #2809 beam   dims[0.24, 0.29, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.82m
+  uv #2823 beam   dims[0.24, 0.266, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.60m
+  uv #2836 wood   dims[0.152, 0.107, 0.122] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.67m
+  uv #2853 beam   dims[0.24, 0.336, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.58m
+  uv #2860 beam   dims[0.189, 0.132, 0.151] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.71m
+  uv #2877 beam   dims[0.173, 0.121, 0.138] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.64m
+  uv #2891 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.66m
+  uv #2893 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.60m
+  uv #2895 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.73m
+  uv #2923 beam   dims[0.24, 0.295, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.46m
+  uv #2932 beam   dims[0.24, 0.37, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.53m
+  uv #2938 beam   dims[0.24, 0.353, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.75m
+  uv #2942 beam   dims[0.24, 0.32, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.81m
+  uv #3032 beam   dims[0.182, 0.127, 0.146] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.70m
+  uv #3048 beam   dims[0.174, 0.122, 0.139] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.79m
+  uv #3068 beam   dims[0.24, 0.315, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.74m
+  uv #3078 beam   dims[0.24, 0.345, 0.17] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.77m
+  uv #3107 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.62m
+  uv #3109 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.51m
+  uv #3111 beam   dims[0.05, 0.295, 0.286] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.55m
+== crafter_counter (street_4)
+  floor-check #2815 wood lo_y 0.150 support_y 0.120..3.000 -> sunk +2.850
+  floor-check #2833 beam lo_y 0.200 support_y 0.120..0.120 -> sunk -0.080
+  floor-check #2888 beam lo_y 0.200 support_y 0.120..0.120 -> sunk -0.080
+  floor-check #2958 beam lo_y 0.200 support_y 0.120..0.120 -> sunk -0.080
+  uv #2814 beam   dims[3.5, 0.05, 0.94] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.81m
+  uv #2815 wood   dims[3.4, 0.8, 0.9] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.82m
+  uv #2833 beam   dims[0.06, 0.7, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.45m
+  uv #2888 beam   dims[0.06, 0.7, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.45m
+  uv #2958 beam   dims[0.06, 0.7, 0.02] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.45m
+== crafter_workbench (street_4)
+  floor-check #2710 wood lo_y 0.150 support_y 3.000..3.000 -> sunk +2.850
+  uv #2710 wood   dims[1.3, 0.75, 0.8] stretch 1.00..1.00 med 1.00 | corner-edges 5 jump>1cm 100% max 1.00m
+== cottage_table+chairs (street_*)
+  uv #4458 wood   dims[1.4, 0.05, 0.84] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.91m
+  uv #4463 beam   dims[0.08, 0.71, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.30m
+  uv #4465 beam   dims[0.08, 0.71, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.36m
+  uv #4478 wood   dims[0.44, 0.05, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.80m
+  uv #4479 wood   dims[0.44, 0.05, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.82m
+  uv #4480 wood   dims[0.44, 0.5, 0.04] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.66m
+  uv #4481 wood   dims[0.44, 0.5, 0.04] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.84m
+  uv #4484 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.44m
+  uv #4486 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.24m
+  uv #4488 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.24m
+  uv #4490 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.44m
+  uv #4508 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.44m
+  uv #4510 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.24m
+  uv #4512 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.24m
+  uv #4514 beam   dims[0.05, 0.45, 0.05] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.44m
+  uv #4533 beam   dims[0.08, 0.71, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.30m
+  uv #4535 beam   dims[0.08, 0.71, 0.08] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.36m
+== cottage_wallshelves (street_*)
+  uv #4539 wood   dims[1.4, 0.04, 0.25] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.87m
+  uv #4541 wood   dims[1.4, 0.04, 0.25] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 1.12m
+== fruit_stand_crates (street_*)
+  floor-check #269 wood lo_y 0.000 support_y 0.120..0.130 -> sunk +0.130
+  floor-check #316 wood lo_y 0.000 support_y 0.120..0.130 -> sunk +0.130
+  floor-check #349 wood lo_y 0.000 support_y 0.120..0.130 -> sunk +0.130
+  floor-check #388 wood lo_y 0.000 support_y 0.120..0.130 -> sunk +0.130
+  uv #269 wood   dims[0.8, 0.45, 0.7] stretch 1.00..1.00 med 1.00 | corner-edges 5 jump>1cm 100% max 0.92m
+  uv #270 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.47m
+  uv #272 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.37m
+  uv #276 wood   dims[0.51, 0.53, 0.51] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 1.00m
+  uv #304 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.32m
+  uv #306 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.28m
+  uv #316 wood   dims[0.8, 0.45, 0.7] stretch 1.00..1.00 med 1.00 | corner-edges 5 jump>1cm 100% max 0.83m
+  uv #318 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.58m
+  uv #320 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.58m
+  uv #324 wood   dims[0.51, 0.53, 0.51] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 1.02m
+  uv #343 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.58m
+  uv #345 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.58m
+  uv #349 wood   dims[0.8, 0.45, 0.7] stretch 1.00..1.00 med 1.00 | corner-edges 5 jump>1cm 100% max 0.86m
+  uv #352 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.32m
+  uv #354 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.28m
+  uv #358 wood   dims[0.51, 0.53, 0.51] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.86m
+  uv #371 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.47m
+  uv #373 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.37m
+  uv #388 wood   dims[0.8, 0.45, 0.7] stretch 1.00..1.00 med 1.00 | corner-edges 5 jump>1cm 100% max 0.86m
+  uv #393 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.57m
+  uv #395 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.53m
+  uv #399 wood   dims[0.51, 0.53, 0.51] stretch 1.00..1.00 med 1.00 | corner-edges 8 jump>1cm 100% max 0.93m
+  uv #413 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 4 jump>1cm 100% max 0.57m
+  uv #415 beam   dims[0.07, 0.55, 0.07] stretch 1.00..1.00 med 1.00 | corner-edges 2 jump>1cm 100% max 0.53m
+== cafe_tables+chairs (street_*)
+  floor-check #1710 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1711 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1719 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1720 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1724 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1727 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1747 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1748 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1758 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1759 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1774 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1775 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1788 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1789 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1791 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1798 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1806 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1807 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1813 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  floor-check #1814 iron lo_y 0.120 support_y 0.000..0.000 -> sunk -0.120
+  uv #1705 wood   dims[0.04, 0.46, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.72m
+  uv #1706 wood   dims[0.4, 0.04, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.81m
+  uv #1722 wood   dims[0.76, 0.04, 0.76] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.05m
+  uv #1746 wood   dims[0.4, 0.04, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.96m
+  uv #1760 wood   dims[0.04, 0.46, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.74m
+  uv #1771 wood   dims[0.04, 0.46, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.74m
+  uv #1772 wood   dims[0.4, 0.04, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.95m
+  uv #1790 wood   dims[0.76, 0.04, 0.76] stretch 1.00..1.00 med 1.00 | corner-edges 24 jump>1cm 100% max 1.02m
+  uv #1805 wood   dims[0.4, 0.04, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.93m
+  uv #1815 wood   dims[0.04, 0.46, 0.4] stretch 1.00..1.00 med 1.00 | corner-edges 12 jump>1cm 100% max 0.72m

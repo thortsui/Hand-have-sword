@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8"><title>scene fix rt</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// 修前／修後對照：用遊戲自己的 forest2.js / town.js / title.js 算圖、量效能、匯出三角形（給 floating_check.py dump）
+// ?m=forest|gate|street|title|town(只建城鎮給 dump)|gateonly  &d=0..3  &B=1（修前＝git HEAD 的 fx3d/town|forest2|title.js）&nograss=1
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const q = new URLSearchParams(location.search), MODE = q.get('m') || 'forest', DL = +(q.get('d') ?? 2), W = +(q.get('w') || 960), H = +(q.get('h') || 540), P = q.get('B') ? '/B' : '';
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(1); ren.setSize(W, H); document.body.appendChild(ren.domElement);
+const AV = await import('/fx3d/avatar.js');
+let scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, W / H, 0.1, 400), F = null, T = null, TI = null, update = () => {};
+const GLB = '/sp/street_head.glb';
+async function monsters(sc, list) { const GM = await import('/fx3d/glbmon.js'); await GM.preload(list.map(l => l[0]));
+  for (const [t, x, z] of list) { const m = GM.createMonster(t, {}); const o = m.obj || m.root || m; o.position.set(x, 0, z); sc.add(o); } }
+if (MODE === 'forest' || MODE === 'gate') {
+  const FM = await import(P + '/fx3d/forest2.js'); F = FM.buildForest(scene, { mobile: q.has('mobile'), renderer: ren, seed: 12345, shadows: false, detail: DL });
+  if (!q.has('dump')) { scene.fog = F.fog; scene.background = F.background; } else { scene.fog = null; scene.background = new THREE.Color(0x9aa0a8); }
+  update = dt => F.update(dt);
+  if (!q.has('dump')) { const a = AV.createAvatar({ noTag: true, cls: 'warrior', color: 0x8a2a20 }); a.setPose({ pos: [1.4, 0, -4.5], yaw: 0.3, pitch: 0, busy: 0, blockHp: 1 }); a.update(0.016); scene.add(a.obj);
+    try { await Promise.race([monsters(scene, [['knight', -1.2, -8], ['golem', 2.5, -14], ['slime', -0.3, -5.5]]), new Promise((_, rj) => setTimeout(() => rj(new Error('mon timeout')), 60000))]); } catch (e) { console.warn('mon', e); } }
+  if (MODE === 'gate') { const TM = await import(P + '/fx3d/town.js'); const G = TM.buildGate({ createAvatar: q.has('dump') ? null : AV.createAvatar, mobile: false, detail: DL }); scene.add(G.root); }
+} else if (MODE === 'gateonly') {
+  const TM = await import(P + '/fx3d/town.js'); const G = TM.buildGate({ mobile: false, z: 3, detail: DL }); scene.add(G.root); scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.5)); scene.background = new THREE.Color(0x9aa0a8);
+} else {
+  const TM = await import(P + '/fx3d/town.js');
+  T = TM.buildTown({ mobile: false, createAvatar: MODE === 'town' ? null : AV.createAvatar, glbUrl: GLB, detail: DL });
+  window.glbOk = await T.glbReady;
+  if (MODE === 'title') { const TT = await import(P + '/fx3d/title.js'); TI = TT.buildTitle({ town: T, createAvatar: AV.createAvatar, handPoints: AV.handPoints, mobile: false }); scene = TI.scene || scene; }
+  else { scene.add(T.root); scene.background = T.background; scene.fog = MODE === 'town' ? null : T.fog; T.setTime('day'); }
+  if (MODE === 'street') { const a = AV.createAvatar({ noTag: true, cls: 'mage', color: 0x2a4a9a, robe: 0x1b2a55 }); a.setPose({ pos: [41, 0, -1.5], yaw: 0.6, pitch: 0, busy: 0, blockHp: 1 }); a.update(0.016); T.root.add(a.obj); }
+}
+if (q.has('nograss')) scene.traverse(o => { if (/grassBlades|grassCards|streetWeeds/.test(o.name)) o.visible = false; });
+scene.updateMatrixWorld(true);
+window.ready = true; window.findBox = n => { let o = null; scene.traverse(c => { if (c.name === n) o = c; }); if (!o) return null; const b = new THREE.Box3().setFromObject(o, true); return [b.min.toArray(), b.max.toArray(), o.position.toArray(), o.visible]; };
+window.place = (px, py, pz, lx, ly, lz, fov) => { cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if (fov) cam.fov = fov; cam.aspect = W / H; cam.updateProjectionMatrix(); };
+window.titleStep = sec => { for (let t = 0; t < sec; t += 1 / 30) TI.update(1 / 30, W / H); return true; };
+const curCam = () => (TI ? TI.cam || cam : cam), curScene = () => (TI ? TI.scene || scene : scene);
+window.shot = () => { update(1 / 60); ren.render(curScene(), curCam()); return true; };
+// 效能：renderer.info（draw call、三角形）＋ n 格平均算圖時間（SwiftShader 是 CPU，只能比相對值）
+window.perf = (n = 20) => { const sc = curScene(), c = curCam(), gl = ren.getContext(), px = new Uint8Array(4); ren.info.autoReset = true;
+  update(1 / 60); ren.render(sc, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const calls = ren.info.render.calls, tris = ren.info.render.triangles; const t0 = performance.now();
+  for (let i = 0; i < n; i++) { update(1 / 60); ren.render(sc, c); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let sceneTris = 0, grassTris = 0; sc.traverse(o => { if (!o.isMesh || !o.visible) return; const g = o.geometry; const nt = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); sceneTris += nt; if (/grassBlades|grassCards|streetWeeds/.test(o.name)) grassTris += nt; });
+  const gd = {}; sc.traverse(o => { if (/grassBlades|grassCards|streetWeeds/.test(o.name)) { gd[o.name] = (gd[o.name] || 0) + 1; gd[o.name + '_tris'] = (gd[o.name + '_tris'] || 0) + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * o.count; gd[o.name + '_inst'] = (gd[o.name + '_inst'] || 0) + o.count; } });
+  return { calls, tris, ms: +((performance.now() - t0) / n).toFixed(1), sceneTris: Math.round(sceneTris), grassTris: Math.round(grassTris), grass: gd, programs: ren.info.programs ? ren.info.programs.length : 0 }; };
+window.softReport = async () => { try { const SS = await import('/fx3d/scenesoft.js'); return SS.softReport(); } catch (e) { return String(e); } };
+// 匯出世界座標三角形（同 scene_review/scene_dump.html）
+const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+const pathOf = o => { const a = []; for (let p = o; p && p !== scene; p = p.parent) a.unshift(p.name || p.type); return a.join('/'); };
+const matName = m => { m = Array.isArray(m) ? m[0] : m; if (!m) return '-'; return m.name || (m.type + (m.color ? '#' + m.color.getHexString() : '')); };
+window.dump = (maxTris = 400000) => { const meshes = [], extras = [], v = new THREE.Vector3(), M = new THREE.Matrix4(), IM = new THREE.Matrix4(); scene.updateMatrixWorld(true);
+  scene.traverse(o => { if (!visible(o)) return; const wp = new THREE.Vector3(); o.getWorldPosition(wp);
+    if (o.isLight || o.isSprite || o.isLine || o.isPoints) { extras.push({ type: o.type, path: pathOf(o), pos: wp.toArray().map(x => +x.toFixed(3)) }); return; }
+    if (!o.isMesh) return; const g = o.geometry, pa = g.attributes.position;
+    if (!pa || g.isInstancedBufferGeometry || (o.material && o.material.isShaderMaterial && !o.isInstancedMesh)) { extras.push({ type: 'shader-card', path: pathOf(o), pos: wp.toArray().map(x => +x.toFixed(3)) }); return; }
+    const idx = g.index ? Array.from(g.index.array) : null, nt = (idx ? idx.length : pa.count) / 3, count = o.isInstancedMesh ? o.count : 1;
+    if (nt * count > maxTris) { extras.push({ type: 'skipped-large', path: pathOf(o), tris: nt * count, instances: count }); return; }
+    for (let k = 0; k < count; k++) { M.copy(o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(k, IM); M.multiply(IM); }
+      const pos = new Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(M); pos[i * 3] = +v.x.toFixed(5); pos[i * 3 + 1] = +v.y.toFixed(5); pos[i * 3 + 2] = +v.z.toFixed(5); }
+      meshes.push({ name: o.name || '', path: pathOf(o) + (o.isInstancedMesh ? '#' + k : ''), mat: matName(o.material), pos, idx, inst: o.isInstancedMesh ? k : -1 }); } });
+  return JSON.stringify({ scene: MODE, meshes, extras }); };
+// 量貼圖（給 scenesoft.js 的 REF_TEX）：跟執行期同一個方法
+window.measureTex = () => { const out = {}; const seen = new Set(); scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { const t = m && m.map; if (!t || seen.has(t)) continue; seen.add(t);
+  const nm = t.name || ''; const S = 32, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'); x.drawImage(t.image, 0, 0, S, S); const d = x.getImageData(0, 0, S, S).data;
+  let sl = 0, sl2 = 0, ss = 0; const n = S * S; for (let i = 0; i < n; i++) { const R = d[i * 4] / 255, G = d[i * 4 + 1] / 255, B = d[i * 4 + 2] / 255, L = 0.2126 * R + 0.7152 * G + 0.0722 * B, mx = Math.max(R, G, B), mn = Math.min(R, G, B); sl += L; sl2 += L * L; ss += mx > 0 ? (mx - mn) / mx : 0; }
+  const mm = sl / n; out[nm] = [+Math.sqrt(sl2 / n - mm * mm).toFixed(4), +(ss / n).toFixed(4)]; } }); return out; };
+</script></body></html>

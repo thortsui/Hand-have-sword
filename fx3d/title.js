@@ -6,6 +6,8 @@
 //     fade：0～1，外面用一層白色遮罩照這個數字淡入淡出（轉場）
 //     start(onDone)：主角走進麵包店，走到門口時呼叫 onDone()
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+// 2026-12-14 背景淡化：開始畫面用自己一組數字（scenesoft.js 的 SOFT.title：地面紋理對比 ×0.55、往粉色霧混 12%）
+const SS = await import('./scenesoft.js' + new URL(import.meta.url).search);
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -39,6 +41,7 @@ function gradMap() {
 }
 const _hsl = {};
 function vivid(c) { if (!c) return c; const o = c.clone(); o.getHSL(_hsl); o.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.6 + 0.08), Math.min(0.92, _hsl.l * 1.08 + 0.04)); return o; }
+const flatGeo = new WeakMap();   // 補法線後的幾何（同一個來源幾何只做一次）
 function animeify(root, made) {
   root.traverse(o => {
     if (!(o.isMesh || o.isInstancedMesh) || !o.material || o.userData.toon) return;
@@ -48,8 +51,14 @@ function animeify(root, made) {
       const c = m.map ? m.color.clone().multiply(new THREE.Color(0xf6ecff)) : vivid(m.color);   // 有貼圖的（地面、牆）：貼圖本身有顏色，只偏一點粉紫；純色的才加飽和
       const t = new THREE.MeshToonMaterial({ color: c, map: m.map || null, gradientMap: gradMap(), emissive: m.emissive ? m.emissive.clone() : 0, emissiveIntensity: m.emissiveIntensity ?? 1,
         emissiveMap: m.emissiveMap || null, side: m.side, transparent: m.transparent, opacity: m.opacity, vertexColors: m.vertexColors, alphaTest: m.alphaTest || 0, fog: m.fog });
-      t.name = m.name; made.set(m, t); return t;
+      t.name = m.name; made.set(m, t);
+      if (m.userData && m.userData.bgGroup) SS.softenMaterial(t, 'title', m.userData.bgGroup);   // 地面／牆／植物：Toon 版也套淡化（換材質時補丁不會跟過來，要重套）
+      return t;
     };
+    // V0.3.10 整合修正：中／低畫質街道（street_m／street_l）平面著色的網格不存法線（GLTFLoader 用 Standard 材質的 flatShading 補），
+    //   MeshToonMaterial 沒有 flatShading → 沒法線 → 開場街道全黑（DGX 截圖抓到）。換材質前先拆成不共用頂點、算每面法線（＝平面著色，外觀同劇情版）
+    const g0 = o.geometry;
+    if (g0 && !g0.attributes.normal && g0.attributes.position) { let g = flatGeo.get(g0); if (!g) { g = g0.index ? g0.toNonIndexed() : g0.clone(); g.computeVertexNormals(); flatGeo.set(g0, g); } o.geometry = g; }
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); o.userData.toon = 1;
   });
 }
