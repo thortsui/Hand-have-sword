@@ -1,0 +1,249 @@
+{
+ "id": "skeleton",
+ "note": "骷髏士兵：瘦到皮包骨的 MPFB 身體（肌肉 0、體重 0），四肢粗細 ×0.4 當骨頭、軀幹縮窄當脊椎胸腔（暗色），肋骨、骨盆、頭盔、劍、盾、破腰布是配件（從 build_skeleton.py 搬來、改成跟身體關節對位）",
+ "height_m": 1.6,
+ "source": "proxy741",
+ "macro": {
+  "gender": 1.0,
+  "age": 0.62,
+  "muscle": 0.0,
+  "weight": 0.0,
+  "proportions": 0.5,
+  "height": 0.5
+ },
+ "targets": {
+  "head/head-fat-decr": 1.0,
+  "cheek/l-cheek-volume-decr": 1.0,
+  "cheek/r-cheek-volume-decr": 1.0,
+  "cheek/l-cheek-bones-incr": 0.8,
+  "cheek/r-cheek-bones-incr": 0.8,
+  "neck/neck-scale-horiz-decr": 1.0
+ },
+ "ops": {
+  "upper": {
+   "thick": 0.42
+  },
+  "lower": {
+   "thick": 0.42
+  },
+  "thigh": {
+   "thick": 0.4
+  },
+  "calf": {
+   "thick": 0.45
+  },
+  "torso": {
+   "s": [
+    0.62,
+    0.55,
+    1.0
+   ]
+  },
+  "hip": {
+   "s": [
+    0.75,
+    0.6,
+    1.0
+   ]
+  },
+  "head": {
+   "thick": 1.0,
+   "about": "head"
+  }
+ },
+ "pose": {
+  "spine_03": {
+   "rot": [
+    8,
+    0,
+    0
+   ]
+  },
+  "upperarm_l": {
+   "dir": [
+    0.28,
+    -0.12,
+    -1
+   ]
+  },
+  "lowerarm_l": {
+   "dir": [
+    0.3,
+    -0.9,
+    -0.25
+   ]
+  },
+  "upperarm_r": {
+   "dir": [
+    -0.45,
+    -0.1,
+    -1
+   ]
+  },
+  "lowerarm_r": {
+   "dir": [
+    -0.35,
+    -0.65,
+    -0.6
+   ]
+  },
+  "thigh_l": {
+   "dir": [
+    0.26,
+    0.02,
+    -1
+   ]
+  },
+  "thigh_r": {
+   "dir": [
+    -0.26,
+    0.02,
+    -1
+   ]
+  },
+  "calf_l": {
+   "dir": [
+    0.12,
+    0.03,
+    -1
+   ]
+  },
+  "calf_r": {
+   "dir": [
+    -0.12,
+    0.03,
+    -1
+   ]
+  }
+ },
+ "tris": {
+  "head": 170,
+  "torso": 90,
+  "hip": 40,
+  "upper": 22,
+  "lower": 46,
+  "thigh": 26,
+  "calf": 46
+ },
+ "acc": "skeleton_acc.py",
+ "acc_tris": 330,
+ "zones": [
+  {
+   "name": "bone",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.42,
+      0.38,
+      0.3
+     ]
+    ],
+    [
+     0.6,
+     [
+      0.6,
+      0.56,
+      0.46
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.74,
+      0.7,
+      0.6
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "cavity",
+   "if": "part == 'torso' and J('spine_01').z + 0.03 < z < J('clavicle_l').z - 0.02",
+   "ramp": [
+    [
+     0,
+     [
+      0.1,
+      0.08,
+      0.07
+     ]
+    ],
+    [
+     1,
+     [
+      0.17,
+      0.14,
+      0.11
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "socket",
+   "if": "part == 'head' and (d('l-eye') < 0.036 or d('r-eye') < 0.036)",
+   "ramp": [
+    [
+     0,
+     [
+      0.03,
+      0.025,
+      0.025
+     ]
+    ],
+    [
+     1,
+     [
+      0.07,
+      0.06,
+      0.06
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "nose",
+   "if": "part == 'head' and y < J('l-eye').y + 0.01 and abs(x) < 0.018 and J('mouth').z + 0.012 < z < J('l-eye').z - 0.012",
+   "ramp": [
+    [
+     0,
+     [
+      0.04,
+      0.03,
+      0.03
+     ]
+    ],
+    [
+     1,
+     [
+      0.08,
+      0.07,
+      0.06
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "mouth",
+   "if": "part == 'head' and abs(x) < 0.03 and abs(z - J('mouth').z) < 0.01 and y < J('mouth').y + 0.015",
+   "ramp": [
+    [
+     0,
+     [
+      0.05,
+      0.04,
+      0.035
+     ]
+    ],
+    [
+     1,
+     [
+      0.09,
+      0.08,
+      0.07
+     ]
+    ]
+   ]
+  }
+ ]
+}

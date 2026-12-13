@@ -1,0 +1,619 @@
+time="2026-12-13T15:13:47+08:00" level=warning msg="No services to build"
+time="2026-12-13T15:13:47+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-0144923977d7 Creating 
+ Container hand-variants-test-test-run-0144923977d7 Created 
+=== t.js（選單和招式，Chromium＋WebKit）
+chromium PASS 選單按鈕＝電腦鏡頭模式｜AR 對外模式｜VR 森林模式｜劇情模式｜御劍模式｜連機模式
+chromium PASS 沒有怪物模式／萬劍閣舊畫面
+chromium PASS 打開後是選劍分頁
+chromium PASS 換劍 符文金劍（1／6） → 冰魄劍（2／6）
+chromium PASS 選用後按鈕變使用中、仍在選劍分頁
+chromium PASS 分頁 one：216 招、示範畫面有出來
+chromium PASS 分頁 duo：15 招、示範畫面有出來
+chromium PASS 分頁 sword：5 招、示範畫面有出來
+chromium PASS 說明分頁
+chromium PASS 關閉後回主選單、按鈕顯示新選的劍
+chromium PASS 重新整理後記得選的劍
+chromium PASS 遊戲中的技能表沒有選劍分頁（分頁 one、216 招）
+chromium PASS 招式掃描 400 招 × 平面／森林，出錯 0
+chromium PASS 沒有程式錯誤
+sim keys: set,step,smooth,fire,fireReset,ents,blizT,fx,duo,lastThrow,mag,hsMode,pureFinger,f5,df,ff,fmInfo,hsRatio,magSet,tri,lfx,skills,slotReset,ench,forceEnch,simVid,space,k,vs,homingOn,cast,fuse,ward,react,wardEl,ents2,shoot3,summonOn,stance,raw,stanceCast,monAR,warm,story,vr,yj,yjInfo,vrView,vrMons,monster,monTick,monSpawn,ebForce,debounce,snaps,newbie,monInn,monHit,burnFx,objN,monAt,mon,boom,dbg,patchTest,matchPoses,castName,stanceAt,waveAt,simSpot,spotDx,heldOrb,multiSet,shootFused,lfxInfo,palm,clearAll,shoot,phoneLike,state,classify,hud,pose,occlude,select,swords,showHands,assign,resetSlots,mpFrame,fireLogClear,fromResult,createDetector
+webkit PASS 選單按鈕＝電腦鏡頭模式｜AR 對外模式｜VR 森林模式｜劇情模式｜御劍模式｜連機模式
+webkit PASS 沒有怪物模式／萬劍閣舊畫面
+webkit PASS 打開後是選劍分頁
+webkit PASS 換劍 符文金劍（1／6） → 冰魄劍（2／6）
+webkit PASS 選用後按鈕變使用中、仍在選劍分頁
+webkit PASS 分頁 one：216 招、示範畫面有出來
+webkit PASS 分頁 duo：15 招、示範畫面有出來
+webkit PASS 分頁 sword：5 招、示範畫面有出來
+webkit PASS 說明分頁
+webkit PASS 關閉後回主選單、按鈕顯示新選的劍
+webkit PASS 重新整理後記得選的劍
+webkit PASS 遊戲中的技能表沒有選劍分頁（分頁 one、216 招）
+webkit PASS 招式掃描 400 招 × 平面／森林，出錯 0
+webkit PASS 沒有程式錯誤
+
+=== book.js chromium
+chromium {
+ "看前方": {
+  "inFront": true,
+  "sx": 0,
+  "sy": -2.14,
+  "onScreen": false,
+  "parentVR": true
+ },
+ "低頭": {
+  "inFront": true,
+  "sx": 0,
+  "sy": -0.82,
+  "onScreen": true,
+  "parentVR": true
+ },
+ "握拳從右頁拉到左邊": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "捏著從左頁拉回來": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "攤開手摸書拉過去": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "握拳拉過垂直就停住不放": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "握拳拉一點點就張開手": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "手離書頁太遠握拳拉": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "在書外面握拳揮": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "轉身後低頭": {
+  "inFront": true,
+  "sx": 0,
+  "sy": -0.83,
+  "onScreen": true,
+  "parentVR": true
+ },
+ "離開森林後": {
+  "parentScene": true,
+  "tilt": -0.42,
+  "y": -0.13,
+  "bottom": -0.5
+ }
+}
+chromium errors: 0
+=== book.js webkit
+webkit {
+ "看前方": {
+  "inFront": true,
+  "sx": 0,
+  "sy": -2.14,
+  "onScreen": false,
+  "parentVR": true
+ },
+ "低頭": {
+  "inFront": true,
+  "sx": 0,
+  "sy": -0.82,
+  "onScreen": true,
+  "parentVR": true
+ },
+ "握拳從右頁拉到左邊": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "捏著從左頁拉回來": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "攤開手摸書拉過去": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "握拳拉過垂直就停住不放": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "握拳拉一點點就張開手": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "手離書頁太遠握拳拉": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "在書外面握拳揮": {
+  "page": 0,
+  "us": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ "轉身後低頭": {
+  "inFront": true,
+  "sx": 0,
+  "sy": -0.83,
+  "onScreen": true,
+  "parentVR": true
+ },
+ "離開森林後": {
+  "parentScene": true,
+  "tilt": -0.42,
+  "y": -0.13,
+  "bottom": -0.5
+ }
+}
+webkit errors: 0
+=== newbie.js
+{
+ "開始兩秒": {
+  "on": true,
+  "step": 0,
+  "breakT": 1000000000,
+  "box": true,
+  "怪物": 0,
+  "波": 0
+ },
+ "低頭後": 1,
+ "做出球後": 2,
+ "還沒丟": {
+  "on": true,
+  "step": 2,
+  "breakT": 1000000000,
+  "box": true,
+  "波": 0
+ },
+ "丟出去後": {
+  "on": false,
+  "step": 2,
+  "breakT": 1.9,
+  "box": false
+ },
+ "兩秒後": {
+  "波": 1,
+  "怪物待出場": 2
+ },
+ "按略過": {
+  "on": false,
+  "step": 0,
+  "breakT": 2,
+  "box": false
+ },
+ "每波": "1波:2隻 2波:3隻 3波:4隻 4波:5隻 5波:7隻+王 6波:12隻+魔像 7波:13隻",
+ "第1波史萊姆速度": 0.6,
+ "第7波史萊姆速度": 1.09,
+ "書邊框": {
+  "手放上去": "ff9a2a",
+  "握拳抓住": "ff9a2a"
+ }
+} errors 0
+=== rigbook.js
+{
+ "握拳往一邊拉": {
+  "前": 0,
+  "後": 0,
+  "過程": "fist x=-0.73 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.58 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.42 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.27 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.12 看著書=true 球=none 劍=false cd=0.00 | fist x=0.02 看著書=true 球=none 劍=false cd=0.00 | fist x=0.17 看著書=true 球=none 劍=false cd=0.00 | fist x=0.32 看著書=true 球=none 劍=false cd=0.00 | fist x=0.47 看著書=true 球=none 劍=false cd=0.00 | fist x=0.62 看著書=true 球=none 劍=false cd=0.00 | fist x=0.77 看著書=true 球=none 劍=false cd=0.00"
+ },
+ "握拳往另一邊拉": {
+  "前": 0,
+  "後": 0,
+  "過程": "fist x=0.75 看著書=true 球=none 劍=false cd=0.00 | fist x=0.62 看著書=true 球=none 劍=false cd=0.00 | fist x=0.46 看著書=true 球=none 劍=false cd=0.00 | fist x=0.31 看著書=true 球=none 劍=false cd=0.00 | fist x=0.15 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.00 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.16 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.31 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.45 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.60 看著書=true 球=none 劍=false cd=0.00 | fist x=-0.76 看著書=true 球=none 劍=false cd=0.00"
+ },
+ "攤開手撥過去": {
+  "前": 0,
+  "後": 0,
+  "過程": "open x=-0.75 看著書=true 球=none 劍=false cd=0.00 | open x=-0.61 看著書=true 球=none 劍=false cd=0.00 | open x=-0.44 看著書=true 球=none 劍=false cd=0.00 | open x=-0.29 看著書=true 球=none 劍=false cd=0.00 | open x=-0.13 看著書=true 球=none 劍=false cd=0.00 | open x=0.02 看著書=true 球=none 劍=false cd=0.00 | open x=0.17 看著書=true 球=none 劍=false cd=0.00 | open x=0.33 看著書=true 球=none 劍=false cd=0.00 | open x=0.48 看著書=true 球=none 劍=false cd=0.00 | open x=0.63 看著書=true 球=none 劍=false cd=0.00 | open x=0.79 看著書=true 球=none 劍=false cd=0.00"
+ }
+} errors 0
+=== book-box-test.js
+{
+ "grid": [
+  {
+   "rx": -0.24,
+   "ry": 0.03,
+   "bx": null,
+   "by": 0.06,
+   "bz": 0.32,
+   "inBox": false
+  },
+  {
+   "rx": -0.18,
+   "ry": 0.03,
+   "bx": 0.5,
+   "by": 0.06,
+   "bz": 0.32,
+   "inBox": true
+  },
+  {
+   "rx": -0.12,
+   "ry": 0.03,
+   "bx": 0.33,
+   "by": 0.06,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": -0.06,
+   "ry": 0.03,
+   "bx": 0.16,
+   "by": 0.06,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0,
+   "ry": 0.03,
+   "bx": -0.02,
+   "by": 0.06,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0.06,
+   "ry": 0.03,
+   "bx": -0.19,
+   "by": 0.05,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0.12,
+   "ry": 0.03,
+   "bx": -0.37,
+   "by": 0.05,
+   "bz": 0.31,
+   "inBox": true
+  },
+  {
+   "rx": 0.18,
+   "ry": 0.03,
+   "bx": null,
+   "by": 0.05,
+   "bz": 0.31,
+   "inBox": false
+  },
+  {
+   "rx": 0.24,
+   "ry": 0.03,
+   "bx": null,
+   "by": 0.03,
+   "bz": 0.32,
+   "inBox": false
+  },
+  {
+   "rx": -0.24,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.11,
+   "bz": 0.3,
+   "inBox": false
+  },
+  {
+   "rx": -0.18,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.11,
+   "bz": 0.3,
+   "inBox": false
+  },
+  {
+   "rx": -0.12,
+   "ry": -0.03,
+   "bx": 0.34,
+   "by": -0.11,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": -0.06,
+   "ry": -0.03,
+   "bx": 0.16,
+   "by": -0.11,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0,
+   "ry": -0.03,
+   "bx": -0.02,
+   "by": -0.12,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0.06,
+   "ry": -0.03,
+   "bx": -0.19,
+   "by": -0.12,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0.12,
+   "ry": -0.03,
+   "bx": -0.37,
+   "by": -0.12,
+   "bz": 0.29,
+   "inBox": true
+  },
+  {
+   "rx": 0.18,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.13,
+   "bz": 0.28,
+   "inBox": false
+  },
+  {
+   "rx": 0.24,
+   "ry": -0.03,
+   "bx": null,
+   "by": -0.14,
+   "bz": 0.29,
+   "inBox": false
+  }
+ ],
+ "inside": 11,
+ "pick": {
+  "R": {
+   "x": -0.18,
+   "y": 0.03,
+   "bx": 0.5
+  },
+  "L": {
+   "x": 0.12,
+   "y": 0.03,
+   "bx": -0.37
+  },
+  "M": {
+   "x": 0,
+   "y": 0.03,
+   "bx": -0.02
+  }
+ },
+ "cool": {
+  "start": 5,
+  "afterLeft": 6,
+  "afterQuickBack": 6
+ },
+ "flip": {
+  "start": 1,
+  "afterRtoM": 2,
+  "beforeL": 2,
+  "afterLtoM": 1,
+  "afterMtoR": 0,
+  "flick": {
+   "start": 5,
+   "tipFrom": 0.3502441045146704,
+   "tipTo": -0.38475704349732154,
+   "afterFlickA": 6,
+   "beforeB": 6,
+   "afterFlickB": 5
+  }
+ },
+ "notOpen": {
+  "start": 3,
+  "afterFist": 3,
+  "afterPoint": 3
+ },
+ "flipInfo": {
+  "pages": 26,
+  "log": []
+ },
+ "pass": true,
+ "block": {
+  "inBox": true,
+  "canCast0": true,
+  "canCast1": false
+ },
+ "ballInBox": {
+  "throws": 0,
+  "log": [],
+  "st": [
+   "ball",
+   "none"
+  ],
+  "inBox": [
+   false,
+   false
+  ],
+  "vis": [
+   true,
+   false
+  ]
+ },
+ "ballOutside": {
+  "throws": 2,
+  "log": [
+   "grow-throw",
+   "throw",
+   "fly3d"
+  ],
+  "st": [
+   "none",
+   "none"
+  ],
+  "inBox": [
+   false,
+   false
+  ],
+  "vis": [
+   true,
+   false
+  ]
+ },
+ "lookFwd": {
+  "hands": [
+   {
+    "i": 0,
+    "x": 0,
+    "y": 0.99,
+    "z": 0.87,
+    "inBox": false,
+    "bx": null
+   }
+  ],
+  "page": 3,
+  "flip": false
+ },
+ "bookSpellFirst": false
+}
+=== ALLDONE
+exit=0

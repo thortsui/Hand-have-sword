@@ -1,0 +1,20 @@
+{
+ "id": "mirror",
+ "note": "鏡面魔像（概念圖是人形的黑色機械魔像，所以算人形）：2.5 m、精瘦肌肉、手臂加長的 MPFB 身體上黑曜石色；胸、腹、肩、上臂、前臂、大腿、小腿、臉的六角鏡片（mirror_*，遊戲裡金屬反光、被同屬性打會染色）、眼睛光縫是配件（從 build_mirror2.py 搬來）",
+ "height_m": 2.5,
+ "source": "proxy741",
+ "macro": {"gender": 1.0, "age": 0.4, "muscle": 1.0, "weight": 0.2, "proportions": 1.0, "height": 1.0},
+ "targets": {"arms/measure-lowerarm-length-incr": 1.0, "arms/measure-upperarm-length-incr": 0.8, "head/head-scale-depth-decr": 0.3},
+ "ops": {"torso": {"s": [1.05, 0.95, 1.0]}, "upper": {"thick": 0.9}, "lower": {"thick": 1.05}, "thigh": {"thick": 0.9}, "calf": {"thick": 0.95}, "head": {"thick": 0.92, "about": "head"}},
+ "pose": {
+  "spine_03": {"rot": [6, 0, 0]}, "neck_01": {"rot": [8, 0, 0]},
+  "upperarm_l": {"dir": [0.3, 0.02, -1]}, "lowerarm_l": {"dir": [0.12, -0.25, -1]},
+  "upperarm_r": {"dir": [-0.3, 0.02, -1]}, "lowerarm_r": {"dir": [-0.12, -0.25, -1]},
+  "thigh_l": {"dir": [0.12, 0.0, -1]}, "thigh_r": {"dir": [-0.12, 0.0, -1]}
+ },
+ "tris": {"head": 70, "torso": 80, "hip": 30, "upper": 20, "lower": 40, "thigh": 24, "calf": 36},
+ "acc": "mirror_acc.py", "acc_tris": 270,
+ "zones": [
+  {"name": "obsidian", "ramp": [[0.0, [0.05, 0.05, 0.07]], [0.6, [0.09, 0.09, 0.12]], [1.0, [0.15, 0.15, 0.19]]]}
+ ]
+}
