@@ -1502,7 +1502,7 @@
 - 2026-12-14（**尚未上版**）：商店街模型寫實修正（依 5 份場景審查）＋新通用工具 `assets/models/src_scene/scene_realism.py`（audit／dump／finalize／lowfi）、規則表 `scene_realism_rules.json`、構件庫 `realism_lib.py`。`build_street.py` 改用真的多片板、框＋門擋的直板門＋鉸鏈、貼牆窗板＋鉸鏈＋擋片、有托架的花箱、20 片桶板＋6 道箍的木桶、支架桌／長椅／椅子、轉角石、分塊台階（2R＋T 0.63）／路緣（1 m）／壓頂、洩水窗台、圓木屋、籬笆埋地、葉簇卡片行道樹、街道雜草；牆從地下 10 cm 起、所有家具查地面高度。每個功能類別自己的貼圖（程式產生 12 張）、背景貼圖降飽和降對比（整體淡化交給執行期）。檢查：分數 0 → 46、高問題 169 → 15、真懸空 80 群 → 0、木紋錯 0。檔案：street.glb 11.67 MB、street_m 4.92 MiB、新增低畫質 street_l.glb 2.49 MiB（KHR_mesh_quantization）。anchors.json：lamp 高度改 0.12、台階 z 範圍、新增 NPC 站位 `npc_baker／npc_florist／npc_crafter／npc_fiancee`。紀錄 `docs/experiments/scene_review/FIXES.md`。沒有新增或變更網址連結。
 - 2026-12-14：**版本 V0.3.10 上線**：畫質系統（開始畫面左下角＋設定分頁「畫質 低／中／高／極高」，預設低、選更高才下載那一級並存快取）＋人物低／中改動漫版（主角也做了 `01-hero_toon_l／_m`、寫實極高 `01-hero_u`）＋新商店街（低 `street_l`／中 `street_m`／高 `street.glb`）＋場景背景淡化、草葉、懸空修正＋寫實人物預設開、主角新臉。整合時修了 4 件事：①`lods.json` 只列遊戲有用、已提交的人物（01、03、04、05、06、13；`make_lods.py stats` 加白名單 `GAME_CHARS`／`--all-chars`），街道低畫質 check 允許沒貼圖；②執行期：`scenesoft.js` 加新貼圖基準與新材質分類、`town.js` NPC 改站 anchors.json 的 `npc_*` 位置；③低／中街道刪小零件把齒輪的齒、鐵片刪掉 → 24 群真懸空，`scene_realism.py` 加 `--keep-small-mats gilt,iron` 重做後 0；④開始畫面「低／中」街道全黑（平面著色網格沒法線、Toon 材質不支援 flatShading）→ `title.js` 補平面法線；畫質下載中斷時失敗訊息被進度蓋掉 → `lod.js` 修。DGX 19 項回歸全過（cls errs 10、手勢 474/512 同基準）。
   - 這次一起上線的是：畫質系統、動漫版人物（01、03、04、05、06、13）、新商店街、背景淡化／草葉／懸空修正、寫實人物預設開＋主角半臉鏡像新臉、場景工具 `scene_realism.py`／`fix_wood.py`。**沒有上線（等使用者看圖）**：主角臉形候選 A～D、03～22 寫實臉 `_c2fh`、盔甲 `_armor`、07～22 人物。
-  - 連結確認：上版後檢查（見下一筆）。
+  - 連結確認：上版 commit 0404c58，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.10，`lods.json` 列的 85 個模型檔全部 200，抽查 9 個檔（lod.js、scenesoft.js、chars.js、lods.json、street_l、主角 toon_l／_u／原檔、bat_l）線上 md5 跟提交一致，線上 chars.js 沒有 patchSkin。
 
 ## 技能列表
 
