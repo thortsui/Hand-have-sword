@@ -1,5 +1,5 @@
 {
- "_說明": "盔甲貼合規則表（armor_fit.py 讀）。長度單位公尺。來源與理由見 armor_fit.py 檔頭【門檻與現實來源】。新增人物：在 models 加一筆；match 用正規表示式比對「節點名:材質名」（去掉 .001 尾碼）。 pieces 欄位：node（節點名正規表示式）、types（材質→甲片種類，* ＝全部；trim＝跟著甲片動不單獨檢查）、pair（左右對應那片，做對稱、權重一起換）、under（選填：這片甲只壓在哪些內層上，例：膝甲＝褲子＋靴子）。模型欄位：skin、under、info_only（只報告）、root_fix（拿掉 Root 權重的網格）、bones（量寬度的骨頭；@ 開頭＝沒有末端節點、用皮膚主軸推）、mobile（手機版，另外修一次）。",
+ "_說明": "盔甲貼合規則表（armor_fit.py 讀）。長度單位公尺。來源與理由見 armor_fit.py 檔頭【門檻與現實來源】。新增人物：在 models 加一筆；match 用正規表示式比對「節點名:材質名」（去掉 .001 尾碼）。 pieces 欄位：node（節點名正規表示式）、types（材質→甲片種類，* ＝全部；trim＝跟著甲片動不單獨檢查）、pair（左右對應那片，做對稱、權重一起換）、under（選填：這片甲只壓在哪些內層上，例：膝甲＝褲子＋靴子）。模型欄位：skin、under、info_only（只報告）、root_fix（拿掉 Root 權重的網格）、bones（量寬度的骨頭；@ 開頭＝沒有末端節點、用皮膚主軸推）、mobile（手機版，另外修一次）。 symmetry（選填，2026-12-14 加；armor_fit.py 不讀，只是標記）：這片甲本身的對稱面，建模時「只做一半再鏡像」（通用規則見 docs/experiments/SOLIDCRAFT_TRIAL.md 第 10 節），front_back＝前後對稱、left_right＝左右對稱（胸甲、頭盔）、none＝不對稱；跟 pair（左右兩片互為鏡像）不同。",
  "types": {
   "plate": {
    "desc": "鋼板甲（胸甲、肩甲、護臂、膝甲）：鋼 1.5 mm，下面穿 gambeson 內襯 ≥1 cm",
@@ -116,7 +116,8 @@
       "M_steel": "plate",
       "M_brass": "trim"
      },
-     "pair": "guard13_pauldron_r"
+     "pair": "guard13_pauldron_r",
+     "symmetry": "front_back"
     },
     {
      "node": "guard13_pauldron_r",
@@ -124,7 +125,8 @@
       "M_steel": "plate",
       "M_brass": "trim"
      },
-     "pair": "guard13_pauldron_l"
+     "pair": "guard13_pauldron_l",
+     "symmetry": "front_back"
     },
     {
      "node": "guard13_vambrace_l",

@@ -86,12 +86,25 @@ def bbox_world(o):
 vs = bbox_world(basemesh)
 top = max(v.z for v in vs); bot = min(v.z for v in vs)
 print("身高(無髮) =", round(top - bot, 4))
+BC = CFG.get("body_calib") or {}
+if BC:
+    # 全身比例校準（2026-12-11，body_measure/CALIB.md）：腿長類 target（measure-upperleg-height-incr）不會帶動 MPFB 的輔助網格
+    # （helper：衣服輔助、關節方塊），整個網格的包圍盒會被輔助網格的腳底拉低 → 身高改成只用 "body" 頂點群組量
+    _gi = basemesh.vertex_groups["body"].index
+    _dg = bpy.context.evaluated_depsgraph_get(); _ev = basemesh.evaluated_get(_dg); _me = _ev.to_mesh()
+    _bz = [(basemesh.matrix_world @ _me.vertices[v.index].co).z for v in basemesh.data.vertices
+           if any(g.group == _gi and g.weight > 0.5 for g in v.groups)]
+    _ev.to_mesh_clear()
+    top, bot = max(_bz), min(_bz)
+    print("身高(無髮，只算 body 群組) =", round(top - bot, 4))
 
 # 等比縮放到目標身高（整副骨架一起縮）
 s = CFG["height_m"] / (top - bot)
 rig.scale = (s, s, s)
 # 面向：MPFB 預設面向 Blender -Y；three.js 要面向 -Z => Blender +Y，所以轉 180°
 rig.rotation_euler = (0, 0, math.pi)
+if BC:
+    rig.location = (0, 0, -bot * s)      # 腿長 target 會讓腳底低於原點 → 抬回地面（腳底 z＝0）
 bpy.context.view_layer.update()
 
 # 把形狀鍵烘進網格（匯出不要 morph），再套用骨架變換
@@ -103,7 +116,62 @@ rig.select_set(True)
 for c in rig.children_recursive:
     c.select_set(True)
 bpy.context.view_layer.objects.active = rig
-bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+bpy.ops.object.transform_apply(location=bool(BC), rotation=True, scale=True)
+
+# ---- 全身比例校準：頭部錨點平移（body_calib["head_anchor"]）----
+# 臉部打草稿（晶格、大面、五官、頭髮）的控制點都是「校準前那副身體」的世界座標（瞳孔 z 1.5856 等）。身體比例／身高改了以後，
+# 頭會整個往上（身高 1.70 → 1.715 約 +13 mm）。這裡先把整個人（骨架＋所有網格）平移，讓眼球中心回到校準前的位置，
+# 做完臉部打草稿和頭髮再平移回去（純平移，網格形狀不變）。
+_HSHIFT = None
+def _shift_all(d):
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.location = rig.location + Vector(d); rig.select_set(True)
+    for c in rig.children_recursive: c.select_set(True)
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o not in rig.children_recursive:
+            o.location = o.location + Vector(d); o.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.context.view_layer.update()
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+if BC.get("head_anchor") and CFG.get("sketch_lattice"):
+    _ec = [parts["eyes"].matrix_world @ v.co for v in parts["eyes"].data.vertices]
+    _cur = sum(_ec, Vector()) / len(_ec)
+    _HSHIFT = _cur - Vector(BC["head_anchor"])
+    _HSHIFT.x = 0.0
+    print("頭部錨點：眼球中心 %s → 參考 %s，先平移 %s mm" % (tuple(round(c * 1000, 2) for c in _cur), BC["head_anchor"], tuple(round(-c * 1000, 2) for c in _HSHIFT)))
+    _shift_all(-_HSHIFT)
+
+# ---- 打草稿第 2 步（FACE_MODE=sketch）：包覆晶格變形整顆頭（只管外輪廓，五官整塊跟著動；face_sketch.py）----
+if CFG.get("sketch_lattice"):
+    import face_sketch
+    if os.environ.get("SKETCH_DUMP"):          # 給 face_sketch_fit.py 解晶格用：晶格之前的狀態
+        bpy.ops.wm.save_as_mainfile(filepath=work(CFG, "prelattice"), copy=True)
+        print("晶格前存檔", work(CFG, "prelattice"))
+    face_sketch.apply_lattice(basemesh, parts, CFG)
+    if os.environ.get("SKETCH_SAVE_STEPS"):    # 校準 2a：存每一步的中間檔（評估第 2、3 步用）
+        bpy.ops.wm.save_as_mainfile(filepath=work(CFG, "s2body"), copy=True); print("第 2 步存檔", work(CFG, "s2body"))
+    # ---- 打草稿第 3 步：大面（下顎下緣切面、頸頦角、各塊面；五官遮罩固定；face_sketch_planes.py）----
+    if CFG.get("sketch_planes"):
+        import face_sketch_planes
+        face_sketch_planes.apply_planes(basemesh, parts, CFG)
+        if CFG["sketch_planes"].get("crown"):          # 校準 2a：頭蓋加密＋平滑（H6 頭頂網格稜角）
+            face_sketch_planes.densify_crown(basemesh, parts, CFG)
+        if CFG["sketch_planes"].get("crown_shape"):    # 校準 2b：頭頂弧形（H2b，分段橢球投影）
+            face_sketch_planes.shape_crown(basemesh, parts, CFG)
+        if os.environ.get("SKETCH_SAVE_STEPS"):
+            bpy.ops.wm.save_as_mainfile(filepath=work(CFG, "s3body"), copy=True); print("第 3 步存檔", work(CFG, "s3body"))
+    # ---- 打草稿第 4 步：五官定位（五官整塊平移＋等比縮放、調和內插銜接；大面不動；face_sketch_features.py）----
+    if CFG.get("sketch_features"):
+        import face_sketch_features
+        face_sketch_features.apply_features(basemesh, parts, CFG)
+        if os.environ.get("SKETCH_SAVE_STEPS"):    # 主角新臉（2026-12-14）：第 4 步存檔（平移回去之前，輔助線座標）
+            bpy.ops.wm.save_as_mainfile(filepath=work(CFG, "s4body"), copy=True); print("第 4 步存檔", work(CFG, "s4body"))
+    # ---- 打草稿第 5 步：五官形狀（5a 眼型：眼球重做、眼裂、眼皮貼合、雙眼皮、淚阜、睫毛；face_sketch_shapes.py）----
+    if CFG.get("sketch_shapes"):
+        import face_sketch_shapes
+        face_sketch_shapes.apply_shapes(basemesh, parts, CFG)
+        if os.environ.get("SKETCH_SAVE_STEPS"):    # 主角新臉（2026-12-14）：第 5 步存檔
+            bpy.ops.wm.save_as_mainfile(filepath=work(CFG, "s5body"), copy=True); print("第 5 步存檔", work(CFG, "s5body"))
 
 # ---- 頭髮：髮片外推後併成一個物件 ----
 hc = rig.data.bones["head"]
@@ -127,11 +195,19 @@ cards.append(gen)
 if CFG.get("hair_clip"):
     # 底層頭髮前面的瀏海剪掉（z < 門檻、且在額頭前方）→ 露出額頭
     import bmesh as _bm
-    zc, yrel = CFG["hair_clip"]
+    # 2026-12-12（21 劍聖）：hair_clip 也可以是多組 [(zc, yrel), …]（任一組成立就剪）；原本單組的寫法不變
+    _hc = CFG["hair_clip"] if isinstance(CFG["hair_clip"][0], (tuple, list)) else [CFG["hair_clip"]]
     hbm = _bm.new(); hbm.from_mesh(hair.data)
-    kill = [f for f in hbm.faces if f.calc_center_median().z < zc and f.calc_center_median().y > hcen.y + yrel]
+    kill = [f for f in hbm.faces if any(f.calc_center_median().z < zc and f.calc_center_median().y > hcen.y + yrel for zc, yrel in _hc)]
     _bm.ops.delete(hbm, geom=kill, context="FACES"); hbm.to_mesh(hair.data); hbm.free()
     print("剪掉底層瀏海面數", len(kill))
+if CFG.get("hair_clip_low"):
+    # 2026-12-12（14 小孩）：底層頭髮太長 → 剪掉面中心 z < 門檻的部分（做及肩髮）。沒設這個鍵的角色完全不受影響。
+    import bmesh as _bm
+    hbm = _bm.new(); hbm.from_mesh(hair.data)
+    kill = [f for f in hbm.faces if f.calc_center_median().z < CFG["hair_clip_low"]]
+    _bm.ops.delete(hbm, geom=kill, context="FACES"); hbm.to_mesh(hair.data); hbm.free()
+    print("剪掉底層長髮面數", len(kill))
 if CFG.get("beard"):
     from hair_cards import grow_beard
     bd = grow_beard(basemesh, rig, parts["eyes"], CFG["beard"], CFG["name"] + "_beard")
@@ -1062,8 +1138,9 @@ if LF:
 # ---- 臉部循環 r07：左嘴角往外（嘴唇左半邊整片往外拉，唇峰跟著）＋鼻根往下往後 ----
 # mouth_shift：side＝-1（角色左＝-X）；位移量 |x| 從中線 0 線性升到唇峰 peak（唇峰點的 |x|），再線性變到嘴角 corner，嘴角外 fade 內淡出；
 # 唇縫上下 z_full 內全效、z_fade 外 0；位移後沿原本表面滑（正前方高度場：y 補上「新 x 處表面 − 舊 x 處表面」）→ 不會鼓起或陷進去。
-MS = CFG.get("mouth_shift")
-if MS:
+# 臉部循環 r10：mouth_shifts（清單）＝左右各一次（嘴角兩邊都到 22.5 mm）；沒有就用舊的單邊 mouth_shift
+for MS in (CFG.get("mouth_shifts") or [CFG.get("mouth_shift")]):
+ if MS:
     from mathutils.bvhtree import BVHTree as _BVH
     def _S(t):
         t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
@@ -1218,6 +1295,7 @@ if EO:
         return min(cols), max(cols), max(max(v) - min(v) + 0.00025 for v in cols.values())
     for sd, D in EO["move"].items():
         sg = 1 if sd == "R" else -1
+        _lift = EO.get("lift", {}).get(sd, 0.0)
         Q = _np.array([v.co[:] for v in parts["eyes"].data.vertices if v.co.x * sg > 0])
         _A = _np.c_[2 * Q, _np.ones(len(Q))]; _b = (Q ** 2).sum(1)
         _s = _np.linalg.lstsq(_A, _b, rcond=None)[0]; C = Vector(_s[:3])
@@ -1240,8 +1318,10 @@ if EO:
                 if yb >= EO["y_fade"]: continue
                 w = (1 - _S((dz - EO["z_full"]) / (EO["z_fade"] - EO["z_full"]))) * (1 - _S((yb - EO["y_full"]) / (EO["y_fade"] - EO["y_full"])))
                 d = _dx(abs(c.x)) * w
-                if d < 1e-7: continue
+                if abs(d) < 1e-7: continue
                 c.x += sg * d; n += 1
+                if _lift and o is not parts["eyes"] and D:                 # r10：外眼角往上（眼皮、睫毛；眼球不動）
+                    c.z += _lift * d / D
             if o is parts["eyes"] and EO.get("keep_center"):
                 # 眼球頂點平均（評估的瞳孔／瞳距用它）不要跟著外移 → 後半球（看不到）往內補回同樣的總量
                 _ev_ = [v for v in o.data.vertices if v.co.x * sg > 0]
@@ -1253,6 +1333,18 @@ if EO:
         ain2, aout2, hgt2 = _open2(sg, C)
         print("外眼角往外 %s %.1f mm（%d 點）：看得到的眼裂 |x| %.2f～%.2f → %.2f～%.2f mm、高 %.2f → %.2f mm"
               % ("右" if sg > 0 else "左", D * 1000, n, ain * 1000, aout * 1000, ain2 * 1000, aout2 * 1000, hgt * 1000, hgt2 * 1000))
+
+# ---- 臉部循環 r09：唇縫焊回（開縫、鋸齒）＋眼窩深度（摺痕、眉骨、鼻根、內眼角、下眼瞼、淚溝）；程式在 face_r09.py ----
+# 放在瀏海之前：眉骨往前之後瀏海才照新的皮膚長
+import face_r09
+if CFG.get("lip_weld"):
+    face_r09.lip_weld(basemesh, CFG)
+if CFG.get("orbit_r09"):
+    face_r09.orbit_depth(basemesh, parts, CFG)
+# ---- 臉部循環 r10：照比例研究修臉型（鼻根、鼻尖、嘴唇、下巴、雙顴、下顎角；face_r10.py）----
+import face_r10
+if CFG.get("r10"):
+    face_r10.sculpt(basemesh, parts, CFG)
 
 if CFG.get("fringe") and (CFG["fringe"].get("locks") or CFG["fringe"].get("bundles") or CFG["fringe"].get("back")):
     # 臉部循環 r02：瀏海改成 3～4 束髮束；髮尾對齊「畫在貼圖上的眉毛」上緣
@@ -1302,6 +1394,10 @@ if CFG.get("temple_cards"):
     bpy.ops.object.join()
     print("頭髮三角形（含太陽穴補髮）", tri_count(hair))
 
+if _HSHIFT is not None:
+    _shift_all(_HSHIFT)
+    print("頭部錨點：平移回去 %s mm" % (tuple(round(c * 1000, 2) for c in _HSHIFT),))
+
 # 眼睛大小量測（不對稱確認）
 eyes = parts["eyes"]
 ev = bbox_world(eyes)
@@ -1326,5 +1422,11 @@ for o in [basemesh] + list(parts.values()):
     if o is None: continue
     print("三角形", o.name, tri_count(o), [m.name for m in o.data.materials],
           [im.filepath for m in o.data.materials for im in images_in_material(m)])
+if CFG.get("sketch_detail"):
+    # 打草稿第 6 步：貼圖步驟要的錨點改用 s5c 特徵點（舊的頂點編號版在 sketch 幾何上不準；face_sketch_detail.py）
+    import face_sketch_detail
+    face_sketch_detail.store_face_info(basemesh, parts, CFG)
+elif CFG.get("orbit_r09") or CFG.get("skin_r09"):
+    face_r09.store_face_info(basemesh, parts, CFG)          # r09：貼圖步驟要的錨點
 save(OUT)
 print("DONE", OUT)

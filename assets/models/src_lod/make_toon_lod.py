@@ -13,6 +13,18 @@ make_toon_lod.py — 《符文劍》人物「低／中」畫質的動漫風低�
     - 骨架節點、skin（反綁定矩陣）、動畫「原封不動」從來源檔抄過來 → chars.js 的動畫、布料彈簧骨頭照常
     - 頂點資料用 KHR_mesh_quantization 壓縮（法線 int8、UV uint16、權重 uint8），檔案更小
 
+【2026-12-14 起 Blender 改用本機 Blender MCP（使用者規定）】
+  本機 Blender 4.3.2：C:/Users/ethan/Blender/blender-4.3.2-windows-x64/blender.exe（MCP 工具 mcp__blender__execute_blender_code）。
+  1. 一般 Python：加 --mcp → 只寫工作清單、印出要在 MCP 執行的程式碼，不自己開 Blender。
+  2. MCP 執行印出來的程式碼：
+       import sys; sys.argv = ['blender', '--', 'blender', r'<工作清單.json>', 'mcp']
+       exec(open(r'<這支 .py>', encoding='utf-8').read(), {'__name__': '__main__', '__file__': r'<這支 .py>'})
+     mcp 模式：清場改成刪 bpy.data（不 read_factory_settings，不然會斷 MCP），結束不 sys.exit，做完把場景清空（留給下一個人）。
+     工作很多時分批（MCP 單次呼叫有時間上限）：清單 JSON 可以自己切成幾份。
+  3. 回到一般 Python 做後段（見各工具的 --mcp 說明）。
+  命令列仍可用（BLENDER＝4.3.2，同一時間只開一個 Blender）。
+  make_toon_lod 的後段：同一行指令把 --mcp 換成 --skip-blender。
+
 【用法】（專案根目錄；Blender 一律自動包 local_run.py 防閃退閘門；筆電同時最多 2 個重工作，開之前 tasklist 看 blender.exe 數量）
   python -X utf8 assets/models/src_lod/make_toon_lod.py build                           # 全部人物（chars/ 裡有 <id>_m.glb 的）× 低、中
   python -X utf8 assets/models/src_lod/make_toon_lod.py build --only 01-hero            # 只做主角（例：主角換臉後重產生）
@@ -20,7 +32,7 @@ make_toon_lod.py — 《符文劍》人物「低／中」畫質的動漫風低�
   python -X utf8 assets/models/src_lod/make_toon_lod.py build --out <資料夾>             # 輸出到別處（試做；預設直接寫 assets/models/chars/<id>_toon_l.glb／_toon_m.glb）
   python -X utf8 assets/models/src_lod/make_toon_lod.py check                           # 骨架／動畫跟原檔比對、三角形、材質數、大小
   做完一定要跑 python -X utf8 assets/models/src_lod/make_lods.py stats（更新 lods.json 的雜湊，玩家快取才會換新檔）
-  參數：--atlas-png 另存貼圖 PNG（scratchpad/toon/work）；--skip-blender 只重跑組合（用上次的 Blender 暫存檔）；--no-guard 不包 local_run（DGX 上用）
+  參數：--atlas-png 另存貼圖 PNG（assets/models/src_lod/work/toon）；--skip-blender 只重跑組合（用上次的 Blender 暫存檔）；--no-guard 不包 local_run（DGX 上用）
   檔名：動漫版另外取名 _toon_l／_toon_m，不覆蓋寫實的 _m：_m 是這支工具的來源，也是臉部流程（export.py、face_gls_apply.py）會重寫的檔，
         覆蓋的話兩邊會互相蓋掉；遊戲用哪個檔由 lods.json 決定（make_lods.py level_files：人物的 低／中 優先用 _toon_l／_toon_m）。
 
@@ -59,9 +71,9 @@ from make_lods import glb_read, glb_write, acc_values, acc_bytes, tri_count, com
 
 MODELS = os.path.dirname(HERE)
 CHARS = os.path.join(MODELS, "chars")
-SCRATCH = r"C:/Users/ethan/AppData/Local/Temp/claude/s/815745965785/scratchpad"
 DEF_OUT = CHARS                                  # 輸出：assets/models/chars/<id>_toon_l.glb／_toon_m.glb（lods.json 的 低／中 指向這兩個，見 make_lods.py level_files）
-WORK = os.path.join(SCRATCH, "toon", "work")     # Blender 暫存檔、合成貼圖 PNG（給人看）
+SMALL_TRIS, SMALL_MIN = 400, 0.6                 # 小網格減面下限（見 bl_main 減面段）
+WORK = os.path.join(HERE, "work", "toon")        # Blender 暫存檔、合成貼圖 PNG（給人看）；專案內 assets/models/src_lod/work/（.gitignore 排除）。以前在別的工作階段的 scratchpad，重開機會不見
 # 人物清單：chars/ 裡有 <id>_m.glb（寫實手機版＝來源）的正式人物
 def all_chars(src):
     return sorted(f[:-6] for f in os.listdir(src) if f.endswith("_m.glb") and re.match(r"^\d\d-[a-z-]+_m\.glb$", f) and "_toon" not in f)
@@ -76,8 +88,30 @@ LEVELS = {
     "m": dict(target=13000, hair_keep=0.75, face_ratio=0.55, atlas=2048, webp_q=86),
     # 低：flat＝身體、衣服每個材質一個代表色（使用者 2026-12-14：「低畫質要用大面積的同一顏色代替貼圖以保證風格一致」），
     #     衣服的開口邊（下擺、袖口、領口、材質交界）用深一階的顏色收邊；臉卡（動漫五官）、髮片（要透明度）仍是貼圖 → 貼圖 512 就夠，臉卡佔 45%
-    "l": dict(target=7000, hair_keep=0.45, face_ratio=0.35, atlas=512, webp_q=86, flat=True, card_frac=0.45, hair_frac=0.20),
+    "l": dict(target=7000, hair_keep=0.45, face_ratio=0.35, atlas=512, webp_q=86, flat=True, card_frac=0.45, hair_frac=0.20, metal_tone=True),
 }
+# 暖色金屬（金、銅、黃銅、青銅）在低畫質的顏色（2026-12-14 使用者選「低畫質金屬改深一點」）：
+#   低畫質每個材質一個代表色、貼圖 512 → 金色花紋被壓成平平的淡金（主角胸針鏈 (192,171,119)），在脖子旁邊看起來像膚色。
+#   → 暖色金屬一律：色相拉到至少 40°（膚色約 15～30°，往黃金色推）、飽和度 ×1.5 且至少 0.6、亮度 ×0.62。
+#   判斷：材質名稱有 gold／brass／bronze／copper，或 metallicFactor≥0.5 的金屬（METAL）而且顏色是暖色（色相 15～65°、飽和度 >0.2）。
+#   皮膚、臉（M_skin／M_face）一律不動。中畫質有貼圖花紋看得出是金色 → 不改。
+WARM_METAL_RE = re.compile(r"gold|brass|bronze|copper", re.I)
+def is_warm_metal(name, rgb=None):
+    if re.match(r"^M_(skin|face)", name):
+        return False
+    if WARM_METAL_RE.search(name):
+        return True
+    if name in METAL and rgb is not None:
+        import colorsys
+        h, sat, v = colorsys.rgb_to_hsv(*[float(c) for c in rgb[:3]])
+        return 15 / 360 <= h <= 65 / 360 and sat > 0.2
+    return False
+def metal_tone(rgb):
+    import colorsys
+    h, sat, v = colorsys.rgb_to_hsv(*[float(min(1, max(0, c))) for c in rgb[:3]])
+    h = max(h, 40 / 360); sat = min(1.0, max(sat * 1.5, 0.6)); v = v * 0.62
+    import numpy
+    return numpy.array(colorsys.hsv_to_rgb(h, sat, v), numpy.float32)
 
 # 每個角色的動漫五官設定（第二階段：參考 assets/concept/characters-v5/photo/<id>-photo-front.jpg）
 #   style：m＝男（眼睛較窄、眉粗、沒腮紅）、f＝女（眼睛大、外眼角睫毛翹、腮紅）
@@ -132,7 +166,24 @@ def char_cfg(cid):
 # =============================================================================================
 # Blender 端
 # =============================================================================================
-def bl_main(jobs_path):
+def mcp_clean_scene():
+    """MCP 模式用的清場：不能用 read_factory_settings／read_homefile（會關掉使用者 Blender 的外掛、連 MCP 連線一起斷；
+    主角 agent 也發現同一次 MCP 呼叫裡開檔後 context 會失效）→ 直接把 bpy.data 裡的東西全部刪掉。"""
+    import bpy
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images, bpy.data.textures,
+                 bpy.data.actions, bpy.data.node_groups, bpy.data.cameras, bpy.data.lights, bpy.data.collections, bpy.data.curves):
+        for d in list(coll):
+            try:
+                coll.remove(d)
+            except Exception:
+                pass
+    try:
+        bpy.data.orphans_purge(do_recursive=True)
+    except Exception:
+        pass
+
+
+def bl_main(jobs_path, mcp=False):
     import bpy, bmesh
     from mathutils import Vector
     jobs = json.load(open(jobs_path, encoding="utf-8"))
@@ -181,7 +232,7 @@ def bl_main(jobs_path):
         if ratio >= 0.999 or not faces:
             return
         me = o.data
-        bpy.ops.object.select_all(action="DESELECT")
+        for _o in bpy.context.view_layer.objects: _o.select_set(False)
         bpy.context.view_layer.objects.active = o; o.select_set(True)
         for p in me.polygons:
             p.select = p.index in faces
@@ -193,10 +244,12 @@ def bl_main(jobs_path):
             if p.select:
                 for vi in p.vertices:
                     me.vertices[vi].select = True
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_mode(type="FACE")
-        bpy.ops.mesh.decimate(ratio=max(0.05, ratio))
-        bpy.ops.object.mode_set(mode="OBJECT")
+        # MCP 模式：外掛從計時器執行，context 沒有 active object → 一律用 temp_override 指定（命令列也一樣能用）
+        with bpy.context.temp_override(active_object=o, object=o, edit_object=o, selected_objects=[o], selected_editable_objects=[o]):
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_mode(type="FACE")
+            bpy.ops.mesh.decimate(ratio=max(0.05, ratio))
+            bpy.ops.object.mode_set(mode="OBJECT")
         o.select_set(False)
 
     def drop_hair_islands(o, keep, centers=()):
@@ -367,7 +420,8 @@ def bl_main(jobs_path):
     for job in jobs:
         t0 = time.time()
         print("=== %s → %s" % (os.path.basename(job["src"]), os.path.basename(job["tmp"])), flush=True)
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        if mcp: mcp_clean_scene()
+        else: bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=job["src"], merge_vertices=False, import_shading="NORMALS")
         centers = remove_eye_parts()
         objs = meshes_unique()
@@ -415,6 +469,11 @@ def bl_main(jobs_path):
                 xs = [v.co for v in o.data.vertices]
                 return [min(c[k] for c in xs) for k in range(3)] + [max(c[k] for c in xs) for k in range(3)]
             b0 = bbox(); keep = o.data.copy(); rr, rrf = r, rf
+            # 小網格（<SMALL_TRIS 面，例：主角襯衫只露出領口 167 面）減面比例至少 SMALL_MIN：
+            #   2026-12-14 主角新臉臉部面數變多 → 其他部分比例掉到 0.29，襯衫被減到 29 面（領口區 45→2 面）→ 低畫質領口破洞，看得到後面的脖子皮膚和胸針鏈子（不是身體穿出）。
+            nt = ntris(o.data)
+            if nt < SMALL_TRIS and rr < SMALL_MIN:
+                print("    %s 只有 %d 面 → 減面比例 %.2f 提高到 %.2f（小網格減太兇會破洞）" % (o.name, nt, rr, SMALL_MIN)); rr = SMALL_MIN
             for attempt in range(4):
                 decimate_sel(o, classify()[1], rr)
                 decimate_sel(o, classify()[0], rrf)
@@ -433,6 +492,8 @@ def bl_main(jobs_path):
             finish(o)
         export_tmp(job["tmp"])
         print("  Blender 完成 %.1f 秒，暫存 %s" % (time.time() - t0, job["tmp"]), flush=True)
+    if mcp:
+        mcp_clean_scene(); print("MCP 工作完成，場景已清空", flush=True)
 
 
 # =============================================================================================
@@ -886,6 +947,11 @@ def assemble(src_path, tmp_path, out_path, lv, cid, atlas_png=None, log=print):
             continue
         ok_v = (hw > 0.5) & inbox & (front | q.get("eyezone", np.zeros(len(hw), bool)))
         q["card"] = ok_v[q["idx"]].all(1)
+        # 2026-12-14 主角新臉：眼窩填平後，眼窩邊緣有些三角形「一個頂點在眼窩區、另外兩個不朝前」→ 沒進臉卡（低 11、中 15 個），眼睛旁邊會露出沒畫到的皮膚色。
+        #   → 碰到眼窩區的三角形，只要 3 個頂點都是頭骨權重 >0.5、在臉卡方框內，就一律算臉卡（不看朝向）。
+        if "eyezone" in q:
+            base_ok = ((hw > 0.5) & inbox)[q["idx"]].all(1)
+            q["card"] |= q["eyezone"][q["idx"]].any(1) & base_ok
         if "eyezone" in q:
             ez = q["eyezone"][q["idx"]].any(1) & ~q["card"]
             if ez.any():
@@ -986,6 +1052,9 @@ def assemble(src_path, tmp_path, out_path, lv, cid, atlas_png=None, log=print):
             base = np.array(srgb_from_lin(fac[:3]), np.float32)
             if e["src"] is not None:
                 base = base * np.median(e["src"][..., :3].reshape(-1, 3), 0)
+            if L.get("metal_tone") and is_warm_metal(name, base):
+                log("  暖色金屬加深（漸層條）%s：%s → %s" % (name, tuple(int(c * 255) for c in base), tuple(int(c * 255) for c in metal_tone(base))))
+                base = metal_tone(base)
             ts = (np.arange(w) + 0.5) / w
             keys = [(0.0, 0.40), (0.45, 0.85), (0.68, 1.05), (0.80, 1.6), (0.88, 1.05), (1.0, 0.9)]
             mul = np.interp(ts, [k for k, _ in keys], [v for _, v in keys])
@@ -1018,6 +1087,9 @@ def assemble(src_path, tmp_path, out_path, lv, cid, atlas_png=None, log=print):
                 main = fs; alpha = float(fac[3])
             if name in SHEEN:
                 main = np.clip(main + 0.25 * np.array(SHEEN[name], np.float32), 0, 1)
+            if L.get("metal_tone") and is_warm_metal(name, main):
+                log("  暖色金屬加深 %s：%s → %s" % (name, tuple(int(c * 255) for c in main), tuple(int(c * 255) for c in metal_tone(main))))
+                main = metal_tone(main)
             lm = float(main @ np.array([0.2126, 0.7152, 0.0722]))
             trim = np.clip(main * 1.9 + 0.07, 0, 1) if lm < 0.10 else main * 0.6
             atlas[y:y + h, x:x + 12, :3] = main; atlas[y:y + h, x + 12:x + w, :3] = trim
@@ -1230,6 +1302,14 @@ def cmd_build(a):
         for lv in lvs:
             jobs.append(dict(src=src, tmp=os.path.join(wd, "%s_%s.tmp.glb" % (cid, lv)), cid=cid, lv=lv,
                              out=os.path.join(a.out, "%s_toon_%s.glb" % (cid, lv)), **{k: v for k, v in LEVELS[lv].items() if k in ("target", "hair_keep", "face_ratio")}))
+    if a.mcp:          # 只寫清單、印 MCP 程式碼；Blender 做完再用 --skip-blender 組合
+        jp = os.path.join(wd, "jobs_mcp.json"); json.dump(jobs, open(jp, "w", encoding="utf-8"), ensure_ascii=False)
+        me = os.path.abspath(__file__).replace("\\", "/")
+        print("共 %d 個工作。在 Blender MCP 執行：" % len(jobs))
+        print("import sys; sys.argv = ['blender', '--', 'blender', r'%s', 'mcp']" % jp.replace("\\", "/"))
+        print("exec(open(r'%s', encoding='utf-8').read(), {'__name__': '__main__', '__file__': r'%s'})" % (me, me))
+        print("做完再跑同一行指令，把 --mcp 換成 --skip-blender（組合貼圖、輸出 _toon_*.glb）")
+        return
     if not a.skip_blender:
         jp = os.path.join(wd, "jobs.json")
         json.dump(jobs, open(jp, "w", encoding="utf-8"), ensure_ascii=False)
@@ -1279,8 +1359,12 @@ def cmd_check(a):
 
 if __name__ == "__main__":
     if "--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["blender"]:
-        bl_main(sys.argv[sys.argv.index("--") + 2])
-        sys.exit(0)
+        _a = sys.argv[sys.argv.index("--") + 1:]
+        if len(_a) > 2 and _a[2] == "mcp":
+            bl_main(_a[1], mcp=True)          # MCP：不 sys.exit（會關掉使用者的 Blender），下面的命令列也不跑
+        else:
+            bl_main(_a[1]); sys.exit(0)
+if __name__ == "__main__" and not ("--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["blender"]):
     import argparse
     ap = argparse.ArgumentParser(description="人物動漫風低面數 LOD（低／中）")
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -1292,9 +1376,10 @@ if __name__ == "__main__":
             p.add_argument("--only", default="", help="逗號分隔；空白＝全部人物")
             p.add_argument("--skip", default="", help="跳過（例：主角在等新臉 → --skip 01-hero）")
             p.add_argument("--levels", default="l,m")
-            p.add_argument("--keep-tmp", action="store_true", help="（舊參數，暫存檔現在一律留在 scratchpad/toon/work）")
+            p.add_argument("--keep-tmp", action="store_true", help="（舊參數，暫存檔現在一律留在 assets/models/src_lod/work/toon）")
             p.add_argument("--skip-blender", action="store_true", help="只重跑組合（要先用 --keep-tmp 留暫存檔）")
             p.add_argument("--atlas-png", action="store_true")
             p.add_argument("--no-guard", action="store_true")
+            p.add_argument("--mcp", action="store_true", help="不開 Blender：寫工作清單＋印 Blender MCP 要執行的程式碼（2026-12-14 起規定用 MCP）")
     a = ap.parse_args()
     {"build": cmd_build, "check": cmd_check}[a.cmd](a)

@@ -1,0 +1,449 @@
+{
+ "_說明": "衣服布料貼合規則（cloth_fit.py＋chars/src/cloth_drape.py 讀）。長度單位公尺。garments 依「內層 → 外層」排序（模擬順序）：kind＝tight（貼身：襯衫、褲子、背心，縮布＋低重力）／loose（寬鬆：裙、外袍、披風、罩袍，正常重力、不縮或少縮）；under＝這件會碰撞的內層衣服（身體一定算）；static＝不模擬但當碰撞物件的零件（例：盔甲，外層披風要蓋在外面），as_under_outer＝碰撞厚度；p＝覆寫模擬參數。follow＝不模擬、照最近那件衣服的位移一起搬（皮帶、鈕扣、扣環），權重：rigid 裡的保留原本單骨頭權重，其餘一律從身體重抄。weights_only＝不動形狀、只把權重改成從身體就近抄（例：手套的 Root 權重）。armor＝armor_rules.json 的模型 id（布料做完再跑盔甲修正）。body＝dgx_out/cloth/ 裡 cloth_drape.py body 模式匯出的完整身體。",
+ "defaults": {
+  "tight": {
+   "gravity": 0.1,
+   "air": 2.0,
+   "shrink": 0.05,
+   "pin_boundary": 1.0,
+   "subdiv": 2,
+   "gap": 0.003,
+   "frames": 40,
+   "tension": 15,
+   "bend": 0.5,
+   "mass": 0.25,
+   "pin_band": 0.03,
+   "pin_fade": 0.03,
+   "quality": 8
+  },
+  "loose": {
+   "gravity": 1.0,
+   "shrink": 0.0,
+   "subdiv": 1,
+   "gap": 0.004,
+   "frames": 60,
+   "air": 5.0,
+   "tension": 15,
+   "bend": 0.6,
+   "mass": 0.3,
+   "pin_band": 0.04,
+   "pin_fade": 0.04,
+   "quality": 8
+  }
+ },
+ "chars": {
+  "01-hero": {
+   "body": "01-hero_body.npz",
+   "garments": [
+    {
+     "node": "hero01_shirt",
+     "kind": "tight"
+    },
+    {
+     "node": "hero01_pants",
+     "kind": "tight"
+    },
+    {
+     "node": "hero01_robe",
+     "kind": "loose",
+     "under": [
+      "hero01_shirt",
+      "hero01_pants"
+     ]
+    },
+    {
+     "node": "hero01_cape",
+     "kind": "loose",
+     "under": [
+      "hero01_robe"
+     ],
+     "p": {
+      "pin_band": 0.12,
+      "pin_fade": 0.08,
+      "cap": 0.06
+     }
+    }
+   ],
+   "follow": {
+    "hero01_cuffs": "hero01_robe",
+    "hero01_belt": "hero01_robe",
+    "hero01_brooch": "hero01_cape"
+   },
+   "rigid": [
+    "hero01_belt",
+    "hero01_brooch",
+    "hero01_book",
+    "hero01_sword",
+    "hero01_scabbard"
+   ],
+   "weights_only": [],
+   "armor": null
+  },
+  "03-fiancee": {
+   "body": "03-fiancee_body.npz",
+   "garments": [
+    {
+     "node": "fiancee03_chemise",
+     "kind": "tight"
+    },
+    {
+     "node": "fiancee03_dress",
+     "kind": "loose",
+     "under": [
+      "fiancee03_chemise"
+     ]
+    },
+    {
+     "node": "fiancee03_shawl",
+     "kind": "loose",
+     "under": [
+      "fiancee03_dress",
+      "fiancee03_chemise"
+     ],
+     "p": {
+      "pin_band": 0.12,
+      "pin_fade": 0.08,
+      "cap": 0.06
+     }
+    }
+   ],
+   "follow": {
+    "fiancee03_belt": "fiancee03_dress",
+    "fiancee03_pouch": "fiancee03_dress"
+   },
+   "rigid": [
+    "fiancee03_belt",
+    "fiancee03_pouch",
+    "fiancee03_necklace"
+   ],
+   "weights_only": [],
+   "armor": null
+  },
+  "04-baker": {
+   "body": "04-baker_body.npz",
+   "garments": [
+    {
+     "node": "baker04_shirt",
+     "kind": "tight"
+    },
+    {
+     "node": "baker04_pants",
+     "kind": "tight"
+    },
+    {
+     "node": "baker04_vest",
+     "kind": "tight",
+     "under": [
+      "baker04_shirt"
+     ]
+    },
+    {
+     "node": "baker04_apron",
+     "kind": "loose",
+     "under": [
+      "baker04_vest",
+      "baker04_pants",
+      "baker04_shirt"
+     ]
+    }
+   ],
+   "follow": {
+    "baker04_buttons": "baker04_vest",
+    "baker04_kerchief": "baker04_shirt",
+    "baker04_apron_tie": "baker04_apron"
+   },
+   "rigid": [
+    "baker04_buttons",
+    "baker04_kerchief",
+    "baker04_apron_tie",
+    "baker04_cap"
+   ],
+   "weights_only": [],
+   "armor": null
+  },
+  "05-flower-girl": {
+   "body": "05-flower-girl_body.npz",
+   "garments": [
+    {
+     "node": "flower05_blouse",
+     "kind": "tight"
+    },
+    {
+     "node": "flower05_dress",
+     "kind": "loose",
+     "under": [
+      "flower05_blouse"
+     ]
+    },
+    {
+     "node": "flower05_apron",
+     "kind": "loose",
+     "under": [
+      "flower05_dress"
+     ]
+    }
+   ],
+   "follow": {
+    "flower05_sash": "flower05_dress"
+   },
+   "rigid": [
+    "flower05_sash",
+    "flower05_necklace",
+    "flower05_basket",
+    "flower05_flowers_hair"
+   ],
+   "weights_only": [],
+   "armor": null
+  },
+  "06-crafter": {
+   "body": "06-crafter_body.npz",
+   "garments": [
+    {
+     "node": "crafter06_shirt",
+     "kind": "tight"
+    },
+    {
+     "node": "crafter06_pants",
+     "kind": "tight"
+    },
+    {
+     "node": "crafter06_vest",
+     "kind": "tight",
+     "under": [
+      "crafter06_shirt"
+     ]
+    },
+    {
+     "node": "crafter06_apron",
+     "kind": "loose",
+     "under": [
+      "crafter06_vest",
+      "crafter06_pants",
+      "crafter06_shirt"
+     ]
+    }
+   ],
+   "follow": {
+    "crafter06_buttons": "crafter06_vest",
+    "crafter06_straps": "crafter06_vest",
+    "crafter06_toolbelt": "crafter06_apron"
+   },
+   "rigid": [
+    "crafter06_buttons",
+    "crafter06_straps",
+    "crafter06_toolbelt",
+    "crafter06_glasses"
+   ],
+   "weights_only": [],
+   "armor": null
+  },
+  "13-guard": {
+   "body": "13-guard_body.npz",
+   "garments": [
+    {
+     "node": "guard13_trousers",
+     "kind": "tight"
+    },
+    {
+     "node": "guard13_gambeson",
+     "kind": "loose",
+     "under": [
+      "guard13_trousers"
+     ],
+     "p": {
+      "shrink": 0.02,
+      "bend": 2.0
+     }
+    },
+    {
+     "node": "guard13_cloak",
+     "kind": "loose",
+     "under": [
+      "guard13_gambeson"
+     ],
+     "p": {
+      "pin_band": 0.12,
+      "pin_fade": 0.08,
+      "cap": 0.06
+     },
+     "static": [
+      "guard13_pauldron_l",
+      "guard13_pauldron_r",
+      "guard13_breastplate",
+      "guard13_mail"
+     ],
+     "as_under_outer": 0.012
+    }
+   ],
+   "follow": {
+    "guard13_belt": "guard13_gambeson",
+    "guard13_baldric": "guard13_gambeson",
+    "guard13_clasps": "guard13_cloak"
+   },
+   "rigid": [
+    "guard13_belt",
+    "guard13_baldric",
+    "guard13_clasps",
+    "guard13_spear",
+    "guard13_sword",
+    "guard13_breastplate",
+    "guard13_pauldron_l",
+    "guard13_pauldron_r",
+    "guard13_vambrace_l",
+    "guard13_vambrace_r",
+    "guard13_knee_l",
+    "guard13_knee_r"
+   ],
+   "weights_only": [
+    "guard13_gloves"
+   ],
+   "armor": "13-guard"
+  },
+  "16-couple-man": {
+   "body": "16-couple-man_body.npz",
+   "garments": [
+    {
+     "node": "couple16_shirt",
+     "kind": "tight"
+    },
+    {
+     "node": "couple16_trousers",
+     "kind": "tight"
+    },
+    {
+     "node": "couple16_tunic",
+     "kind": "loose",
+     "under": [
+      "couple16_shirt",
+      "couple16_trousers"
+     ]
+    },
+    {
+     "node": "couple16_cape",
+     "kind": "loose",
+     "under": [
+      "couple16_tunic"
+     ],
+     "p": {
+      "pin_band": 0.12,
+      "pin_fade": 0.08,
+      "cap": 0.06
+     }
+    }
+   ],
+   "follow": {
+    "couple16_belt": "couple16_tunic",
+    "couple16_clasps": "couple16_tunic"
+   },
+   "rigid": [
+    "couple16_belt",
+    "couple16_clasps",
+    "couple16_bracer_l",
+    "couple16_bracer_r"
+   ],
+   "weights_only": [],
+   "armor": "16-couple-man"
+  },
+  "20-coop-warrior": {
+   "body": "20-coop-warrior_body.npz",
+   "garments": [
+    {
+     "node": "warrior20_trousers",
+     "kind": "tight"
+    },
+    {
+     "node": "warrior20_gambeson",
+     "kind": "loose",
+     "under": [
+      "warrior20_trousers"
+     ],
+     "p": {
+      "shrink": 0.02,
+      "bend": 2.0
+     }
+    },
+    {
+     "node": "warrior20_tabard",
+     "kind": "loose",
+     "under": [
+      "warrior20_gambeson"
+     ],
+     "static": [
+      "warrior20_breastplate"
+     ],
+     "as_under_outer": 0.012
+    }
+   ],
+   "follow": {
+    "warrior20_belt": "warrior20_tabard",
+    "warrior20_baldric": "warrior20_tabard"
+   },
+   "rigid": [
+    "warrior20_belt",
+    "warrior20_baldric",
+    "warrior20_blade",
+    "warrior20_scabbard",
+    "warrior20_shield",
+    "warrior20_breastplate",
+    "warrior20_pauldron_l",
+    "warrior20_pauldron_r",
+    "warrior20_vambrace_l",
+    "warrior20_vambrace_r",
+    "warrior20_knee_l",
+    "warrior20_knee_r"
+   ],
+   "weights_only": [
+    "warrior20_gloves"
+   ],
+   "armor": "20-coop-warrior"
+  },
+  "01-hero_new": {
+   "body": "01-hero_new_body.npz",
+   "garments": [
+    {
+     "node": "hero01_shirt",
+     "kind": "tight"
+    },
+    {
+     "node": "hero01_pants",
+     "kind": "tight"
+    },
+    {
+     "node": "hero01_robe",
+     "kind": "loose",
+     "under": [
+      "hero01_shirt",
+      "hero01_pants"
+     ]
+    },
+    {
+     "node": "hero01_cape",
+     "kind": "loose",
+     "under": [
+      "hero01_robe"
+     ],
+     "p": {
+      "pin_band": 0.12,
+      "pin_fade": 0.08,
+      "cap": 0.06
+     }
+    }
+   ],
+   "follow": {
+    "hero01_cuffs": "hero01_robe",
+    "hero01_belt": "hero01_robe",
+    "hero01_brooch": "hero01_cape"
+   },
+   "rigid": [
+    "hero01_belt",
+    "hero01_brooch",
+    "hero01_book",
+    "hero01_sword",
+    "hero01_scabbard"
+   ],
+   "weights_only": [],
+   "armor": null,
+   "note": "主角新臉（2026-12-14，FACE_VARIANT=new 打草稿重做的臉＋脖子調粗）：同 01-hero 的布料規則，完整身體換成新臉建置的 props.blend"
+  }
+ }
+}

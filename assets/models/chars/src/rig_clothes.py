@@ -118,6 +118,11 @@ def transfer(ob):
     activate(ob)
     bpy.ops.object.modifier_move_to_index(modifier="DT", index=0)
     bpy.ops.object.modifier_apply(modifier="DT")
+    # 衣服不能綁 Root（Root 走路時不動 → 衣服被拖在後面）。2026-12-14 cloth_fit.py 發現 shell 做的貼身衣服有 0.34～0.47 的 Root 權重。
+    # 拿掉 Root 群組，後面 vertex_group_normalize_all 會把剩下的骨頭權重補滿。
+    if "Root" in ob.vertex_groups:
+        ob.vertex_groups.remove(ob.vertex_groups["Root"])
+        ob.vertex_groups.new(name="Root")       # 群組名稱留著（空的），骨頭清單順序不變
 
 
 def rigid(ob, bone_name):

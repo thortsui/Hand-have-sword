@@ -55,6 +55,18 @@ make_lods.py — 《符文劍》模型畫質等級（低／中／高／極高）
      減面時 Blender 端另外有外形保護：一個網格減完包圍盒變 >5% 就還原、比例往 1 靠再試（最多 3 次，不行就不減）。
      減完幾乎沒少（>95%，例：史萊姆 200 面、零件都太小）就不輸出這一級，遊戲自動退回上一級。
 
+【2026-12-14 起 Blender 改用本機 Blender MCP（使用者規定）】
+  本機 Blender 4.3.2：C:/Users/ethan/Blender/blender-4.3.2-windows-x64/blender.exe（MCP 工具 mcp__blender__execute_blender_code）。
+  1. 一般 Python：加 --mcp → 只寫工作清單、印出要在 MCP 執行的程式碼，不自己開 Blender。
+  2. MCP 執行印出來的程式碼：
+       import sys; sys.argv = ['blender', '--', 'blender', r'<工作清單.json>', 'mcp']
+       exec(open(r'<這支 .py>', encoding='utf-8').read(), {'__name__': '__main__', '__file__': r'<這支 .py>'})
+     mcp 模式：清場改成刪 bpy.data（不 read_factory_settings，不然會斷 MCP），結束不 sys.exit，做完把場景清空（留給下一個人）。
+     工作很多時分批（MCP 單次呼叫有時間上限）：清單 JSON 可以自己切成幾份。
+  3. 回到一般 Python 做後段（見各工具的 --mcp 說明）。
+  命令列仍可用（BLENDER＝4.3.2，同一時間只開一個 Blender）。
+  make_lods 的後段：python make_lods.py finish --jobs <工作清單.json>（縮貼圖、刪沒用的級）。
+
 【已知失敗做法】（不要再試）
   - 直接 Blender 匯入 → 匯出整個 GLB：骨頭方向（bone heuristic）、動畫取樣、材質擴充（clearcoat／sheen）、貼圖重新編碼都會變，主角臉部貼圖還可能被重壓 → 改成只拼網格。
   - 匯入時用 merge_vertices：平面著色（每面法線）的怪物一個頂點都併不起來，減面完全沒作用 → 改成匯入後自己依位置合併。
@@ -64,12 +76,33 @@ make_lods.py — 《符文劍》模型畫質等級（低／中／高／極高）
 """
 import os, sys, json, struct, re, hashlib, subprocess, tempfile, time, math
 
+def mcp_clean_scene():
+    """MCP 模式用的清場：不能用 read_factory_settings／read_homefile（會關掉使用者 Blender 的外掛、連 MCP 連線一起斷；
+    主角 agent 也發現同一次 MCP 呼叫裡開檔後 context 會失效）→ 直接把 bpy.data 裡的東西全部刪掉。"""
+    import bpy
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images, bpy.data.textures,
+                 bpy.data.actions, bpy.data.node_groups, bpy.data.cameras, bpy.data.lights, bpy.data.collections, bpy.data.curves):
+        for d in list(coll):
+            try:
+                coll.remove(d)
+            except Exception:
+                pass
+    try:
+        bpy.data.orphans_purge(do_recursive=True)
+    except Exception:
+        pass
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.dirname(HERE)                      # assets/models
 CHARS = os.path.join(MODELS, "chars")
 STREET = os.path.join(MODELS, "street")
-LOCAL_RUN = r"C:/Users/ethan/AppData/Local/Temp/claude/s/815745965785/scratchpad/local_run.py"   # 筆電防閃退閘門（備份：docs/experiments/scratch_backup/local_run.py）
-BLENDER = r"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe"
+ROOT = os.path.dirname(os.path.dirname(MODELS))    # 專案根目錄
+# 筆電重任務閘門（包住命令列 Blender：最多 2 個重任務、記憶體不夠就砍）。專案內備份，不再用別的工作階段 scratchpad 的那一份（重開機會不見）。
+#   注意：docs/experiments/scratch_backup/laptop_guard.py 是「常駐監看」（無窮迴圈、不吃參數），不能拿來包指令；包指令的是 local_run.py。
+LOCAL_RUN = os.path.join(ROOT, "docs", "experiments", "scratch_backup", "local_run.py")
+WORKDIR = os.path.join(HERE, "work", "lod")          # 工作清單、Blender 暫存（.gitignore 排除）
+BLENDER = r"C:/Users/ethan/Blender/blender-4.3.2-windows-x64/blender.exe"   # 2026-12-14 起 4.3.2（同 MCP 那一個；以前 4.2）
 MONSTERS = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss', 'skeleton', 'jiangshi']   # 同 fx3d/glbmon.js 的 TYPES
 CHAR_RE = re.compile(r"^\d\d-[a-z-]+$")             # 正式人物檔名（01-hero…）；01-hero_c2f 這類實驗檔不算
 # V0.3.10 整合：stats／check 預設只列「遊戲真的會載、而且已經提交」的人物（fx3d/title.js 主角；fx3d/town.js CHAR_OF＋victim＝03、守衛 13）。
@@ -317,13 +350,14 @@ def shrink_textures(path, max_px, keep_re=r"face|eye|lash|tear"):
 # =============================================================================================
 # Blender 端（blender -b --factory-startup --python make_lods.py -- blender <jobs.json>）
 # =============================================================================================
-def bl_main(jobs_path):
+def bl_main(jobs_path, mcp=False):
     import bpy, bmesh
     from mathutils import Vector
     jobs = json.load(open(jobs_path, encoding="utf-8"))
 
     def reset():
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        if mcp: mcp_clean_scene()
+        else: bpy.ops.wm.read_factory_settings(use_empty=True)
 
     def meshes_unique():
         seen = set(); out = []
@@ -398,7 +432,7 @@ def bl_main(jobs_path):
         if ratio >= 0.999 or not faces:
             return
         me = o.data
-        bpy.ops.object.select_all(action="DESELECT")
+        for _o in bpy.context.view_layer.objects: _o.select_set(False)
         bpy.context.view_layer.objects.active = o; o.select_set(True)
         for p in me.polygons:
             p.select = p.index in faces
@@ -410,10 +444,12 @@ def bl_main(jobs_path):
             if p.select:
                 for vi in p.vertices:
                     me.vertices[vi].select = True
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_mode(type="FACE")
-        bpy.ops.mesh.decimate(ratio=max(0.05, ratio))
-        bpy.ops.object.mode_set(mode="OBJECT")
+        # MCP 模式：外掛從計時器執行，context 沒有 active object → 一律用 temp_override 指定（命令列也一樣能用）
+        with bpy.context.temp_override(active_object=o, object=o, edit_object=o, selected_objects=[o], selected_editable_objects=[o]):
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_mode(type="FACE")
+            bpy.ops.mesh.decimate(ratio=max(0.05, ratio))
+            bpy.ops.object.mode_set(mode="OBJECT")
         o.select_set(False)
 
     def drop_hair_islands(o, keep):
@@ -648,6 +684,8 @@ def bl_main(jobs_path):
         except Exception as e:
             import traceback; traceback.print_exc()
             print("  !! 失敗：", e, flush=True)
+    if mcp:
+        mcp_clean_scene(); print("MCP 工作完成，場景已清空", flush=True)
 
 
 # =============================================================================================
@@ -710,8 +748,16 @@ def cmd_build(args):
     if not jobs:
         print("沒有要做的（已經有的不重做；要重做加 --force）"); return
     print("共 %d 個工作" % len(jobs))
-    wd = tempfile.mkdtemp(prefix="lod_")
+    os.makedirs(WORKDIR, exist_ok=True); wd = tempfile.mkdtemp(prefix="lod_", dir=WORKDIR)
     B = args.batch
+    if args.mcp:      # 只寫清單、印 MCP 程式碼；Blender 做完再跑 finish
+        jp = os.path.join(wd, "jobs_mcp.json"); json.dump(jobs, open(jp, "w", encoding="utf-8"), ensure_ascii=False)
+        me = os.path.abspath(__file__).replace("\\", "/")
+        print("共 %d 個工作。在 Blender MCP 執行：" % len(jobs))
+        print("import sys; sys.argv = ['blender', '--', 'blender', r'%s', 'mcp']" % jp.replace("\\", "/"))
+        print("exec(open(r'%s', encoding='utf-8').read(), {'__name__': '__main__', '__file__': r'%s'})" % (me, me))
+        print("做完再跑：python -X utf8 assets/models/src_lod/make_lods.py finish --jobs \"%s\"" % jp.replace("\\", "/"))
+        return
     for bi in range(0, len(jobs), B):
         jp = os.path.join(wd, "jobs_%03d.json" % bi)
         json.dump(jobs[bi:bi + B], open(jp, "w", encoding="utf-8"), ensure_ascii=False)
@@ -722,6 +768,11 @@ def cmd_build(args):
         rc = subprocess.run(cmd).returncode
         if rc:
             print("!! Blender 回傳", rc)
+    finish_jobs(jobs)
+
+
+def finish_jobs(jobs):
+    """Blender 之後的後段（命令列 build 自動做；MCP 模式另外跑 finish）：減面級縮貼圖、刪沒用的級。"""
     for jb in jobs:
         if jb.get("texcap") and os.path.exists(jb["out"]):
             n, sv = shrink_textures(jb["out"], jb["texcap"])
@@ -840,15 +891,18 @@ def cmd_check(args):
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     if argv and argv[0] == "blender":
-        bl_main(argv[1])
+        bl_main(argv[1], mcp=len(argv) > 2 and argv[2] == "mcp")
     else:
         import argparse
         ap = argparse.ArgumentParser(description="《符文劍》模型畫質等級工具")
         sp = ap.add_subparsers(dest="cmd", required=True)
         b = sp.add_parser("build"); b.add_argument("--only"); b.add_argument("--levels", default="l,m,u"); b.add_argument("--force", action="store_true")
         b.add_argument("--chars-src"); b.add_argument("--street-src"); b.add_argument("--batch", type=int, default=6); b.add_argument("--no-guard", action="store_true"); b.add_argument("--verbose", action="store_true")
+        b.add_argument("--mcp", action="store_true", help="不開 Blender：寫工作清單＋印出 Blender MCP 要執行的程式碼（2026-12-14 起規定用 MCP）")
+        fz = sp.add_parser("finish"); fz.add_argument("--jobs", required=True)
         for n in ("stats", "check"):
             sp.add_parser(n).add_argument("--all-chars", action="store_true", help="人物全部列（預設只列 GAME_CHARS＝遊戲有用、已提交的）")
         sp.add_parser("drop")
         a = ap.parse_args(argv)
-        {"build": cmd_build, "stats": cmd_stats, "check": cmd_check, "drop": lambda a: drop_useless()}[a.cmd](a)
+        {"build": cmd_build, "stats": cmd_stats, "check": cmd_check, "drop": lambda a: drop_useless(),
+         "finish": lambda a: finish_jobs(json.load(open(a.jobs, encoding="utf-8")))}[a.cmd](a)

@@ -1,0 +1,778 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lame1_剖面"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     128.0,
+     0.0
+    ],
+    "end": [
+     54.09513750280953,
+     116.00739674069119
+    ]
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     126.0,
+     0.0
+    ],
+    "end": [
+     53.24990097932813,
+     114.19478116661789
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      126.0,
+      0.0
+     ],
+     [
+      128.0,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      53.24990097932813,
+      114.19478116661789
+     ],
+     [
+      54.09513750280953,
+      116.00739674069119
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "sketch": "Lame1_剖面",
+    "axis": {
+     "type": "world",
+     "axis": "Y"
+    },
+    "angle": 41.5,
+    "direction": "symmetric",
+    "body_name": "Lame1",
+    "name": "Lame1_旋轉",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Lame1_捲邊1_剖面"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     129.0,
+     0
+    ],
+    "radius": 3.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "sketch": "Lame1_捲邊1_剖面",
+    "axis": {
+     "type": "world",
+     "axis": "Z"
+    },
+    "angle": 63.66742,
+    "body_name": "Lame1_捲邊1",
+    "name": "Lame1_捲邊1_旋轉",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lame1_捲邊1"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": -20.75,
+    "name": "Lame1_捲邊1_定位"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Lame1",
+    "tools": [
+     "Lame1_捲邊1"
+    ],
+    "operation": "join",
+    "name": "Lame1_捲邊1_合併"
+   }
+  },
+  {
+   "command": "solid.scale",
+   "params": {
+    "bodies": [
+     "Lame1"
+    ],
+    "factors": [
+     1,
+     0.689611199,
+     1
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "name": "Lame1_壓扁"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "center": [
+     84.056034,
+     64.465001,
+     0.0
+    ],
+    "radius": 4.0,
+    "body_name": "Lame1_鉚釘2",
+    "name": "Lame1_鉚釘2",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lame1",
+     "Lame1_鉚釘2"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": -97.25,
+    "name": "Lame1_定位"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lame2_剖面"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     125.2,
+     0.0
+    ],
+    "end": [
+     52.91180636993557,
+     113.46973493698857
+    ]
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     123.2,
+     0.0
+    ],
+    "end": [
+     52.06656984645417,
+     111.65711936291528
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      123.2,
+      0.0
+     ],
+     [
+      125.2,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      52.06656984645417,
+      111.65711936291528
+     ],
+     [
+      52.91180636993557,
+      113.46973493698857
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "sketch": "Lame2_剖面",
+    "axis": {
+     "type": "world",
+     "axis": "Y"
+    },
+    "angle": 41.5,
+    "direction": "symmetric",
+    "body_name": "Lame2",
+    "name": "Lame2_旋轉",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.scale",
+   "params": {
+    "bodies": [
+     "Lame2"
+    ],
+    "factors": [
+     1,
+     0.689611199,
+     1
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "name": "Lame2_壓扁"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "center": [
+     79.812945,
+     64.444035,
+     0.0
+    ],
+    "radius": 4.0,
+    "body_name": "Lame2_鉚釘2",
+    "name": "Lame2_鉚釘2",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lame2",
+     "Lame2_鉚釘2"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": -63.75,
+    "name": "Lame2_定位"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lame3_剖面"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     122.4,
+     0.0
+    ],
+    "end": [
+     51.728475237061616,
+     110.93207313328595
+    ]
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     120.4,
+     0.0
+    ],
+    "end": [
+     50.88323871358021,
+     109.11945755921266
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      120.4,
+      0.0
+     ],
+     [
+      122.4,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      50.88323871358021,
+      109.11945755921266
+     ],
+     [
+      51.728475237061616,
+      110.93207313328595
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "sketch": "Lame3_剖面",
+    "axis": {
+     "type": "world",
+     "axis": "Y"
+    },
+    "angle": 41.5,
+    "direction": "symmetric",
+    "body_name": "Lame3",
+    "name": "Lame3_旋轉",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.scale",
+   "params": {
+    "bodies": [
+     "Lame3"
+    ],
+    "factors": [
+     1,
+     0.689611199,
+     1
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "name": "Lame3_壓扁"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "center": [
+     75.435488,
+     64.422678,
+     0.0
+    ],
+    "radius": 4.0,
+    "body_name": "Lame3_鉚釘2",
+    "name": "Lame3_鉚釘2",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lame3",
+     "Lame3_鉚釘2"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": -30.25,
+    "name": "Lame3_定位"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lame4_剖面"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     119.6,
+     0.0
+    ],
+    "end": [
+     50.54514410418765,
+     108.39441132958332
+    ]
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "start": [
+     117.6,
+     0.0
+    ],
+    "end": [
+     49.69990758070625,
+     106.58179575551003
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      117.6,
+      0.0
+     ],
+     [
+      119.6,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      49.69990758070625,
+      106.58179575551003
+     ],
+     [
+      50.54514410418765,
+      108.39441132958332
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "sketch": "Lame4_剖面",
+    "axis": {
+     "type": "world",
+     "axis": "Y"
+    },
+    "angle": 41.5,
+    "direction": "symmetric",
+    "body_name": "Lame4",
+    "name": "Lame4_旋轉",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Lame4_捲邊1_剖面"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     120.6,
+     0
+    ],
+    "radius": 3.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "sketch": "Lame4_捲邊1_剖面",
+    "axis": {
+     "type": "world",
+     "axis": "Z"
+    },
+    "angle": 63.574585,
+    "body_name": "Lame4_捲邊1",
+    "name": "Lame4_捲邊1_旋轉",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lame4_捲邊1"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": 20.75,
+    "name": "Lame4_捲邊1_定位"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Lame4",
+    "tools": [
+     "Lame4_捲邊1"
+    ],
+    "operation": "join",
+    "name": "Lame4_捲邊1_合併"
+   }
+  },
+  {
+   "command": "solid.scale",
+   "params": {
+    "bodies": [
+     "Lame4"
+    ],
+    "factors": [
+     1,
+     0.689611199,
+     1
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "name": "Lame4_壓扁"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "center": [
+     70.898759,
+     64.400931,
+     0.0
+    ],
+    "radius": 4.0,
+    "body_name": "Lame4_鉚釘2",
+    "name": "Lame4_鉚釘2",
+    "operation": "new"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lame4",
+     "Lame4_鉚釘2"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": 3.25,
+    "name": "Lame4_定位"
+   }
+  },
+  {
+   "command": "solid.mirror",
+   "params": {
+    "bodies": [
+     "Lame1",
+     "Lame2",
+     "Lame3",
+     "Lame4"
+    ],
+    "plane": "XZ",
+    "combine": true,
+    "name": "甲片_前後鏡像"
+   }
+  },
+  {
+   "command": "solid.mirror",
+   "params": {
+    "bodies": [
+     "Lame1_鉚釘2",
+     "Lame2_鉚釘2",
+     "Lame3_鉚釘2",
+     "Lame4_鉚釘2"
+    ],
+    "plane": "XZ",
+    "combine": false,
+    "name": "鉚釘_前後鏡像"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Lame1",
+     "Lame2",
+     "Lame3",
+     "Lame4"
+    ],
+    "color": "#8c9198",
+    "pbr": {
+     "metallic": 1,
+     "roughness": 0.45,
+     "dielectric_ior": 1.5
+    }
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Lame1_鉚釘2",
+     "Lame2_鉚釘2",
+     "Lame3_鉚釘2",
+     "Lame4_鉚釘2",
+     "Lame1_鉚釘2 (2)",
+     "Lame2_鉚釘2 (2)",
+     "Lame3_鉚釘2 (2)",
+     "Lame4_鉚釘2 (2)"
+    ],
+    "color": "#b08d57",
+    "pbr": {
+     "metallic": 1,
+     "roughness": 0.35,
+     "dielectric_ior": 1.5
+    }
+   }
+  }
+ ]
+}
