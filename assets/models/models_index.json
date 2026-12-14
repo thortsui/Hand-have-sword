@@ -1,0 +1,1626 @@
+{
+ "version": "V0.3.10",
+ "models": [
+  {
+   "id": "01-hero",
+   "name": "主角",
+   "group": "人物",
+   "variants": [
+    {
+     "tris": 8360,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "cast",
+      "enter",
+      "idle",
+      "talk",
+      "walk",
+      "walk_happy",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/01-hero_toon_l.glb",
+     "label": "低（動漫）",
+     "order": 0,
+     "bytes": 1355176
+    },
+    {
+     "tris": 12526,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "cast",
+      "enter",
+      "idle",
+      "talk",
+      "walk",
+      "walk_happy",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/01-hero_toon_m.glb",
+     "label": "中（動漫）",
+     "order": 1,
+     "bytes": 1686084
+    },
+    {
+     "tris": 16874,
+     "meshes": 18,
+     "materials": 19,
+     "anims": [
+      "cast",
+      "enter",
+      "idle",
+      "talk",
+      "walk",
+      "walk_happy",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/01-hero_m.glb",
+     "label": "手機版（舊）",
+     "order": 1,
+     "bytes": 4882300
+    },
+    {
+     "tris": 33755,
+     "meshes": 18,
+     "materials": 19,
+     "anims": [
+      "cast",
+      "enter",
+      "idle",
+      "talk",
+      "walk",
+      "walk_happy",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/01-hero.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 9935224
+    },
+    {
+     "tris": 102286,
+     "meshes": 18,
+     "materials": 19,
+     "anims": [
+      "cast",
+      "enter",
+      "idle",
+      "talk",
+      "walk",
+      "walk_happy",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/01-hero_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 12279232
+    }
+   ],
+   "default": 3
+  },
+  {
+   "id": "03-fiancee",
+   "name": "未婚妻",
+   "group": "人物",
+   "variants": [
+    {
+     "tris": 6713,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/03-fiancee_toon_l.glb",
+     "label": "低（動漫）",
+     "order": 0,
+     "bytes": 1019948
+    },
+    {
+     "tris": 11338,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/03-fiancee_toon_m.glb",
+     "label": "中（動漫）",
+     "order": 1,
+     "bytes": 1232936
+    },
+    {
+     "tris": 16850,
+     "meshes": 12,
+     "materials": 20,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/03-fiancee_m.glb",
+     "label": "手機版（舊）",
+     "order": 1,
+     "bytes": 3648648
+    },
+    {
+     "tris": 33707,
+     "meshes": 12,
+     "materials": 20,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/03-fiancee.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 6359388
+    },
+    {
+     "tris": 116108,
+     "meshes": 12,
+     "materials": 20,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/03-fiancee_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 9143676
+    }
+   ],
+   "default": 3
+  },
+  {
+   "id": "04-baker",
+   "name": "麵包師",
+   "group": "人物",
+   "variants": [
+    {
+     "tris": 6775,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/04-baker_toon_l.glb",
+     "label": "低（動漫）",
+     "order": 0,
+     "bytes": 801840
+    },
+    {
+     "tris": 11846,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/04-baker_toon_m.glb",
+     "label": "中（動漫）",
+     "order": 1,
+     "bytes": 1006728
+    },
+    {
+     "tris": 16753,
+     "meshes": 15,
+     "materials": 17,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/04-baker_m.glb",
+     "label": "手機版（舊）",
+     "order": 1,
+     "bytes": 3411760
+    },
+    {
+     "tris": 30366,
+     "meshes": 15,
+     "materials": 17,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/04-baker.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 5912720
+    },
+    {
+     "tris": 116560,
+     "meshes": 15,
+     "materials": 17,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/04-baker_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 8780096
+    }
+   ],
+   "default": 3
+  },
+  {
+   "id": "05-flower-girl",
+   "name": "花店女孩",
+   "group": "人物",
+   "variants": [
+    {
+     "tris": 6724,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/05-flower-girl_toon_l.glb",
+     "label": "低（動漫）",
+     "order": 0,
+     "bytes": 1045048
+    },
+    {
+     "tris": 11624,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/05-flower-girl_toon_m.glb",
+     "label": "中（動漫）",
+     "order": 1,
+     "bytes": 1306956
+    },
+    {
+     "tris": 16895,
+     "meshes": 14,
+     "materials": 23,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/05-flower-girl_m.glb",
+     "label": "手機版（舊）",
+     "order": 1,
+     "bytes": 3371688
+    },
+    {
+     "tris": 33743,
+     "meshes": 14,
+     "materials": 23,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/05-flower-girl.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 6094828
+    },
+    {
+     "tris": 128372,
+     "meshes": 14,
+     "materials": 23,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/05-flower-girl_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 9561732
+    }
+   ],
+   "default": 3
+  },
+  {
+   "id": "06-crafter",
+   "name": "工匠",
+   "group": "人物",
+   "variants": [
+    {
+     "tris": 6776,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/06-crafter_toon_l.glb",
+     "label": "低（動漫）",
+     "order": 0,
+     "bytes": 813724
+    },
+    {
+     "tris": 11379,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/06-crafter_toon_m.glb",
+     "label": "中（動漫）",
+     "order": 1,
+     "bytes": 1025452
+    },
+    {
+     "tris": 16855,
+     "meshes": 14,
+     "materials": 20,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/06-crafter_m.glb",
+     "label": "手機版（舊）",
+     "order": 1,
+     "bytes": 3758828
+    },
+    {
+     "tris": 30646,
+     "meshes": 14,
+     "materials": 20,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/06-crafter.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 6412320
+    },
+    {
+     "tris": 113368,
+     "meshes": 14,
+     "materials": 20,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/06-crafter_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 9260940
+    }
+   ],
+   "default": 3
+  },
+  {
+   "id": "13-guard",
+   "name": "守衛",
+   "group": "人物",
+   "variants": [
+    {
+     "tris": 6799,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/13-guard_toon_l.glb",
+     "label": "低（動漫）",
+     "order": 0,
+     "bytes": 972012
+    },
+    {
+     "tris": 12489,
+     "meshes": 1,
+     "materials": 1,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/13-guard_toon_m.glb",
+     "label": "中（動漫）",
+     "order": 1,
+     "bytes": 1196452
+    },
+    {
+     "tris": 16853,
+     "meshes": 23,
+     "materials": 21,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/13-guard_m.glb",
+     "label": "手機版（舊）",
+     "order": 1,
+     "bytes": 3511996
+    },
+    {
+     "tris": 33757,
+     "meshes": 23,
+     "materials": 21,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/13-guard.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 5832956
+    },
+    {
+     "tris": 125668,
+     "meshes": 23,
+     "materials": 21,
+     "anims": [
+      "idle",
+      "lean_out",
+      "talk",
+      "walk",
+      "wave"
+     ],
+     "skinned": true,
+     "file": "assets/models/chars/13-guard_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 9072996
+    }
+   ],
+   "default": 3
+  },
+  {
+   "id": "bat",
+   "name": "蝙蝠",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 674,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/bat_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 96732
+    },
+    {
+     "tris": 914,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/bat_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 121156
+    },
+    {
+     "tris": 1262,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/bat.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 170308
+    },
+    {
+     "tris": 5048,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/bat_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 354240
+    },
+    {
+     "tris": 1262,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/bat.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 169576
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "boss",
+   "name": "史萊姆王",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 860,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/boss_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 117072
+    },
+    {
+     "tris": 1246,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/boss_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 156460
+    },
+    {
+     "tris": 1654,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/boss.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 213992
+    },
+    {
+     "tris": 6616,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/boss_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 437276
+    },
+    {
+     "tris": 1654,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/boss.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 213440
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "crow",
+   "name": "骷髏烏鴉",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 742,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/crow_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 141444
+    },
+    {
+     "tris": 1008,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/crow_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 168576
+    },
+    {
+     "tris": 1290,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/crow.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 209792
+    },
+    {
+     "tris": 5160,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/crow_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 403864
+    },
+    {
+     "tris": 1290,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/crow.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 209488
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "eboss",
+   "name": "元素魔像",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 1940,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/eboss_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 262212
+    },
+    {
+     "tris": 2792,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/eboss_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 349136
+    },
+    {
+     "tris": 3716,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/eboss.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 486732
+    },
+    {
+     "tris": 14864,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/eboss_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 1091060
+    },
+    {
+     "tris": 3716,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/eboss.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 484848
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "fairy",
+   "name": "治療精靈",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 532,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/fairy_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 87876
+    },
+    {
+     "tris": 804,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/fairy_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 114612
+    },
+    {
+     "tris": 1110,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/fairy.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 156812
+    },
+    {
+     "tris": 4440,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/fairy_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 298032
+    },
+    {
+     "tris": 1110,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/fairy.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 156476
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "golem",
+   "name": "石像",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 1016,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/golem_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 123860
+    },
+    {
+     "tris": 1524,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/golem_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 175708
+    },
+    {
+     "tris": 2052,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/golem.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 253240
+    },
+    {
+     "tris": 8208,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/golem_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 593832
+    },
+    {
+     "tris": 2052,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/golem.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 253024
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "icehog",
+   "name": "冰晶刺蝟",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 364,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/icehog_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 58356
+    },
+    {
+     "tris": 390,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/icehog_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 61012
+    },
+    {
+     "tris": 526,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/icehog.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 78528
+    },
+    {
+     "tris": 2104,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/icehog_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 144536
+    },
+    {
+     "tris": 526,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/icehog.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 77964
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "jiangshi",
+   "name": "中式殭屍",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 656,
+     "meshes": 50,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/jiangshi_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 112916
+    },
+    {
+     "tris": 877,
+     "meshes": 50,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/jiangshi.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 142632
+    },
+    {
+     "tris": 3508,
+     "meshes": 50,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/jiangshi_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 267732
+    },
+    {
+     "tris": 634,
+     "meshes": 43,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/jiangshi.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 108832
+    },
+    {
+     "tris": 634,
+     "meshes": 43,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.7/assets/models/jiangshi.glb",
+     "label": "舊版 V0.3.7",
+     "order": 10,
+     "bytes": 109788
+    },
+    {
+     "tris": 877,
+     "meshes": 50,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.8/assets/models/jiangshi.glb",
+     "label": "舊版 V0.3.8",
+     "order": 10,
+     "bytes": 142612
+    }
+   ],
+   "default": 1
+  },
+  {
+   "id": "knight",
+   "name": "暗影騎士",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 1242,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/knight_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 164876
+    },
+    {
+     "tris": 1886,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/knight_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 230168
+    },
+    {
+     "tris": 2551,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/knight.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 326476
+    },
+    {
+     "tris": 10204,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/knight_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 736604
+    },
+    {
+     "tris": 2338,
+     "meshes": 43,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/knight.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 303532
+    },
+    {
+     "tris": 2338,
+     "meshes": 43,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.7/assets/models/knight.glb",
+     "label": "舊版 V0.3.7",
+     "order": 10,
+     "bytes": 304068
+    },
+    {
+     "tris": 2551,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.8/assets/models/knight.glb",
+     "label": "舊版 V0.3.8",
+     "order": 10,
+     "bytes": 326432
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "lizard",
+   "name": "火焰蜥蜴",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 836,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/lizard_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 146652
+    },
+    {
+     "tris": 1068,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/lizard_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 170352
+    },
+    {
+     "tris": 1498,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/lizard.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 226616
+    },
+    {
+     "tris": 5992,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/lizard_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 443320
+    },
+    {
+     "tris": 1498,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/lizard.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 225288
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "mimic",
+   "name": "寶箱怪",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 714,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mimic_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 112280
+    },
+    {
+     "tris": 1050,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mimic_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 146420
+    },
+    {
+     "tris": 1422,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mimic.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 198324
+    },
+    {
+     "tris": 5688,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mimic_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 351788
+    },
+    {
+     "tris": 1422,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/mimic.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 197000
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "mirror",
+   "name": "鏡面魔像",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 371,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mirror_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 61592
+    },
+    {
+     "tris": 487,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mirror_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 73396
+    },
+    {
+     "tris": 660,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mirror.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 98428
+    },
+    {
+     "tris": 2640,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mirror_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 190760
+    },
+    {
+     "tris": 476,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/mirror.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 81628
+    },
+    {
+     "tris": 476,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.7/assets/models/mirror.glb",
+     "label": "舊版 V0.3.7",
+     "order": 10,
+     "bytes": 82968
+    },
+    {
+     "tris": 660,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.8/assets/models/mirror.glb",
+     "label": "舊版 V0.3.8",
+     "order": 10,
+     "bytes": 98500
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "mole",
+   "name": "殭屍鼴鼠",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 848,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mole_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 131164
+    },
+    {
+     "tris": 1142,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mole_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 161120
+    },
+    {
+     "tris": 1520,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mole.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 212852
+    },
+    {
+     "tris": 6080,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mole_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 438136
+    },
+    {
+     "tris": 1520,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/mole.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 211940
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "skeleton",
+   "name": "骷髏士兵",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 559,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/skeleton_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 100784
+    },
+    {
+     "tris": 682,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/skeleton_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 113296
+    },
+    {
+     "tris": 893,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/skeleton.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 140704
+    },
+    {
+     "tris": 3572,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/skeleton_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 261592
+    },
+    {
+     "tris": 713,
+     "meshes": 51,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/skeleton.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 126348
+    },
+    {
+     "tris": 713,
+     "meshes": 51,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.7/assets/models/skeleton.glb",
+     "label": "舊版 V0.3.7",
+     "order": 10,
+     "bytes": 127880
+    },
+    {
+     "tris": 893,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.8/assets/models/skeleton.glb",
+     "label": "舊版 V0.3.8",
+     "order": 10,
+     "bytes": 140664
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "slime",
+   "name": "史萊姆",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 180,
+     "meshes": 11,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/slime_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 29188
+    },
+    {
+     "tris": 200,
+     "meshes": 11,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/slime.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 32684
+    },
+    {
+     "tris": 800,
+     "meshes": 11,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/slime_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 55060
+    },
+    {
+     "tris": 200,
+     "meshes": 11,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "old/V0.3.6/assets/models/slime.glb",
+     "label": "舊版 V0.3.6",
+     "order": 10,
+     "bytes": 32516
+    }
+   ],
+   "default": 1
+  },
+  {
+   "id": "street",
+   "name": "商店街",
+   "group": "場景",
+   "variants": [
+    {
+     "tris": 136880,
+     "meshes": 26,
+     "materials": 86,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/street/street_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 2706384
+    },
+    {
+     "tris": 146070,
+     "meshes": 26,
+     "materials": 86,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/street/street_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 5302724
+    },
+    {
+     "tris": 152908,
+     "meshes": 26,
+     "materials": 86,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/street/street.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 11673352
+    }
+   ],
+   "default": 2
+  }
+ ],
+ "built": "2026-12-14"
+}

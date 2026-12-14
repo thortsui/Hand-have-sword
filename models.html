@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>符文劍 建模總覽</title>
+<!--
+  建模總覽（使用者 2026-12-14：「製作一個連結總和所有的建模 可以讓我自由轉動 放大或者縮小的完整建模 之後每次模型更新都要更新連結」）
+  - 清單來自 assets/models/models_index.json，由 tools/build_models_index.py 產生；模型有更新就重跑那支程式再提交，這頁自動跟著更新。
+  - 操作：左鍵／單指拖曳＝轉動，滾輪／雙指捏合＝放大縮小，右鍵／雙指拖曳＝平移；網址 #<分組>/<id>/<版本序號> 可直接分享某一個模型。
+  - 動漫版（材質名 M_toon）照遊戲裡 fx3d/chars.js 的做法換成三階卡通材質，看起來跟遊戲一樣。
+-->
+<style>
+:root{--bg:#f1efea;--panel:#fbfaf7;--fg:#1d1c1a;--muted:#6b6862;--line:#dcd8d0;--acc:#7a4b1e;--accbg:#efe3d2}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--panel:#1d1c19;--fg:#ece8e1;--muted:#a19c93;--line:#35322d;--acc:#e0b57f;--accbg:#3a2e20;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+#app{display:grid;grid-template-columns:280px 1fr;height:100dvh}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 12px 24px}
+h1{font-size:1.15rem;margin:2px 4px 2px;font-weight:700}
+.sub{color:var(--muted);font-size:.78rem;margin:0 4px 10px}
+.g{margin:14px 4px 4px;font-size:.78rem;color:var(--muted);letter-spacing:.08em}
+button.it{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+button.it:hover{background:var(--accbg)}
+button.it.on{background:var(--accbg);color:var(--acc);font-weight:700}
+button.it small{color:var(--muted);font-weight:400}
+main{position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.bar{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:.85rem;padding:6px 11px;border-radius:999px;cursor:pointer}
+.chip.on{border-color:var(--acc);color:var(--acc);background:var(--accbg);font-weight:700}
+.title{font-weight:700;font-size:1.05rem;margin-right:6px;background:var(--panel);padding:5px 12px;border-radius:999px;border:1px solid var(--line)}
+.info{position:absolute;left:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.82rem;line-height:1.6;font-variant-numeric:tabular-nums;max-width:calc(100% - 24px)}
+.info b{color:var(--acc)}
+.tools{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+select.chip{appearance:auto}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:.95rem;color:var(--muted)}
+#menu{display:none}
+@media (max-width:760px){
+  #app{grid-template-columns:1fr}
+  aside{position:fixed;inset:0 25% 0 0;z-index:5;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3)}
+  aside.open{transform:none}
+  #menu{display:inline-block}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>符文劍 建模總覽</h1>
+    <p class="sub" id="meta">載入清單中…</p>
+    <nav id="list"></nav>
+  </aside>
+  <main>
+    <canvas id="cv"></canvas>
+    <div class="bar">
+      <button class="chip" id="menu">☰ 模型清單</button>
+      <span class="title" id="name"></span>
+      <span id="vars" style="display:flex;flex-wrap:wrap;gap:6px"></span>
+    </div>
+    <div id="load"></div>
+    <div class="info" id="info"></div>
+    <div class="tools">
+      <select class="chip" id="anim" hidden></select>
+      <button class="chip" id="wire">線框</button>
+      <button class="chip" id="spin">自動旋轉</button>
+      <button class="chip" id="reset">回到正面</button>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+scene.background = new THREE.Color(dark ? 0x1b1a18 : 0xe7e4de);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f70, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(3, 5, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.ShadowMaterial({ opacity: 0.25 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 2000);
+const controls = new OrbitControls(camera, cv);
+controls.enableDamping = true; controls.screenSpacePanning = true;
+const loader = new GLTFLoader();
+const clock = new THREE.Clock();
+
+// 動漫版：跟遊戲 fx3d/chars.js 一樣換成三階卡通材質（90/175/255）
+const grad = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+function toon(m) {
+  if (!m || m.name !== 'M_toon') return m;
+  const t = new THREE.MeshToonMaterial({ map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, gradientMap: grad, side: m.side, alphaTest: m.alphaTest || 0 });
+  t.name = 'M_toon'; return t;
+}
+
+let data, cur = null, model = null, mixer = null, fit = null, wire = false, reqId = 0;
+const cache = new Map();
+
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+const mb = b => (b / 1048576).toFixed(b < 1048576 ? 2 : 1) + ' MB';
+const kt = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+
+function buildList() {
+  const nav = $('list'); nav.innerHTML = '';
+  let g = '';
+  data.models.forEach((m, i) => {
+    if (m.group !== g) { g = m.group; const h = document.createElement('div'); h.className = 'g'; h.textContent = g; nav.append(h); }
+    const b = document.createElement('button'); b.className = 'it'; b.dataset.i = i;
+    b.innerHTML = `<span>${m.name}</span><small>${m.variants.length} 版</small>`;
+    b.onclick = () => { pick(i, m.default); $('side').classList.remove('open'); };
+    nav.append(b);
+  });
+}
+
+function setHash(i, v) { history.replaceState(null, '', `#${encodeURIComponent(data.models[i].id)}/${v}`); }
+
+async function pick(i, v) {
+  const m = data.models[i], va = m.variants[v];
+  cur = { i, v }; setHash(i, v);
+  document.querySelectorAll('button.it').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+  $('name').textContent = m.name;
+  const vs = $('vars'); vs.innerHTML = '';
+  m.variants.forEach((x, k) => {
+    const b = document.createElement('button'); b.className = 'chip' + (k === v ? ' on' : '');
+    b.textContent = x.label; b.onclick = () => pick(i, k); vs.append(b);
+  });
+  $('info').innerHTML = `<b>${va.label}</b>　三角形 ${kt(va.tris)}　檔案 ${mb(va.bytes)}　網格 ${va.meshes}　材質 ${va.materials}${va.skinned ? '　有骨架' : ''}<br><span style="color:var(--muted)">${va.file}</span>`;
+  const my = ++reqId;
+  $('load').textContent = `載入中…（${mb(va.bytes)}）`;
+  try {
+    if (!cache.has(va.file)) cache.set(va.file, loader.loadAsync(va.file));
+    const gl = await cache.get(va.file);
+    if (my !== reqId) return;
+    show(gl, m.group === '場景', m.group === '人物' ? -1 : 1);
+    $('load').textContent = '';
+  } catch (e) {
+    cache.delete(va.file);
+    if (my === reqId) $('load').textContent = '載入失敗：' + (e && e.message || e);
+  }
+}
+
+function show(gl, isScene, isFront) {
+  if (model) scene.remove(model);
+  model = gl.scene.clone(true);
+  // SkinnedMesh 用 clone 會共用骨架；這裡每次直接用原場景比較穩
+  if (gl.animations.length || model.getObjectByProperty('isSkinnedMesh', true)) model = gl.scene;
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+    o.material = Array.isArray(o.material) ? o.material.map(toon) : toon(o.material);
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => { if (mt) mt.wireframe = wire; });
+  });
+  scene.add(model);
+  mixer = null;
+  const sel = $('anim'); sel.innerHTML = '';
+  if (gl.animations.length) {
+    mixer = new THREE.AnimationMixer(model);
+    sel.append(new Option('靜止（不播動畫）', -1));
+    gl.animations.forEach((a, k) => sel.append(new Option('動畫：' + (a.name || k), k)));
+    sel.hidden = false;
+    sel.onchange = () => { mixer.stopAllAction(); const k = +sel.value; if (k >= 0) mixer.clipAction(gl.animations[k]).play(); };
+  } else sel.hidden = true;
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.x, size.y, size.z) || 1;
+  ground.position.set(c.x, box.min.y - 0.001, c.z); ground.scale.setScalar(r * (isScene ? 0.7 : 1.2));
+  sun.position.set(c.x + r, c.y + r * 1.6, c.z + r * 1.2); sun.target.position.copy(c);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 0.01; sc.far = r * 5; sc.updateProjectionMatrix();
+  camera.near = r / 500; camera.far = r * 50; camera.updateProjectionMatrix();
+  controls.minDistance = r * 0.02; controls.maxDistance = r * 8;
+  // 鏡頭距離：讓整個模型（取外接球）在直式、橫式螢幕都完整放得下
+  const rad = size.length() / 2, fovV = THREE.MathUtils.degToRad(camera.fov / 2), fovH = Math.atan(Math.tan(fovV) * camera.aspect);
+  const need = rad / Math.sin(Math.min(fovV, fovH)) * 1.05;
+  // 正面方向：人物從 Blender 匯出臉朝 -Z、怪物朝 +Z（照遊戲裡的擺法）
+  fit = { c, d: isScene ? need * 0.62 : need, isScene, front: isFront };
+  resetView();
+}
+
+function resetView() {
+  if (!fit) return;
+  const { c, d, isScene, front } = fit;
+  camera.position.set(c.x, c.y + d * (isScene ? 0.55 : 0.08), c.z + d * front);   // 場景從正上斜前方看，整條街置中
+  controls.target.copy(c); controls.update();
+}
+
+$('reset').onclick = resetView;
+$('spin').onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('on', controls.autoRotate); };
+$('wire').onclick = e => {
+  wire = !wire; e.target.classList.toggle('on', wire);
+  model && model.traverse(o => o.isMesh && (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) m.wireframe = wire; }));
+};
+$('menu').onclick = () => $('side').classList.toggle('open');
+
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); mixer && mixer.update(dt); controls.update(); renderer.render(scene, camera); });
+resize();
+
+data = await fetch('assets/models/models_index.json', { cache: 'no-cache' }).then(r => r.json());
+const n = data.models.reduce((s, m) => s + m.variants.length, 0);
+$('meta').textContent = `遊戲 ${data.version}・${data.models.length} 個模型、${n} 個檔・清單更新 ${data.built}`;
+buildList();
+const [hid, hv] = decodeURIComponent(location.hash.slice(1)).split('/');
+let i0 = data.models.findIndex(m => m.id === hid); if (i0 < 0) i0 = 0;
+const v0 = Number.isFinite(+hv) && data.models[i0].variants[+hv] && hv !== undefined && hv !== '' ? +hv : data.models[i0].default;
+pick(i0, v0);
+</script>
+</body>
+</html>
