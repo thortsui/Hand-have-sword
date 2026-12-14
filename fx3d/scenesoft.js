@@ -20,6 +20,13 @@ export const SOFT = {
     plant:  { sat: 0.70, con: 0.75, mix: 0.15, nor: 0.7, dist: 0, d0: 4, d1: 30 },
     fog: { near: 12, far: 80 },   // 白天霧：原本 18～70
   },
+  // 2026-12-14 動漫風格 C（畫質低／中，town.js 的 ANIME 分支）：烘進頂點色的硬邊影子要看得出來（使用者：「陰影也是需要有呈現出來的」）
+  //   → 往空氣色混得少很多（story 的 ground mix 0.22＋距離 0.25 會把影子跟受光面的差距壓掉一半）；背景淡化保留：去彩度＋遠處淡化
+  anime: {
+    ground: { sat: 0.85, con: 1, mix: 0.05, nor: 1, dist: 0.18, d0: 10, d1: 45 },
+    wall:   { sat: 0.90, con: 1, mix: 0.04, nor: 1, dist: 0, d0: 4, d1: 30 },
+    plant:  { sat: 0.90, con: 1, mix: 0.04, nor: 1, dist: 0, d0: 4, d1: 30 },
+  },
   title: {
     ground: { sat: 0.72, con: 0.55, mix: 0.12, nor: 0.6, dist: 0.25, d0: 4, d1: 30 },
     wall:   { sat: 0.80, con: 0.70, mix: 0.12, nor: 0.8, dist: 0, d0: 4, d1: 30 },
@@ -75,6 +82,8 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 // 重點（門 shut_*／linen_* 遮陽棚／招牌 paint_*／gilt／flower_*／lamp_glow／麵包水果／花攤…）一律不動
 export function bgGroupOf(name) {
   name = name || '';
+  // 2026-12-14 動漫風格 C（低／中，make_anime_c.py）：材質依類別合併成 ac_ground／ac_wall／ac_plant（_ds＝雙面版）；ac_main＝重點道具不淡化
+  { const a = /^ac_(ground|wall|plant)(_ds)?$/.exec(name); if (a) return a[1]; }
   if (/^(cobble|pave|curb|ground)$/.test(name)) return 'ground';
   // V0.3.10：新 street.glb 的背景材質沿用前綴（stone_step／stone_sill…）＋新增 oven_brick、chink（圓木填縫）、wood_dark、*_shell（FIXES.md 第 3 節）
   if (/^(stone|stone_\w+|brick|oven_brick|beam|beam_end|wood|wood_end|wood_dark|roof_\w+|plaster_\w+|logwood|chink|soot)$/.test(name)) return 'wall';
@@ -101,7 +110,7 @@ function measureTex(tex) {
 const texName = t => (t && (t.name || (t.image && t.image.name) || (t.userData && t.userData.name))) || '';
 
 // ==================== 背景淡化補丁 ====================
-const AIR = { story: { value: new THREE.Color(0xf4e6c8) }, title: { value: new THREE.Color(0xffd6e8) } };
+const AIR = { story: { value: new THREE.Color(0xf4e6c8) }, title: { value: new THREE.Color(0xffd6e8) }, anime: { value: new THREE.Color(0xf2d2b4) } };
 export function setAir(preset, color) { if (AIR[preset]) AIR[preset].value.set(color); }
 const patched = [];   // [mat, preset, group, U]
 function calcU(mat, preset, group, U) {
@@ -117,13 +126,15 @@ function calcU(mat, preset, group, U) {
   if (mat.normalScale) { if (!mat.userData.bgNor0) mat.userData.bgNor0 = mat.normalScale.clone(); mat.normalScale.copy(mat.userData.bgNor0).multiplyScalar(P.nor); }
   mat.userData.bgUsed = { preset, group, sat: +sat.toFixed(3), con: +U.bgCon.value.toFixed(3), mix: P.mix, nor: P.nor, measured: m ? [+m.std.toFixed(4), +m.sat.toFixed(4)] : null };
 }
-export function softenMaterial(mat, preset, group) {
+// opt.after＝'color'：補丁改插在 color_fragment 後面（動漫風格 C 的顏色在頂點色，map_fragment 之後才乘上去；不傳＝原本的位置，高／極高不變）
+export function softenMaterial(mat, preset, group, opt) {
   if (!mat || !group || !SOFT[preset] || !SOFT[preset][group] || mat.userData.bgSoft) return mat;
   const U = { bgSat: { value: 1 }, bgCon: { value: 1 }, bgMix: { value: 0 }, bgDist: { value: 0 }, bgD: { value: new THREE.Vector2(4, 30) }, bgMean: { value: new THREE.Color() }, bgAir: AIR[preset] };
   calcU(mat, preset, group, U);
   const prev = mat.onBeforeCompile;
+  const CH = opt && opt.after === 'color' ? '#include <color_fragment>' : '#include <map_fragment>';
   mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); Object.assign(sh.uniforms, U);
-    sh.fragmentShader = 'uniform float bgSat, bgCon, bgMix, bgDist; uniform vec2 bgD; uniform vec3 bgMean, bgAir;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform float bgSat, bgCon, bgMix, bgDist; uniform vec2 bgD; uniform vec3 bgMean, bgAir;\n' + sh.fragmentShader.replace(CH, `${CH}
       { // 背景淡化（fx3d/scenesoft.js）：降飽和 → 降紋理對比（圍繞平均色）→ 往空氣色混（地面再加距離淡化）
         vec3 bgW = vec3(0.2126, 0.7152, 0.0722); float bgL = dot(diffuseColor.rgb, bgW);
         diffuseColor.rgb = mix(vec3(bgL), diffuseColor.rgb, bgSat);
@@ -132,7 +143,7 @@ export function softenMaterial(mat, preset, group) {
         float bgK = bgMix + bgDist * smoothstep(bgD.x, bgD.y, length(vViewPosition));
         diffuseColor.rgb = mix(diffuseColor.rgb, bgAir, bgK); }`); };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|bgsoft1';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|bgsoft1' + (CH.includes('color') ? 'c' : '');
   mat.userData.bgSoft = 1; mat.userData.bgGroup = group; mat.needsUpdate = true; patched.push([mat, preset, group, U]); return mat;
 }
 export function refreshSoft() { for (const [m, p, g, U] of patched) calcU(m, p, g, U); }

@@ -1521,6 +1521,28 @@
 - 2026-12-14：**版本 V0.3.11 上線**（使用者看過遊戲內拼圖後選「上版 V0.3.11」）：①主角 01 臉用打草稿建模法完全重做（下巴 sn–me 71.0→63.1 mm、臉圓）、脖子調粗，布料貼合後外袍穿內層 14→0；②03、04、05、06、13 高畫質改用寫實臉 c2fh＋Blender 布料貼合，衣服 Root 權重歸零（修走路時衣服往後拖）；③13 守衛換 SolidCraft 新肩甲（只做左半再鏡像），動畫穿模比舊的少；④動漫版低畫質：眼窩補進臉部貼圖、小網格減面下限（修領口破洞）、金、銅、黃銅改深；⑤極高、動漫版全部改用本機 Blender 4.3.2（MCP）重產。16、20 的布料／盔甲修正檔一起提交，但**不加進遊戲**（`lods.json` 只列 01、03、04、05、06、13）。遊戲程式只改版本號；`fx3d/chars.js` 工作目錄裡別的 session 的 patchSkin 沒有提交。
   - 測試：DGX 回歸 19 項（跟 V0.3.10 同一套，測的工作區 chars.js 是不含 patchSkin 的提交版）全部通過；本機 headless 低／中／高／極高四種畫質 0 錯誤。建模總覽清單 `models_index.json` 重產（24 個模型、124 個檔）。
   - 連結確認：上版 commit 9574761，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.11；主角、守衛 低／中／高／極高（含 _m）10 個 glb 線上 200 且 md5 跟提交一致，`lods.json` 列的 24 個人物檔全部 200，`lods.json`／`models_index.json` md5 一致，線上 chars.js 沒有 patchSkin；https://thortsui.github.io/Hand-have-sword/models.html 200。
+- 2026-12-14：**快速版特效（畫質低、中用）**（使用者：「特效也需要有獨立的（為了能快速玩）」「要和精美版動畫是同一個配色」）：新增 `fx3d/fxq/`（動漫平塗、低多邊形面片＋硬邊色帶，形狀參考 `assets/concept/anime-v1/fx_C.jpg`；只用 MeshBasicMaterial、全部共用一支著色器、不用預熱、物件池），每一招都有快速版；新增共用色表 `fx3d/fxpalette.js`，精美版 classic／seal／dome／stance 改讀這張表（數值不變）。`index.html`：畫質低、中自動用快速版（`?fxq=1／0` 強制），importmap 加 fxq、fxpalette。
+  - 測試：精美版改讀色表前後 92 招 × 3 時間點逐像素一模一樣；遊戲內 128 招命中／傷害事件（23,564 筆）兩版完全一樣、沒有特效錯誤；4× CPU 降速平均 draw call 6.9→2.9、每格 7.3→1.2 ms、第一次施放 344→62 ms。數字與方法：`docs/experiments/FX_QUICK.md`；對照圖 `assets/concept/anime-v1/ingame/fx_對照.jpg`。
+  - 連結確認：未上版（只在本機 headless 測試頁、`index.html?sim&fxq=1` 確認模組從 `fx3d/fxq/` 載入、沒有錯誤）。
+- 2026-12-14：快速版特效後續（使用者看過對照圖）：不加開關（只靠畫質自動切）；**風系兩版一起改綠**（照概念圖 fx_C，改共用色表的風色和龍捲風殼）；1 號、2 號精美風格也抽成色表（`PALS.fx1／fx2`），快速版跟著玩家選的風格配色（`index.html` 設 `globalThis.__fxStyle`）。
+  - 測試：classic 只有風系 7 招＋龍捲風畫面改變、其他 84 招逐像素一樣；fx1、fx2 各 92 招逐像素一樣；三種配色的快速版都沒有錯誤。對照圖 `assets/concept/anime-v1/ingame/fx_風系改綠前後.jpg`、`fx_對照.jpg`、`fx_對照_1號.jpg`、`fx_對照_2號.jpg`。
+  - 連結確認：未上版。
+- 2026-12-14：暴風雪（冰＋風融合）加一點綠：色表 `FUSE.blizzard` 風帶、地霜、雪霧、雪片外光偏綠，classic 精美版和快速版一起改（快速版冰藍＋風綠＋白輪流），fx1、fx2 不動。
+  - 測試：classic 只有暴風雪畫面改變、其他 91 招逐像素一樣；fx1、fx2 各 92 招逐像素一樣；對照圖 `assets/concept/anime-v1/ingame/fx_暴風雪改綠前後.jpg`。
+  - 連結確認：未上版。
+- 2026-12-14：暴風雪雪絲核心染一點風綠（使用者選）：classic 精美版三種雪絲核心改讀色表 `FUSE.blizzard.core`（0xe2fbec），快速版同色；冰片維持冰藍，fx1、fx2 不動。
+  - 測試：classic 只有暴風雪改變、其他 91 招逐像素一樣；fx1、fx2 各 92 招逐像素一樣；對照圖重出 `fx_暴風雪改綠前後.jpg`。
+  - 連結確認：未上版。
+- 2026-12-14：**版本 V0.3.12 上線**（使用者：「建模的部分全部重跑一次檢查 用新的工具 仔細檢查後直接修改後 直接上版不要吵我」；先前已選「跑完整 DGX 回歸，全過就上 V0.3.12」）：
+  - ①**畫質低／中換成動漫風格 C**（低多邊形＋漸層平塗、硬邊陰影）：商店街 `street_ac_l／_ac_m`、森林、城門、開場都換；15 種怪物都有 `_ac_l`／`_ac_m`；劍、書皮改平塗（`fx3d/animec.js`、town／forest2／glbmon／scenesoft 的低中分支，紀錄 `docs/experiments/ANIME_C.md`）。
+  - ②**快速版特效**（畫質低、中自動用，不加開關）：`fx3d/fxq/`＋三種風格共用色表 `fx3d/fxpalette.js`；精美版 classic、1 號、2 號改讀色表（畫面逐像素不變），風系改綠、暴風雪加一點綠（紀錄 `FX_QUICK.md`）。
+  - ③**介面**：開場「測試場」改名「練習場」並改實心，下面加「設定」（畫質收進設定）；練習場分鏡頭模式／森林模式（森林可切 AR），鏡頭模式右上角技能表可開關；設定裡新增「手勢重新指定」（五訣、數字 1／3／4、手槍，有衝突提醒、一鍵還原）。每根手指伸直判斷沒達標（每指 78.5～92.0%，門檻 97%），所以不做任意自訂手勢（`FINGER_STATE.md`）。
+  - ④**寫實商店街（高／極高）**同步新內容：窗戶 182／185 扇、木箱 X 木條、相鄰房子 8 種牆色；新增 `street_u.glb`（`STREET_HD.md`）。
+  - ⑤**全建模檢查修正**：怪物 88 檔、人物 35 檔、商店街 4 檔、城門、森林的共面三角形全部歸 0、真懸空歸 0；暗影騎士盔甲穿透 34.0%→0.0%；修 `make_lods.py` splice 錯誤（04_u、06_u、16_u 衣服重複多份）。新工具 `tools/model_audit.py`、`model_fix_v0312.py`、`scene_dump_audit.py`、`src_scene/coplanar_fix.py`、`float_fix.py`（`MODEL_AUDIT_V0312.md`）。
+  - 音效：`initAudio` 的 `actx.resume()` 加 `.catch`（iPhone Safari 會拒絕，改成 console.debug，不影響遊戲）。
+  - 版本號 V0.3.12（APP_VER、`#ver`、importmap 43 個 `?v=`）；`models_index.json` 重產（含動漫 C 檔）。`fx3d/chars.js`（別的 session 的 patchSkin）、`old/` 備份、候選檔、07～22 人物沒提交。
+  - 測試：本機 headless 模型載入 低／中／高／極高 各 0 錯誤、0 個 HTTP 失敗；介面測試手機 33／33、桌機 33／33 通過；動漫 C 16 個場景量測 0 錯誤；快速版特效 98 招 21,406 筆命中事件跟精美版完全一樣。DGX 完整回歸 19 項全部通過（手勢 gr 473/512，跟 V0.3.11 一樣；cls 新增 0、errs 10 筆跟 V0.3.11 逐條相同；開場用新版 `title-reg-v0312.js` ALL PASS），測的是暫存版（chars.js 不含 patchSkin）。第一輪 reg 的 webkit「沒有程式錯誤」偶發失敗：`Cache API operation failed: Context is stopped`。查證：不是音效、頁面 unhandledrejection 不會觸發、封鎖 Service Worker 後變成其他「換頁中斷下載」訊息 → 是 WebKit 換頁時中斷還沒寫完的 Cache 寫入（8.4 MB 手勢模型、SW 安裝存檔）所記的錯誤，不是程式錯誤，看機器快慢（同一份 V0.3.11 前一天過、當天 3/3 失敗）。過濾規則不放寬，改測試流程：DGX `reg/t.js` 每次 reload／換頁前等 SW 裝好、手勢模型存進快取再等 1.5 秒（註解寫在 t.js）→ webkit 連跑 5 次 5/5 通過，再重跑完整 19 項全過。
+  - 連結確認：上線確認中（下一筆提交補）。
 
 ## 技能列表
 

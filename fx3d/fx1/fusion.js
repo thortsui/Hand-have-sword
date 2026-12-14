@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL1 = PALS.fx1;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx1（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 import * as FIRE from './fire.js';
 import * as ICE from './ice.js';
 import * as THUNDER from './thunder.js';
@@ -716,9 +717,9 @@ export function createIceStorm(opts = {}) {
   const NSW = mob ? 5 : 10, NSWP = 18, NSWD = mob ? 10 : 26;
   const frost = Ribbons.get(NSW * NSWP * 2 + 8, { order: 1, mode: 2, core: 0xffffff, halo: 0x9fbce4, coreW: 0, haloA: 0.5, streak: 9, minPx: 1 }); obj.add(frost.mesh);
   const SWP = new Array(NSWP * 3).fill(0), SWW = new Array(NSWP).fill(0), SWB = new Array(NSWP).fill(0);
-  const cry = Solids.get(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: 0xa8c0ff }); obj.add(cry.mesh);
-  const shards = Solids.get(G.shard, (mob ? 36 : 60) + NDUST + NSWD, 1, { order: 2, flash: 0xa8c0ff }); obj.add(shards.mesh);
-  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xf8fbff, halo: 0x6a86ff, ink: 0x18245e, inkA: 0.5, haloA: 0.6 }); obj.add(rib.mesh);
+  const cry = Solids.get(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: EL1.FUSE.iceStorm.flash }); obj.add(cry.mesh);
+  const shards = Solids.get(G.shard, (mob ? 36 : 60) + NDUST + NSWD, 1, { order: 2, flash: EL1.FUSE.iceStorm.flash }); obj.add(shards.mesh);
+  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: EL1.FUSE.iceStorm.core, halo: EL1.FUSE.iceStorm.halo, ink: EL1.FUSE.iceStorm.ink, inkA: 0.5, haloA: 0.6 }); obj.add(rib.mesh);
   const gl = Glows.get(28, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   const pos = [], tips = [], inner = [];
@@ -860,7 +861,7 @@ export function createMagnetRocks(opts = {}) {
   const rocksA = Solids.get(G.rockA, NR, 0, { order: 2 }); obj.add(rocksA.mesh);
   const peb = Solids.get(G.pebble, NP + (mob ? 26 : 56), 0, { order: 2 }); obj.add(peb.mesh);
   // fx1（概念圖：深色玄武岩浮在空中，岩石之間佈滿紫色的細電網）：電弧加多、加細，岩石表面也有爬動的小電弧
-  const rib = Ribbons.get(mob ? 4500 : 10000, { order: 3, mode: 1, core: 0xfbf6ff, halo: 0x9a5cff, ink: 0x2a0e5e, inkA: 0.5, haloA: 0.6 }); obj.add(rib.mesh);
+  const rib = Ribbons.get(mob ? 4500 : 10000, { order: 3, mode: 1, core: EL1.FUSE.magnet.core, halo: EL1.FUSE.magnet.halo, ink: EL1.FUSE.magnet.ink, inkA: 0.5, haloA: 0.6 }); obj.add(rib.mesh);
   const gl = Glows.get(20, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(); const P = [];
   const RC = [0.34, 0.32, 0.31];   // 玄武岩色（暗、略冷）
@@ -1013,8 +1014,8 @@ export function createLavaBurst(opts = {}) {
   const jet = meshPart('J', geoOf('jet' + (mob ? 1 : 0), () => new THREE.CylinderGeometry(0.1, 0.22, 1, mob ? 10 : 16, mob ? 4 : 8, true).translate(0, 0.5, 0)), 2,
     () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 1 } }, vertexShader: JET_VS, fragmentShader: JET_FS, ...PM, depthTest: false, side: THREE.DoubleSide })).mesh;
   obj.add(jet);
-  const trail = Ribbons.get(mob ? 500 : 1200, { order: 2, core: 0xffd890, halo: 0xff4a08, coreW: 0.25, haloA: 0.7 }); obj.add(trail.mesh);
-  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffd27a, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
+  const trail = Ribbons.get(mob ? 500 : 1200, { order: 2, core: EL1.FUSE.lava.trailCore, halo: EL1.FUSE.lava.trailHalo, coreW: 0.25, haloA: 0.7 }); obj.add(trail.mesh);
+  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: EL1.FUSE.lava.hotA, hotB: EL1.FUSE.lava.hotB, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
   const chunks = Solids.get(G.rockA, NK, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffc060, crf: 0.6 }); obj.add(chunks.mesh);
   const sp = Ribbons.get(mob ? 400 : 900, { order: 4, core: 0xfff0c0, halo: 0xff5a10, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
   const gl = Glows.get(8, { order: 5 }); obj.add(gl.mesh);
@@ -1209,7 +1210,7 @@ export function createQuake(opts = {}) {
   let rockMesh = null; rock.obj.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.uCrack) { u.uCrack.value = 0; rockMesh = rockMesh || o; } });
   const BB = new THREE.Box3(); if (rockMesh) { rockMesh.geometry.computeBoundingBox(); BB.copy(rockMesh.geometry.boundingBox); } else BB.set(_v.set(-0.38, -0.36, -0.36), _v2.set(0.38, 0.36, 0.36));
   const crkG = new THREE.Group(); rock.obj.add(crkG);
-  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: 0xfff2d0, halo: 0xff6410, ink: 0x3a1404, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
+  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: EL1.FUSE.quake.core, halo: EL1.FUSE.quake.halo, ink: EL1.FUSE.quake.ink, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
   // fx1（概念圖：深褐色的濃塵＋大量往上斜噴的深色碎岩）：塵土更深、陰影面更暗；碎石加多、分大小兩種
   const dust = Puffs.get(mob ? 22 : 48, { order: 36, oct: mob ? 2 : 3, shade: [0.3, 0.27, 0.24], soft: 0.22 }); obj.add(dust.mesh);
   const peb = Solids.get(G.pebble, mob ? 26 : 64, 0, { order: 37 }); obj.add(peb.mesh);   // fx1：碎岩畫在塵土之後（概念圖：岩塊在塵土前面清楚可見）
@@ -1308,7 +1309,7 @@ export function createBlizzard(opts = {}) {
   const NEAR = [0.5, 2.0];
   const mist = Puffs.get(NM, { order: 1, oct: 2, shade: [0.5, 0.58, 0.72], soft: 0.05, near: [0.8, 2.6] }); obj.add(mist.mesh);
   const ground = Ribbons.get(NGB * NPG * 2 + 8, { order: 1, mode: 2, core: 0xffffff, halo: 0xa8bcd4, coreW: 0, haloA: 0.7, ink: 0x1e4a6a, inkA: 0.45, streak: 4, near: NEAR }); obj.add(ground.mesh);
-  const wind = Ribbons.get(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: 0xffffff, halo: 0xb8cde4, coreW: 0.07, haloA: 0.75, ink: 0x1e4a6a, inkA: 0.55, streak: 5, minPx: 1.2, near: NEAR }); obj.add(wind.mesh);   // V0.1.28 classic：雪帶加深藍暗邊、更不透明（森林／亮背景都看得到實體）（修正：上一版這行的 obj.add 被註解吃掉，雪帶根本沒畫）
+  const wind = Ribbons.get(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: 0xffffff, halo: EL1.FUSE.blizzard.wind, coreW: 0.07, haloA: 0.75, ink: EL1.FUSE.blizzard.ink, inkA: 0.55, streak: 5, minPx: 1.2, near: NEAR }); obj.add(wind.mesh);   // V0.1.28 classic：雪帶加深藍暗邊、更不透明（森林／亮背景都看得到實體）（修正：上一版這行的 obj.add 被註解吃掉，雪帶根本沒畫）
   // V0.1.28 classic：暴風雪主體＝貼地、寬扁、會轉的「雪牆」（三段弧形帶，舊風格柔邊；中心不透明度約 0.8、深藍暗邊、雪粒沿牆面流動）
   const WALL_H = Math.min(HH, R * 0.33) * 0.95, WALL_R = R * 0.55;
   // 效能：雪牆的網格（同半徑）共用一份、材質進池子

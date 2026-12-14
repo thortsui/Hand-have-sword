@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL2 = PALS.fx2;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx2（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 // 元素風暴／雙手砲／終極大招 3D 特效模組：2 號「暗黑符文版」（V0.3.1 fx2，從 classic 改寫）
 // 風格：暗色灰燼漩渦＋沿螺旋的細亮光絲（fwidth 固定 1～2 像素）、黑曜刃碎片（切面細亮線＋細縫）、餘燼／灰燼、離地幾公分的浮空符文法陣（不改地面）。
 //   大小、原點、生命長度、匯出介面都跟 classic 一樣（漏斗形狀參數也一樣，附屬 createAdjuncts 對得上）。
@@ -55,13 +56,7 @@ float wisps(vec3 q,float t){ vec3 w=q; float s=0.,a=.6;
     if(k>=1.) s+=a*pow(rid(vn(w)),7.); else if(k>0.) s+=a*mix(.236,pow(rid(vn(w)),7.),k); else s+=a*.236;
     w=w*2.15+vec3(1.3,7.1,4.2); a*=.7; } return s; }` + NZ_B;
 // 元素配色：0 火 1 冰 2 雷 3 風 4 土（c1 主色、c2 亮芯、dk 亮背景上的遮擋色）
-const EL = [
-  { c1: [1.0, 0.40, 0.05], c2: [1.0, 0.86, 0.5], dk: [0.42, 0.07, 0.01] },
-  { c1: [0.42, 0.80, 1.0], c2: [0.9, 0.98, 1.0], dk: [0.06, 0.26, 0.5] },
-  { c1: [0.62, 0.36, 1.0], c2: [0.96, 0.9, 1.0], dk: [0.2, 0.06, 0.46] },
-  { c1: [0.55, 0.96, 0.80], c2: [0.93, 1.0, 0.97], dk: [0.12, 0.38, 0.32] },
-  { c1: [0.86, 0.60, 0.24], c2: [1.0, 0.9, 0.6], dk: [0.34, 0.2, 0.07] },
-];
+const EL = EL2.STORM;   // 表在 fx3d/fxpalette.js（PALS.fx2.STORM）
 const elU = () => ({ uE1: U(EL.map((e) => new V3(...e.c1))), uE2: U(EL.map((e) => new V3(...e.c2))), uEd: U(EL.map((e) => new V3(...e.dk))) });
 // 元素帶狀能量的質感（x＝離帶中心 0..1，u＝沿帶座標（已含流動），id＝種子）→ premultiplied
 const ELEM = /* glsl */`
@@ -772,7 +767,7 @@ void part(float id,vec4 r,float t,out vec3 pos,out float sz,out float a,out vec3
   pos=fax(0.)+vec3(cos(th)*rr,.02+ph*(.1+.2*r.y)*(1.-ph*.5),sin(th)*rr); gC=fax(0.); sz=(.06+.06*r.z)*(.5+ph*.9); a=smoothstep(0.,.15,ph)*smoothstep(1.,.45,ph)*${sand ? '.45' : '.35'}*fvis(0.);
   col=${sand ? 'vec3(.5,.4,.27)' : 'vec3(.16,.19,.18)'}; }`,
     frag: P_PUFF });
-  const rn = stormRune(obj, fu, mob, sand ? { rad: 1.0, col: [0.9, 0.68, 0.32], col2: [1, 0.9, 0.62], star: 6, skip: 2, nr: 30, seed: 7 } : { rad: 1.05, col: [0.35, 0.92, 0.62], col2: [0.82, 1, 0.9], star: 5, skip: 2, nr: 24, seed: 9 });
+  const rn = stormRune(obj, fu, mob, sand ? { rad: 1.0, col: EL2.FUNNEL.sand.lo, col2: EL2.FUNNEL.sand.hi, star: 6, skip: 2, nr: 30, seed: 7 } : { rad: 1.05, col: EL2.FUNNEL.wind.lo, col2: EL2.FUNNEL.wind.hi, star: 5, skip: 2, nr: 24, seed: 9 });
   const all = [inner, fil, grains, blades, dust, rn];
   const drive = stormDriver(obj, fu, all);
   return { root: obj, update(t, dt, st) { const r = drive(t, dt, st); runeFollow(rn, fu, t, sand ? 0.7 : 1); rn.u.uGlow.value = 0.2 + 0.1 * Math.sin(t * 4); return r; }, reset: drive.reset };

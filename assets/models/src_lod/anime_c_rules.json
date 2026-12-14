@@ -1,0 +1,566 @@
+{
+ "_說明": "make_anime_c.py 的參數（complex_tris：零件三角形超過這個數才減面，complex_ratio：減面比例；contact_cull：被別的面貼住蓋掉的面刪掉；view_boxes：鏡頭可能在的範圍，從所有範圍都只看到背面的三角形刪掉，null＝不刪）（動漫風格 C：低多邊形＋漸層平塗，無貼圖、無描邊、頂點色）。defaults 是共用值；models.<key> 會整個蓋掉 defaults 的同名欄位（物件欄位一層合併）。每一級的值寫成 {\"l\": 低, \"m\": 中}。顏色在 sRGB 空間調（0～1）。",
+ "defaults": {
+  "decimate": true,
+  "complex_tris": 40,
+  "decimate_mats": [],
+  "complex_ratio": {
+   "l": 0.35,
+   "m": 0.7
+  },
+  "boxify": {
+   "l": 0.6
+  },
+  "contact_cull": {
+   "gap_in": 0.03,
+   "gap_out": 0.002,
+   "cos": 0.985,
+   "shrink": 0.06
+  },
+  "view_boxes": null,
+  "weld": 0.0002,
+  "min_part": {
+   "l": 0.08,
+   "m": 0.05
+  },
+  "keep_small_mats": [
+   "lamp_glow",
+   "warm_glow",
+   "win",
+   "flower_*",
+   "fruit_*",
+   "bread",
+   "cheese",
+   "potion",
+   "paper",
+   "gilt",
+   "iron",
+   "stem"
+  ],
+  "drop_mats": [
+   "foliage",
+   "foliage2",
+   "hedge",
+   "grass",
+   "grass_dry"
+  ],
+  "symmetry": null,
+  "replace": {},
+  "classes": {
+   "ground": [
+    "cobble",
+    "pave",
+    "curb",
+    "ground",
+    "stone_step",
+    "soil",
+    "dirt"
+   ],
+   "wall": [
+    "stone",
+    "stone_*",
+    "brick",
+    "oven_brick",
+    "beam",
+    "wood",
+    "wood_dark",
+    "roof_*",
+    "plaster_*",
+    "logwood",
+    "chink",
+    "soot",
+    "floor",
+    "interior"
+   ],
+   "plant": [
+    "foliage*",
+    "hedge*",
+    "*_shell",
+    "grass*",
+    "bark"
+   ]
+  },
+  "keep_names": [
+   "win",
+   "lamp_glow",
+   "warm_glow",
+   "water",
+   "potion"
+  ],
+  "bands": {
+   "l": 1,
+   "m": 1
+  },
+  "mat_bands": {
+   "linen_*": {
+    "l": 3,
+    "m": 4
+   },
+   "flags*": {
+    "l": 4,
+    "m": 5
+   },
+   "paint_*": {
+    "l": 2,
+    "m": 3
+   }
+  },
+  "jitter": {
+   "l": 0.0,
+   "m": 0.0
+  },
+  "grad": {
+   "y0": 0.0,
+   "y1": 7.0,
+   "bottom": 0.86,
+   "top": 1.06
+  },
+  "pastel": {
+   "ground": 0.22,
+   "wall": 0.14,
+   "plant": 0.06,
+   "main": 0.05,
+   "keep": 0.0
+  },
+  "sat": {
+   "ground": 0.7,
+   "wall": 0.85,
+   "plant": 0.95,
+   "main": 1.0,
+   "keep": 1.0
+  },
+  "tint": [
+   1.0,
+   0.97,
+   0.93
+  ],
+  "indexed_if_saves": 0.25,
+  "_第二版說明": "2026-12-14 使用者看第一版對照圖：「陰影多一點，但是不需要有細微的光影，但是陰影也是需要有呈現出來的；避免完全素色的牆面或者地板，可以有一點紋路，像木頭箱上可以放 X 狀的木頭；不同顏色的牆壁上也可以多很多窗戶進行裝飾」→ 之後每個場景都照這幾條：shadow（硬邊陰影，烘進頂點色）、patterns（紋路切格色差）、house_palette（相鄰房子不同色）、windows（牆上加窗）、crate_x（木箱 X 木條）；每面亮度雜訊、多色帶一律關（bands 1、jitter 0）。",
+  "shadow": {
+   "_說明": "硬邊陰影：sun_dir＝太陽方向（仰角約 51°、從街道前方（+x）偏南側來（跟參考圖 C 一樣逆光，影子朝鏡頭拉長、看得到；第二次試從鏡頭背後打光 → 影子都在物體後面，路面暗部只有 9%）；執行期動漫分支的太陽也擺同一個方向，見 fx3d/animec.js SKY.day.light.dir）。第一次用寫實版的太陽（仰角 31°）→ 街上 98% 的面都在影子裡；面向太陽的面切到邊長 < min_edge，每個三角形只有亮／影兩種；tint＝影子乘的顏色（sRGB，偏紫偏冷，約等於執行期背光面的亮度）",
+   "on": true,
+   "sun_dir": [
+    0.4,
+    0.85,
+    0.35
+   ],
+   "min_edge": {
+    "l": 0.8,
+    "m": 0.5
+   },
+   "max_depth": {
+    "l": 2,
+    "m": 2
+   },
+   "tint": [
+    0.44,
+    0.41,
+    0.62
+   ],
+   "split_mats": [
+    "cobble",
+    "pave",
+    "stone_step",
+    "plaster_*",
+    "stone",
+    "stone_grey",
+    "roof_*"
+   ]
+  },
+  "patterns": [
+   {
+    "_說明": "石板路：0.9×0.6 m（中 0.6×0.45）錯縫，四種色差",
+    "mats": [
+     "cobble",
+     "pave"
+    ],
+    "facing": "up",
+    "size": {
+     "l": [
+      1.5,
+      2.0
+     ],
+     "m": [
+      1.0,
+      1.3
+     ]
+    },
+    "stagger": true,
+    "tones": [
+     1.0,
+     0.9,
+     1.07,
+     0.95
+    ]
+   },
+   {
+    "_說明": "石牆：石塊 0.35×0.6 m 錯縫",
+    "mats": [
+     "stone",
+     "stone_grey"
+    ],
+    "facing": "wall",
+    "size": {
+     "l": [
+      0.5,
+      0.9
+     ],
+     "m": [
+      0.9,
+      1.4
+     ]
+    },
+    "stagger": true,
+    "tones": [
+     1.0,
+     0.9,
+     1.06
+    ],
+    "on": {
+     "l": false,
+     "m": true
+    }
+   },
+   {
+    "_說明": "木板：直向板條 18 cm（低 30 cm）",
+    "mats": [
+     "wood",
+     "floor",
+     "gate_wood",
+     "logwood",
+     "interior"
+    ],
+    "facing": "wall",
+    "size": {
+     "l": [
+      0,
+      0.5
+     ],
+     "m": [
+      0,
+      0.3
+     ]
+    },
+    "tones": [
+     1.0,
+     0.86,
+     1.05,
+     0.93
+    ],
+    "min_area": 0.6
+   },
+   {
+    "_說明": "屋頂瓦列：每 0.35 m（低 0.5 m）一列",
+    "mats": [
+     "roof_*"
+    ],
+    "facing": "slope",
+    "size": {
+     "l": [
+      0.5,
+      0
+     ],
+     "m": [
+      0.35,
+      0
+     ]
+    },
+    "tones": [
+     1.0,
+     0.85
+    ]
+   },
+   {
+    "_說明": "地面朝上的木地板",
+    "mats": [
+     "floor",
+     "wood"
+    ],
+    "facing": "up",
+    "size": {
+     "l": [
+      0,
+      0.5
+     ],
+     "m": [
+      0,
+      0.3
+     ]
+    },
+    "tones": [
+     1.0,
+     0.88,
+     1.05
+    ],
+    "min_area": 0.6
+   }
+  ],
+  "house_palette": {
+   "_說明": "灰泥牆依世界 x 每 7 m 一段＋南北側錯開，換成粉彩色盤（相鄰房子不同色）",
+   "mats": [
+    "plaster_*"
+   ],
+   "bin": 7.0,
+   "offset": -3.5,
+   "colors": [
+    "#f3e3c3",
+    "#f2c9a8",
+    "#cfe3c6",
+    "#c9d8ee",
+    "#e0cce8",
+    "#f4e1a0",
+    "#efc6c6",
+    "#d6e6e0"
+   ]
+  },
+  "windows": {
+   "_說明": "牆上自動加窗（窗框、十字窗格、玻璃 win、窗台、百葉；中畫質加花台）。只做右半邊再鏡像。",
+   "on": true,
+   "wall_mats": [
+    "plaster_*",
+    "stone",
+    "stone_grey"
+   ],
+   "y_range": [
+    1.2,
+    9.0
+   ],
+   "step": {
+    "l": [
+     2.2,
+     2.6
+    ],
+    "m": [
+     1.8,
+     2.3
+    ]
+   },
+   "prob": {
+    "l": 0.6,
+    "m": 0.8
+   },
+   "size": [
+    0.7,
+    0.95
+   ],
+   "frame": 0.07,
+   "muntin": 0.035,
+   "frame_mat": "wood_dark",
+   "sill_mat": "stone_sill",
+   "shutter_p": 0.6,
+   "flowerbox_p": 0.5,
+   "pool": {
+    "shutter": [
+     "shut_brown",
+     "shut_blue",
+     "shut_green",
+     "shut_red"
+    ],
+    "flower": [
+     "flower_red",
+     "flower_pink",
+     "flower_yellow",
+     "flower_white"
+    ]
+   }
+  },
+  "crate_x": {
+   "_說明": "木箱（4 根 3×3 cm beam 立柱排成矩形）四面加 X 斜木條",
+   "on": true,
+   "mat": "wood_dark",
+   "width": 0.05,
+   "thick": 0.012,
+   "slat_t": 0.012
+  },
+  "corridor_x": [
+   -12,
+   176
+  ],
+  "corridor_z": [
+   -3.8,
+   5.2
+  ]
+ },
+ "models": {
+  "street/street": {
+   "_說明": "商店街：整條街 6 段合併網格＋樹 19 棵（同一個網格實例）＋獨立道具。樹換成錐形樹幹＋二十面體樹冠（風格 C 參考圖）。",
+   "view_boxes": [
+    {
+     "_說明": "劇情鏡頭＋開場鏡頭都在街上：x -12～176、眼高 0.2～3.2 m、z 在兩排店面之間（-3.8～5.2）",
+     "lo": [
+      -12,
+      0.2,
+      -3.8
+     ],
+     "hi": [
+      176,
+      3.2,
+      5.2
+     ]
+    },
+    {
+     "_說明": "tragedy／mirror 兩個鏡頭（x 200～240、z -60）離街 40 m 以上，保險起見也算進去（霧 80 m 內看得到街尾）",
+     "lo": [
+      196,
+      0.3,
+      -64
+     ],
+     "hi": [
+      244,
+      2.5,
+      -56
+     ]
+    }
+   ],
+   "replace": {
+    "tree_proto": {
+     "type": "tree",
+     "trunk_mats": [
+      "bark",
+      "bark_end"
+     ],
+     "crown_mats": [
+      "foliage",
+      "foliage_shell"
+     ],
+     "crown_mat": "foliage_shell",
+     "trunk_mat": "bark",
+     "crowns": {
+      "l": 2,
+      "m": 3
+     },
+     "ico": {
+      "l": 1,
+      "m": 1
+     },
+     "trunk_sides": {
+      "l": 5,
+      "m": 6
+     }
+    }
+   },
+   "src": "street/old/V0.3.11/street.glb"
+  }
+ },
+ "monster": {
+  "_說明": "assets/models 第一層的怪物（glbmon.js）：已經是低多邊形＋頂點色（每面色差），零件節點照名稱做程序動畫 → 不減面、不量化、節點不動；來源用同一級的寫實低模（<名稱>_l／_m）；顏色 k-means 成 8／12 個平塗色（拿掉每面雜訊）；會動 → 不烘影子、不切紋路、不刪面（受光／背光交給執行期 toon 兩階）",
+  "decimate": false,
+  "quantize": false,
+  "src_lv": true,
+  "contact_cull": null,
+  "view_boxes": null,
+  "shadow": null,
+  "patterns": [],
+  "windows": null,
+  "crate_x": null,
+  "house_palette": null,
+  "grad": {
+   "y0": 0,
+   "y1": 1,
+   "bottom": 1.0,
+   "top": 1.0
+  },
+  "mat_bands": {
+   "*_lp": {
+    "l": 8,
+    "m": 12
+   }
+  },
+  "pastel": {
+   "ground": 0,
+   "wall": 0,
+   "plant": 0,
+   "main": 0.04,
+   "keep": 0
+  },
+  "sat": {
+   "ground": 1,
+   "wall": 1,
+   "plant": 1,
+   "main": 1.05,
+   "keep": 1
+  },
+  "tint": [
+   1,
+   1,
+   1
+  ],
+  "humanoid_preview": [],
+  "_人形說明": "2026-12-14 使用者看過 人形怪物_對照.jpg 選「接進遊戲」→ humanoid_preview 清空（以前的 7 種：knight、skeleton、jiangshi、golem、mirror、eboss、fairy）。之後新做的人形怪物要先放回這個清單出預覽圖。"
+ },
+ "street_hd": {
+  "_說明": "寫實商店街（高 h、極高 u）加新內容（make_street_hd.py）：窗戶、木箱 X 條、灰泥換色；寫實材質與貼圖，不用頂點色、不烘影子",
+  "windows": {
+   "prob": {
+    "h": 0.9,
+    "u": 0.9
+   },
+   "shutter_p": {
+    "h": 0.6,
+    "u": 0.8
+   },
+   "flowerbox_p": {
+    "h": 0.5,
+    "u": 1.0
+   },
+   "flowerbox_all_levels": true,
+   "bevel": {
+    "h": 0,
+    "u": 0.008
+   }
+  },
+  "crate_x": {
+   "on": true
+  },
+  "house_tint": {
+   "_說明": "灰泥牆依世界 x 每 7 m 一段＋南北側錯開，原材質 baseColorFactor × 色調（sRGB 倍數；暖白、蜜桃、薄荷、淡藍、淡紫、奶油、玫瑰、灰綠）",
+   "mats": [
+    "plaster_*"
+   ],
+   "bin": 7.0,
+   "offset": -3.5,
+   "tints": [
+    [
+     1.0,
+     0.98,
+     0.94
+    ],
+    [
+     1.06,
+     0.9,
+     0.8
+    ],
+    [
+     0.88,
+     1.02,
+     0.9
+    ],
+    [
+     0.86,
+     0.93,
+     1.06
+    ],
+    [
+     0.96,
+     0.88,
+     1.04
+    ],
+    [
+     1.06,
+     1.0,
+     0.78
+    ],
+    [
+     1.04,
+     0.86,
+     0.86
+    ],
+    [
+     0.92,
+     0.98,
+     0.92
+    ]
+   ]
+  }
+ }
+}

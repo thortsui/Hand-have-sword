@@ -5,6 +5,7 @@
 // 匯出：createOrb / createBolt / createExplosion / createNova / createPillar / createVortex / createMeteor
 // 介面：createXxx(opts) → { obj, update(t, dt, state) → false=播完, dispose() }
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL1 = PALS.fx1;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx1（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 
 // ───────────────────────── 共用 GLSL ─────────────────────────
 const VS = /* glsl */`
@@ -58,10 +59,10 @@ float rfbm(vec3 p){ float s=.62*rdg(vn(p),2.2);
 float fbm(vec3 p){ float s=0.,a=.55; for(int i=0;i<OCT_F;i++){ s+=a*vn(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return s; }
 // fx1：外緣是帶煤灰的暗紅（不再整團橘）→ 往內橘 → 金黃 → 只有最熱的地方偏白
 vec3 ramp(float h){ h=clamp(h*uHB,0.,1.4);
-  vec3 c=mix(vec3(.2,.035,.012),vec3(.7,.13,.02),smoothstep(.0,.26,h));
-  c=mix(c,vec3(.98,.37,.05),smoothstep(.22,.52,h));
-  c=mix(c,vec3(1.,.66,.2),smoothstep(.52,.88,h));
-  return mix(c,vec3(1.,.9,.66),smoothstep(.9,1.32,h)); }
+  vec3 c=mix(${glsl3(EL1.EL[0].dk)},${glsl3(EL1.EL[0].mid)},smoothstep(.0,.26,h));
+  c=mix(c,${glsl3(EL1.EL[0].main)},smoothstep(.22,.52,h));
+  c=mix(c,${glsl3(EL1.EL[0].sub)},smoothstep(.52,.88,h));
+  return mix(c,${glsl3(EL1.EL[0].hi)},smoothstep(.9,1.32,h)); }
 // 煙：本身是暗灰褐，靠近火的地方被火從下面照成暗橘（lit 0～1）
 vec3 smokeC(float lit){ return mix(vec3(.06,.052,.047),vec3(.36,.14,.05),clamp(lit,0.,1.)); }
 float ign(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return .5+(fract((q.x+q.y)*q.z)-.5)*JIT; }

@@ -11,6 +11,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 // 2026-12-14 場景寫實修正（docs/experiments/scene_review/FIXES_RUNTIME.md）：背景淡化、霧先去彩度、街道雜草（跟 forest2.js 共用；帶同樣的 ?v= → 同一個模組）
 const SS = await import('./scenesoft.js' + new URL(import.meta.url).search);
+// 2026-12-14 動漫風格 C（畫質低／中；fx3d/animec.js、assets/models/src_lod/make_anime_c.py）：只在 ANIME 分支用，高／極高不經過
+const AC = await import('./animec.js' + new URL(import.meta.url).search);
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -180,6 +182,8 @@ const CHAR_OF = { baker: '04-baker', flower: '05-flower-girl', crafter: '06-craf
 // ================= 城鎮 =================
 export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadChar = null, detail } = {}) {
   const DL = Math.max(0, Math.min(3, detail ?? (mobile ? 1 : 2))), low = DL === 0;   // 2026-12-14 畫質（0 低～3 極高）：低＝程式物件不貼貼圖、雜草最少
+  // 2026-12-14 使用者：「最低的 動漫風格的場景要整個按照動漫風格重建」→ 低、中＝動漫風格 C（頂點色平塗＋平面著色＋漸層天空），高、極高維持寫實
+  const ANIME = DL <= 1, acMade = new Map();
   let disposed = false; const winMats = [], lampMats = [];
   seed = 11;
   const root = new THREE.Group(); root.name = 'town';
@@ -409,6 +413,7 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
       // V0.3.10 畫質等級：glbUrl 可以是函式（回傳 ArrayBuffer 的 Promise，主程式用 fx3d/lod.js 依畫質挑檔、走頁面快取），或照舊是網址字串
       const gl = typeof glbUrl === 'function' ? await new GLTFLoader().parseAsync(await glbUrl(), '') : await new GLTFLoader().loadAsync(glbUrl); if (disposed) return false;
       glbRoot = gl.scene; glbRoot.name = 'streetGLB';
+      if (ANIME) AC.toonize(glbRoot, { made: acMade });   // 動漫風格 C：先換材質，下面收集 win／lamp_glow 才會收到新材質
       const byName = n => glbRoot.getObjectByName(n);
       glbRoot.traverse(o => { if (o.isMesh) { o.receiveShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.name === 'win') winMats.push(m); if (m.name === 'lamp_glow') lampMats.push(m); } } });
       // 會動的東西：用模型的零件換掉程式做的（位置規格一樣）
@@ -425,12 +430,18 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
     } catch (e) { console.warn('street.glb', e); return false; }
   })();
 
+  // ---------- 2026-12-14 動漫風格 C：程式做的物件（地面、烤爐、酒瓶、彩旗…）也換成平塗；人物（NPC 舊人形、鏡中人）不動 ----------
+  function acProc() {
+    const ppl = new Set([...Object.values(npc).map(a => a && a.obj), mirrorMe && mirrorMe.obj].filter(Boolean));
+    ground.userData.acPastel = 0.3;
+    return AC.toonize(root, { made: acMade, skip: o => ppl.has(o) || o === acSky || o.userData.toon });
+  }
   // ---------- 2026-12-14 場景寫實修正（glb 載好之後）----------
   let weeds = null;
   function afterGlb() {
     root.updateMatrixWorld(true);
     // 1) 背景淡化：地面／牆屋頂木頭／植物三類材質加著色器補丁（重點物件不動）；數字在 scenesoft.js 的 SOFT.story
-    const seen = new Set(); glbRoot.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m)) continue; seen.add(m); SS.softenMaterial(m, 'story', SS.bgGroupOf(m.name)); } });
+    const seen = new Set(); glbRoot.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m)) continue; seen.add(m); SS.softenMaterial(m, ANIME ? 'anime' : 'story', SS.bgGroupOf(m.name), ANIME && m.vertexColors ? { after: 'color' } : undefined); } });
     // 2) 彩旗改掛在寫實模型的牆上
     makeBunting(glbRoot);
     // 3) 工藝品店吊燈（timber 3.3：發光盒被鐵燈罩六面封住看不到）：發光盒往下移 15 cm，上緣還插在燈罩裡 8 cm（不懸空），燈泡露出燈罩下面。
@@ -443,12 +454,13 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
     { const r = new THREE.Raycaster(new V3(158.4, 1.0, -5.5), new V3(0, -1, 0), 0, 2), h = r.intersectObject(glbRoot, true).filter(h => !NOWALL.test(h.object.material && h.object.material.name))[0]; if (h) doorBox.position.y = h.point.y - 0.002; }
     // 5) 街道雜草（vegetation_ground.md G8）：牆腳、路緣兩側、石縫；SOFT.grass.street.on＝'auto' 時，glb 裡已經有草（名稱含 weed／grass／moss）就不加
     const SG = SS.SOFT.grass.street; let glbHasWeeds = false; glbRoot.traverse(o => { if (/weed|grass|moss/i.test(o.name + ' ' + [].concat(o.material || []).map(m => m.name).join(' '))) glbHasWeeds = true; });
-    if (SG.on === true || (SG.on === 'auto' && !glbHasWeeds)) weeds = streetWeeds();
+    if (!ANIME && (SG.on === true || (SG.on === 'auto' && !glbHasWeeds))) weeds = streetWeeds();   // 動漫風格 C 不加寫實雜草（參考圖的街道沒有草）
     // 6) V0.3.10 NPC 站位（timber_floating.md 3.4：花店女孩站進花桶、工藝師陷進地板 15 cm、未婚妻站在椅子上）：
     //    改用新 street.glb 的站位錨點（assets/models/street/anchors.json 的 npc_*，腳底位置；遊戲執行期不讀 anchors.json → 數字抄在 NPC_AT，改 glb 時一起改）。
     //    只在 glb 載好後才搬：程式做的備用場景（glb 載不到）地面都是 0，工藝師 0.15／未婚妻 0.39 的地板高度只有 glb 有。
     //    朝向照舊用 mkNpc 的 Math.PI（anchors 的 yaw 欄位兩種寫法混用，不採用）。劇情腳本之後沒有再 setPose 這四位（只有 victim／守衛／鏡中人另外擺）。
     for (const [k, p] of Object.entries(NPC_AT)) { const a = npc[k]; if (!a) continue; a.setPose({ pos: p, yaw: Math.PI, pitch: 0, busy: 0, blockHp: 1 }); a.obj.position.set(p[0], p[1], p[2]); a.update(0.016); }
+    if (ANIME) acProc();   // 動漫風格 C：afterGlb 新做的彩旗等程式物件也換平塗
   }
   function streetWeeds() {
     const SG = SS.SOFT.grass.street;
@@ -474,6 +486,7 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
 
   // ---------- 時段 ----------
   let time = 'day';
+  const acSky = ANIME ? AC.skyDome('day') : null; if (acSky) root.add(acSky);
   const bgDay = new THREE.Color(0xf4e6c8), bgNight = new THREE.Color(0x0a0505), bgBlue = new THREE.Color(0x0b1430);
   const fog = new THREE.Fog(0xf4e6c8, SS.SOFT.story.fog.near, SS.SOFT.story.fog.far), background = bgDay.clone();   // 2026-12-14：白天霧 18～70 → 12～80（近處一點點空氣感，遠處不要太早糊掉）
   function setTime(t) {
@@ -481,7 +494,11 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
     if (t === 'day') { hemi.color.set(0xfff1d8); hemi.groundColor.set(0x5a4a3a); hemi.intensity = 2.2; sun.color.set(0xffdca8); sun.intensity = 2.0; background.copy(bgDay); fog.color.copy(bgDay); fog.near = SS.SOFT.story.fog.near; fog.far = SS.SOFT.story.fog.far; MAT.win.emissiveIntensity = 0.05; }
     else if (t === 'night') { hemi.color.set(0x3a1a14); hemi.groundColor.set(0x0a0404); hemi.intensity = 0.8; sun.color.set(0xff4a1a); sun.intensity = 0.4; background.copy(bgNight); fog.color.set(0x1a0603); fog.near = 6; fog.far = 30; MAT.win.emissiveIntensity = 1.0; }
     else { hemi.color.set(0x2a3a6a); hemi.groundColor.set(0x05070f); hemi.intensity = 0.9; sun.color.set(0x5a7ad0); sun.intensity = 0.35; background.copy(bgBlue); fog.color.copy(bgBlue); fog.near = 10; fog.far = 45; MAT.win.emissiveIntensity = 1.4; }
+    if (ANIME) { const S = acSky.setTime(t); background.set(S.hor); fog.color.set(S.fog); fog.near = S.near; fog.far = S.far;   // 動漫風格 C：漸層天空＋粉桃色霧
+      if (S.light) { hemi.color.set(S.light.sky); hemi.groundColor.set(S.light.gnd); hemi.intensity = S.light.hemi; sun.color.set(S.light.sun); sun.intensity = S.light.sunI;
+        if (S.light.dir) sun.position.copy(sun.target.position).addScaledVector(new V3(...S.light.dir).normalize(), 60); } }   // toon 平塗吃光比 Standard 亮 → 用 animec.js 的燈光（暖橘主光、紫色陰影）
     SS.setAir('story', fog.color);   // 背景淡化的空氣色＝這個時段的霧色
+    if (ANIME) SS.setAir('anime', fog.color);
     for (const l of lamps) l.L.intensity = t === 'blue' ? 14 : 0, l.s.visible = t === 'blue';
     for (const e of embers) e.visible = t === 'night';
     handBox.visible = t === 'blue'; doorBox.visible = doorBox.visible && t !== 'blue';
@@ -521,6 +538,7 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
   handBox.userData.keep = true;
   const chars = charSwapper(loadChar, mobile);
   for (const [k, id] of Object.entries(CHAR_OF)) chars.add(k, npc[k], id);
+  if (ANIME) acProc();
   return { root, background, fog, spots, targets, fx, setTime, update, npc, mirrorMe, dispose, keepers, glbReady, bunting, MAT, chars, get weeds() { return weeds; } };
 }
 
@@ -531,14 +549,16 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
   const root = new THREE.Group(); root.name = 'storyGate'; root.position.set(0, 0, z);
   const st = TM(low, 'gate', 0xb8b0a4), dk = M({ color: 0x6a625a }), wd = TM(low, 'wood:gate', 0xffffff),   // 2026-12-14：城門自己一張大塊石、一張深色厚木板（不跟城鎮共用）；石頭 UV 依公尺
     iron = M({ color: 0x2a2a2e, metalness: 0.6, roughness: 0.5 });
-  for (const sx of [-1, 1]) { mesh(new THREE.BoxGeometry(2.4, 8, 2.6), st, [sx * 3.4, 4, 0.4], null, root); for (let k = -1; k <= 1; k++) mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), st, [sx * 3.4 + k * 0.85, 8.3, -0.6], null, root); }
+  for (const sx of [-1, 1]) { mesh(new THREE.BoxGeometry(2.4, 8, 2.6), st, [sx * 3.4, 4, 0.4], null, root); for (let k = -1; k <= 1; k++) mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), st, [sx * 3.4 + k * 0.85, 8.28, -0.6], null, root); }   // V0.3.12 共面：城垛底面原本剛好坐在塔頂 y=8（同一個平面）→ 往下插進塔頂 2 cm
   mesh(new THREE.BoxGeometry(4.6, 2.2, 2.4), st, [0, 6.6, 0.4], null, root);
   { const a = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.32, 6, 16, Math.PI), dk); a.position.set(0, 5.0, -0.85); root.add(a); }
   const doorL = new THREE.Group(), doorR = new THREE.Group(); doorL.position.set(-2.2, 0, -0.5); doorR.position.set(2.2, 0, -0.5); root.add(doorL, doorR);
   // 2026-12-14（doors.md M9：門高 5.0、上方石塊底在 5.5 → 4.4 m 寬 × 0.5 m 高的透空縫）：門片改 5.5 高頂到石塊；門洞加深色石門框（兩側門柱＋門楣）收邊
-  for (const [g, sd] of [[doorL, 1], [doorR, -1]]) { mesh(new THREE.BoxGeometry(2.2, 5.5, 0.25), wd, [sd * 1.1, 2.75, 0], null, g); for (const y of [0.8, 2.75, 4.7]) mesh(new THREE.BoxGeometry(2.2, 0.14, 0.32), iron, [sd * 1.1, y, 0], null, g); }
+  for (const [g, sd] of [[doorL, 1], [doorR, -1]]) { mesh(new THREE.BoxGeometry(2.18, 5.52, 0.25), wd, [sd * 1.1, 2.76, 0], null, g); for (const y of [0.8, 2.75, 4.7]) mesh(new THREE.BoxGeometry(2.16, 0.14, 0.32), iron, [sd * 1.1, y, 0], null, g); }
+  // V0.3.12 共面（使用者：兩個面不能疊在同一個座標）：門片原本寬 2.2＝兩側面剛好貼塔面、中間兩片門對貼、頂面貼門洞上方石塊 → 寬 2.18（兩邊各留 1 cm 門縫）、高 5.52（頂端插進石塊 2 cm）；
+  //   鐵條原本跟門片一樣寬（端面同平面）→ 2.16，兩端比門片邊緣內縮 1 cm
   for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.3, 5.8, 0.25), dk, [sx * 2.36, 2.9, -0.95], null, root);   // 門柱：凸出塔面 15 cm、插進塔裡（不擋門片開關）
-  mesh(new THREE.BoxGeometry(5.02, 0.35, 0.25), dk, [0, 5.62, -0.95], null, root);   // 門楣：架在兩根門柱上
+  mesh(new THREE.BoxGeometry(5.06, 0.35, 0.29), dk, [0, 5.6, -0.95], null, root);   // 門楣：架在兩根門柱上（V0.3.12：寬 5.02 時兩端跟門柱外側面同平面 → 5.06，兩端各凸出 2 cm；頂面 5.795 跟門柱頂 5.8 只差 0.5 mm → y 5.62→5.6，門柱頂高出 2.5 cm；深度 0.25→0.29：前後面原本跟門柱前後面同平面）
   const guard = createAvatar ? createAvatar({ mobile, noTag: true, cls: 'warrior', color: 0x8a2a20 }) : null;
   if (guard) { guard.setPose({ pos: [-1.3, 0, -0.9], yaw: 0.25, pitch: 0, busy: 0, blockHp: 1 }); guard.update(0.016); root.add(guard.obj); }
   // 長戟
@@ -589,6 +609,11 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
   };
   function dispose() { gchars.dispose(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); guard && guard.dispose(); root.removeFromParent(); }
   const gchars = charSwapper(loadChar, mobile); gchars.add('guard', guard, '13-guard');   // 寫實守衛（長槍背在背上：舊人形手上的長槍一起藏）
+  // 2026-12-14 動漫風格 C（畫質低／中）：石頭切石塊、木門切直條（頂點色色差，不用貼圖）→ 全部換 toon 兩階平塗；守衛（人）不動
+  if (Math.max(0, Math.min(3, detail ?? (mobile ? 1 : 2))) <= 1) {
+    root.traverse(o => { if (!o.isMesh) return; if (o.material === st || o.material === dk) AC.patternize(o, 'block', 0.7); else if (o.material === wd) AC.patternize(o, 'plank', 0.3, [1, 0.84, 1.05, 0.92]); });
+    AC.toonize(root, { skip: o => guard && o === guard.obj });
+  }
   return { root, guard, chars: gchars, doors: [doorL, doorR], ice: iceApi, runes: { add: runeAdd, clear: runeClear }, update, dispose };
 }
 

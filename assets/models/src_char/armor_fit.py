@@ -891,6 +891,11 @@ def resolve(arg, rules):
         if os.path.abspath(os.path.join(ROOT, v['file'])) == ap: return k, None
     for k, v in rules['models'].items():   # 已修過的 _armor.glb → 用原本的規則
         if os.path.basename(ap).replace('_armor', '') == os.path.basename(v['file']): return k, ap
+    # V0.3.12 稽核加：同一個模型的其他畫質（手機 _m、極高 _u、舊怪物 _l／_m）→ 用原檔的規則（節點名一樣）
+    import re as _re
+    for k, v in rules['models'].items():
+        b0 = os.path.splitext(os.path.basename(v['file']))[0]
+        if _re.fullmatch(_re.escape(b0) + r'(_m|_u|_l|_ac_l|_ac_m)(_armor)?\.glb', os.path.basename(ap)): return k, ap
     raise SystemExit(f'規則表裡找不到 {arg}（請先在 armor_rules.json 的 models 加一筆）')
 
 def main():

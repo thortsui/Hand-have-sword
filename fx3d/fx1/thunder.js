@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL1 = PALS.fx1;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx1（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 // 1 號特效（精緻寫實版）雷系：從 classic 改來。閃電更細更俐落（亮白核心＋藍紫外緣、粗細有變化、會閃爍與重劈），
 // 拿掉大片紫色光暈與電漿罩；加上地面焦痕（裂縫發光→餘燼）、飛濺的土石碎塊、橘色火星與煙。
 // 2026-12-10 地面效果：焦痕改成樹枝狀電紋（白紫電光→橘色餘燼→由外往內冷成暗紅）＋外緣灰燼；爆炸、漩渦在主程式給了 opts.floor／opts.ground 時也畫。
@@ -442,9 +443,9 @@ void main(){ vec3 d=normalize(vD); vec3 p0=normalize(vP); float tl=max(-2.*dot(p
  float dm=length(pm); mat3 M=ry(uT*.8); vec3 fl=vec3(0.,-uT*.5,0.);
  vec2 f0=bolts(M*p0*2.3+fl), f1=bolts(M*pm*2.3+fl+3.1), f2=bolts(M*p1*2.3+fl);
  float core=exp(-dm*dm*16.), thick=tl*.5;
- vec3 body=mix(vec3(.04,.03,.14),vec3(.16,.12,.5),thick);
- vec3 c=body+vec3(.42,.38,1.)*(f0.y*.35+f1.y*.22+f2.y*.18)+vec3(.92,.9,1.)*(f0.x*1.3+f1.x*.8)+vec3(.6,.56,1.)*f2.x*.6
-   +vec3(1.,.96,1.)*core*core*1.1+vec3(.78,.58,1.)*core*.5;
+ vec3 body=mix(${glsl3(EL1.EL[2].dk)},${glsl3(EL1.EL[2].sub)},thick);
+ vec3 c=body+${glsl3(EL1.EL[2].main)}*(f0.y*.35+f1.y*.22+f2.y*.18)+vec3(.92,.9,1.)*(f0.x*1.3+f1.x*.8)+vec3(.6,.56,1.)*f2.x*.6
+   +${glsl3(EL1.EL[2].hi)}*core*core*1.1+vec3(.78,.58,1.)*core*.5;
  float a=clamp(.55+.45*thick+core,0.,1.)*smoothstep(0.,.25,thick+.05)*uA;
  gl_FragColor=vec4(c*uA,a); }`;
 

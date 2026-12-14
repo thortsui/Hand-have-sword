@@ -15,8 +15,9 @@
 //   ③ 幾何（半球、圓盤、細絲、石塊）模組層級共用；材質整組回收重用（見 createDome）→ 施放那一格不必重建
 //   這個模組沒有 fbm；唯一的迴圈是土的 Voronoi（3×3，少算會讓裂縫斷掉 → 不跟品質係數走，只做上面的「沒東西就不算」）
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { DOME } from './fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 
-const COL = [0xff7a26, 0x7cc8ff, 0x9a6cff, 0x3ef0b4, 0xe8a24e, 0xffc850];   // 火、冰、雷、風、土、金
+const COL = DOME;   // 表在 fx3d/fxpalette.js（DOME）：火、冰、雷、風、土、金
 const T_GROW = 0.12, T_FADE = 0.25, RING_LIFT = 0.02;                        // 地面環抬高 2 公分，避免和地面打架
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();

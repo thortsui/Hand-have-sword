@@ -5,6 +5,7 @@
 // 匯出：createOrb / createBolt / createExplosion / createNova / createPillar / createVortex / createMeteor、FIRE_FX
 // 介面：createXxx(opts) → { obj, update(t, dt, state) → false=播完, dispose() }（大小、生命長度照 classic）
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL2 = PALS.fx2;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx2（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 
 // ───────────────────────── 小工具 ─────────────────────────
 function rng(seed) { let a = (seed * 2654435761) >>> 0 || 1; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -220,7 +221,7 @@ void main(){
   float ndl=max(dot(N,Ld),0.), ndv=clamp(dot(N,V),0.,1.);
   float spec=pow(max(dot(N,normalize(Ld+V)),0.),56.);
   // 黑曜石：很暗的底色＋冷色鏡面反光（切面一面面亮暗分明）
-  vec3 col=vec3(.03,.027,.03)*(.45+1.1*ndl)+vec3(.62,.66,.75)*spec*.5+vec3(.05,.055,.065)*pow(1.-ndv,2.);
+  vec3 col=${glsl3(EL2.EL[0].dk)}*(.45+1.1*ndl)+vec3(.62,.66,.75)*spec*.5+vec3(.05,.055,.065)*pow(1.-ndv,2.);
   // 熔岩細縫（兩層稜線雜訊，取細的那段）；沿刃往上流動的明暗
   // 縫寬用 fwidth 固定在 1～2 像素（遠近都是細線，不會糊成一片），旁邊再加一圈很淡的暖光
   float n1=vn(vL), n2=vn(vL*2.3+7.7), d1=abs(n1-.5), d2=abs(n2-.5);
@@ -231,8 +232,8 @@ void main(){
   float h=vHeat;
   float flow=1.+uFlow*(.45*sin(vY*13.-uT*7.+vL.x*.7)-.15);
   float crk=(cr+halo)*clamp(h,0.,1.4)*flow;
-  vec3 lava=mix(vec3(.5,.05,.01),vec3(1.,.4,.07),clamp(h,0.,1.));
-  lava=mix(lava,vec3(1.,.78,.42),smoothstep(.9,1.35,h)*cr);
+  vec3 lava=mix(${glsl3(EL2.EL[0].sub)},${glsl3(EL2.EL[0].main)},clamp(h,0.,1.));
+  lava=mix(lava,${glsl3(EL2.EL[0].hi)},smoothstep(.9,1.35,h)*cr);
   // 切面邊的細亮線（符文幾何感）：用重心座標，寬度固定約 1 像素
   float e=min(vB.x,min(vB.y,vB.z)); float fw=fwidth(e); float ed=(1.-smoothstep(fw*.5,fw*1.6,e))*smoothstep(.3,.08,fw);
   col+=lava*crk*1.15*uHB;

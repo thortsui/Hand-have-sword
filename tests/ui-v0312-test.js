@@ -1,0 +1,98 @@
+// V0.3.12 介面測試：開場「練習場」（實心）＋「設定」、畫質收進設定、設定裡的手勢（衝突提醒／儲存／讀回／一鍵還原）、
+//   練習場兩種模式（鏡頭模式右上角技能表可開關並記住、森林模式可切換 AR）。手機直式和桌機各跑一次，console 錯誤要是 0。
+// 用法：node tests/ui-v0312-test.js [port] [phone|desktop|both]   截圖存 docs/experiments/ui_v0312/
+const http = require('http'), fs = require('fs'), path = require('path');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
+const ROOT = path.join(__dirname, '..'), PORT = +(process.argv[2] || 8971), WHICH = process.argv[3] || 'both', SHOT = path.join(ROOT, 'docs/experiments/ui_v0312');
+fs.mkdirSync(SHOT, { recursive: true });
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html'); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(PORT);
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+async function run(kind) {
+  const b = await pw.chromium.launch({ args: ARGS });
+  const phone = kind === 'phone';
+  const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, permissions: ['camera'], hasTouch: true, isMobile: true, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }
+    : { viewport: { width: 1280, height: 800 }, permissions: ['camera'], serviceWorkers: 'block' });
+  const p = await ctx.newPage(), errs = [], res = { kind, ok: [], bad: [] };
+  p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/^INFO: /.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });
+  const ok = (name, cond, extra) => { (cond ? res.ok : res.bad).push(name + (extra !== undefined ? ' ' + JSON.stringify(extra) : '')); };
+  const vis = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return !!(e.offsetParent || getComputedStyle(e).position === 'fixed') && getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0 && !e.closest('[hidden]'); }, sel);
+  const shot = n => p.screenshot({ path: path.join(SHOT, `${kind}-${n}.png`) });
+  const click = sel => p.evaluate(s => document.querySelector(s).click(), sel);
+  await p.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'load' });
+  await p.waitForFunction(() => window.__runeOK && document.getElementById('title').classList.contains('btns') && !document.getElementById('title').hidden, null, { timeout: 120000 });
+  await p.waitForTimeout(1500);
+  // 1. 開場按鈕
+  const tb = await p.evaluate(() => { const t = document.getElementById('tTest'), s = document.getElementById('tSet'), cs = getComputedStyle(t); return { txt: t.textContent, sub: t.classList.contains('sub'), bg: cs.backgroundColor, setTxt: s && s.textContent, order: [...document.getElementById('tBtns').querySelectorAll('button')].map(x => x.id) }; });
+  ok('練習場按鈕改名', tb.txt === '練習場', tb.txt); ok('練習場是實心（沒有 sub）', !tb.sub, tb.bg); ok('設定在練習場下面', tb.order.join() === 'tStart,tCoop,tTest,tSet', tb.order);
+  ok('左下畫質選單收起來', !(await vis('#tQual')));
+  await shot('1-title');
+  // 2. 設定：畫質、特效、手勢
+  await click('#tSet'); await p.waitForTimeout(500);
+  ok('設定打開', await vis('#skSet')); ok('設定裡有畫質', await vis('#setQual select')); ok('設定裡有特效風格', await vis('#setFxStyle'));
+  const nG = await p.evaluate(() => document.querySelectorAll('#gestList select').length); ok('手勢 9 個角色', nG === 9, nG);
+  await shot('2-settings');
+  await p.evaluate(() => document.getElementById('gestList').scrollIntoView()); await shot('3-gestures');
+  const setSel = (r, v) => p.evaluate(([r, v]) => { const s = document.querySelector(`#gestList select[data-r="${r}"]`); s.value = v; s.dispatchEvent(new Event('change')); }, [r, v]);
+  await setSel('mr', 'sword');
+  const c1 = await p.evaluate(() => ({ msg: document.getElementById('gestMsg').textContent, dis: document.getElementById('gestSave').disabled }));
+  ok('衝突提醒（冰訣也用火訣手勢）', /衝突/.test(c1.msg) && c1.dis, c1);
+  await p.evaluate(() => document.getElementById('gestMsg').scrollIntoView()); await shot('4-gesture-conflict');
+  await setSel('mr', 'thumbdown');
+  const c2 = await p.evaluate(() => ({ msg: document.getElementById('gestMsg').textContent, dis: document.getElementById('gestSave').disabled }));
+  ok('換成倒讚：沒衝突、有「很像」提醒', !/衝突/.test(c2.msg) && /提醒/.test(c2.msg) && !c2.dis, c2);
+  await click('#gestSave'); await p.waitForTimeout(200);
+  const st = await p.evaluate(() => localStorage.getItem('runeGestures')); ok('儲存到 localStorage', st === '{"mr":"thumbdown"}', st);
+  await click('#skClose'); await p.waitForTimeout(800); ok('關閉設定回開場', await vis('#tBtns'));
+  // 重新整理後讀回
+  await p.reload({ waitUntil: 'load' });
+  await p.waitForFunction(() => window.__runeOK && document.getElementById('title').classList.contains('btns'), null, { timeout: 120000 });
+  await click('#tSet'); await p.waitForTimeout(400);
+  const back = await p.evaluate(() => document.querySelector('#gestList select[data-r="mr"]').value); ok('重新整理後讀回', back === 'thumbdown', back);
+  await click('#gestReset'); await p.waitForTimeout(200);
+  const rs = await p.evaluate(() => ({ ls: localStorage.getItem('runeGestures'), v: document.querySelector('#gestList select[data-r="mr"]').value, msg: document.getElementById('gestMsg').textContent }));
+  ok('一鍵還原', rs.ls === null && rs.v === 'mr', rs);
+  await click('#skClose'); await p.waitForTimeout(800);
+  // 3. 練習場 → 選單
+  await click('#tTest'); await p.waitForTimeout(600);
+  ok('練習場選單', await vis('#prPick')); ok('舊選單沒蓋上來', !(await vis('#panel')));
+  await shot('5-practice-pick');
+  // 4. 鏡頭模式
+  await click('#prCam');
+  await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden, null, { timeout: 240000 }); await p.waitForTimeout(1500);
+  ok('鏡頭模式：右上技能表顯示', await vis('#skMini')); const sk = await p.evaluate(() => { const r = document.getElementById('skMini').getBoundingClientRect(); return { right: Math.round(innerWidth - r.right), top: Math.round(r.top), txt: document.getElementById('skMini').textContent.slice(0, 40) }; });
+  ok('技能表在右上角', sk.right < 40 && sk.top < 80, sk); ok('技能表開關鈕', await vis('#skMiniBtn')); ok('鏡頭模式沒有 AR 鈕', !(await vis('#arTglBtn')));
+  await shot('6-cam-skill-on');
+  await click('#skMiniBtn'); await p.waitForTimeout(200);
+  ok('關掉技能表', !(await vis('#skMini')) && (await p.evaluate(() => localStorage.getItem('runeSkMini'))) === '0');
+  await shot('7-cam-skill-off');
+  await click('#endBtn'); await p.waitForTimeout(800);
+  ok('結束回練習場選單', await vis('#prPick'));
+  await click('#prCam'); await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden, null, { timeout: 240000 }); await p.waitForTimeout(800);
+  ok('記住關閉狀態', !(await vis('#skMini')) && (await p.evaluate(() => document.getElementById('skMiniBtn').textContent)) === '右上技能表：關');
+  await click('#skMiniBtn'); await p.waitForTimeout(200); ok('再打開', await vis('#skMini'));
+  await click('#endBtn'); await p.waitForTimeout(800);
+  // 5. 森林模式 ⇄ AR
+  await click('#prForest');
+  await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden && document.body.classList.contains('vr'), null, { timeout: 300000 }); await p.waitForTimeout(2500);
+  ok('森林模式：AR 鈕', await vis('#arTglBtn'), await p.evaluate(() => document.getElementById('arTglBtn').textContent)); ok('森林不顯示右上技能表', !(await vis('#skMini')));
+  await shot('8-forest');
+  await click('#arTglBtn');
+  await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden && document.body.classList.contains('arpass'), null, { timeout: 300000 }); await p.waitForTimeout(2000);
+  ok('切換成 AR', (await p.evaluate(() => document.getElementById('arTglBtn').textContent)) === 'AR：開' && !(await vis('#prPick')));
+  await shot('9-forest-ar');
+  await click('#arTglBtn');
+  await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden && document.body.classList.contains('vr') && !document.body.classList.contains('arpass'), null, { timeout: 300000 }); await p.waitForTimeout(1000);
+  ok('切回森林', (await p.evaluate(() => document.getElementById('arTglBtn').textContent)) === 'AR：關');
+  await click('#endBtn'); await p.waitForTimeout(800);
+  ok('結束回練習場選單（森林）', await vis('#prPick')); ok('AR 鈕收起', !(await vis('#arTglBtn')));
+  await click('#prMore'); await p.waitForTimeout(400); ok('其他模式＝原本的選單', await vis('#panel') && await vis('#camBtn'));
+  await click('#panelBack'); await p.waitForTimeout(800); ok('返回開場', await vis('#tBtns'));
+  res.errors = errs; ok('console 錯誤 0', errs.length === 0, errs.slice(0, 5));
+  await b.close(); return res;
+}
+(async () => {
+  const kinds = WHICH === 'both' ? ['phone', 'desktop'] : [WHICH]; let fail = 0;
+  for (const k of kinds) { const r = await run(k).catch(e => ({ kind: k, ok: [], bad: ['例外：' + e.message.split('\n')[0]] })); fail += r.bad.length; console.log(`== ${k}：通過 ${r.ok.length}，失敗 ${r.bad.length}`); for (const x of r.bad) console.log('  失敗 ' + x); }
+  console.log(fail ? 'RESULT FAIL' : 'RESULT PASS'); srv.close(); process.exit(fail ? 1 : 0);
+})();

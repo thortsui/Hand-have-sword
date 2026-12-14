@@ -3,6 +3,7 @@
 // 匯出：createOrb / createBolt / createExplosion / createNova / createPillar / createVortex / createMeteor
 // 介面：createXxx(opts) → { obj, update(t, dt, state) → false=播完, dispose() }
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { EL, glsl3 } from '../fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 
 // ───────────────────────── 共用 GLSL ─────────────────────────
 const VS = /* glsl */`
@@ -55,9 +56,9 @@ float rfbm(vec3 p){ float s=.62*rdg(vn(p),2.2);
   return s; }
 float fbm(vec3 p){ float s=0.,a=.55; for(int i=0;i<OCT_F;i++){ s+=a*vn(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return s; }
 vec3 ramp(float h){ h=clamp(h*uHB,0.,1.4);
-  vec3 c=mix(vec3(.42,.05,.01),vec3(.93,.3,.04),smoothstep(.0,.42,h));
-  c=mix(c,vec3(1.,.64,.18),smoothstep(.42,.82,h));
-  return mix(c,vec3(1.,.94,.74),smoothstep(.82,1.25,h)); }
+  vec3 c=mix(${glsl3(EL[0].dk)},${glsl3(EL[0].main)},smoothstep(.0,.42,h));
+  c=mix(c,${glsl3(EL[0].sub)},smoothstep(.42,.82,h));
+  return mix(c,${glsl3(EL[0].hi)},smoothstep(.82,1.25,h)); }
 float ign(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return .5+(fract((q.x+q.y)*q.z)-.5)*JIT; }
 // V0.1.28 PX1：近鏡頭淡出（森林 VR 視角／WebXR；鏡頭模式用畫面那一層的距離）——每個步進樣本乘 gNK
 float gNK=1.;

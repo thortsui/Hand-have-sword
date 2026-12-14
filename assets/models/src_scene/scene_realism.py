@@ -39,6 +39,8 @@ scene_realism.py —— 場景寫實度「檢查＋修正輔助」通用工具�
   R05 轉角：同零件、兩面夾角 > 40° 的共用邊，兩側 UV（換成公尺、扣整數張）差 > 2 cm＝接不上。
   R07 假多片板：木材零件 PCA 三軸：最薄 ≤ 8 cm 且中間軸 > 30 cm。
   R16 收邊：外凸稜線（夾角 > 40°、長 ≥ 0.4 m）上取樣，6 cm 內沒有「別的材質」零件 → 沒收邊。
+  R20 共面（V0.3.12 重寫，使用者規則「兩個面不能在同一個座標疊起來，只能插入、相交或明確偏移覆蓋」，一律算錯、沒有白名單）：
+      三角形重心 KD 樹找候選 → 法線平行 2° 內、三頂點離對方平面 < 1 mm、重心落在對方裡面；同零件裡的重複面、背對背零厚度面也算。修正用 coplanar_fix.py。
   其他見規則表。分數＝100 − Σ min(12, 件數 × 權重)（high 4、medium 1.5、low 0.3）。
 
 【已知限制／失敗做法】
@@ -152,8 +154,9 @@ def uv_transform(j, mi):
     return t
 
 
-def glb_meshes(path):
-    """[(節點名, 材質名, 世界頂點 (n,3), 三角形 (m,3), UV (n,2)|None)]，一個 primitive 一筆"""
+def glb_meshes(path, leaf=False):
+    """[(節點名, 材質名, 世界頂點 (n,3), 三角形 (m,3), UV (n,2)|None)]，一個 primitive 一筆
+    leaf=True 時每筆多第 6 個欄位：網格所在節點自己的名稱（怪物整隻掛在同一個根節點下，報告要靠這個才知道是哪個零件；2026-12-14 V0.3.12 稽核加）"""
     j, binb = load_glb(path)
     out = []
 
@@ -172,7 +175,7 @@ def glb_meshes(path):
                 tt = uv_transform(j, mi)
                 if UV is not None and tt:
                     UV = UV * np.array(tt.get('scale', [1, 1])) + np.array(tt.get('offset', [0, 0]))
-                out.append((top or name, mn, P, I, UV))
+                out.append((top or name, mn, P, I, UV, name) if leaf else (top or name, mn, P, I, UV))
         for c in n.get('children', []):
             walk(c, W, top or name if 'mesh' not in n else (top or name))
     for sc in j['scenes']:
@@ -186,7 +189,7 @@ def _dot(a, b):
     return np.einsum('ij,ij->i', a, b)
 
 
-def pt_tri(p, a, b, c):
+def pt_tri(p, a, b, c, want_point=False):
     ab, ac, ap = b - a, c - a, p - a
     d1, d2 = _dot(ab, ap), _dot(ac, ap)
     bp = p - b; d3, d4 = _dot(ab, bp), _dot(ac, bp)
@@ -209,6 +212,8 @@ def pt_tri(p, a, b, c):
         inner = a + (vb / den)[:, None] * ab + (vc / den)[:, None] * ac
     inner = np.where(np.isfinite(inner), inner, a)
     put(np.ones(len(p), bool), inner)
+    if want_point:          # V0.3.12：float_fix.py 要最近點本身（移動方向）
+        return res
     return np.linalg.norm(p - res, axis=1)
 
 
@@ -314,19 +319,21 @@ def parts_from_meshes(meshes):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     groups = {}
-    for name, mat, P, I, UV in meshes:
+    for m_ in meshes:
+        name, mat, P, I, UV = m_[:5]
+        lf = m_[5] if len(m_) > 5 else name
         if len(I) == 0:
             continue
-        groups.setdefault((name, base_mat(mat)), []).append((mat, P, I, UV))
+        groups.setdefault((name, base_mat(mat)), []).append((mat, P, I, UV, lf))
     parts = []
     for (name, bm), L in groups.items():
-        Ps, Is, UVs, RM = [], [], [], []
+        Ps, Is, UVs, RM, LF = [], [], [], [], []
         off = 0
-        for mat, P, I, UV in L:
+        for mat, P, I, UV, lf in L:
             Ps.append(P); Is.append(I + off); off += len(P)
             UVs.append(UV if UV is not None else np.zeros((len(P), 2)))
-            RM += [mat] * len(I)
-        P = np.concatenate(Ps); I = np.concatenate(Is); UV = np.concatenate(UVs); RM = np.array(RM)
+            RM += [mat] * len(I); LF += [lf] * len(I)
+        P = np.concatenate(Ps); I = np.concatenate(Is); UV = np.concatenate(UVs); RM = np.array(RM); LF = np.array(LF)
         key = np.round(P / WELD).astype(np.int64)
         _, inv = np.unique(key, axis=0, return_inverse=True)
         inv = inv.ravel()
@@ -340,7 +347,8 @@ def parts_from_meshes(meshes):
         cuts = np.nonzero(np.diff(tl[order]))[0] + 1
         for sel in np.split(order, cuts):
             T = P[I[sel]]
-            parts.append(dict(node=name, mat=bm, rawmat=RM[sel], tris=T, uv=UV[I[sel]],
+            lv_, lc_ = np.unique(LF[sel], return_counts=True)
+            parts.append(dict(node=name, leaf=str(lv_[np.argmax(lc_)]), mat=bm, rawmat=RM[sel], tris=T, uv=UV[I[sel]],
                               lo=T.reshape(-1, 3).min(0), hi=T.reshape(-1, 3).max(0)))
     return parts
 
@@ -458,7 +466,7 @@ def r01_floating(C):
         else:
             kind = '真懸空'
             true_n += 1
-        C.add('R01', kind=kind, mats=mats, nodes=sorted({C.parts[i]['node'] for i in g})[:3], n_parts=len(g),
+        C.add('R01', kind=kind, mats=mats, nodes=sorted({C.parts[i]['node'] for i in g})[:3], leaves=sorted({C.parts[i].get('leaf', '') for i in g})[:4], n_parts=len(g),
               center=[round(float(x), 3) for x in (glo + ghi) / 2], gap_m=round(float(gap), 4) if np.isfinite(gap) else None,
               count=(1 if kind == '真懸空' else 0))
     C.stats['R01'] = dict(parts=len(C.parts), floating_parts=len(fl), groups=len(groups), true_floating=true_n, sec=round(time.time() - t0, 1))
@@ -933,44 +941,70 @@ def r17_r19_r20(C):
             t = 2 * mesh_volume(p['tris']) / max(A, 1e-9)        # 薄板厚度 ≈ 2V／表面積（彎曲、下垂不影響）
             if A / 2 > th19['min_area_m2'] and t > th19['max_t_m'] and t * 10 < math.sqrt(A / 2):     # 只看「片狀」的布（麵粉袋這種實心不算）
                 C.add('R19', mat=p['mat'], node=p['node'], thick_m=round(t, 4))
-    # R20：共平面重疊（不同零件、同向法線、平面距離 < 1 mm）
+    r20_coplanar(C, th20)
+
+
+def r20_coplanar(C, th20):
+    """R20 共平面重疊（2026-12-14 V0.3.12 稽核重寫；使用者規則：「兩個面只能互相插入或者相交、覆蓋，不能在同一個座標位置疊起來」）。
+    任何兩個三角形（不同零件，或同一零件裡的重複面）只要：
+      1. 法線平行（|n1·n2| > cos(max_angle_deg)；同向＝會 z-fighting，反向＝背對背的零厚度面，兩種都算）
+      2. 平面距離 < plane_tol_m（預設 1 mm）
+      3. 互相蓋到（一個的重心落在另一個裡面，邊內縮 0.1 mm；只碰邊不算）且三角形面積 > min_overlap_m2
+    就算一組共面。舊版（法線量化 50 格、距離量化後同一格才比）在量化格邊界會漏掉；同一零件內的重複面也不看 → 改成：
+    三角形重心 KD 樹，以每個三角形「重心到最遠頂點」為半徑找候選，再逐對驗 1～3（向量化、分批）。
+    白名單：規則表 R20.threshold.allow_pairs（材質樣式對），只給「刻意的」：使用者規定共面一律要修，預設空的。
+    回報：part 對數（同零件重複面算 (a,a)）、三角形對數、同向／反向各幾對。"""
+    from scipy.spatial import cKDTree
     T = C.allT
     n_, ar = tri_normals(T)
-    ok = ar > 1e-5
-    nq = np.round(n_ * 50).astype(np.int64)
-    d = np.einsum('ij,ij->i', n_, T[:, 0])
-    dq = np.round(d / th20['plane_tol_m']).astype(np.int64)
-    keys = {}
-    for t in np.nonzero(ok)[0]:
-        keys.setdefault((nq[t, 0], nq[t, 1], nq[t, 2], dq[t]), []).append(t)
-    pairs = set()
-    for k, L in keys.items():
-        if len(L) < 2:
+    tol = th20['plane_tol_m']; cmin = math.cos(math.radians(th20.get('max_angle_deg', 2.0)))
+    ok = np.nonzero(ar > th20['min_overlap_m2'])[0]
+    if len(ok) < 2:
+        C.stats['R20'] = dict(pairs=0, tri_pairs=0); return
+    cen = T.mean(1)
+    rad = np.linalg.norm(T - cen[:, None, :], axis=2).max(1)
+    tree = cKDTree(cen[ok])
+    allow = th20.get('allow_pairs', [])
+    pairs, tri_pairs, same, opp = {}, 0, 0, 0
+    CH = 4000
+    for s0 in range(0, len(ok), CH):
+        idx = ok[s0:s0 + CH]
+        nb = tree.query_ball_point(cen[idx], rad[idx] + 1e-6, return_sorted=False)
+        I = np.repeat(idx, [len(x) for x in nb]); J = ok[np.concatenate([np.asarray(x, dtype=np.int64) for x in nb])] if len(nb) else np.zeros(0, np.int64)
+        m = I != J
+        I, J = I[m], J[m]
+        dn = np.einsum('ij,ij->i', n_[I], n_[J])
+        m = np.abs(dn) > cmin
+        I, J, dn = I[m], J[m], dn[m]
+        # J 的三個頂點都要在 I 的平面上（< tol）
+        dv = np.abs(np.einsum('ikj,ij->ik', T[J] - T[I][:, :1, :], n_[I])).max(1)
+        m = dv < tol
+        I, J, dn = I[m], J[m], dn[m]
+        if not len(I):
             continue
-        own = C.owner[L]
-        if len(set(own.tolist())) < 2:
-            continue
-        L = np.array(L)
-        if len(L) > 400:              # 大平面（地面）上的三角形太多：抽樣
-            L = L[:400]; own = C.owner[L]
-        Tg = T[L]; ng = n_[L]
-        cen = Tg.mean(1)
-        ins = np.ones((len(L), len(L)), bool)
+        # J 的重心在 I 裡面（邊內縮 0.1 mm）
+        p = cen[J]; inn = np.ones(len(I), bool)
         for e in range(3):
-            A_, B_ = Tg[:, e], Tg[:, (e + 1) % 3]
+            A_, B_ = T[I, e], T[I, (e + 1) % 3]
             ed = B_ - A_
-            rel = cen[:, None, :] - A_[None, :, :]                       # (a, b, 3)
-            cr = np.cross(ed[None, :, :], rel)
-            ins &= np.einsum('abk,bk->ab', cr, ng) > 1e-4 * np.linalg.norm(ed, axis=1)[None, :]
-        ins &= own[:, None] != own[None, :]
-        ins &= (ar[L] > th20['min_overlap_m2'])[:, None]
-        for a, b in zip(*np.nonzero(ins)):
-            pairs.add((min(own[a], own[b]), max(own[a], own[b])))
-        if len(pairs) > 20000:
-            break
-    for a, b in list(pairs)[:200]:
-        C.add('R20', mats=[C.parts[a]['mat'], C.parts[b]['mat']], at=[round(float(x), 2) for x in (C.parts[a]['lo'] + C.parts[a]['hi']) / 2])
-    C.stats['R20'] = dict(pairs=len(pairs))
+            cr = np.cross(ed, p - A_)
+            inn &= np.einsum('ij,ij->i', cr, n_[I]) > 1e-4 * np.linalg.norm(ed, axis=1)
+        I, J, dn = I[inn], J[inn], dn[inn]
+        for a_, b_, d_ in zip(C.owner[I].tolist(), C.owner[J].tolist(), dn.tolist()):
+            k = (min(a_, b_), max(a_, b_))
+            if allow and any(match(C.parts[k[0]]["mat"], [x]) and match(C.parts[k[1]]["mat"], [y]) or match(C.parts[k[0]]["mat"], [y]) and match(C.parts[k[1]]["mat"], [x]) for x, y in allow):
+                continue
+            tri_pairs += 1
+            if d_ > 0: same += 1
+            else: opp += 1
+            e_ = pairs.setdefault(k, [0, 0])
+            e_[0 if d_ > 0 else 1] += 1
+    for (a_, b_), (ns, no) in sorted(pairs.items(), key=lambda kv: -sum(kv[1]))[:400]:
+        pa, pb = C.parts[a_], C.parts[b_]
+        C.add('R20', mats=[pa['mat'], pb['mat']], leaves=[pa.get('leaf', pa['node']), pb.get('leaf', pb['node'])], same_part=bool(a_ == b_),
+              tri_same_dir=ns, tri_opposite=no, at=[round(float(x), 3) for x in (pa['lo'] + pa['hi']) / 2])
+    C.stats['R20'] = dict(pairs=len(pairs), tri_pairs=tri_pairs, same_dir=same, opposite=opp,
+                          same_part=sum(1 for k in pairs if k[0] == k[1]))
 
 
 def inside_tri(p, tri, n, margin=1e-4):
@@ -1064,7 +1098,7 @@ def cmd_audit(a):
     t0 = time.time()
     images = {}
     if a.src.endswith('.glb'):
-        meshes, j, binb = glb_meshes(a.src)
+        meshes, j, binb = glb_meshes(a.src, leaf=True)
         parts = parts_from_meshes(meshes)
         images = images_for(j, binb, a.src)
         sem_p = a.sem or os.path.splitext(a.src)[0].replace('_m', '').replace('_l', '') + '.semantic.json'

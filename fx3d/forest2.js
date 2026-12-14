@@ -12,6 +12,10 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 // 2026-12-14 場景寫實修正：背景淡化數字、一片一片的草葉、霧先去彩度（跟 town.js 共用同一份；帶同樣的 ?v= → 同一個模組）
 const SS = await import('./scenesoft.js' + new URL(import.meta.url).search);
+// 2026-12-14 動漫風格 C（畫質低／中，fx3d/animec.js；規則同 assets/models/src_lod/anime_c_rules.json）：toon 兩階、不要每面雜訊、地面色塊硬邊、樹皮直條、
+//   樹／石頭／木頭腳下的硬邊陰影面片、漸層天空。高／極高（detail ≥ 2）完全不經過（ANI＝false）
+const AC = await import('./animec.js' + new URL(import.meta.url).search);
+let ANI = false;   // buildForest 開頭設定；facet() 等幾何函式照它決定要不要每面雜訊（亂數照樣抽，樹和石頭的位置不變）
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
 const CAMP = { x: 6, z: -7 }, CAB = { x: 13.5, z: -14, ry: -0.82, W: 5, D: 4 };
@@ -64,11 +68,13 @@ const prep = g => { if (g.index) g = g.toNonIndexed(); for (const n of ['uv', 'u
 // 方塊／圓柱的角隨機推一點點（同一個角的幾個頂點一起動 → 不會裂開）→ 邊不是完美直線（A §10-13）
 function jit(g, a) { g = prep(g); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); P.setXYZ(i, x + (hash3(x, y, z) - 0.5) * 2 * a, y + (hash3(y + 3, z, x) - 0.5) * 1.2 * a, z + (hash3(z - 7, x, y) - 0.5) * 2 * a); } return g; }
 // 每面上色：fn(重心 x,y,z, 法線 x,y,z) → 線性 rgb；每面明度隨機 ±jt（A §4-M3-1）；vfn(x,y,z)＝每個頂點再乘的倍數（凸邊磨亮、凹處髒污）
+// 動漫：地面顏色量化成色階（sRGB 亮度每 1/12 一階（1/7 太粗：暗的路面整片同一階）、色相不變）→ 原本的雜訊漸層變成硬邊色塊（「不要整片素色，但不要細微光影」）
+function acBand(c) { const s = c.map(v => Math.pow(Math.max(v, 0), 1 / 2.2)), L = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]; if (L <= 1e-4) return c; const k = Math.max(1, Math.round(L * 12)) / 12 / L; return s.map(v => Math.pow(v * k, 2.2)); }
 function facet(g, fn, R, jt = 0.12, vfn) {
   g = prep(g); const P = g.attributes.position, n = P.count, Nn = new Float32Array(n * 3), C = new Float32Array(n * 3), a = new V3(), b = new V3(), c = new V3(), e1 = new V3(), e2 = new V3(), nn = new V3();
   for (let f = 0; f + 2 < n; f += 3) { a.fromBufferAttribute(P, f); b.fromBufferAttribute(P, f + 1); c.fromBufferAttribute(P, f + 2); nn.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
-    const col = fn((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3, nn.x, nn.y, nn.z), k = 1 + (R() * 2 - 1) * jt;
-    for (let v = 0; v < 3; v++) { const i = f + v, w = vfn ? vfn(P.getX(i), P.getY(i), P.getZ(i)) : 1; Nn[i * 3] = nn.x; Nn[i * 3 + 1] = nn.y; Nn[i * 3 + 2] = nn.z; C[i * 3] = col[0] * k * w; C[i * 3 + 1] = col[1] * k * w; C[i * 3 + 2] = col[2] * k * w; } }
+    const col = fn((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3, nn.x, nn.y, nn.z), rj = R(), k = ANI ? 1 : 1 + (rj * 2 - 1) * jt;   // 動漫：不要每面雜訊
+    for (let v = 0; v < 3; v++) { const i = f + v, w = vfn && !ANI ? vfn(P.getX(i), P.getY(i), P.getZ(i)) : 1; Nn[i * 3] = nn.x; Nn[i * 3 + 1] = nn.y; Nn[i * 3 + 2] = nn.z; C[i * 3] = col[0] * k * w; C[i * 3 + 1] = col[1] * k * w; C[i * 3 + 2] = col[2] * k * w; } }
   g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
 }
 // 合併（位置、法線、顏色）→ 一個模型一次畫完
@@ -102,7 +108,8 @@ function spruceGeo(R, H, tiers, n, kind = 0) {
   const b = new FB(R, 0.1), parts = [];
   // 2026-12-14：樹幹一路穿到最上層樹冠裡（看不到），每一層樹冠都插在樹幹上（原本 0.4H 以上的層只靠上下層互碰，有的差 1 cm）
   const tr = new THREE.CylinderGeometry(0.03, 0.2, H * (kind === 2 ? 0.95 : 0.82), 5, 1, true).translate(0, H * (kind === 2 ? 0.475 : 0.41), 0);
-  parts.push(facet(tr, (x, y) => mul(mix3(PAL.bark, PAL.barkL, R() * 0.6), 0.7 + 0.35 * sstep(0, 1.4, y)), R, 0.1));
+  parts.push(facet(tr, (x, y, z) => { const rb = R() * 0.6;   // 動漫：樹皮直條（依角度每隔一面深淺交替，不用亂數）
+    return mul(mix3(PAL.bark, PAL.barkL, ANI ? (((Math.floor((Math.atan2(z, x) + Math.PI) / TAU * 5)) % 2) ? 0.65 : 0.05) : rb), ANI ? 1 : 0.7 + 0.35 * sstep(0, 1.4, y)); }, R, 0.1));
   const tones = [PAL.needleD, PAL.needle, PAL.olive, PAL.needleL];
   for (let i = 0; i < tiers; i++) { const t = tiers > 1 ? i / (tiers - 1) : 0;
     if (kind === 2 && i === tiers - 1) break;   // 斷頂的樹：最上面一層沒有（樹幹露出來）
@@ -188,18 +195,18 @@ function cabinGeo(R) {
     K.bx(L + 0.12, 0.13, PD - 0.04, PAL.roof, { rz: -s * a + (R() - 0.5) * 0.03, x: s * run / 2, y: (APEX + eave) / 2 + 0.08, z: zc, j: 0 }); }
   K.bx(0.22, 0.2, D + 1.0, PAL.woodD, { y: APEX + 0.12, j: 0 });
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.bx(0.22, WH + 0.05, 0.22, PAL.woodD, { x: x * W / 2, y: FH + WH / 2, z: z * D / 2, j: 0 });   // 角柱（牆角收邊）
-  K.bx(1.0, 1.95, 0.08, mul(PAL.woodD, 0.85), { y: FH + 0.975, z: D / 2 + 0.06, j: 0 }); K.bx(1.26, 0.14, 0.14, PAL.woodD, { y: FH + 2.02, z: D / 2 + 0.07, j: 0 });   // 門＋門楣
+  K.bx(0.98, 1.93, 0.08, mul(PAL.woodD, 0.85), { y: FH + 0.965, z: D / 2 + 0.055, j: 0 });   /* V0.3.12：門板背面原本跟牆板正面同平面 → 往牆裡插 5 mm */ K.bx(1.26, 0.14, 0.14, PAL.woodD, { y: FH + 2.02, z: D / 2 + 0.07, j: 0 });   // 門＋門楣（V0.3.12 共面：門 1.0×1.95 時兩側面貼門框內側、頂面貼門楣底 → 0.98×1.93，留 1～2 cm 門縫）
   for (const x of [-0.56, 0.56]) K.bx(0.12, 2.0, 0.14, PAL.woodD, { x, y: FH + 1.0, z: D / 2 + 0.07, j: 0 });   // 門框
   const win = (x, y, z, ry) => { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-    for (const [w, h, d, px, py] of [[0.98, 0.1, 0.12, 0, 0.42], [0.98, 0.1, 0.14, 0, -0.42], [0.1, 0.84, 0.12, -0.44, 0], [0.1, 0.84, 0.12, 0.44, 0], [0.05, 0.76, 0.06, 0, 0], [1.1, 0.07, 0.22, 0, -0.5]]) K.bx(w, h, d, PAL.woodD, { x: px, y: py, z: 0.04, m, j: 0 });   // 窗框、窗台（不扭曲）
-    KG.bx(0.8, 0.76, 0.02, 0, { z: -0.02, m, j: 0, jt: 0, fn: glass() }); glows.push({ l: new V3(0, 0, 0.2).applyMatrix4(m), s: 1.5, c: [0.45, 0.3, 0.16], f: 0.3 }); };
+    for (const [w, h, d, px, py] of [[0.96, 0.1, 0.12, 0, 0.42], [0.96, 0.1, 0.14, 0, -0.42],   /* V0.3.12：上下框 0.98 時兩端跟左右框外側同平面 → 0.96 */ [0.1, 0.84, 0.12, -0.44, 0], [0.1, 0.84, 0.12, 0.44, 0], [0.05, 0.76, 0.06, 0, 0], [1.1, 0.07, 0.22, 0, -0.5]]) K.bx(w, h, d, PAL.woodD, { x: px, y: py, z: 0.04, m, j: 0 });   // 窗框、窗台（不扭曲）
+    KG.bx(0.8, 0.76, 0.02, 0, { z: -0.015, m, j: 0, jt: 0, fn: glass() });   /* V0.3.12：z −0.02 時玻璃正面跟牆板正面同平面 → 往外 5 mm */ glows.push({ l: new V3(0, 0, 0.2).applyMatrix4(m), s: 1.5, c: [0.45, 0.3, 0.16], f: 0.3 }); };
   win(-1.55, FH + 1.3, D / 2 + 0.03, 0); win(1.55, FH + 1.3, D / 2 + 0.03, 0); win(W / 2 + 0.03, FH + 1.3, 0.3, Math.PI / 2);
   { let y = 0; const cx = -(W / 2 + 0.34), cz = -0.7; for (const [w, h] of [[0.86, 1.4], [0.78, 1.5], [0.72, 1.4], [0.66, 1.0], [0.6, 0.9]]) { if (y + h > APEX + 0.9) break; K.bx(w, h, w, PAL.stone, { x: cx + (R() - 0.5) * 0.06, y: y + h / 2, z: cz + (R() - 0.5) * 0.06, ry: (R() - 0.5) * 0.15, j: 0.05 }); y += h; }
     K.bx(0.72, 0.12, 0.72, PAL.stoneD, { x: cx, y: y + 0.06, z: cz, j: 0.03 }); }
   K.bx(1.8, 0.2, 0.95, PAL.stone, { y: 0.1, z: D / 2 + 0.6, j: 0.05 }); K.bx(1.5, 0.4, 0.5, PAL.stone, { y: 0.2, z: D / 2 + 0.38, j: 0.05 });
   const ironFn = (x, y, z, nx, ny) => mul(PAL.iron, ny > 0.6 ? 1.3 : 1);
   // 壁燈（2026-12-14：原本燈離牆 15 cm、只有一根不相連的鐵桿 → 加牆上的鐵板＋水平橫臂吊住燈頂；玻璃上下各接到底盤和燈罩）
-  for (const x of [-0.92, 0.92]) { K.bx(0.08, 0.3, 0.03, 0, { x, y: FH + 2.1, z: D / 2 + 0.03, fn: ironFn, j: 0 }); K.bx(0.03, 0.03, 0.3, 0, { x, y: FH + 2.19, z: D / 2 + 0.17, fn: ironFn, j: 0 });
+  for (const x of [-0.92, 0.92]) { K.bx(0.08, 0.3, 0.03, 0, { x, y: FH + 2.1, z: D / 2 + 0.03, fn: ironFn, j: 0 }); K.bx(0.03, 0.03, 0.3, 0, { x, y: FH + 2.19, z: D / 2 + 0.16,   /* V0.3.12：橫臂末端原本剛好貼牆板正面 → 插進牆 1 cm */ fn: ironFn, j: 0 });
     K.bx(0.2, 0.03, 0.2, 0, { x, y: FH + 1.82, z: D / 2 + 0.25, fn: ironFn, j: 0 });
     K.cy(0, 0.15, 0.13, 4, 0, { x, y: FH + 2.13, z: D / 2 + 0.25, ry: Math.PI / 4, fn: ironFn, j: 0 });
     KG.bx(0.13, 0.25, 0.13, 0, { x, y: FH + 1.952, z: D / 2 + 0.25, j: 0, jt: 0, fn: glass() });
@@ -236,7 +243,7 @@ function genSky(W, H, sun) {
 function glowMesh(list, flat, fog, U) {
   const n = list.length, g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(1, 1); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv);
   const P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n * 2);
-  list.forEach((o, i) => { P.set(o.p, i * 3); C.set(o.c, i * 3); S[i * 2] = o.s; S[i * 2 + 1] = o.f || 0; });
+  list.forEach((o, i) => { P.set(o.p, i * 3); if (flat) P[i * 3 + 1] += (i % 9) * 0.0017;   /* V0.3.12：地上光圈彼此重疊時不能在同一個高度 → 每片再錯開 (i%9)×1.7 mm（i×1.5 mm 時第 26 片墊高 4 cm，剛好碰到城門前石塊底面） */ C.set(o.c, i * 3); S[i * 2] = o.s; S[i * 2 + 1] = o.f || 0; });
   g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 3)); g.setAttribute('iCol', new THREE.InstancedBufferAttribute(C, 3)); g.setAttribute('iSize', new THREE.InstancedBufferAttribute(S, 2)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({ uniforms: { uTime: U, uFogN: { value: fog.near }, uFogF: { value: fog.far } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     polygonOffset: flat, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -255,12 +262,12 @@ function glowMesh(list, flat, fog, U) {
 // 營火的火焰：幾片永遠對著鏡頭（只轉水平）的卡片，在 shader 裡用往上流動的雜訊畫火舌，中心黃白、外面橘紅
 function fireMesh(U) {
   const P = [], UV = [], Q = [], I = []; let v = 0;
-  for (const [ox, w, h, sd] of [[0, 1.7, 1.85, 0.1], [-0.18, 1.1, 1.35, 0.55], [0.2, 1.0, 1.2, 0.9], [0, 0.75, 0.95, 0.3]]) { for (const [x, y] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { P.push(x, y, 0); UV.push(x + 0.5, y); Q.push(ox, w, h, sd); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; }
+  for (const [ox, w, h, sd] of [[0, 1.7, 1.85, 0.1], [-0.18, 1.1, 1.35, 0.55], [0.2, 1.0, 1.2, 0.9], [0, 0.75, 0.95, 0.3]]) { for (const [x, y] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { P.push(x, y, sd * 0.02); UV.push(x + 0.5, y); Q.push(ox, w, h, sd); }   /* V0.3.12：z＝每片沿視線錯開 2～18 mm（原本 4 片卡片永遠在同一個平面上） */ I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I);
   const m = new THREE.ShaderMaterial({ uniforms: { uTime: U }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
     vertexShader: `attribute vec4 aQ; varying vec2 vUv; varying float vSeed;
       void main() { vUv = uv; vSeed = aQ.w; vec3 c = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec3 r = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]));
-        vec3 wp = c + r * (position.x * aQ.y + aQ.x) + vec3(0.0, position.y * aQ.z, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
+        vec3 wp = c + r * (position.x * aQ.y + aQ.x) + vec3(0.0, position.y * aQ.z, 0.0) + normalize(cameraPosition - c) * position.z; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
     fragmentShader: `uniform float uTime; varying vec2 vUv; varying float vSeed;
       float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -322,12 +329,13 @@ function skyMesh(map, fogC, sun, U, cloud, mobile) {
 
 // =================== 主函式 ===================
 export function buildForest(scene, opts = {}) {
-  const mobile = !!opts.mobile, DL = Math.max(0, Math.min(3, opts.detail ?? (mobile ? 1 : 2))), Q = (...v) => v[DL], R = rng(opts.seed ?? 12345), N = Noise((opts.seed ?? 12345) * 7 + 3), shadows = !!opts.shadows && !mobile, TIME = { value: 0 }, texs = [];
+  const mobile = !!opts.mobile, DL = Math.max(0, Math.min(3, opts.detail ?? (mobile ? 1 : 2))), _ani = (ANI = DL <= 1), Q = (...v) => v[DL], R = rng(opts.seed ?? 12345), N = Noise((opts.seed ?? 12345) * 7 + 3), shadows = !!opts.shadows && !mobile, TIME = { value: 0 }, texs = [];
   const root = new THREE.Group(); root.name = 'forest2'; scene.add(root);
-  const FOGC = new THREE.Color(0x272b34), fog = new THREE.Fog(FOGC.getHex(), 10, 88), SUN = new V3(-0.62, 0.13, -0.77).normalize();
+  const FOGC = new THREE.Color(ANI ? AC.SKY.forest.fog : 0x272b34), fog = new THREE.Fog(FOGC.getHex(), ANI ? AC.SKY.forest.near : 10, ANI ? AC.SKY.forest.far : 88), SUN = new V3(-0.62, 0.13, -0.77).normalize();
   const skyT = genSky(mobile ? 256 : 512, mobile ? 128 : 256, SUN), radT = genRadial(32); texs.push(skyT, radT);
   // ---- 材質：全部平面著色＋頂點色（A §3.3、§4）；桌機 Standard、手機 Lambert ----
-  const M = p => { if (mobile) { const q = { ...p }; delete q.roughness; delete q.metalness; return new THREE.MeshLambertMaterial(q); } return new THREE.MeshStandardMaterial(p); };
+  const M = p => { if (ANI) { const q = { ...p }, fs = !!q.flatShading; delete q.roughness; delete q.metalness; delete q.flatShading; const t = new THREE.MeshToonMaterial({ ...q, gradientMap: AC.gradMap() }); t.flatShading = fs; return t; }   // 動漫：toon 兩階
+    if (mobile) { const q = { ...p }; delete q.roughness; delete q.metalness; return new THREE.MeshLambertMaterial(q); } return new THREE.MeshStandardMaterial(p); };
   const mFlat = M({ vertexColors: true, flatShading: true, roughness: 0.93 });
   const mTree = addWind(M({ vertexColors: true, flatShading: true, roughness: 0.92 }), 0.035, 'clamp(position.y / 10.0, 0.0, 1.0)', TIME);
   const mGrass = SS.grassMaterial(M({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), TIME, SUN, 0xffb07a, 0.45);   // 草葉：風（高度平方）＋逆光透光＋雙面不翻法線
@@ -381,18 +389,19 @@ export function buildForest(scene, opts = {}) {
       else if (e < pw + 0.5) c = mix3(PAL.pathD, PAL.dirtL, 0.5);
       else { c = mix3(PAL.dirt, PAL.dirtL, a); c = mix3(c, mix3(PAL.grass, PAL.grassL, m), sstep(0.36, 0.56, m) * 0.85); }
       if (dc < 4.6) c = mix3(c, dc < 1.4 ? PAL.ash : PAL.pathD, sstep(4.6, 3.2, dc + (N.n(x * 2, z * 2) - 0.5)));
-      c = mul(c, ao(x, z));
+      if (!ANI) c = mul(c, ao(x, z));   // 動漫：不要軟的 AO（改用下面的硬邊陰影面片）
       for (const [bx, bz, br, bs] of BAKE) { const d = Math.hypot(x - bx, z - bz); if (d < br) { const k = Math.pow(1 - d / br, 1.6) * bs; c = [c[0] + PAL.warm[0] * k * 0.22, c[1] + PAL.warm[1] * k * 0.22, c[2] + PAL.warm[2] * k * 0.22]; } }
       c = mul(c, SS.SOFT.forest.groundMul); const lu = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; return mix3(c, [lu, lu, lu], SS.SOFT.forest.groundGray); };   // 背景淡化：抬一點亮度、去彩度（原 ×1.3）
     const P = new Float32Array((nx - 1) * (nz - 1) * 18), C = new Float32Array(P.length), Nn = new Float32Array(P.length), a = new V3(), b = new V3(), c = new V3(), e1 = new V3(), e2 = new V3(), nn = new V3(); let o = 0;
     const tri = (ia, ib, ic) => { a.fromArray(V, ia * 3); b.fromArray(V, ib * 3); c.fromArray(V, ic * 3); nn.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize(); if (nn.y < 0) { const t = b.clone(); b.copy(c); c.copy(t); nn.negate(); }
-      const cl = faceCol((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3), k = 1 + (R() * 2 - 1) * SS.SOFT.forest.groundJit[DL];   // 每面亂數 ±11% → ±6%（大色塊雜訊少一點）
+      const cl0 = faceCol((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3), rj = R(), cl = ANI ? acBand(cl0) : cl0, k = ANI ? 1 : 1 + (rj * 2 - 1) * SS.SOFT.forest.groundJit[DL];   // 每面亂數 ±11% → ±6%（大色塊雜訊少一點）
       for (const p of [a, b, c]) { P[o] = p.x; P[o + 1] = p.y; P[o + 2] = p.z; Nn[o] = nn.x; Nn[o + 1] = nn.y; Nn[o + 2] = nn.z; C[o] = cl[0] * k; C[o + 1] = cl[1] * k; C[o + 2] = cl[2] * k; o += 3; } };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const A = j * nx + i, B = A + 1, Cc = A + nx, D = Cc + 1; if (R() < 0.5) { tri(A, Cc, B); tri(B, Cc, D); } else { tri(A, Cc, D); tri(A, D, B); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     const gmh = add(new THREE.Mesh(g, mFlat)); gmh.receiveShadow = shadows; gmh.frustumCulled = false; recv.push(gmh); gy = groundSampler(P); }
   // ---- 天空 ----
-  add(skyMesh(skyT, FOGC, SUN, TIME, null, mobile));
+  const skyM = add(skyMesh(skyT, FOGC, SUN, TIME, null, mobile));
+  if (ANI) { skyM.visible = false; root.add(AC.skyDome('forest')); }   // 動漫：漸層天空（淡紫 → 蜜桃，C_forest.jpg）
   // ---- 樹（InstancedMesh：每種造型一次畫完；樹幹＋樹冠合併成一個幾何）----
   { const kinds = Q([spruceGeo(R, 10, 3, 5, 0), spruceGeo(R, 11, 3, 5, 1), spruceGeo(R, 9.5, 3, 5, 2)], [spruceGeo(R, 10, 3, 6, 0), spruceGeo(R, 11, 4, 6, 1), spruceGeo(R, 9.5, 3, 6, 2)],
       [spruceGeo(R, 10, 4, 7, 0), spruceGeo(R, 11.5, 5, 7, 1), spruceGeo(R, 10, 4, 7, 2)], [spruceGeo(R, 10, 5, 9, 0), spruceGeo(R, 11.5, 6, 9, 1), spruceGeo(R, 10, 5, 9, 2)]);
@@ -542,6 +551,22 @@ export function buildForest(scene, opts = {}) {
   inst(rockGeo(N, R, DL >= 3 ? 1 : 0), mFlat, rocksS, null, true); inst(rockGeo(N, R, DL >= 3 ? 2 : DL ? 1 : 0), mFlat, rocksB, null, true); const logIM = inst(logGeo(R), mFlat, logs, null, true); inst(stumpGeo(R), mFlat, stumps, null, true);
   // ---- 光：低角度的暖色夕陽（前方偏左）＋冷色天光（地色改偏冷，A §11）；陰影只給桌機、而且要 opts.shadows ----
   const hemi = new THREE.HemisphereLight(0x8496b8, 0x1e2026, 2.3), sun = new THREE.DirectionalLight(0xffb07a, 1.6); sun.position.copy(SUN).multiplyScalar(60); root.add(hemi, sun, sun.target); lights.push(hemi, sun);
+  if (ANI) { const L = AC.SKY.forest.light; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemi; sun.color.set(L.sun); sun.intensity = L.sunI;
+    // 硬邊陰影面片（使用者：「陰影也是需要有呈現出來的」）：樹、石頭、樹樁、圓木腳下各一片偏紫的六邊形，往背光方向拉長；一個 InstancedMesh（1 個 draw call）。
+    //   夕陽太低（仰角 7°）真的影子會有 70 m 長 → 長度上限＝1.6×樹冠半徑＋0.25×高（風格化）；面片貼地、往下偏移深度避免閃
+    const dir = new V3(-SUN.x, 0, -SUN.z).normalize(), yaw = Math.atan2(dir.x, dir.z), list = [], e = new THREE.Matrix4(), pos = new V3(), qq = new THREE.Quaternion(), ss = new V3(), up = new V3(0, 1, 0);
+    // V0.3.12 稽核：原本用 list.length % 7 錯開高度 → 編號差 7 的倍數、又剛好重疊的兩片會在同一個高度（tests/scene-dump-v0312 量到低畫質 7 對）
+    //   → 改成：高度從「地面＋3 mm」往上每次加 1.5 mm 試，直到跟每一片外接圓會重疊的面片（含上面已經放好的地上光圈 pools，glowMesh 會再錯開 (i%9)×1.7 mm）都差 ≥ 1.5 mm
+    const placed = pools.map((o, i) => [o.p[0], o.p[2], o.s * 0.71, o.p[1] + (i % 9) * 0.0017]);
+    const put = (x, z, len, wid) => { const cx = x + dir.x * len * 0.45, cz = z + dir.z * len * 0.45, rr = 0.5 * Math.max(wid, len), near = placed.filter(p => Math.hypot(p[0] - cx, p[1] - cz) < p[2] + rr);
+      let gmax = gy(cx, cz); for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3, lx = 0.5 * Math.cos(an) * wid, lz = 0.5 * Math.sin(an) * len, ca = Math.cos(yaw), sa = Math.sin(yaw); for (const f of [0.5, 1]) gmax = Math.max(gmax, gy(cx + (lx * ca + lz * sa) * f, cz + (-lx * sa + lz * ca) * f)); }
+      let y = gmax + 0.003; while (near.some(p => Math.abs(p[3] - y) < 0.0015)) y += 0.0015;   /* V0.3.12：離地 3 cm 會被懸空檢查（> 5 mm 沒接觸）抓到 → 面片範圍內地面最高點＋3 mm（再低就會在別處跟平的地面三角形同高）、重疊的每片再錯開 1.5 mm */ placed.push([cx, cz, rr, y]);
+      /* 使用者規則：面不能疊在同一個座標 → 重疊的面片高度錯開、跟地面離 3 mm（坡上會插進地面＝相交，可以） */ list.push(new THREE.Matrix4().compose(new V3(cx, y, cz), new THREE.Quaternion().setFromAxisAngle(up, yaw), new V3(wid, 1, len))); };
+    for (const [x, z, k] of trees) put(x, z, (1.6 * 3.1 + 0.25 * 10) * k * 0.55, 3.1 * k * 0.55);
+    for (const L2 of [rocksS, rocksB, logs, stumps]) for (const m of L2) { m.decompose(pos, qq, ss); const r = Math.max(ss.x, ss.z) * (L2 === logs ? 1.6 : 1); put(pos.x, pos.z, r * 2.2, r * 1.4); }
+    const hg = new THREE.CircleGeometry(0.5, 6).rotateX(-Math.PI / 2);
+    const hm = new THREE.MeshBasicMaterial({ color: AC.SKY.forest.shadow, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const sh = new THREE.InstancedMesh(hg, hm, Math.max(1, list.length)); list.forEach((m, i) => sh.setMatrixAt(i, m)); sh.count = list.length; sh.computeBoundingSphere(); sh.name = 'acShadows'; sh.renderOrder = 1; root.add(sh); }
   // 2026-12-14 重點補光（vegetation_ground.md A4：森林裡人物／怪物 L*12 比地面 L*21 還暗）：從玩家背後低角度打的冷色天光，
   //   直立面（人物、怪物正面）吃到 cos(仰角)≈0.98、平的地面只吃 sin(仰角)≈0.18 → 重點變亮、背景幾乎不變；不用改 chars.js／glbmon.js
   { const F = SS.SOFT.forest.fill, fill = new THREE.DirectionalLight(F.color, F.intensity); fill.position.set(0, Math.sin(F.elev) * 60, Math.cos(F.elev) * 60); fill.name = 'fillLight'; root.add(fill); lights.push(fill); }

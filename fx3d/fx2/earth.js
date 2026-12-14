@@ -3,6 +3,7 @@
 //   細亮的琥珀光絲與餘燼、暗灰的灰燼塵；發光克制、輪廓俐落。不畫地表（招式不影響地表），破土處的光只畫在岩刃本身。
 //   介面、大小、生命長度跟 classic 相同（從 classic 複製來重寫）。
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL2 = PALS.fx2;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx2（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -29,7 +30,7 @@ function randDir(R, out = new V3()) { const y = R() * 2 - 1, a = R() * TAU, r = 
 // ───────────── 幾何：岩塊 ─────────────
 // 二十面體 → 低頻雜訊鼓起 → 一堆平面切削（大塊平切面＝稜角）→ 每個三角形依「屬於哪個切面」上不同深淺的灰
 function rockGeo(o = {}) {
-  const { detail = 2, seed = 1, size = [1, 1, 1], cuts = 10, cutMin = 0.66, cutVar = 0.14, rough = 0.3, freq = 1.3, soilY = null, base = [0.4, 0.4, 0.395], tintVar = 0.09, soilCol = null } = o;
+  const { detail = 2, seed = 1, size = [1, 1, 1], cuts = 10, cutMin = 0.66, cutVar = 0.14, rough = 0.3, freq = 1.3, soilY = null, base = EL2.EL[4].main, tintVar = 0.09, soilCol = null } = o;
   const g = new THREE.IcosahedronGeometry(0.5, detail);
   const R = mulberry32(seed * 7919 + 13), off = R() * 50;
   const pos = g.attributes.position, N = pos.count, v = new V3(), u = new V3();
@@ -267,7 +268,7 @@ function runeRingGeo(mob) {
 }
 
 // ───────────── shader ─────────────
-const AMBER = /* glsl */`vec3 amber(float x){ x=clamp(x,0.,1.5); vec3 c=mix(vec3(.45,.12,.02),vec3(1.,.48,.1),smoothstep(0.,.45,x)); c=mix(c,vec3(1.,.76,.38),smoothstep(.45,.95,x)); return mix(c,vec3(1.,.95,.8),smoothstep(.95,1.45,x)); }`;
+const AMBER = /* glsl */`vec3 amber(float x){ x=clamp(x,0.,1.5); vec3 c=mix(vec3(.45,.12,.02),${glsl3(EL2.EL[4].hot)},smoothstep(0.,.45,x)); c=mix(c,${glsl3(EL2.EL[4].hot2)},smoothstep(.45,.95,x)); return mix(c,vec3(1.,.95,.8),smoothstep(.95,1.45,x)); }`;
 const ROCK_VS = /* glsl */`
 uniform mat4 uLocal;
 ${NEAR_GLSL}
@@ -342,7 +343,7 @@ void main(){
       }
       float cut=max(seam*lit,gl*.9)*uCrack;
       alb*=1.-.45*groove*uCrack;
-      alb=mix(alb,vec3(.03,.018,.01),max(seam,gl)*uCrack);
+      alb=mix(alb,${glsl3(EL2.EL[4].dk)},max(seam,gl)*uCrack);
       em+=amber(cut*(.45+uHeat*.75)*(.85+.3*n2))*cut*(.3+uHeat*.85);
     }
     if(uSeal>0.){   // 隕石側面的符文印（兩圈＋六條輻射線＋內三角），刻在 ±x 兩面
@@ -352,7 +353,7 @@ void main(){
       float tri=max(max(dot(s,vec2(0.,1.)),dot(s,vec2(.866,-.5))),dot(s,vec2(-.866,-.5)));
       sl=max(sl,lineK(abs(tri-.1),w*.8));
       sl*=smoothstep(.12,.26,abs(vOP.x))*uSeal;
-      alb=mix(alb,vec3(.03,.018,.01),sl);
+      alb=mix(alb,${glsl3(EL2.EL[4].dk)},sl);
       em+=amber(sl*(.55+uHeat*.5))*sl*(.35+uHeat*.5);
     }
     if(uBase>0.){   // 破土處：岩刃根部透出琥珀光（只畫在岩刃本身，不畫地表）
@@ -407,7 +408,7 @@ function glintMat(o = {}) {
   return matGet('L' + (o.inst ? 1 : 0), u, () => new THREE.ShaderMaterial({ uniforms: u, vertexShader: GLINT_VS, fragmentShader: GLINT_FS, depthTest: true, depthWrite: false, side: THREE.DoubleSide, ...PREMUL }));
 }
 // 灰燼色（塵、拖尾）
-const ASH_A = [0.36, 0.34, 0.32], ASH_B = [0.11, 0.105, 0.1], ASH_G = [0.075, 0.07, 0.066];
+const ASH_A = EL2.EL[4].sub, ASH_B = [0.11, 0.105, 0.1], ASH_G = [0.075, 0.07, 0.066];
 
 // 塵土（乾淨、有體積感的沙色煙團）：網格（球、環、圓筒）＋ 視角厚度 × 雜訊
 const DUST_VS = /* glsl */`
@@ -440,7 +441,7 @@ void main(){
 }`;
 function dustMat(o = {}) {
   const u = { uTime: { value: 0 }, uOpacity: { value: 1 }, uNF: { value: o.nf ?? 3 }, uYF: { value: o.yf ?? 0 }, uSeed: { value: o.seed ?? 0 }, uEdge: { value: o.edge ?? 0.18 },
-    uColA: { value: new THREE.Color(...(o.a || [0.86, 0.83, 0.78])) }, uColB: { value: new THREE.Color(...(o.b || [0.58, 0.55, 0.5])) },
+    uColA: { value: new THREE.Color(...(o.a || EL2.EL[4].hi)) }, uColB: { value: new THREE.Color(...(o.b || [0.58, 0.55, 0.5])) },
     uWarm: { value: new THREE.Color(1, 0.45, 0.12) }, uWarmAmt: { value: o.warm ?? 0 }, ...nearU() };
   return matGet('D' + (o.side ?? THREE.FrontSide), u, () => dustK(new THREE.ShaderMaterial({
     uniforms: u, vertexShader: DUST_VS, fragmentShader: DUST_FS, depthTest: true, depthWrite: false, side: o.side ?? THREE.FrontSide, ...PREMUL,

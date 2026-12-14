@@ -1,4 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { FUSE } from '../fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
+const STEAM_BODY = FUSE.steam.body;
 import * as FIRE from './fire.js';
 import * as ICE from './ice.js';
 import * as THUNDER from './thunder.js';
@@ -460,7 +462,7 @@ export function createSteamBurst(opts = {}) {
   const cores = Puffs.get(mob ? 8 : 16, { order: 3, oct: mob ? 2 : 3, shade: [0.5, 0.5, 0.5], soft: 0.2 }); obj.add(cores.mesh);
   const drops = Solids.get(mob ? G.dropLo : G.drop, mob ? 22 : 46, 2, { order: 3 }); obj.add(drops.mesh);
   const chips = Solids.get(G.shard, mob ? 8 : 18, 1, { order: 3 }); obj.add(chips.mesh);
-  const sp = Ribbons.get(mob ? 500 : 1100, { order: 4, core: 0xfff0c0, halo: 0xff6a12, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
+  const sp = Ribbons.get(mob ? 500 : 1100, { order: 4, core: FUSE.steam.sparkCore, halo: FUSE.steam.sparkHalo, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
   const gl = Glows.get(12, { order: 5 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion();
   const NB = mob ? 30 : 72, NC = mob ? 14 : 34;
@@ -485,7 +487,7 @@ export function createSteamBurst(opts = {}) {
       // 一開始內層帶冰火的顏色（自發光），很快變成乾淨的白蒸氣
       const hot = i % 3 === 0, cold = i % 3 === 1, tint = Math.exp(-tt * 2.6) * (1 - lay * 0.5);
       const er = hot ? 1 : 0.35, eg = hot ? 0.38 : 0.78, eb = hot ? 0.08 : 1;
-      pf.add(x, y, z, size, 0.8, 0.82, 0.86, a, er, eg, eb, (hot || cold) ? 1.3 * tint : 0, i * 7 + 3, 1);
+      pf.add(x, y, z, size, ...STEAM_BODY, a, er, eg, eb, (hot || cold) ? 1.3 * tint : 0, i * 7 + 3, 1);
     }
     // 雲裡透出來的火焰（-x 側）與冰藍寒氣（+x 側）：疊在蒸氣上、0.9 秒內熄掉
     for (let j = 0; j < (mob ? 8 : 16); j++) {
@@ -601,8 +603,8 @@ export function createPlasmaBurst(opts = {}) {
   const mk = (sd, st) => { const h = FIRE.createOrb({ mobile: mob, seed: sd, stepsM: st }); ghostTint(h.obj); obj.add(h.obj); return h; };   // V0.1.28 classic：換回 V0.1.26 的藍紫鬼火
   const main = mk(seed, 6);
   for (let k = 0; k < NW; k++) wisps.push({ h: mk(seed + 3 + k, 4), st: { flying: true, dir: new THREE.Vector3(1, 0, 0), heat: 0.6 }, p: new THREE.Vector3(), q: new THREE.Vector3() });
-  const ribP = Ribbons.get(mob ? 5000 : 10000, { order: 30, mode: 1, core: 0xfdfbff, halo: 0x6a3cff, haloA: 0.55 }); obj.add(ribP.mesh);
-  const ribB = Ribbons.get(mob ? 4000 : 8000, { order: 30, mode: 1, core: 0xf6fcff, halo: 0x2a6cff, ink: 0x14247e, haloA: 0.55 }); obj.add(ribB.mesh);
+  const ribP = Ribbons.get(mob ? 5000 : 10000, { order: 30, mode: 1, core: FUSE.plasma.core, halo: FUSE.plasma.halo, haloA: 0.55 }); obj.add(ribP.mesh);
+  const ribB = Ribbons.get(mob ? 4000 : 8000, { order: 30, mode: 1, core: FUSE.plasma.coreB, halo: FUSE.plasma.haloB, ink: FUSE.plasma.inkB, haloA: 0.55 }); obj.add(ribB.mesh);
   const gl = Glows.get(12, { order: 31 }); obj.add(gl.mesh);
   const mainSt = { flying: false, heat: 1 }; let boom = null, last = 0;
   function update(t) {
@@ -661,9 +663,9 @@ export function createIceStorm(opts = {}) {
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
   const back = Glows.get(4, { order: 0 }); obj.add(back.mesh);
   const mist = Puffs.get(mob ? 16 : 34, { order: 1, oct: 2, shade: [0.46, 0.54, 0.7], soft: 0.15 }); obj.add(mist.mesh);
-  const cry = Solids.get(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: 0xb8a8ff }); obj.add(cry.mesh);
-  const shards = Solids.get(G.shard, (mob ? 36 : 60) + NDUST, 1, { order: 2, flash: 0xb8a8ff }); obj.add(shards.mesh);
-  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x6a5cff, haloA: 0.6 }); obj.add(rib.mesh);
+  const cry = Solids.get(G.crystal, N * (1 + NSD) + NI, 1, { order: 2, flash: FUSE.iceStorm.flash }); obj.add(cry.mesh);
+  const shards = Solids.get(G.shard, (mob ? 36 : 60) + NDUST, 1, { order: 2, flash: FUSE.iceStorm.flash }); obj.add(shards.mesh);
+  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: FUSE.iceStorm.core, halo: FUSE.iceStorm.halo, haloA: 0.6 }); obj.add(rib.mesh);
   const gl = Glows.get(28, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   const pos = [], tips = [], inner = [];
@@ -788,7 +790,7 @@ export function createMagnetRocks(opts = {}) {
   const dust = Puffs.get(mob ? 14 : 30, { order: 1, oct: mob ? 2 : 3, shade: [0.55, 0.52, 0.5], soft: 0.25 }); obj.add(dust.mesh);
   const rocksA = Solids.get(G.rockA, NR, 0, { order: 2 }); obj.add(rocksA.mesh);
   const peb = Solids.get(G.pebble, NP + (mob ? 26 : 56), 0, { order: 2 }); obj.add(peb.mesh);
-  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x7a48ff }); obj.add(rib.mesh);
+  const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: FUSE.magnet.core, halo: FUSE.magnet.halo }); obj.add(rib.mesh);
   const gl = Glows.get(20, { order: 4 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(); const P = [];
   const orb = Array.from({ length: NR + NP }, (_, i) => {
@@ -931,10 +933,10 @@ export function createLavaBurst(opts = {}) {
   const jet = meshPart('J', geoOf('jet' + (mob ? 1 : 0), () => new THREE.CylinderGeometry(0.1, 0.22, 1, mob ? 10 : 16, mob ? 4 : 8, true).translate(0, 0.5, 0)), 2,
     () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 1 } }, vertexShader: JET_VS, fragmentShader: JET_FS, ...PM, depthTest: false, side: THREE.DoubleSide })).mesh;
   obj.add(jet);
-  const trail = Ribbons.get(mob ? 500 : 1200, { order: 2, core: 0xffd890, halo: 0xff4a08, coreW: 0.25, haloA: 0.7 }); obj.add(trail.mesh);
-  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffd27a, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
-  const chunks = Solids.get(G.rockA, NK, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffc060, crf: 0.6 }); obj.add(chunks.mesh);
-  const sp = Ribbons.get(mob ? 400 : 900, { order: 4, core: 0xfff0c0, halo: 0xff5a10, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
+  const trail = Ribbons.get(mob ? 500 : 1200, { order: 2, core: FUSE.lava.trailCore, halo: FUSE.lava.trailHalo, coreW: 0.25, haloA: 0.7 }); obj.add(trail.mesh);
+  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: FUSE.lava.hotA, hotB: FUSE.lava.hotB, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
+  const chunks = Solids.get(G.rockA, NK, 0, { order: 3, hotA: FUSE.lava.hotA, hotB: FUSE.lava.chunkB, crf: 0.6 }); obj.add(chunks.mesh);
+  const sp = Ribbons.get(mob ? 400 : 900, { order: 4, core: FUSE.steam.sparkCore, halo: FUSE.lava.sparkHalo, coreW: 0.4, haloA: 0.6 }); obj.add(sp.mesh);
   const gl = Glows.get(8, { order: 5 }); obj.add(gl.mesh);
   const q = new THREE.Quaternion();
   const GR = 6.0, TRP = new Array(18).fill(0), TRW = new Array(6).fill(0), TRB = new Array(6).fill(0);
@@ -1021,9 +1023,9 @@ export function createGlacier(opts = {}) {
   const NC = SPOTS.length;
   const dust = Puffs.get(mob ? 26 : 56, { order: 1, oct: mob ? 2 : 3, shade: [0.52, 0.56, 0.64], soft: 0.25 }); obj.add(dust.mesh);
   const rocks = Solids.get(G.pebble, mob ? 22 : 44, 0, { order: 2 }); obj.add(rocks.mesh);
-  const spikes = Solids.get(G.spike, NC * 4, 1, { order: 3, flash: 0xffffff }); obj.add(spikes.mesh);
-  const shards = Solids.get(G.shard, mob ? 60 : 130, 1, { order: 3, flash: 0xffffff }); obj.add(shards.mesh);
-  const gl = Glows.get(NC + 4, { order: 4, hot: 0xf4fbff }); obj.add(gl.mesh);
+  const spikes = Solids.get(G.spike, NC * 4, 1, { order: 3, flash: FUSE.glacier.flash }); obj.add(spikes.mesh);
+  const shards = Solids.get(G.shard, mob ? 60 : 130, 1, { order: 3, flash: FUSE.glacier.flash }); obj.add(shards.mesh);
+  const gl = Glows.get(NC + 4, { order: 4, hot: FUSE.glacier.glow }); obj.add(gl.mesh);
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   // 每一叢：主冰柱（往外傾）＋1~3 根斜的小冰柱
   const CL = SPOTS.map(([rr, an, ring], c) => {
@@ -1110,10 +1112,10 @@ export function createQuake(opts = {}) {
   let rockMesh = null; rock.obj.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.uCrack) { u.uCrack.value = 0; rockMesh = rockMesh || o; } });
   const BB = new THREE.Box3(); if (rockMesh) { rockMesh.geometry.computeBoundingBox(); BB.copy(rockMesh.geometry.boundingBox); } else BB.set(_v.set(-0.38, -0.36, -0.36), _v2.set(0.38, 0.36, 0.36));
   const crkG = new THREE.Group(); rock.obj.add(crkG);
-  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: 0xfff2d0, halo: 0xff6410, ink: 0x3a1404, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
+  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: FUSE.quake.core, halo: FUSE.quake.halo, ink: FUSE.quake.ink, coreW: 0.3, haloA: 0.75, wk: 1.0, minPx: 1.2, face: true }); crkG.add(crk.mesh);
   const dust = Puffs.get(mob ? 22 : 48, { order: 36, oct: mob ? 2 : 3, shade: [0.42, 0.39, 0.36], soft: 0.25 }); obj.add(dust.mesh);
   const peb = Solids.get(G.pebble, mob ? 18 : 40, 0, { order: 34 }); obj.add(peb.mesh);
-  const gl = Glows.get(6, { order: 41, hot: 0xfff0d8 }); obj.add(gl.mesh);
+  const gl = Glows.get(6, { order: 41, hot: FUSE.quake.glow }); obj.add(gl.mesh);
   const q = new THREE.Quaternion();
   // 裂紋：從幾個點沿球面走出去的鋸齒折線（開口、不閉合），各帶 1～2 條短分岔
   const walk = (r, p0, d0, n, stp) => {
@@ -1205,9 +1207,9 @@ export function createBlizzard(opts = {}) {
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
   const NF = mob ? 160 : 320, NW = mob ? 10 : 18, NI = 6, NG = mob ? 12 : 24, NM = mob ? 8 : 14, NGB = mob ? 5 : 9, NSTR = 3, NPW = 22, NPG = 18;   // V0.1.27：雪屑 ≤ 400（B §5）
   const NEAR = [0.5, 2.0];
-  const mist = Puffs.get(NM, { order: 1, oct: 2, shade: [0.66, 0.72, 0.84], soft: 0.02, near: [0.8, 2.6] }); obj.add(mist.mesh);
-  const ground = Ribbons.get(NGB * NPG * 2 + 8, { order: 1, mode: 2, core: 0xffffff, halo: 0xa8bcd4, coreW: 0, haloA: 0.7, ink: 0x1e4a6a, inkA: 0.45, streak: 4, near: NEAR }); obj.add(ground.mesh);
-  const wind = Ribbons.get(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: 0xffffff, halo: 0xb8cde4, coreW: 0.07, haloA: 0.75, ink: 0x1e4a6a, inkA: 0.55, streak: 5, minPx: 1.2, near: NEAR }); obj.add(wind.mesh);   // V0.1.28 classic：雪帶加深藍暗邊、更不透明（森林／亮背景都看得到實體）（修正：上一版這行的 obj.add 被註解吃掉，雪帶根本沒畫）
+  const mist = Puffs.get(NM, { order: 1, oct: 2, shade: FUSE.blizzard.mistShade, soft: 0.02, near: [0.8, 2.6] }); obj.add(mist.mesh);
+  const ground = Ribbons.get(NGB * NPG * 2 + 8, { order: 1, mode: 2, core: FUSE.blizzard.core, halo: FUSE.blizzard.ground, coreW: 0, haloA: 0.7, ink: FUSE.blizzard.ink, inkA: 0.45, streak: 4, near: NEAR }); obj.add(ground.mesh);
+  const wind = Ribbons.get(NW * NSTR * NPW * 2 + 8, { order: 2, mode: 2, core: FUSE.blizzard.core, halo: FUSE.blizzard.wind, coreW: 0.07, haloA: 0.75, ink: FUSE.blizzard.ink, inkA: 0.55, streak: 5, minPx: 1.2, near: NEAR }); obj.add(wind.mesh);   // V0.1.28 classic：雪帶加深藍暗邊、更不透明（森林／亮背景都看得到實體）（修正：上一版這行的 obj.add 被註解吃掉，雪帶根本沒畫）
   // V0.1.28 classic：暴風雪主體＝貼地、寬扁、會轉的「雪牆」（三段弧形帶，舊風格柔邊；中心不透明度約 0.8、深藍暗邊、雪粒沿牆面流動）
   const WALL_H = Math.min(HH, R * 0.33) * 0.95, WALL_R = R * 0.55;
   // 效能：雪牆的網格（同半徑）共用一份、材質進池子
@@ -1215,7 +1217,7 @@ export function createBlizzard(opts = {}) {
   const wall = wallP.mesh, wallU = wallP.mat.uniforms;
   wall.frustumCulled = false; obj.add(wall);
   const ice = Solids.get(G.shard, NI + NG, 1, { order: 3, near: [0.4, 1.4] }); obj.add(ice.mesh);
-  const snow = Ribbons.get(NF * 4 + 8, { order: 4, mode: 2, core: 0xffffff, halo: 0x6f86a8, coreW: 0, haloA: 0.75, minPx: 0.7, near: [0.4, 1.6] }); obj.add(snow.mesh);
+  const snow = Ribbons.get(NF * 4 + 8, { order: 4, mode: 2, core: FUSE.blizzard.core, halo: FUSE.blizzard.snow, coreW: 0, haloA: 0.75, minPx: 0.7, near: [0.4, 1.6] }); obj.add(snow.mesh);
   const q = new THREE.Quaternion();
   const WD = norm([1, -0.38, 0.22]), WG = norm([1, 0, 0.22]);
   const wrap = (v, a, b) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
@@ -1263,7 +1265,7 @@ export function createBlizzard(opts = {}) {
     for (let i = 0; i < NM; i++) {   // 雪霧：低低的幾團，跟著繞
       const r = RNG(seed, 3000 + i), rr = R * (0.3 + 0.6 * r()), th = r() * 6.28 + om(rr) * 0.6 * t, y = HV * (0.2 + 0.5 * r());
       const e = edgeS(rr, y) * F; if (e < 0.03) continue;
-      mist.add(Math.cos(th) * rr, y * 0.6, Math.sin(th) * rr, (0.11 + 0.08 * r()) * (0.6 + 0.4 * R / 2.5), 0.66, 0.72, 0.82, 0.92 * e, 0, 0, 0, 0, i * 7, 1.4);   // V0.1.28 classic：貼地雪霧有體積（灰白、不洗白）
+      mist.add(Math.cos(th) * rr, y * 0.6, Math.sin(th) * rr, (0.11 + 0.08 * r()) * (0.6 + 0.4 * R / 2.5), ...FUSE.blizzard.mist, 0.92 * e, 0, 0, 0, 0, i * 7, 1.4);   // V0.1.28 classic：貼地雪霧有體積（灰白、不洗白）
     }
     wallU.uT.value = t; wallU.uA.value = F; wall.rotation.y = -t * 0.9;   // 雪牆跟著漩渦轉
     mist.end(); ground.end(); wind.end(); ice.end(); snow.end();

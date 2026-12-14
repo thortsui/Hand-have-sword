@@ -1,5 +1,5 @@
 {
- "version": "V0.3.11",
+ "version": "V0.3.12",
  "models": [
   {
    "id": "01-hero",
@@ -80,7 +80,7 @@
      "file": "assets/models/chars/01-hero.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 9744644
+     "bytes": 9744648
     },
     {
      "tris": 101474,
@@ -271,7 +271,7 @@
      "bytes": 5912716
     },
     {
-     "tris": 116560,
+     "tris": 105699,
      "meshes": 15,
      "materials": 17,
      "anims": [
@@ -285,7 +285,7 @@
      "file": "assets/models/chars/04-baker_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 8780340
+     "bytes": 8715216
     }
    ],
    "default": 3
@@ -361,7 +361,7 @@
      "file": "assets/models/chars/05-flower-girl.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 6094820
+     "bytes": 6094816
     },
     {
      "tris": 128372,
@@ -457,7 +457,7 @@
      "bytes": 6412324
     },
     {
-     "tris": 113368,
+     "tris": 107227,
      "meshes": 14,
      "materials": 20,
      "anims": [
@@ -471,7 +471,7 @@
      "file": "assets/models/chars/06-crafter_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 9262200
+     "bytes": 9225400
     }
    ],
    "default": 3
@@ -530,7 +530,7 @@
      "file": "assets/models/chars/13-guard_m.glb",
      "label": "手機版（舊）",
      "order": 1,
-     "bytes": 3578736
+     "bytes": 3578732
     },
     {
      "tris": 34701,
@@ -643,7 +643,7 @@
      "bytes": 6285180
     },
     {
-     "tris": 138352,
+     "tris": 119986,
      "meshes": 15,
      "materials": 17,
      "anims": [
@@ -657,7 +657,7 @@
      "file": "assets/models/chars/16-couple-man_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 9854740
+     "bytes": 9744572
     }
    ],
    "default": 3
@@ -774,7 +774,18 @@
      "file": "assets/models/bat_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 96732
+     "bytes": 96724
+    },
+    {
+     "tris": 674,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/bat_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 42036
     },
     {
      "tris": 914,
@@ -785,7 +796,18 @@
      "file": "assets/models/bat_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 121156
+     "bytes": 121192
+    },
+    {
+     "tris": 914,
+     "meshes": 29,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/bat_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 50236
     },
     {
      "tris": 1262,
@@ -796,7 +818,7 @@
      "file": "assets/models/bat.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 170308
+     "bytes": 140624
     },
     {
      "tris": 5048,
@@ -807,7 +829,7 @@
      "file": "assets/models/bat_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 354240
+     "bytes": 354220
     },
     {
      "tris": 1262,
@@ -821,7 +843,7 @@
      "bytes": 169576
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "boss",
@@ -840,6 +862,17 @@
      "bytes": 117072
     },
     {
+     "tris": 860,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/boss_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 47664
+    },
+    {
      "tris": 1246,
      "meshes": 30,
      "materials": 1,
@@ -851,6 +884,17 @@
      "bytes": 156460
     },
     {
+     "tris": 1246,
+     "meshes": 30,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/boss_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 67036
+    },
+    {
      "tris": 1654,
      "meshes": 30,
      "materials": 1,
@@ -859,7 +903,7 @@
      "file": "assets/models/boss.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 213992
+     "bytes": 174856
     },
     {
      "tris": 6616,
@@ -884,7 +928,7 @@
      "bytes": 213440
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "crow",
@@ -900,7 +944,18 @@
      "file": "assets/models/crow_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 141444
+     "bytes": 141524
+    },
+    {
+     "tris": 742,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/crow_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 79948
     },
     {
      "tris": 1008,
@@ -911,7 +966,18 @@
      "file": "assets/models/crow_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 168576
+     "bytes": 168668
+    },
+    {
+     "tris": 1008,
+     "meshes": 65,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/crow_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 91352
     },
     {
      "tris": 1290,
@@ -922,7 +988,7 @@
      "file": "assets/models/crow.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 209792
+     "bytes": 180276
     },
     {
      "tris": 5160,
@@ -947,7 +1013,7 @@
      "bytes": 209488
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "eboss",
@@ -963,7 +1029,18 @@
      "file": "assets/models/eboss_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 262212
+     "bytes": 262208
+    },
+    {
+     "tris": 1940,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/eboss_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 113960
     },
     {
      "tris": 2792,
@@ -974,7 +1051,18 @@
      "file": "assets/models/eboss_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 349136
+     "bytes": 349132
+    },
+    {
+     "tris": 2792,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/eboss_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 144652
     },
     {
      "tris": 3716,
@@ -985,7 +1073,7 @@
      "file": "assets/models/eboss.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 486732
+     "bytes": 398824
     },
     {
      "tris": 14864,
@@ -996,7 +1084,7 @@
      "file": "assets/models/eboss_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 1091060
+     "bytes": 1091044
     },
     {
      "tris": 3716,
@@ -1010,7 +1098,7 @@
      "bytes": 484848
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "fairy",
@@ -1026,7 +1114,18 @@
      "file": "assets/models/fairy_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 87876
+     "bytes": 87972
+    },
+    {
+     "tris": 532,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/fairy_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 42920
     },
     {
      "tris": 804,
@@ -1037,7 +1136,18 @@
      "file": "assets/models/fairy_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 114612
+     "bytes": 114700
+    },
+    {
+     "tris": 804,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/fairy_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 50336
     },
     {
      "tris": 1110,
@@ -1048,7 +1158,7 @@
      "file": "assets/models/fairy.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 156812
+     "bytes": 131164
     },
     {
      "tris": 4440,
@@ -1059,7 +1169,7 @@
      "file": "assets/models/fairy_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 298032
+     "bytes": 298020
     },
     {
      "tris": 1110,
@@ -1073,7 +1183,7 @@
      "bytes": 156476
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "golem",
@@ -1089,7 +1199,18 @@
      "file": "assets/models/golem_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 123860
+     "bytes": 123848
+    },
+    {
+     "tris": 1016,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/golem_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 55284
     },
     {
      "tris": 1524,
@@ -1100,7 +1221,18 @@
      "file": "assets/models/golem_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 175708
+     "bytes": 175696
+    },
+    {
+     "tris": 1524,
+     "meshes": 21,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/golem_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 81024
     },
     {
      "tris": 2052,
@@ -1111,7 +1243,7 @@
      "file": "assets/models/golem.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 253240
+     "bytes": 204388
     },
     {
      "tris": 8208,
@@ -1122,7 +1254,7 @@
      "file": "assets/models/golem_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 593832
+     "bytes": 593824
     },
     {
      "tris": 2052,
@@ -1136,7 +1268,7 @@
      "bytes": 253024
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "icehog",
@@ -1155,6 +1287,17 @@
      "bytes": 58356
     },
     {
+     "tris": 364,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/icehog_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 29736
+    },
+    {
      "tris": 390,
      "meshes": 22,
      "materials": 1,
@@ -1166,6 +1309,17 @@
      "bytes": 61012
     },
     {
+     "tris": 390,
+     "meshes": 22,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/icehog_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 31664
+    },
+    {
      "tris": 526,
      "meshes": 22,
      "materials": 1,
@@ -1174,7 +1328,7 @@
      "file": "assets/models/icehog.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 78528
+     "bytes": 66308
     },
     {
      "tris": 2104,
@@ -1199,7 +1353,7 @@
      "bytes": 77964
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "jiangshi",
@@ -1212,10 +1366,32 @@
      "materials": 1,
      "anims": [],
      "skinned": false,
+     "file": "assets/models/jiangshi_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 55124
+    },
+    {
+     "tris": 656,
+     "meshes": 50,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
      "file": "assets/models/jiangshi_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 112916
+     "bytes": 113032
+    },
+    {
+     "tris": 656,
+     "meshes": 50,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/jiangshi_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 57492
     },
     {
      "tris": 877,
@@ -1226,7 +1402,7 @@
      "file": "assets/models/jiangshi.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 142632
+     "bytes": 122700
     },
     {
      "tris": 3508,
@@ -1237,7 +1413,7 @@
      "file": "assets/models/jiangshi_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 267732
+     "bytes": 267728
     },
     {
      "tris": 634,
@@ -1273,7 +1449,7 @@
      "bytes": 142612
     }
    ],
-   "default": 1
+   "default": 3
   },
   {
    "id": "knight",
@@ -1292,6 +1468,17 @@
      "bytes": 164876
     },
     {
+     "tris": 1242,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/knight_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 75588
+    },
+    {
      "tris": 1886,
      "meshes": 41,
      "materials": 1,
@@ -1300,7 +1487,18 @@
      "file": "assets/models/knight_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 230168
+     "bytes": 230180
+    },
+    {
+     "tris": 1886,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/knight_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 102392
     },
     {
      "tris": 2551,
@@ -1311,7 +1509,7 @@
      "file": "assets/models/knight.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 326476
+     "bytes": 266304
     },
     {
      "tris": 10204,
@@ -1322,7 +1520,7 @@
      "file": "assets/models/knight_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 736604
+     "bytes": 736596
     },
     {
      "tris": 2338,
@@ -1358,7 +1556,7 @@
      "bytes": 326432
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "lizard",
@@ -1374,7 +1572,18 @@
      "file": "assets/models/lizard_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 146652
+     "bytes": 146636
+    },
+    {
+     "tris": 836,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/lizard_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 75816
     },
     {
      "tris": 1068,
@@ -1385,7 +1594,18 @@
      "file": "assets/models/lizard_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 170352
+     "bytes": 170344
+    },
+    {
+     "tris": 1068,
+     "meshes": 62,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/lizard_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 85816
     },
     {
      "tris": 1498,
@@ -1396,7 +1616,7 @@
      "file": "assets/models/lizard.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 226616
+     "bytes": 191920
     },
     {
      "tris": 5992,
@@ -1421,7 +1641,7 @@
      "bytes": 225288
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "mimic",
@@ -1437,7 +1657,18 @@
      "file": "assets/models/mimic_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 112280
+     "bytes": 112284
+    },
+    {
+     "tris": 714,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mimic_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 51596
     },
     {
      "tris": 1050,
@@ -1448,7 +1679,18 @@
      "file": "assets/models/mimic_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 146420
+     "bytes": 146408
+    },
+    {
+     "tris": 1050,
+     "meshes": 41,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mimic_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 63092
     },
     {
      "tris": 1422,
@@ -1459,7 +1701,7 @@
      "file": "assets/models/mimic.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 198324
+     "bytes": 165036
     },
     {
      "tris": 5688,
@@ -1484,7 +1726,7 @@
      "bytes": 197000
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "mirror",
@@ -1500,7 +1742,18 @@
      "file": "assets/models/mirror_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 61592
+     "bytes": 61676
+    },
+    {
+     "tris": 371,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mirror_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 33600
     },
     {
      "tris": 487,
@@ -1511,7 +1764,18 @@
      "file": "assets/models/mirror_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 73396
+     "bytes": 73432
+    },
+    {
+     "tris": 487,
+     "meshes": 25,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mirror_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 38624
     },
     {
      "tris": 660,
@@ -1522,7 +1786,7 @@
      "file": "assets/models/mirror.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 98428
+     "bytes": 83212
     },
     {
      "tris": 2640,
@@ -1569,7 +1833,7 @@
      "bytes": 98500
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "mole",
@@ -1585,7 +1849,18 @@
      "file": "assets/models/mole_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 131164
+     "bytes": 131172
+    },
+    {
+     "tris": 848,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mole_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 61828
     },
     {
      "tris": 1142,
@@ -1599,6 +1874,17 @@
      "bytes": 161120
     },
     {
+     "tris": 1142,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/mole_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 74420
+    },
+    {
      "tris": 1520,
      "meshes": 46,
      "materials": 1,
@@ -1607,7 +1893,7 @@
      "file": "assets/models/mole.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 212852
+     "bytes": 177320
     },
     {
      "tris": 6080,
@@ -1618,7 +1904,7 @@
      "file": "assets/models/mole_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 438136
+     "bytes": 438140
     },
     {
      "tris": 1520,
@@ -1632,7 +1918,7 @@
      "bytes": 211940
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "skeleton",
@@ -1648,7 +1934,18 @@
      "file": "assets/models/skeleton_l.glb",
      "label": "低",
      "order": 0,
-     "bytes": 100784
+     "bytes": 100796
+    },
+    {
+     "tris": 559,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/skeleton_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 56404
     },
     {
      "tris": 682,
@@ -1659,7 +1956,18 @@
      "file": "assets/models/skeleton_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 113296
+     "bytes": 113308
+    },
+    {
+     "tris": 682,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/skeleton_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 61720
     },
     {
      "tris": 893,
@@ -1670,7 +1978,7 @@
      "file": "assets/models/skeleton.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 140704
+     "bytes": 120148
     },
     {
      "tris": 3572,
@@ -1717,7 +2025,7 @@
      "bytes": 140664
     }
    ],
-   "default": 2
+   "default": 4
   },
   {
    "id": "slime",
@@ -1730,10 +2038,32 @@
      "materials": 1,
      "anims": [],
      "skinned": false,
+     "file": "assets/models/slime_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 13324
+    },
+    {
+     "tris": 180,
+     "meshes": 11,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
      "file": "assets/models/slime_m.glb",
      "label": "中",
      "order": 1,
-     "bytes": 29188
+     "bytes": 29200
+    },
+    {
+     "tris": 180,
+     "meshes": 11,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/slime_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 13904
     },
     {
      "tris": 200,
@@ -1744,7 +2074,7 @@
      "file": "assets/models/slime.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 32684
+     "bytes": 28088
     },
     {
      "tris": 800,
@@ -1755,7 +2085,7 @@
      "file": "assets/models/slime_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 55060
+     "bytes": 55068
     },
     {
      "tris": 200,
@@ -1769,7 +2099,7 @@
      "bytes": 32516
     }
    ],
-   "default": 1
+   "default": 3
   },
   {
    "id": "street",
@@ -1788,6 +2118,17 @@
      "bytes": 2706384
     },
     {
+     "tris": 164314,
+     "meshes": 26,
+     "materials": 13,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/street/street_ac_l.glb",
+     "label": "低（動漫 C）",
+     "order": 0,
+     "bytes": 3574364
+    },
+    {
      "tris": 146070,
      "meshes": 26,
      "materials": 86,
@@ -1799,18 +2140,40 @@
      "bytes": 5302724
     },
     {
-     "tris": 152908,
+     "tris": 219496,
      "meshes": 26,
-     "materials": 86,
+     "materials": 13,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/street/street_ac_m.glb",
+     "label": "中（動漫 C）",
+     "order": 1,
+     "bytes": 4705552
+    },
+    {
+     "tris": 177916,
+     "meshes": 27,
+     "materials": 119,
      "anims": [],
      "skinned": false,
      "file": "assets/models/street/street.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 11673352
+     "bytes": 13086272
+    },
+    {
+     "tris": 193644,
+     "meshes": 27,
+     "materials": 119,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/street/street_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 13935596
     }
    ],
-   "default": 2
+   "default": 4
   }
  ],
  "built": "2026-12-14"

@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><title>動漫風格 C 截圖</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// 動漫風格 C（畫質低／中）遊戲內截圖＋量測：用遊戲自己的 fx3d/*.js 建場景
+// ?s=street（預設，town.js＋street glb）｜forest（forest2.js＋城門＋幾隻怪）｜title（開場）｜mon（怪物一排：glbmon 照畫質挑檔）｜hum（人形怪物：後排＝遊戲裡（glbmon 照畫質挑檔）、前排＝直接載動漫檔）
+// ?d=0|1|2|3（detail）&q=low|mid|high（lod.js 挑檔）&glb=<street 模式的 glb，相對 assets/models>&w=&h=
+// window.place(px,py,pz,lx,ly,lz,fov)、window.shot()、window.stats()、window.perf(n)
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const q = new URLSearchParams(location.search), DL = +(q.get('d') ?? 0), W = +(q.get('w') || 1280), H = +(q.get('h') || 720), S = q.get('s') || 'street';
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(1); ren.setSize(W, H); document.body.appendChild(ren.domElement);
+ren.outputColorSpace = THREE.SRGBColorSpace;
+const FX = q.get('B') ? '/B/fx3d/' : '/fx3d/';   // B=1：改之前（git HEAD）的場景程式＋lods.json，當效能／畫面對照
+const AV = await import('/fx3d/avatar.js'), CH = await import('/fx3d/chars.js'), TM = await import(FX + 'town.js'), AC = await import('/fx3d/animec.js');
+let scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, W / H, 0.1, 140), upd = () => {};
+const ANI = DL <= 1;
+async function monsters(list, sc) {
+  const GM = await import(FX + 'glbmon.js'); await GM.preload(list.map(l => l[0]));
+  const out = []; for (const [t, x, z, ry] of list) { if (!GM.has(t)) continue; const m = GM.createMonster(t, {}); m.obj.position.set(x, 0, z); m.obj.rotation.y = ry || 0; sc.add(m.obj); out.push(m); }
+  return out;
+}
+function plainStage(sc) {   // 怪物展示：平地＋動漫天空、燈光（跟商店街白天一樣）
+  const L = AC.SKY.day.light, hemi = new THREE.HemisphereLight(L.sky, L.gnd, L.hemi), sun = new THREE.DirectionalLight(L.sun, L.sunI); sun.position.set(...L.dir).multiplyScalar(30); sc.add(hemi, sun);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), ANI ? new THREE.MeshToonMaterial({ color: 0xc8b8a0, gradientMap: AC.gradMap() }) : new THREE.MeshStandardMaterial({ color: 0x8a7a68 })); g.rotation.x = -Math.PI / 2; sc.add(g);
+  if (ANI) { const d = AC.skyDome('day'); sc.add(d); } sc.background = new THREE.Color(AC.SKY.day.hor); sc.fog = new THREE.Fog(AC.SKY.day.fog, 30, 90);
+}
+const MON = ['bat', 'crow', 'lizard', 'mole', 'icehog', 'mimic', 'slime', 'boss'], HUM = ['knight', 'skeleton', 'jiangshi', 'golem', 'mirror', 'eboss', 'fairy'];   // 人形 7 種（2026-12-14 使用者看圖後已接進遊戲）
+if (S === 'street' || S === 'title') {
+  const glbPath = '/assets/models/' + (q.get('glb') || 'street/street_ac_l.glb');
+  const T = TM.buildTown({ mobile: false, createAvatar: AV.createAvatar, glbUrl: () => fetch(glbPath).then(r => r.arrayBuffer()), loadChar: CH.loadChar, detail: DL });
+  window.glbOk = await T.glbReady;
+  if (S === 'title') {
+    const TT = await import(FX + 'title.js'); const TI = TT.buildTitle({ town: T, createAvatar: AV.createAvatar, handPoints: AV.handPoints, loadChar: CH.loadChar, mobile: false });
+    await new Promise(r => setTimeout(r, 6000)); for (let t = 0; t < 4; t += 1 / 30) TI.update(1 / 30, W / H);
+    scene = TI.scene; cam = TI.cam || cam; upd = dt => TI.update(dt, W / H); window.titleCam = true;
+  } else {
+    scene.add(T.root); scene.background = T.background; scene.fog = T.fog; T.setTime('day');
+    await new Promise(r => setTimeout(r, 6000)); for (let i = 0; i < 30; i++) T.update(1 / 30); upd = dt => T.update(dt);
+  }
+} else if (S === 'forest') {
+  const FM = await import(FX + 'forest2.js'); const F = FM.buildForest(scene, { mobile: false, renderer: ren, seed: 12345, shadows: false, detail: DL });
+  scene.fog = F.fog; scene.background = F.background; window.glbOk = true;
+  const G = TM.buildGate({ createAvatar: AV.createAvatar, mobile: false, z: 3, loadChar: CH.loadChar, detail: DL }); scene.add(G.root);
+  const ms = await monsters([['bat', -1.5, -7, 0], ['lizard', 1.2, -9, -0.4], ['slime', -0.2, -5.5, 0], ['mole', 2.4, -12, 0]], scene);
+  await new Promise(r => setTimeout(r, 4000)); upd = dt => { F.update(dt); G.update && G.update(dt); for (const m of ms) m.update(dt, { moving: true, speed: 1 }); };
+} else if (S === 'mon') {
+  plainStage(scene); window.glbOk = true;
+  const ms = await monsters([...MON, ...HUM].map((t, i) => [t, (i % 8 - 3.5) * 1.7, i < 8 ? -6 : -10, 0]), scene);
+  upd = dt => { for (const m of ms) m.update(dt, {}); };
+} else if (S === 'hum') {   // 人形怪物：後排＝遊戲裡的（glbmon 照畫質挑檔），前排＝直接載 assets/models/<名稱>_ac_<級>.glb（toon）
+  plainStage(scene); window.glbOk = true;
+  const ms = await monsters(HUM.map((t, i) => [t, (i - (HUM.length - 1) / 2) * 1.9, -10, 0]), scene);
+  const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'), ld = new GLTFLoader(), lv = DL === 0 ? 'l' : 'm';
+  for (let i = 0; i < HUM.length; i++) { const g = await ld.loadAsync(`/assets/models/${HUM[i]}_ac_${lv}.glb`); const made = new Map();
+    g.scene.traverse(o => { if (o.isMesh) { o.material.vertexColors = true; const t = AC.acMaterial(o.material, made); if (o.userData.glow) { t.emissive.set(0xffffff); t.emissiveIntensity = 0.6; } o.material = t; } });
+    g.scene.position.set((i - (HUM.length - 1) / 2) * 1.9, 0, -6.5); scene.add(g.scene); }
+  upd = dt => { for (const m of ms) m.update(dt, {}); };
+}
+window.ready = true;
+window.place = (px, py, pz, lx, ly, lz, fov) => { if (window.titleCam) return; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); if (fov) cam.fov = fov; cam.aspect = W / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+window.shot = () => { upd(1 / 60); ren.render(scene, cam); return true; };
+// 每格耗時（SwiftShader 是 CPU 算圖，只能比相對值）：先畫一格（編著色器），再連畫 n 格取平均；readPixels 等 GPU 做完
+window.perf = (n = 20) => { const gl = ren.getContext(), px = new Uint8Array(4); ren.info.autoReset = true; upd(1 / 60); ren.render(scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const calls = ren.info.render.calls, tris = ren.info.render.triangles, t0 = performance.now(); for (let i = 0; i < n; i++) { upd(1 / 60); ren.render(scene, cam); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  return { calls, tris, ms: +((performance.now() - t0) / n).toFixed(1) }; };
+window.stats = () => {
+  ren.info.autoReset = true; ren.render(scene, cam);
+  const info = { calls: ren.info.render.calls, tris: ren.info.render.triangles, programs: ren.info.programs.length };
+  const mats = new Map(); let acMesh = 0, toon = 0, std = 0, noNormal = 0;
+  scene.traverse(o => { if (!o.isMesh || !o.visible) return; for (const m of [].concat(o.material)) { mats.set(m.name + ':' + m.type, (mats.get(m.name + ':' + m.type) || 0) + 1); if (/^ac_/.test(m.name)) acMesh++; if (m.isMeshToonMaterial) toon++; if (m.isMeshStandardMaterial) std++; } if (!o.geometry.attributes.normal) noNormal++; });
+  // 像素：上 1/5（天空）、中段、下 1/4（路面）平均色、全黑比例
+  const gl = ren.getContext(), px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const reg = (y0, y1) => { let r = 0, g = 0, b = 0, n = 0; for (let y = Math.floor(y0 * H); y < y1 * H; y += 2) for (let x = 0; x < W; x += 2) { const i = ((H - 1 - y) * W + x) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; } return [r / n | 0, g / n | 0, b / n | 0]; };
+  let black = 0, n = 0; for (let i = 0; i < px.length; i += 16) { n++; if (px[i] + px[i + 1] + px[i + 2] < 24) black++; }
+  return Object.assign(info, { glbOk: window.glbOk, acMesh, toonMats: toon, stdMats: std, meshesNoNormal: noNormal, sky: reg(0, 0.2), mid: reg(0.35, 0.65), road: reg(0.75, 1), blackFrac: +(black / n).toFixed(4),
+    mats: [...mats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14) });
+};
+</script></body></html>

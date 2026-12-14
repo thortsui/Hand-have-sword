@@ -3,6 +3,7 @@
 // 共通：每個工廠回傳 { obj, update(t, dt, state) → false＝播完, dispose() }；t＝出生後經過秒數
 // 材質：transparent、depthWrite:false、premultiplied（rgb＝發光、a＝遮擋），亮背景靠遮擋讀得出來
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { EL, glsl3 } from '../fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 
 // ---------------------------------------------------------------- 共用 GLSL
 const NZ = /* glsl */`
@@ -15,8 +16,8 @@ float rid(float n){ return 1.-abs(n*2.-1.); }
 mat2 r2(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
 vec3 rotAx(vec3 v,vec3 k,float a){ float c=cos(a),s=sin(a); return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c); }
 vec3 knee(vec3 c){ float m=max(c.r,max(c.g,c.b)); return m>.6 ? c*(.6+(m-.6)*.3)/m : c; }   // V0.1.28：只壓最亮的白（森林 L>80）
-const vec3 WCOL=vec3(.62,.82,1.);   // 淡藍
-const vec3 WDEEP=vec3(.30,.42,.55); // 亮背景上的遮擋色調
+const vec3 WCOL=${glsl3(EL[3].main)};   // 淡藍
+const vec3 WDEEP=${glsl3(EL[3].dk)}; // 亮背景上的遮擋色調
 // 效能：uOc＝第二層（較細的）氣流紋的權重（1＝全品質，跟原本完全一樣；0＝整層不算，用它的平均值 c 代替 → 亮度一致、只是紋路較粗）
 uniform float uOc;
 float qmix(float c,float x){ return uOc>=1.?x:mix(c,x,uOc); }
@@ -273,7 +274,7 @@ void main(){
   // 中心亮核（脈動）
   float pul=1.+.12*sin(uT*7.)+.08*sin(uT*11.3);
   float core=(exp(-d*d/.003)*.9+exp(-d*d/.018)*.35+exp(-d*d/.07)*.1)*pul*uGlow*(1.+.6*uHeat);
-  acc.rgb+=(1.-acc.a*.55)*vec3(.86,.95,1.)*core; acc.a+=(1.-acc.a)*min(core*.25,.4);
+  acc.rgb+=(1.-acc.a*.55)*${glsl3(EL[3].sub)}*core; acc.a+=(1.-acc.a)*min(core*.25,.4);
   if(hC.y>0.) layer(acc,ro+rd*hC.y,rd,uRad.z,uM[2],13.1,14.,.5);
   ${shells > 2 ? 'if(hB.y>0.) layer(acc,ro+rd*hB.y,rd,uRad.y,uM[1],7.3,12.,.5);' : ''}
   if(hA.y>0.) layer(acc,ro+rd*hA.y,rd,uRad.x,uM[0],0.,10.,.5);

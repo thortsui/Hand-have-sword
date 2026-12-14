@@ -8,6 +8,7 @@
 //   ＋邊緣往 +Z 升起的細光柱、光點；元素小特效（火星、霜花、電弧、氣流帶、碎砂、金星）
 // 貼圖：canvas 一次畫三個通道（R＝清楚線條、G＝暗色描邊／遮擋、B＝柔光），依 層＋元素＋kind 快取。
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { SEAL } from './fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 
 const PREMUL = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -36,7 +37,7 @@ function giveB(B) { B.obj.removeFromParent(); let a = SPOOL.get(B.key); if (!a) 
 
 // 元素顏色（主色）與中心字
 // V0.1.27：元素色改 B §4 色票（唯一來源）；金（光之盾／玩家）＝舊金 #C8A860（A §1.4，不是亮黃）
-const COL = [0xff6a1a, 0x8fd8ff, 0x9b7bff, 0x9ef0d8, 0xe6b04a, 0xc8a860];
+const COL = SEAL;   // 表在 fx3d/fxpalette.js（SEAL）：火、冰、雷、風、土、金
 const CH = ['火', '冰', '雷', '風', '土', '陣'];
 const FIVE = [0xff6a1a, 0x8fd8ff, 0x9b7bff, 0x9ef0d8, 0xe6b04a];
 // 每一招：中心字下方的小字、刻度數

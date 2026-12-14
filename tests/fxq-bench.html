@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>快速特效量測</title>
+<!-- 快速版特效量測頁（2026-12-14）：tests/fxq-bench.js 用無頭 Chromium 開這一頁
+     ?set=classic|fx1|fx2|fxq   要量哪一組（classic＝精美版預設；fxq＝快速版 fx3d/fxq/）
+     &mode=life                 清單裡每一招：建立 → 每格 update（1/60 秒）到播完 → 記壽命、最多 draw call、最多三角形、平均每格耗時（update＋畫＋等 GPU 畫完）
+     &mode=hitch&id=<招式 id>   全新頁面只放這一招：第一次施放（建立＋第一格 update＋第一次畫，含編著色器）花幾毫秒；再放第二次比較
+     &mode=sheet&ids=a,b,...&t=0.5  每一招在 t 秒（或每招自己的 shot 時間）畫一格，精美版、快速版並排（對照圖）
+     window.__out＝結果 -->
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { CASES } from './fxq-cases.js';
+const q = new URLSearchParams(location.search);
+const SET = q.get('set') || 'classic', MODE = q.get('mode') || 'life', W = +(q.get('w') || 360), H = +(q.get('h') || 640);
+globalThis.__fxq = 1; globalThis.__fxStyle = q.get('sty') || 'classic';   // 快速版的配色跟哪一種精美風格（classic／fx1／fx2）
+const STY = ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'];
+const pathOf = (set, n) => set === 'fxq' ? `../fx3d/fxq/${n}.js` : STY.includes(n) ? `../fx3d/${set}/${n}.js` : `../fx3d/${n}.js`;
+const modCache = {};
+const loadMod = async (set, n) => (modCache[set + n] ??= await import(pathOf(set, n)));
+const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: true, preserveDrawingBuffer: MODE === 'sheet' });
+renderer.setPixelRatio(1); renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.info.autoReset = false;
+const gl = renderer.getContext(), px = new Uint8Array(4);
+const finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // 等 GPU 真的畫完（計時才準）
+const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') || 0x2a2833);
+const cam = new THREE.PerspectiveCamera(55, W / H, 0.05, 200); cam.position.set(0, 1.2, 5.5); cam.lookAt(0, 1, 0);
+const conv = a => a && typeof a === 'object' && !Array.isArray(a) ? (a.v3 ? new THREE.Vector3(...a.v3) : Object.fromEntries(Object.entries(a).map(([k, v]) => [k, conv(v)]))) : a;
+async function make(set, c) {
+  const M = await loadMod(set, c.mod);
+  if (M.setCamera) M.setCamera(cam); if (M.setViewportHeight) M.setViewportHeight(H);
+  const args = c.args.map(conv); const last = args[args.length - 1]; if (last && typeof last === 'object') last.mobile = q.get('mobile') !== '0';
+  const h = M[c.fn](...args); if (!h || !h.obj) throw new Error('沒有回傳 obj：' + c.id);
+  const lift = c.up === 'orb' || /Explosion|Burst|Ultimate|SixSeven|Wave|Seal|Stack/.test(c.fn) ? 1 : 0;
+  h.obj.position.set(0, lift, 0);
+  if (c.up === 'orb') h.obj.scale.multiplyScalar(0.9);
+  if (c.up === 'seal' || c.up === 'ward' || c.up === 'ring') h.obj.scale.setScalar(1.4);
+  if (c.mod === 'dome') h.obj.scale.multiplyScalar(0.6);
+  if (c.mod === 'fusion' && c.up !== 'orb') h.obj.scale.multiplyScalar(0.8);
+  scene.add(h.obj);
+  const st = Object.assign(c.up === 'orb' ? { flying: !!c.fly, dir: new THREE.Vector3(1, 0, 0), heat: 1 } : {}, conv(c.state || {}), { fade: 1 });
+  return { h, st };
+}
+// 一格：回傳 false＝播完
+function step(c, o, t, dt) {
+  const h = o.h;
+  if (c.up === 'seal') return h.update(t, dt, { fade: t < c.cap - 0.35 ? 1 : Math.max(0, (c.cap - t) / 0.35) }) !== false;
+  if (c.up === 'ward') { h.update(t, t, t < c.cap - 0.3 ? 1 : Math.max(0, (c.cap - t) / 0.3), dt); return true; }
+  if (c.up === 'dome') return h.update(t, dt) !== false;
+  if (c.up === 'ring') { h.set(1, Math.min(1, t / 0.15), t); return true; }
+  return h.update(t, dt, o.st) !== false;
+}
+function kill(o) { o.h.obj.removeFromParent(); try { o.h.dispose && o.h.dispose(); } catch (e) {} }
+function countTris(obj) { let n = 0; obj.traverse(x => { if (x.isMesh && x.visible && x.geometry) { const g = x.geometry; let c = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0); c = Math.min(c, g.drawRange.count); n += c / 3 * (x.isInstancedMesh ? x.count : g.isInstancedBufferGeometry ? (g.instanceCount === Infinity ? 1 : g.instanceCount) : 1); } }); return Math.round(n); }
+const DT = 1 / 60;
+const out = { set: SET, mode: MODE, cases: [] };
+try {
+  if (MODE === 'life') {
+    const ids = q.get('ids') ? q.get('ids').split(',') : null;
+    for (const c of CASES) {
+      if (ids && !ids.includes(c.id)) continue;
+      const r = { id: c.id, life: null, draws: 0, tris: 0, frameMs: 0, updMs: 0, frames: 0, bbox: 0, err: null };
+      try {
+        const o = await make(SET, c); let t = 0, alive = true, sumF = 0, sumU = 0, n = 0;
+        while (t < c.cap - 1e-6) {
+          t += DT; const t0 = performance.now(); alive = step(c, o, t, DT); const t1 = performance.now();
+          if (!alive) { r.life = +t.toFixed(3); break; }
+          renderer.info.reset(); renderer.render(scene, cam); finish(); const t2 = performance.now();
+          r.draws = Math.max(r.draws, renderer.info.render.calls); r.tris = Math.max(r.tris, renderer.info.render.triangles);
+          if (n % 4 === 0) { const b = new THREE.Box3().setFromObject(o.h.obj, true); if (!b.isEmpty()) r.bbox = Math.max(r.bbox, b.getSize(new THREE.Vector3()).length()); }
+          sumF += t2 - t0; sumU += t1 - t0; n++;
+        }
+        r.frames = n; r.frameMs = +(sumF / Math.max(1, n)).toFixed(2); r.updMs = +(sumU / Math.max(1, n)).toFixed(3); r.bbox = +r.bbox.toFixed(2);
+        kill(o);
+      } catch (e) { r.err = String(e && e.message || e); }
+      out.cases.push(r);
+    }
+    out.programs = renderer.info.programs.length;
+  } else if (MODE === 'hitch') {
+    const c = CASES.find(x => x.id === q.get('id'));
+    await loadMod(SET, c.mod);   // 模組下載、解析不算在施放卡頓裡（遊戲是背景先載好的）
+    renderer.render(scene, cam); finish();
+    const once = async () => { const t0 = performance.now(); const o = await make(SET, c); step(c, o, DT, DT); renderer.render(scene, cam); finish(); const ms = performance.now() - t0; for (let k = 2; k < 20; k++) step(c, o, k * DT, DT); kill(o); return ms; };
+    const p0 = renderer.info.programs.length; const first = await once(); const p1 = renderer.info.programs.length; const second = await once();
+    out.cases.push({ id: c.id, first: +first.toFixed(1), second: +second.toFixed(1), newPrograms: p1 - p0 });
+  } else if (MODE === 'cover') {
+    // 大小對照：每一招在壽命的 15%、35%、60% 各畫一格，算「跟背景不一樣的像素」的外框寬高（占畫面比例）和面積比例
+    const buf = new Uint8Array(W * H * 4), ids = q.get('ids') ? q.get('ids').split(',') : null, bg = [42, 40, 51];
+    const life = JSON.parse(q.get('lives') || '{}');
+    for (const c of CASES) {
+      if (ids && !ids.includes(c.id)) continue;
+      const r = { id: c.id, w: [], h: [], a: [] };
+      try { const o = await make(SET, c), Lf = life[c.id] || Math.min(c.cap, 1.5), at = [0.15, 0.35, 0.6].map(x => x * Lf); let k = 0;
+        for (let f = 1; k < at.length; f++) { const t = f * DT; const alive = step(c, o, t, DT); if (t >= at[k] - 1e-6) { renderer.render(scene, cam); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+          let x0 = W, x1 = -1, y0 = H, y1 = -1, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(buf[i] - bg[0]) + Math.abs(buf[i + 1] - bg[1]) + Math.abs(buf[i + 2] - bg[2]) > 24) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+          r.w.push(+(Math.max(0, x1 - x0) / W).toFixed(3)); r.h.push(+(Math.max(0, y1 - y0) / H).toFixed(3)); r.a.push(+(n / (W * H)).toFixed(4)); k++; } if (!alive) break; }
+        kill(o); } catch (e) { r.err = String(e.message || e); }
+      out.cases.push(r);
+    }
+  } else if (MODE === 'hash') {
+    // 色表重構驗收：每一招在 0.15／0.5／1.0 秒畫一格，整張畫面的像素算雜湊（重構前後要一模一樣）
+    let sd = 12345; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const buf = new Uint8Array(W * H * 4), ids = q.get('ids') ? q.get('ids').split(',') : null;
+    for (const c of CASES) {
+      if (ids && !ids.includes(c.id)) continue; sd = 12345;
+      const r = { id: c.id, h: [] };
+      try { const o = await make(SET, c); let t = 0, k = 0; const at = [0.15, 0.5, 1.0];
+        for (let f = 1; k < at.length; f++) { t = f * DT; const alive = step(c, o, t, DT); if (t >= at[k] - 1e-6) { renderer.render(scene, cam); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); let x = 2166136261; for (let i = 0; i < buf.length; i++) x = Math.imul(x ^ buf[i], 16777619); r.h.push((x >>> 0).toString(16)); k++; } if (!alive) break; }
+        kill(o); } catch (e) { r.err = String(e.message || e); }
+      out.cases.push(r);
+    }
+  } else if (MODE === 'sheet') {
+    // 對照圖：每一招精美版、快速版各畫一格，拼成一張大圖（回傳 dataURL）
+    const ids = q.get('ids').split(','), sets = (q.get('sets') || 'classic,fxq').split(','), TW = +(q.get('tw') || 200), TH = +(q.get('th') || 200);
+    const cols = +(q.get('cols') || 6), rows = Math.ceil(ids.length / cols), lab = 22;
+    const cv = document.createElement('canvas'); cv.width = cols * TW * sets.length; cv.height = rows * (TH + lab); const x2 = cv.getContext('2d');
+    x2.fillStyle = '#111'; x2.fillRect(0, 0, cv.width, cv.height); x2.font = '14px sans-serif'; x2.textBaseline = 'middle';
+    renderer.setSize(TW, TH); cam.aspect = TW / TH; cam.updateProjectionMatrix();
+    const tAt = JSON.parse(q.get('tat') || '{}');
+    for (let i = 0; i < ids.length; i++) {
+      const c = CASES.find(x => x.id === ids[i]); const T = tAt[c.id] ?? +(q.get('t') || 0.5);
+      cam.position.set(0, 1.2, c.mod === 'storm' && /Tornado|Cloud|Sandstorm|Ultimate/.test(c.fn) ? 7 : 5.5); cam.lookAt(0, 1, 0);
+      for (let s = 0; s < sets.length; s++) {
+        let o = null; try { o = await make(sets[s], c); for (let t = DT; t <= T + 1e-6; t += DT) if (!step(c, o, t, DT)) break; renderer.render(scene, cam); finish(); } catch (e) { console.warn(e); }
+        const X = (i % cols) * TW * sets.length + s * TW, Y = Math.floor(i / cols) * (TH + lab);
+        x2.drawImage(renderer.domElement, X, Y + lab);
+        const LB = q.get('labels') ? q.get('labels').split(',') : ['精美版', '快速版']; x2.fillStyle = ['#9fd0ff', '#ffd27a', '#b8f0c0'][s % 3]; x2.fillText(LB[s] + (s ? '' : '｜' + c.name), X + 4, Y + lab / 2);
+        if (o) kill(o);
+      }
+    }
+    out.url = cv.toDataURL('image/jpeg', 0.86);
+  }
+} catch (e) { out.err = String(e && e.stack || e); }
+window.__out = out; window.__ready = true;
+</script></body></html>

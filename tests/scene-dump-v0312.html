@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>程式場景三角形匯出（V0.3.12 稽核）</title></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+// 程式產生的場景（森林 fx3d/forest2.js、城門 fx3d/town.js buildGate）沒有 glb 可以給 scene_realism.py／coplanar_fix.py 檢查 →
+//   在瀏覽器裡建出來，把每個網格（含 InstancedMesh 每一個實例）的世界座標三角形匯出成 scene_realism 的 parts.json 格式（tests/scene-dump-v0312.js 存檔）。
+// 網址參數：?s=forest|gate&d=0..3（畫質 detail）
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search), S = q.get('s') || 'forest', D = +(q.get('d') || 2);
+const sc = new THREE.Scene(), ren = new THREE.WebGLRenderer(); ren.setSize(64, 64);
+if (S === 'forest') { const { buildForest } = await import('../fx3d/forest2.js'); const F = buildForest(sc, { mobile: D <= 1, renderer: ren, seed: 12345, detail: D, base: './nothing/' }); await F.ready; F.update(1 / 60, 3); }
+else { const { buildGate } = await import('../fx3d/town.js'); const G = buildGate({ createAvatar: null, mobile: D <= 1, z: 3, detail: D }); sc.add(G.root); }
+sc.updateMatrixWorld(true);
+const parts = []; const m4 = new THREE.Matrix4(), mw = new THREE.Matrix4(), v = new THREE.Vector3();
+sc.traverse(o => {
+  if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
+  const nm = (o.parent && o.parent.name ? o.parent.name + '/' : '') + (o.name || o.type) + '@' + o.id;
+  // forest2 glowMesh 的地上光圈（InstancedBufferGeometry＋iPos／iSize，平放）：在 shader 裡擺位置 → 這裡照 shader 的公式展開
+  if (o.geometry.isInstancedBufferGeometry && o.geometry.attributes.iPos && o.material.polygonOffset) {
+    const g = o.geometry, P0 = g.attributes.position, IP = g.attributes.iPos, IS = g.attributes.iSize, I = g.index.array;
+    for (let k = 0; k < g.instanceCount; k++) { const T = new Float32Array(I.length * 3);
+      for (let t = 0; t < I.length; t++) { const i = I[t]; v.set(IP.getX(k) + P0.getX(i) * IS.getX(k), IP.getY(k), IP.getZ(k) - P0.getY(i) * IS.getX(k)).applyMatrix4(o.matrixWorld); T.set([v.x, v.y, v.z], t * 3); }
+      const b = new Uint8Array(T.buffer); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      parts.push({ node: nm + '#pool' + k, mat: 'glowPool', b64: btoa(s) }); }
+    return; }
+  if (o.geometry.isInstancedBufferGeometry) return;   // 其他 shader 自己擺位置的（對著鏡頭的光暈卡片）：靜態幾何沒有意義，不匯出
+  const g = o.geometry, P = g.attributes.position, I = g.index ? g.index.array : null, nt = I ? I.length / 3 : P.count / 3;
+  const mats = Array.isArray(o.material) ? o.material : [o.material];
+  const matName = (mats[0] && (mats[0].name || mats[0].type)) + (mats[0] && mats[0].transparent ? ':transparent' : '') + (mats[0] && mats[0].depthWrite === false ? ':nodepth' : '');
+  const inst = o.isInstancedMesh ? o.count : 1;
+  for (let k = 0; k < inst; k++) {
+    if (o.isInstancedMesh) { o.getMatrixAt(k, m4); mw.multiplyMatrices(o.matrixWorld, m4); } else mw.copy(o.matrixWorld);
+    const T = new Float32Array(nt * 9);
+    for (let t = 0; t < nt; t++) for (let c = 0; c < 3; c++) { const i = I ? I[t * 3 + c] : t * 3 + c; v.fromBufferAttribute(P, i).applyMatrix4(mw); T.set([v.x, v.y, v.z], t * 9 + c * 3); }
+    const b = new Uint8Array(T.buffer); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    parts.push({ node: nm + (o.isInstancedMesh ? '#' + k : ''), mat: matName, b64: btoa(s) });
+  }
+});
+window.dump = { scene: S, detail: D, parts }; window.done = true;
+</script></body></html>

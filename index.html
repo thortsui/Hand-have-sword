@@ -127,7 +127,13 @@ body.vr #flipBtn{display:none}
 #tBtns button{width:100%;min-height:54px;font-size:19px;letter-spacing:.12em;opacity:0;transform:translateY(40px) scale(.96);transition:opacity .7s,transform .9s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #tBtns button.sub{min-height:44px;font-size:15px;width:72%;background:rgba(20,16,12,.72);color:#f0e4c8;border-color:rgba(200,168,96,.6)}
 #title.btns #tBtns button{opacity:1;transform:none;animation:tFloat 3.2s ease-in-out infinite}
-#title.btns #tBtns button:nth-child(2){transition-delay:.18s;animation-delay:-1s}#title.btns #tBtns button:nth-child(3){transition-delay:.36s;animation-delay:-2s}
+#title.btns #tBtns button:nth-child(2){transition-delay:.18s;animation-delay:-1s}#title.btns #tBtns button:nth-child(3){transition-delay:.36s;animation-delay:-2s}#title.btns #tBtns button:nth-child(5){transition-delay:.54s;animation-delay:-.5s}
+/* V0.3.12 練習場（實心）＋設定；鏡頭模式右上角的技能速查表（可開關） */
+#prPick{z-index:5}#prMsg{color:#ffd6c0;min-height:1em}
+#skMini{position:fixed;top:calc(34px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));z-index:3;width:min(44vw,250px);max-height:calc(100vh - 150px);overflow-y:auto;box-sizing:border-box;background:rgba(14,12,10,.72);border:1px solid var(--line);border-radius:3px;color:var(--ink);font-size:12px;line-height:1.45;padding:6px 8px;pointer-events:none}
+#skMini[hidden]{display:none}#skMini h4{margin:0 0 3px;font-size:12px;color:var(--gold);font-weight:700}#skMini div{margin:0 0 4px}#skMini b{color:#fff2d0;font-weight:600}
+.gestRow{display:flex;align-items:center;gap:8px;margin:4px 0;text-align:left}.gestRow span{flex:1;font-size:14px}.gestRow select{font:inherit;font-size:14px;min-height:34px;max-width:52%;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px}
+#gestMsg .e{color:#ff9a8a}#gestMsg .w{color:#ffd88a}#gestMsg{font-size:13px;text-align:left;margin:6px 0}
 @keyframes tFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #title.go #tBtns{visibility:hidden}
 /* V0.3.10 畫質（模型面數）：開始畫面左下角＋設定分頁，同一套元件（qualUI） */
@@ -247,7 +253,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.11","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.11","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.11","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.11","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.11","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.11","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.11","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.11","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.11","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.11","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.11","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.11","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.11","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.11","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.11","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.11","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.11","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.11","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.11","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.11","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.11","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.11","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.11","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.11","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.11","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.11","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.11","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.11","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.11","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.11","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.11"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.12","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.12","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.12","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.12","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.12","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.12","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.12","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.12","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.12","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.12","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.12","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.12","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.12","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.12","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.12","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.12","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.12","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.12","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.12","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.12","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.12","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.12","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.12","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.12","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.12","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.12","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.12","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.12","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.12","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.12","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.12","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.12","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.12","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.12","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.12","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.12","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.12","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.12","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.12","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.12","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.12","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.12","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.12"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -256,7 +262,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.11 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.12 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -274,7 +280,15 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tTest" class="sub">測試場</button></div><div id="tQual" class="qual"></div></div>
+<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="prPick" class="sheet" hidden>
+  <h1>練習場</h1>
+  <p class="hint">選一個地方練習手勢和招式。</p>
+  <div class="btns modes"><button id="prCam" class="mode primary"><b>鏡頭模式</b><small>手機立在前方練手勢，右上角有技能表</small></button><button id="prForest" class="mode"><b>森林模式</b><small>黃昏森林裡打怪；裡面可以切換成 AR（鏡頭實景＋怪物）</small></button></div>
+  <div class="links"><button id="prMore" class="sub">其他模式</button><button id="prBack" class="sub">返回</button></div>
+  <div id="prMsg" class="hint"></div>
+</div>
+<div id="skMini" hidden></div>
 <div id="tFade"></div>
 <div id="phoneHud" hidden></div>
 <div id="toast" hidden></div>
@@ -333,6 +347,11 @@ body.monster.ar #ver:not(.new){display:none}
     <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>畫質（模型面數）</b><br><small>畫質越高，人物、怪物、街道、森林的模型越精細，也越吃效能。預設「低」；選中／高／極高會先下載那一級的模型（顯示大小），下載過的存在手機裡，下次不用再下載。</small><div id="setQual" class="qual" style="margin-top:6px"></div></span></div>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
+    <h3>手勢</h3>
+    <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢都可以換成別的手勢（張開、握拳是基本動作，不能換）。設定存在這支手機裡。</p>
+    <div id="gestList"></div>
+    <div id="gestMsg"></div>
+    <div class="qBtns" style="display:flex;gap:8px;flex-wrap:wrap"><button id="gestSave" class="primary">儲存手勢</button><button id="gestReset" class="sub">一鍵還原預設</button></div>
     <h3>舒適與無障礙</h3>
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setShake"><span><b>畫面震動</b><br><small>爆炸、受傷時鏡頭會晃。容易暈就關掉。</small></span></label>
@@ -375,7 +394,7 @@ body.monster.ar #ver:not(.new){display:none}
   <div id="tutText"></div>
   <div id="tutNav"><button id="tutPrev" aria-label="上一頁"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button><span id="tutPg"></span><button id="tutNext" aria-label="下一頁"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
-<div id="phoneCtl" hidden><button id="tutBtn">教學</button><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="gyroBtn">陀螺儀：關</button><button id="endBtn">結束</button></div>
+<div id="phoneCtl" hidden><button id="tutBtn">教學</button><button id="skBtn2">技能表</button><button id="flipBtn">切換鏡頭</button><button id="gyroBtn">陀螺儀：關</button><button id="arTglBtn" hidden>AR：關</button><button id="skMiniBtn" hidden>右上技能表：開</button><button id="endBtn">結束</button></div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -389,7 +408,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.11';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.12';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -421,6 +440,10 @@ const QUAL_LV = ['low', 'mid', 'high', 'ultra'], QUAL_NAME = { low: '低', mid: 
 const QUAL = (() => { const q = new URLSearchParams(location.search).get('q'); return QUAL_LV.includes(q) ? q : (QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'); })();
 const QLV = QUAL_LV.indexOf(QUAL);   // 0 低、1 中、2 高、3 極高（森林 detail 用）
 const LODP = import('./fx3d/lod.js?v=' + APP_VER).catch(e => { console.warn('lod.js 載入失敗，模型一律用原檔', e); return null; });
+// 2026-12-14 動漫風格 C（畫質低／中，fx3d/animec.js）：道具（劍…）換 toon 兩階平塗；模組還沒到就先排隊，到了再換。高／極高不載、不換
+const ACQ = []; let ACM = null;
+function acProp(o, made = new Map(), done) { if (QLV > 1 || !o) return o; const go = () => { ACM.toonize(o, { made }); if (done) done(made); }; if (ACM) go(); else ACQ.push(go); return o; }
+if (QLV <= 1) import('./fx3d/animec.js?v=' + APP_VER).then(m => { ACM = m; for (const go of ACQ.splice(0)) go(); }).catch(e => console.warn('animec.js', e));
 const FT_TITLE = '"Noto Serif TC","Songti TC",serif', FT_BODY = 'system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif';   // 畫布字也只用這兩種字體角色（標題襯線、內文黑體）
 var TITLE = null;   // V0.3.0 開場動畫（初始化在檔案最後面；var：前面的函式先用到也不會出錯）
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, stencil: true, powerPreference: 'high-performance' });   // stencil：模板圖層（手背朝鏡頭時，火球不畫在手的範圍）
@@ -687,7 +710,7 @@ function selectSword(i) {
   swordIdx = (i + SWORDS.length) % SWORDS.length;
   const def = SWORDS[swordIdx];
   if (model) sword.remove(model.root);
-  model = models[def.id] || (models[def.id] = buildModel(def));
+  model = models[def.id] || (models[def.id] = buildModel(def)); if (!model.ac) { model.ac = 1; const M_ = model; acProp(M_.root, new Map(), made => { M_.mats = M_.mats.map(m => made.get(m) || m); }); }   // 動漫風格 C：劍換平塗（消散時改 opacity 的 mats 一起換）
   sword.add(model.root);
   bladeL = def.blade.len;
   U.map.value = runeTexture(def.seed);
@@ -1182,6 +1205,7 @@ function updG(g, h, dt, i = -1) {
   }
   g.lostT = 0;
   const c = classify(h, g) || { fist: false, sword: false, open: false, fistE: 0, swordE: 0, openE: 0 };
+  if (GREV && c.pe) c.pe = gestPe(c.pe);   // V0.3.12 換手勢：實際手勢 → 角色
   g.raw = c;
   // V0.1.20 左右手（決定法線哪一面是掌心）：手往後仰時 MediaPipe 常把右手認成左手（3D 測試手後仰 30° 有 3/4 認錯），掌心、手背就整個翻過來（元素球跑到手背那面）。
   //   改成「記住這隻手是左手還是右手」：剛出現 0.4 秒內很快決定，之後要連續約 1.5 秒都說反了才會改；每幀的證據＝模型的左右手標籤＋手指往哪一面彎（手指總是往掌心那面彎）
@@ -1480,6 +1504,34 @@ const FINGER_TABLE = [
   ['v', [0, 1, 1, 0, 0]], ['ok', [0.5, 0.5, 1, 1, 1]], ['pinky', [0, 0, 0, 0, 1]], ['ring', [0, 0, 0, 1, 1]],
 ];
 const POSE_NAME = { open: '張開', fist: '握拳', sword: '火訣', point: '比一', v: 'YA', thumb: '風訣', rock: '雷訣', thumbdown: '倒讚', gun: '手槍', three: '三', four: '四', call: '土訣', ok: 'OK', pinky: '小指', ring: '無名指＋小指', mr: '冰訣', none: '—' };
+// ---------- V0.3.12 換手勢（使用者：「增加自訂手勢功能 能把不同的法術換手勢」）----------
+// 遊戲裡的招式都用「角色」寫（火訣＝sword、冰訣＝mr…、數字 1／3／4＝point／three／four、手槍＝gun）。玩家可以把每個角色換成別的「實際手勢」：
+//   辨識器照樣認實際手勢（classify 不動），認完在 updG 裡把實際手勢換成角色（gestPe）；被換走的原手勢沒有角色用 → 當作沒有手勢。
+//   張開、握拳是拔劍、放招、引爆的基本動作，不能換。存在手機本機 localStorage 'runeGestures'（{ 角色: 實際手勢 }），沒設定＝跟以前完全一樣。
+const GEST_ROLES = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun'];
+const GEST_ROLE_NAME = { sword: '火訣（火系起手式）', mr: '冰訣（冰系起手式）', rock: '雷訣（雷系起手式）', thumb: '風訣（風系起手式）', call: '土訣（土系起手式）', point: '數字 1（比一）', three: '數字 3（三）', four: '數字 4（四）', gun: '手槍（上膛）' };
+const GEST_PHYS = { sword: '食指＋中指併攏', mr: '中指＋無名指', rock: '食指＋小指', thumb: '比讚', call: '拇指＋小指', point: '比一', three: '三（食中無名）', four: '四（拇指收起）', gun: '手槍（拇指＋食指）', v: 'YA（食中分開）', ok: 'OK', ring: '無名指＋小指', pinky: '只伸小指', thumbdown: '倒讚' };
+// 可以選的實際手勢：YA、無名指＋小指不給選——3D 手實測（tests/gesture-remap-test.js）換上去 0/4，都被認成火訣（食指＋中指，手指組合太像）
+const GEST_PICK = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun', 'ok', 'pinky', 'thumbdown'];
+const GEST_BASE_NAME = { ...POSE_NAME };
+const GMAP = {};   // 角色 → 實際手勢（只存有換的）
+let GREV = null;   // 實際手勢 → 角色（'none'＝原手勢被換走、沒人用）；null＝都沒換
+function gestLoad() { try { const j = JSON.parse(localStorage.getItem('runeGestures') || '{}'); for (const r of GEST_ROLES) if (j[r] && GEST_PICK.includes(j[r])) GMAP[r] = j[r]; } catch (e) {} }
+// 檢查一組設定：err＝不能存（兩個角色用同一個手勢），warn＝可以存但容易認錯（手指組合一樣、或 3D 手實測常混淆）
+const GEST_CONFUSE = [['thumb', 'thumbdown'], ['sword', 'mr'], ['three', 'mr'], ['rock', 'point'], ['four', 'open'], ['pinky', 'call'], ['pinky', 'fist'], ['point', 'gun']];   // 只伸小指：實測換上去 2/4（常被認成握拳）
+function gestCheck(map) {
+  const err = [], warn = [], by = {};
+  for (const r of GEST_ROLES) { const p = map[r] || r; (by[p] = by[p] || []).push(r); }
+  for (const [p, rs] of Object.entries(by)) if (rs.length > 1) err.push(`${rs.map(r => GEST_ROLE_NAME[r].replace(/（.*/, '')).join('、')} 都用「${GEST_PHYS[p]}」，請換成不同的手勢`);
+  const live = new Set([...Object.keys(by), 'open', 'fist']), moved = new Set(GEST_ROLES.filter(r => map[r] && map[r] !== r).map(r => map[r]));   // 預設的組合不提醒（已經上線測過）
+  for (const [a, b] of GEST_CONFUSE) if (live.has(a) && live.has(b) && (moved.has(a) || moved.has(b))) warn.push(`「${GEST_PHYS[a] || POSE_NAME[a]}」和「${GEST_PHYS[b] || POSE_NAME[b]}」很像，容易認錯`);
+  return { err, warn };
+}
+function gestApplyNames() {
+  for (const r of GEST_ROLES) POSE_NAME[r] = GEST_BASE_NAME[r];
+  for (const [r, p] of Object.entries(GMAP)) if (p !== r) POSE_NAME[r] = GEST_BASE_NAME[r] + '（' + GEST_PHYS[p] + '）';
+}
+gestLoad(); gestApplyNames();
 // 技能表：想加新技能，在這裡加一行（seq = 手勢順序；kind：orb 元素球、nova 原地爆炎、meteor 隕石；el：0 火 1 冰 2 雷）
 // 同一系的魔法都用同一個起手式：火＝火訣（V0.1.22 使用者要求把劍指改名，手勢不變）、冰＝中指＋無名指、雷＝搖滾（食指＋小指）、風＝讚、土＝六（拇指＋小指）
 // （原本冰＝中指＋無名指、風＝讚、土＝只比小指：3D 手部模型實測 MediaPipe 常把這三個認成劍指、握拳、比一，2026-11-30 換成認得準的手勢）
@@ -1599,6 +1651,22 @@ const SKILLS = [
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
 // 沒有任何招式用到的手勢不判斷（不然會把相近的手勢搶走、打斷連招）
 const POSE_ON = new Set(['point', 'gun', ...SKILLS.flatMap(sk => sk.seq)]);
+const POSE_ON0 = [...POSE_ON];
+// V0.3.12 換手勢：換上去的實際手勢要打開辨識；建好「實際手勢 → 角色」對照表
+function gestApply() {
+  POSE_ON.clear(); for (const p of POSE_ON0) POSE_ON.add(p);
+  const pairs = Object.entries(GMAP).filter(([r, p]) => p !== r);
+  if (!pairs.length) { GREV = null; gestApplyNames(); return; }
+  GREV = new Map(); for (const r of GEST_ROLES) { const p = GMAP[r] || r; GREV.set(p, r); POSE_ON.add(p); }
+  for (const r of GEST_ROLES) if (!GREV.has(r)) GREV.set(r, 'none');
+  gestApplyNames();
+}
+function gestPe(pe) {   // 辨識器的分數（實際手勢）→ 角色的分數
+  if (!GREV || !pe) return pe; const o = {};
+  for (const p in pe) { const r = GREV.has(p) ? GREV.get(p) : p; if (r === 'none') continue; if (!(o[r] >= pe[p])) o[r] = pe[p]; }
+  return o;
+}
+gestApply();
 const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
 const EL = [
   { name: '火', sh: [[0.3, 0.02, 0], [0.95, 0.26, 0.02], [1, 0.62, 0.15], [1, 0.93, 0.7]], pt: [[1, 0.92, 0.65], [1, 0.5, 0.1], [0.7, 0.12, 0.02], [0.2, 0.02, 0]], em: [1, 0.7, 0.3], glow: 0xff5a10, smoke: [0.07, 0.06, 0.055], sA: 0.28, sO: 0.8 },
@@ -2120,7 +2188,12 @@ const FX_OLD = FX_STYLE === 'old', FX_CLASSIC = FX_STYLE === 'classic' || FX_STY
 const FX_BASE = FX_OLD ? './old/V0.1.26/fx3d/' : '';
 // V0.3.1（使用者：特效換成更好的、更符合整體環境；1 號＝改良現在的、2 號＝全新風格）：fx1＝精緻寫實版、fx2＝暗黑符文版（fx3d/fx1/、fx3d/fx2/，介面跟 classic 一樣；概念圖 assets/concept/fx-v1/）
 const FX_DIR = FX_CLASSIC ? FX_STYLE : '';
-const fxPath = n => FX_BASE ? `${FX_BASE}${n}.js` : (FX_DIR && ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'].includes(n) ? `./fx3d/${FX_DIR}/${n}.js` : `./fx3d/${n}.js`);
+// 2026-12-14 快速版特效（使用者：「特效也需要有獨立的（為了能快速玩）」）：畫質低、中 → 招式特效全部改用 fx3d/fxq/（動漫平塗、只用 MeshBasicMaterial、全部共用一支著色器、不用預熱；配色跟精美版同一張表 fx3d/fxpalette.js）
+//   高、極高 → 照舊用上面「招式特效風格」選的精美版。舊版原樣（old）不受影響。網址 ?fxq=1／?fxq=0 強制開關（測試用）。判定、傷害、時間軸都在遊戲這邊，只換畫面
+const FXQ_ON = (() => { const v = new URLSearchParams(location.search).get('fxq'); return v === '1' ? true : v === '0' ? false : !FX_OLD && (QUAL === 'low' || QUAL === 'mid'); })();
+const FXQ_MODS = ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm', 'stance', 'seal', 'dome'];
+globalThis.__fxStyle = FX_STYLE;   // 快速版的配色跟著這裡選的精美風格（classic／fx1／fx2 各一張表，fx3d/fxpalette.js PALS；其他風格用 classic）
+const fxPath = n => FXQ_ON && FXQ_MODS.includes(n) ? `./fx3d/fxq/${n}.js` : FX_BASE ? `${FX_BASE}${n}.js` : (FX_DIR && ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'].includes(n) ? `./fx3d/${FX_DIR}/${n}.js` : `./fx3d/${n}.js`);
 // V0.1.25 寫實怪物模型：新的 8 種（monsters2.js）、原本的 5 種（monsters1.js）；載不到就用舊的程式模型
 const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];   // V0.1.28 PM：骷髏士兵、中式殭屍
 let MON2 = null, MON1 = null, FOREST2 = null, GLBMON = null;
@@ -4633,7 +4706,7 @@ function updatePatch(hands, raw) {   // raw：還沒平滑的關節（跟這一�
 // ---------- 音效 ----------
 let actx = null, hum = null;
 function initAudio() {
-  if (actx) { actx.resume(); return; }
+  if (actx) { const p = actx.resume(); if (p && p.catch) p.catch(e => console.debug('音效 resume 被拒絕（iPhone 常見，不影響遊戲）', e)); return; }
   try {
     actx = new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
@@ -5432,7 +5505,7 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
       : '無法啟動：' + (e.message || e));
   } finally { clearInterval(progT); camStarting = false; for (const b of all) b.disabled = false; btn.innerHTML = label; }
 }
-camBtn.onclick = () => startCamMode(false);
+camBtn.onclick = async () => { await startCamMode(false); prAfter(); };   // V0.3.12：鏡頭模式右上角技能表（prAfter）
 $('arBtn').onclick = () => { $('arPick').hidden = false; $('panel').hidden = true; };   // V0.1.25（使用者）：進 AR 先問要不要開 VR 視角
 $('arFlat').onclick = () => { $('arPick').hidden = true; $('panel').hidden = false; VR.arPass = false; startCamMode(true, true); };
 $('arCancel').onclick = () => { $('arPick').hidden = true; $('panel').hidden = false; };
@@ -8701,6 +8774,7 @@ function toPreview() {
   $('panel').hidden = false; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
   if (TITLE && TITLE.use && !TITLE.test) { $('panel').hidden = true; titleShow(); }   // V0.3.0：回到開場選單（從測試場進去的才回舊選單）
   hud.visible = false; showHands(false); armLabel();
+  prLeave();   // V0.3.12 練習場：結束後回練習場選單；收起鏡頭模式的技能表、AR 切換鈕
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）：直式主選單的劍縮小 30%、往上移，不再穿過標題「符文劍」（最終審核 S15）
 function preview(t, full) {
@@ -8892,6 +8966,10 @@ const HP = {   // f：食、中、無名、小指的伸直度；sp：張開程�
   four: { f: [1, 1, 1, 1], sp: 0.3, ta: 1.25, te: 0.6, rot: 0 }, call: { f: [0, 0, 0, 1], sp: 0.4, ta: -1.0, te: 1, rot: 0 },
   thumb: { f: [0, 0, 0, 0], sp: 0, ta: -0.1, te: 1, rot: 0, tu: 1 },   // tu：1＝畫成標準的比讚（側面握拳、拇指朝上，見 drawThumbUp）
 };
+// V0.3.12 換手勢：示範動畫畫「實際要比的手勢」
+const HP0 = { ...HP, v: { f: [1, 1, 0, 0], sp: 1.2, ta: 1.2, te: 0.55, rot: 0 } };
+function gestHP() { for (const r of GEST_ROLES) HP[r] = HP0[(GMAP[r] && GMAP[r] !== r) ? GMAP[r] : r]; }
+gestHP();
 const lerpP = (a, b, u) => ({ f: a.f.map((v, i) => v + (b.f[i] - v) * u), sp: a.sp + (b.sp - a.sp) * u, ta: a.ta + (b.ta - a.ta) * u, te: a.te + (b.te - a.te) * u, rot: a.rot + (b.rot - a.rot) * u, tu: (a.tu || 0) + ((b.tu || 0) - (a.tu || 0)) * u });
 const FB = [-24, -8, 8, 24], FL = [58, 64, 58, 46], SEGR = [0.45, 0.3, 0.25], CURL = [1.5, 1.7, 1.2], FSP = [-0.13, -0.04, 0.05, 0.14];
 // 手的各點（手的座標：手心中心 0,0，y 朝下）
@@ -9117,7 +9195,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; return; }
+  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; gestUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -9297,6 +9375,7 @@ function bookBuild() {
     eg.material = em; eg.visible = false; body.add(eg); }
   body.rotation.x = -0.42;   // 上緣往後倒：像攤開拿在肚子前面往下看
   g.traverse(o => { o.frustumCulled = false; }); g.visible = false; scene.add(g);
+  acProp(g);   // 動漫風格 C（畫質低／中）：書皮、金角換平塗（書頁本來就是 MeshBasic，不動）
 }
 function bookRedraw() { const a = BOOK.cur; bookDrawL(BOOK.cv[a], BOOK.page); BOOK.tex[a].needsUpdate = true; bookDrawR(BOOK.cv[a + 1], BOOK.page, BOOK.t); BOOK.tex[a + 1].needsUpdate = true; }
 // 森林模式（V0.1.3 起）：書是森林裡真的一本書，放在玩家前面（V0.1.7：以鏡頭為球心、半徑是 V0.1.6 的兩倍——離身體 2.4 公尺、離地約 22 公分，書頁 45 度面向玩家）；
@@ -9503,6 +9582,72 @@ function qualUI(root, inTitle) {
   for (const ev of ['pointerdown', 'click', 'touchstart']) root.addEventListener(ev, e => e.stopPropagation());   // 開始畫面：點選單不要算成點畫面
 }
 qualUI($('tQual'), true); qualUI($('setQual'), false);
+// ---------- V0.3.12 設定裡的「手勢」：每個角色選一個實際手勢；兩個角色同一個手勢＝衝突（不能存），很像的手勢＝提醒 ----------
+let GEST_EDIT = {};
+function gestUI() {
+  GEST_EDIT = { ...GMAP }; const box = $('gestList'); box.innerHTML = '';
+  for (const r of GEST_ROLES) {
+    const row = document.createElement('label'), sp = document.createElement('span'), sel = document.createElement('select'); row.className = 'gestRow'; sp.textContent = GEST_ROLE_NAME[r]; sel.dataset.r = r;
+    for (const p of GEST_PICK) { const o = document.createElement('option'); o.value = p; o.textContent = GEST_PHYS[p] + (p === r ? '（預設）' : ''); sel.appendChild(o); }
+    sel.value = GEST_EDIT[r] || r; sel.onchange = () => { if (sel.value === r) delete GEST_EDIT[r]; else GEST_EDIT[r] = sel.value; gestMsgShow(); };
+    row.append(sp, sel); box.appendChild(row);
+  }
+  gestMsgShow();
+}
+function gestMsgShow(extra) {
+  const { err, warn } = gestCheck(GEST_EDIT), esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  $('gestMsg').innerHTML = [...err.map(t => `<div class="e">衝突：${esc(t)}</div>`), ...warn.map(t => `<div class="w">提醒：${esc(t)}</div>`), extra ? `<div>${esc(extra)}</div>` : ''].join('');
+  $('gestSave').disabled = err.length > 0; return err;
+}
+function gestCommit(map, note) {
+  for (const k of Object.keys(GMAP)) delete GMAP[k]; Object.assign(GMAP, map);
+  try { if (Object.keys(GMAP).length) localStorage.setItem('runeGestures', JSON.stringify(GMAP)); else localStorage.removeItem('runeGestures'); } catch (e) {}
+  gestApply(); gestHP(); if (!$('skMini').hidden) skMiniRender(); gestUI(); gestMsgShow(note);
+}
+$('gestSave').onclick = () => { if (gestMsgShow().length) return; gestCommit({ ...GEST_EDIT }, '已儲存。'); };
+$('gestReset').onclick = () => gestCommit({}, '已還原成預設手勢。');
+// ---------- V0.3.12 鏡頭模式右上角的技能速查表（開關記在 localStorage 'runeSkMini'，預設開） ----------
+let SKMINI_ON = true; try { SKMINI_ON = localStorage.getItem('runeSkMini') !== '0'; } catch (e) {}
+function skMiniRender() {
+  const P = p => PN(p), seqTxt = k => k.split('').map(d => P(NUMG[d])).join('→');
+  $('skMini').innerHTML = `<h4>起手式</h4><div>${[0, 1, 2, 3, 4].map(e => `<b>${EL_NAME[e]}</b> ${P(START[e])}`).join('<br>')}</div>`
+    + `<h4>起手式之後</h4><div>張開＝${'球'}<br>${P('fist')}→張開＝原地爆<br>${Object.entries(NUM_BASE).map(([k, b]) => `${seqTxt(k)}→張開＝${b[2]}`).join('<br>')}</div>`
+    + `<h4>其他</h4><div>兩個起手式→張開＝融合<br>起手式→${P('gun')}＝上膛，${P('point')}＝開槍</div>`;
+}
+function skMiniSet(on) { SKMINI_ON = on; try { localStorage.setItem('runeSkMini', on ? '1' : '0'); } catch (e) {} skMiniShow(); }
+function skMiniShow() { const cam = mode === 'phone' && !MON.on; $('skMiniBtn').hidden = !cam; $('skMiniBtn').textContent = '右上技能表：' + (SKMINI_ON ? '開' : '關'); if (cam && SKMINI_ON) skMiniRender(); $('skMini').hidden = !(cam && SKMINI_ON); }
+$('skMiniBtn').onclick = () => skMiniSet(!SKMINI_ON);
+// ---------- V0.3.12 練習場：先選「鏡頭模式」或「森林模式」；森林裡可以切換成 AR（鏡頭實景＋怪物） ----------
+var PRACTICE = { pick: false, kind: null, switching: false };
+function prShow(m) { $('panel').hidden = true; $('prPick').hidden = false; $('prMsg').textContent = m || ''; }
+function prAfter() {   // 模式開好（或失敗）之後
+  if (PRACTICE.pick && mode !== 'phone') { prShow($('msg').textContent || ''); return; }
+  skMiniShow();
+  const forest = PRACTICE.kind === 'forest' && mode === 'phone' && MON.on && MON.vr; $('arTglBtn').hidden = !forest; $('arTglBtn').textContent = 'AR：' + (VR.arPass ? '開' : '關');
+}
+function prLeave() {
+  $('skMini').hidden = $('skMiniBtn').hidden = $('arTglBtn').hidden = true;
+  if (PRACTICE.pick && TITLE && TITLE.test) { $('panel').hidden = true; if (!PRACTICE.switching) { PRACTICE.kind = null; prShow(); } }
+}
+async function prStart(kind) {
+  if (camStarting) return; PRACTICE.kind = kind; $('prPick').hidden = true; $('prMsg').textContent = '';
+  if (kind === 'cam') await startCamMode(false);
+  else { VR.arPass = false; if (GYRO.want) gyroStart(); await startCamMode(true, true, true); }
+  prAfter();
+}
+$('prCam').onclick = () => prStart('cam');
+$('prForest').onclick = () => prStart('forest');
+$('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
+$('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
+$('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 用後鏡頭當背景），所以結束再用另一種方式開；怪物波數會重來
+  if (camStarting) return; const want = !VR.arPass; PRACTICE.switching = true;
+  stopCam(); video.hidden = true; toast(''); toPreview();
+  VR.arPass = want;
+  if (want && MOBILE) { GYRO.want = true; try { localStorage.setItem('runeGyro', '1'); } catch (e) {} $('gyroBtn').textContent = '陀螺儀：開'; GYRO.ly = null; gyroStart(); }   // 跟「AR 對外模式 → VR 視角」一樣（要在點擊裡呼叫）
+  else if (GYRO.want) gyroStart();
+  try { await startCamMode(true, true, true); } finally { PRACTICE.switching = false; }
+  prAfter(); if (mode === 'phone') toast(want ? '已切換成 AR：鏡頭實景＋怪物' : '已切換回森林', 2500);
+};
 LODP.then(L => { if (L) setTimeout(() => L.prune().catch(() => {}), 30000); });   // 快取裡換版前的舊模型檔：開頁 30 秒後清掉（不搶載入）
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------
@@ -9839,7 +9984,8 @@ function coopSwordTouch(y) {
     }
   };
   $('tCoop').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; $('coopBtn').click(); };
-  $('tTest').onclick = () => { if (TITLE.busy) return; TITLE.test = true; TITLE.on = false; tEl.hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; renderer.setClearColor(0x000000, 0); toPreview(); };
+  $('tTest').onclick = () => { if (TITLE.busy) return; TITLE.test = true; TITLE.on = false; tEl.hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; renderer.setClearColor(0x000000, 0); PRACTICE.pick = true; toPreview(); };   // V0.3.12 練習場：toPreview → prLeave 顯示「鏡頭／森林」選單
+  $('tSet').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; openSkills('set'); };   // V0.3.12 設定（畫質、特效、手勢）；關閉回開場
   $('panelBack').onclick = () => { titleShow(); };
 }
 window.__runeOK = true;

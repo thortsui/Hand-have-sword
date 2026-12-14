@@ -276,10 +276,18 @@ def splice(orig_path, temp_path, out_path, log=print, tol=0.03):
             log("  !! 包圍盒差 %.1f%%，保留原樣：%s" % (dev * 100, node.get("name"))); nkeep += len(mesh["primitives"]); continue
         newp = []
         ok = True
+        used_t = {}     # V0.3.12 稽核修：同材質的第二個以後的 primitive（Blender 匯入時已經跟第一個合併成同一份）→ 退化三角形，不再重複塞同一份幾何
         for p in mesh["primitives"]:
             tp = tprims.get(omat(p))
             if p.get("mode", 4) != 4 or tp is None or "indices" not in tp or any(k not in tp["attributes"] for k in p["attributes"]) or p.get("targets"):
                 ok = False; break
+            if omat(p) in used_t:
+                first = used_t[omat(p)]
+                data = struct.pack("<3H", 0, 0, 0) + b"\0\0"
+                bvdata.append(data); j["bufferViews"].append({"buffer": 0, "byteLength": 6, "target": 34963})
+                j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5123, "count": 3, "type": "SCALAR", "min": [0], "max": [0]})
+                newp.append({"attributes": dict(first["attributes"]), "indices": len(j["accessors"]) - 1})
+                continue
             np_ = {"attributes": {}}
             for k in list(p["attributes"].keys()):
                 tai = tp["attributes"][k]
@@ -299,7 +307,7 @@ def splice(orig_path, temp_path, out_path, log=print, tol=0.03):
             bvdata.append(data); j["bufferViews"].append({"buffer": 0, "byteLength": len(data), "target": 34963})
             ia["bufferView"] = len(j["bufferViews"]) - 1
             j["accessors"].append(ia); np_["indices"] = len(j["accessors"]) - 1
-            newp.append(np_)
+            newp.append(np_); used_t[omat(p)] = np_
         if not ok:
             log("  !! primitive 對不上，保留原樣：%s" % node.get("name")); nkeep += len(mesh["primitives"]); continue
         for p, np_ in zip(mesh["primitives"], newp):
@@ -812,6 +820,11 @@ def level_files(all_chars=False):
                 pt = os.path.join(MODELS, key + "_toon_" + lv + ".glb")
                 if os.path.exists(pt):
                     p = pt
+            # 場景、道具、怪物的 低／中 優先用動漫風格 C（make_anime_c.py 產生的 <key>_ac_l／_ac_m，2026-12-14 使用者：低、中＝動漫場景）
+            if cat != "char" and lv in "lm":
+                pa = os.path.join(MODELS, key + "_ac_" + lv + ".glb")
+                if os.path.exists(pa):
+                    p = pa
             if os.path.exists(p):
                 row[lv] = p
         res.append((key, cat, row))
@@ -821,7 +834,7 @@ def level_files(all_chars=False):
 def cmd_stats(args):
     man = {"note": "make_lods.py stats 產生；遊戲 fx3d/lod.js 讀。每個模型每一級：[檔名（相對 assets/models）, 位元組, 內容雜湊前 10 碼]", "models": {}}
     lines = ["# 模型畫質等級（make_lods.py stats 產生）", "",
-             "低＝_l、中＝_m、高＝原檔、極高＝_u；人物的低／中＝動漫版 _toon_l／_toon_m（make_toon_lod.py，有的話優先）。「—」＝沒有這一級（遊戲會退回：低→中→高、中→高、極高→高）。", "",
+             "低＝_l、中＝_m、高＝原檔、極高＝_u；人物的低／中＝動漫版 _toon_l／_toon_m（make_toon_lod.py，有的話優先）；場景／道具／怪物的低／中＝動漫風格 C _ac_l／_ac_m（make_anime_c.py，有的話優先）。「—」＝沒有這一級（遊戲會退回：低→中→高、中→高、極高→高）。", "",
              "| 模型 | 低 三角形 | 中 三角形 | 高 三角形 | 極高 三角形 | 低 MB | 中 MB | 高 MB | 極高 MB |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     tot = {lv: 0 for lv in "lmhu"}
     eff = {lv: 0 for lv in "lmhu"}   # 實際下載（含退回的檔）
@@ -864,7 +877,7 @@ def cmd_check(args):
             tris[lv] = tri_count(j)
             # 動漫版本來就只有 1 個材質、1 張貼圖：只比骨架、動畫；
             # 街道 低（street_l.glb，build_street.py 的低畫質純色版，V0.3.10）刻意不帶貼圖：只比骨架、動畫、材質數
-            n = 3 if "_toon_" in os.path.basename(p) else (4 if (cat == "street" and lv == "l") else 5)
+            n = 3 if ("_toon_" in os.path.basename(p) or "_ac_" in os.path.basename(p)) else (4 if (cat == "street" and lv == "l") else 5)
             if got[:n] != ref[:n]:
                 print("!! %s %s 骨架/動畫/材質/貼圖數不同：%s vs 原檔 %s" % (key, LEVEL_NAME[lv], got, ref)); bad += 1
             # 權重：每個頂點的權重總和要接近 1（細分、減面內插沒壞）
@@ -878,6 +891,26 @@ def cmd_check(args):
                         zero = sum(1 for i in range(0, len(w), 4) if sum(w[i:i + 4]) < 0.5)
                         if zero:
                             print("!! %s %s %s 有 %d 個頂點沒有骨頭權重" % (key, LEVEL_NAME[lv], m.get("name"), zero)); bad += 1
+        # 動漫風格 C（_ac_）的低／中加了窗戶、紋路切格、硬邊陰影細分，三角形可能比寫實的高還多（但 draw call 少 3～4 倍、每格更快）→ 不跟高比，只比低 ≤ 中
+        hu_bad = False
+        if any("_ac_" in os.path.basename(row[lv]) for lv in "lm" if lv in row):
+            # V0.3.12 稽核：以前這裡把 高／極高 整個丟掉不比 → 極高 沒比高多也不會報；改成 低≤中、高<極高 分開比
+            if "h" in tris and "u" in tris and not tris["h"] < tris["u"]:
+                print("!! %s 極高 %d 沒有比高 %d 多" % (key, tris["u"], tris["h"])); hu_bad = True
+            tris = {lv: v for lv, v in tris.items() if lv in "lm"}
+        # V0.3.12 稽核：同一個網格裡、同材質、POSITION 和索引完全一樣的 primitive（舊 splice bug：幾何重複 N 次、整片共面閃爍）
+        for lv, p in row.items():
+            j, binb = glb_read(p)
+            for m in j.get("meshes", []):
+                seen = set()
+                for pr in m["primitives"]:
+                    if "indices" not in pr or j["accessors"][pr["indices"]]["count"] <= 3:
+                        continue
+                    k = (pr.get("material"), hashlib.sha1(acc_bytes(j, binb, pr["attributes"]["POSITION"])).hexdigest(), hashlib.sha1(acc_bytes(j, binb, pr["indices"])).hexdigest())
+                    if k in seen:
+                        print("!! %s %s %s 有重複的 primitive（同材質、同幾何）" % (key, LEVEL_NAME[lv], m.get("name"))); bad += 1
+                    seen.add(k)
+        bad += hu_bad
         seq = [tris[lv] for lv in "lmhu" if lv in tris]
         mono = all(a < b for a, b in zip(seq, seq[1:]))
         mono_soft = all(a <= b for a, b in zip(seq, seq[1:]))

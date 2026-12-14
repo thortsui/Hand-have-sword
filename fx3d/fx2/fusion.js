@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS } from '../fxpalette.js'; const EL2 = PALS.fx2;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx2（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 import * as FIRE from './fire.js';
 import * as ICE from './ice.js';
 import * as THUNDER from './thunder.js';
@@ -597,13 +598,7 @@ function tiltPlane(out, tilt, yaw) {
   out[0][0] = cy; out[0][1] = 0; out[0][2] = -sy; out[1][0] = ct * sy; out[1][1] = -st; out[1][2] = ct * cy; return out;
 }
 // 各元素的光絲顏色（芯、元素色、墨色描邊）
-const EC = [
-  { core: 0xfff0c8, halo: 0xff5a10, ink: 0x3a0e02 },   // 火
-  { core: 0xf2fdff, halo: 0x4cc4ff, ink: 0x0a2a46 },   // 冰
-  { core: 0xfbf6ff, halo: 0x7a50ff, ink: 0x2a0c6e },   // 雷
-  { core: 0xffffff, halo: 0xa8c4e4, ink: 0x1c2836 },   // 風
-  { core: 0xfff0cc, halo: 0xff9a32, ink: 0x2e1404 },   // 土
-];
+const EC = EL2.FUSE.elem;   // 表在 fx3d/fxpalette.js（PALS.fx2.FUSE.elem）：火、冰、雷、風、土
 const filR = (max, el, o = {}) => Ribbons.get(max, { mode: 1, core: EC[el].core, halo: EC[el].halo, ink: EC[el].ink, inkA: 0.32, haloA: 0.5, wk: 1, minPx: 1.2, ...o });
 // 法陣用的光絲（有深度測試：會被前面的刃片擋住）
 const runeR = (max, el, o = {}) => filR(max, el, { order: 1, depthTest: true, haloA: 0.42, inkA: 0.4, minPx: 1, ...o });
@@ -925,7 +920,7 @@ export function createMagnetRocks(opts = {}) {
   const obj = new THREE.Group(); obj.scale.setScalar(opts.scale ?? 1); const G = GEO();
   const rune = runeR(mob ? 1400 : 2200, 2); obj.add(rune.mesh);
   const dust = Puffs.get(mob ? 10 : 20, { order: 1, oct: 2, shade: [0.5, 0.48, 0.52], soft: 0.2, post: 1 }); obj.add(dust.mesh);
-  const rocksA = Solids.get(G.rockA, NR, 0, { order: 2, hotA: 0x5a22ff, hotB: 0xe6dcff, crf: 0.8 }); obj.add(rocksA.mesh);
+  const rocksA = Solids.get(G.rockA, NR, 0, { order: 2, hotA: EL2.FUSE.magnet.hotA, hotB: EL2.FUSE.magnet.hotB, crf: 0.8 }); obj.add(rocksA.mesh);
   const bl = Blades.get(NP + NX, { order: 2, ea: 0x9a6cff, va: 0xeee6ff }); obj.add(bl.mesh);
   const rib = Ribbons.get(mob ? 3000 : 7000, { order: 3, mode: 1, core: 0xfcfaff, halo: 0x7a48ff }); obj.add(rib.mesh);
   const gl = Glows.get(8, { order: 4 }); obj.add(gl.mesh);
@@ -1013,7 +1008,7 @@ export function createLavaBurst(opts = {}) {
   const rune = runeR(mob ? 1400 : 2000, 0); obj.add(rune.mesh);
   const smoke = Puffs.get(mob ? 10 : 18, { order: 1, oct: 2, shade: [0.42, 0.4, 0.42], soft: 0.2, post: 1 }); obj.add(smoke.mesh);
   const bl = Blades.get(NS1 + NS2 + 2, { order: 2, ea: 0xff5210, va: 0xffb060 }); obj.add(bl.mesh);
-  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffd27a, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
+  const blobs = Solids.get(G.drop, NB, 0, { order: 3, hotA: EL2.FUSE.lava.hotA, hotB: EL2.FUSE.lava.hotB, crf: 0.45, smooth: true }); obj.add(blobs.mesh);
   const chunks = Solids.get(G.rockA, NK, 0, { order: 3, hotA: 0xd8280a, hotB: 0xffc060, crf: 0.6 }); obj.add(chunks.mesh);
   const emb = filR(mob ? 1400 : 3000, 0, { order: 4 }); obj.add(emb.mesh);
   const gl = Glows.get(4, { order: 5 }); obj.add(gl.mesh);
@@ -1191,7 +1186,7 @@ export function createQuake(opts = {}) {
   for (const g of hide) g.visible = false;
   const BB = new THREE.Box3(); if (rockMesh) { rockMesh.geometry.computeBoundingBox(); BB.copy(rockMesh.geometry.boundingBox); } else BB.set(_v.set(-0.38, -0.36, -0.36), _v2.set(0.38, 0.36, 0.36));
   const crkG = new THREE.Group(); rock.obj.add(crkG);
-  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: 0xfff2d0, halo: 0xff7a18, ink: 0x2a1004, coreW: 0.3, haloA: 0.7, wk: 1.0, minPx: 1.1, face: true }); crkG.add(crk.mesh);
+  const crk = Ribbons.get(mob ? 700 : 1600, { order: 35, mode: 1, core: EL2.FUSE.quake.core, halo: EL2.FUSE.quake.halo, ink: EL2.FUSE.quake.ink, coreW: 0.3, haloA: 0.7, wk: 1.0, minPx: 1.1, face: true }); crkG.add(crk.mesh);
   const dust = Puffs.get(mob ? 16 : 34, { order: 36, oct: 2, shade: [0.45, 0.43, 0.42], soft: 0.2, post: 1 }); obj.add(dust.mesh);
   const NP = mob ? 18 : 36;
   const bl = Blades.get(NP, { order: 34, ea: 0xff8a2a, va: 0xffc070 }); obj.add(bl.mesh);
@@ -1281,8 +1276,8 @@ export function createBlizzard(opts = {}) {
   const rune = runeR(mob ? 1400 : 2000, 1, { near: NEAR }); obj.add(rune.mesh);
   const mist = Puffs.get(NM, { order: 1, oct: 2, shade: [0.52, 0.58, 0.7], soft: 0.1, post: 0.8, near: [0.8, 2.6] }); obj.add(mist.mesh);
   const bl = Blades.get(NB, { order: 3, ea: 0x7fd8ff, eb: 0x9fe6ff, va: 0xd8f6ff, near: [0.4, 1.4] }); obj.add(bl.mesh);
-  const wind = filR(NW * NPW * 2 + 8, 1, { order: 2, core: 0xf4fcff, halo: 0x7cc0e8, haloA: 0.45, inkA: 0.35, minPx: 1.1, near: NEAR }); obj.add(wind.mesh);
-  const snow = filR(NF * 4 + 8, 1, { order: 4, core: 0xffffff, halo: 0x8ab8d8, haloA: 0.4, inkA: 0.25, minPx: 0.8, near: [0.4, 1.6] }); obj.add(snow.mesh);
+  const wind = filR(NW * NPW * 2 + 8, 1, { order: 2, core: 0xf4fcff, halo: EL2.FUSE.blizzard.wind, haloA: 0.45, inkA: 0.35, minPx: 1.1, near: NEAR }); obj.add(wind.mesh);
+  const snow = filR(NF * 4 + 8, 1, { order: 4, core: 0xffffff, halo: EL2.FUSE.blizzard.snow, haloA: 0.4, inkA: 0.25, minPx: 0.8, near: [0.4, 1.6] }); obj.add(snow.mesh);
   const Pw = new Array(NPW * 3).fill(0), Ww = new Array(NPW).fill(0), Bw = new Array(NPW).fill(0);
   function update(t) {
     mist.begin(t); bl.begin(); wind.begin(); snow.begin(); rune.begin();

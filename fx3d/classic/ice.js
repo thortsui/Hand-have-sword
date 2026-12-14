@@ -3,6 +3,7 @@
 // 冰晶都是真的網格（六角柱、兩端尖），用自訂 shader 做半透明、內部裂紋與白霜、稜線發亮；
 // 寒氣絲＝沿 3D 曲線的帶狀網格（寬度朝向鏡頭展開）；冰屑、雪、霧團＝點精靈。
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { EL, glsl3 } from '../fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), X1 = new V3(1, 0, 0);
 const PREMUL = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
@@ -137,9 +138,9 @@ void main(){
   float base = smoothstep(-.05, -.9, vLy);
   float frost = smoothstep(.55, .95, fz * .6 + fz2 * .5) * (.25 + .9 * base) * uFrost;
   frost += base * .3 * fz * uFrost;
-  vec3 deep = mix(vec3(.03, .15, .30), vec3(.34, .68, .90), dif) * uTint;
-  deep = mix(deep, vec3(.55, .82, .96), smoothstep(.35, 1., vLy) * .25);
-  vec3 body = deep + vec3(.75, .92, 1.) * acc * .62 + vec3(.85, .96, 1.) * crk * .9 + vec3(.92, .97, 1.) * frost * .85;
+  vec3 deep = mix(${glsl3(EL[1].dk)}, ${glsl3(EL[1].main)}, dif) * uTint;
+  deep = mix(deep, ${glsl3(EL[1].sub)}, smoothstep(.35, 1., vLy) * .25);
+  vec3 body = deep + vec3(.75, .92, 1.) * acc * .62 + vec3(.85, .96, 1.) * crk * .9 + ${glsl3(EL[1].hi)} * frost * .85;
   float a = .4 + .5 * fr + acc * .22 + frost * .45 + crk * .25;
   vec3 add = vec3(.6, .88, 1.) * fr * .5 + vec3(.55, .85, 1.) * halo * .42 * uGlow + vec3(.92, .99, 1.) * line * .7 * uGlow + vec3(1.) * sp * .8;
   if (uBack > .5) { a *= .42; body *= .65; add = vec3(.5, .8, 1.) * (line * .45 + halo * .18) * uGlow; }

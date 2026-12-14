@@ -4,6 +4,7 @@
 // 土系 3D 特效模組：元素物件（被拔起來的岩塊）、岩彈、碎裂爆炸、地裂、石柱、重力漩渦、隕石
 // 全部是真的網格（岩石用程序生成的多面體＋平面切削，法線用螢幕導數做出稜角切面），貼圖全在 shader 裡程序生成。
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL1 = PALS.fx1;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx1（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -30,7 +31,7 @@ function randDir(R, out = new V3()) { const y = R() * 2 - 1, a = R() * TAU, r = 
 // ───────────── 幾何：岩塊 ─────────────
 // 二十面體 → 低頻雜訊鼓起 → 一堆平面切削（大塊平切面＝稜角）→ 每個三角形依「屬於哪個切面」上不同深淺的灰
 function rockGeo(o = {}) {
-  const { detail = 2, seed = 1, size = [1, 1, 1], cuts = 10, cutMin = 0.66, cutVar = 0.14, rough = 0.3, freq = 1.3, soilY = null, base = [0.25, 0.228, 0.21], tintVar = 0.07, soilCol = null } = o;
+  const { detail = 2, seed = 1, size = [1, 1, 1], cuts = 10, cutMin = 0.66, cutVar = 0.14, rough = 0.3, freq = 1.3, soilY = null, base = EL1.EL[4].main, tintVar = 0.07, soilCol = null } = o;
   const g = new THREE.IcosahedronGeometry(0.5, detail);
   const R = mulberry32(seed * 7919 + 13), off = R() * 50;
   const pos = g.attributes.position, N = pos.count, v = new V3(), u = new V3();
@@ -129,7 +130,7 @@ const NOISE = /* glsl */`
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-vec3 lava(float x){ x=clamp(x,0.,1.4); vec3 c=mix(vec3(.35,.03,.0),vec3(1.,.3,.03),smoothstep(0.,.4,x)); c=mix(c,vec3(1.,.68,.2),smoothstep(.35,.8,x)); return mix(c,vec3(1.,.96,.82),smoothstep(.8,1.3,x)); }
+vec3 lava(float x){ x=clamp(x,0.,1.4); vec3 c=mix(vec3(.35,.03,.0),${glsl3(EL1.EL[4].hot)},smoothstep(0.,.4,x)); c=mix(c,${glsl3(EL1.EL[4].hot2)},smoothstep(.35,.8,x)); return mix(c,vec3(1.,.96,.82),smoothstep(.8,1.3,x)); }
 vec3 h33(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }
 // 3D Voronoi：x＝F2-F1（離格子邊界多近）
 // 效能：27 格照「中間 → 共面 6 格 → 共邊 12 格 → 角落 8 格」的順序看；某一格裡的點「最近也比目前第二近的遠」就整格跳過（不算雜湊）
@@ -377,7 +378,7 @@ void main(){
 }`;
 function dustMat(o = {}) {
   const u = { uTime: { value: 0 }, uOpacity: { value: 1 }, uNF: { value: o.nf ?? 3 }, uYF: { value: o.yf ?? 0 }, uSeed: { value: o.seed ?? 0 }, uEdge: { value: o.edge ?? 0.18 },
-    uColA: { value: new THREE.Color(...(o.a || [0.74, 0.65, 0.52])) }, uColB: { value: new THREE.Color(...(o.b || [0.36, 0.3, 0.23])) },   // fx1：黃褐塵土（亮背景也看得出來）
+    uColA: { value: new THREE.Color(...(o.a || EL1.EL[4].hi)) }, uColB: { value: new THREE.Color(...(o.b || EL1.EL[4].dk)) },   // fx1：黃褐塵土（亮背景也看得出來）
     uWarm: { value: new THREE.Color(1, 0.45, 0.12) }, uWarmAmt: { value: o.warm ?? 0 }, ...nearU() };
   return matGet('D' + (o.side ?? THREE.FrontSide), u, () => dustK(new THREE.ShaderMaterial({
     uniforms: u, vertexShader: DUST_VS, fragmentShader: DUST_FS, depthTest: true, depthWrite: false, side: o.side ?? THREE.FrontSide, ...PREMUL,
@@ -448,7 +449,7 @@ vec2 vor2(vec2 x){ vec2 i=floor(x),f=fract(x); vec2 mg,mr; float md=8.;
   vec2 cid=i+mg; md=8.;
   for(int y=-1;y<=1;y++)for(int xx=-1;xx<=1;xx++){ vec2 g=mg+vec2(xx,y); vec2 r=g+h22(i+g)-f; if(dot(mr-r,mr-r)>1e-5) md=min(md,dot(.5*(mr+r),normalize(r-mr))); }
   return vec2(md,h21(cid*1.7+uSeed)); }
-vec3 lava(float x){ x=clamp(x,0.,1.4); vec3 c=mix(vec3(.35,.03,.0),vec3(1.,.3,.03),smoothstep(0.,.4,x)); c=mix(c,vec3(1.,.68,.2),smoothstep(.35,.8,x)); return mix(c,vec3(1.,.96,.82),smoothstep(.8,1.3,x)); }
+vec3 lava(float x){ x=clamp(x,0.,1.4); vec3 c=mix(vec3(.35,.03,.0),${glsl3(EL1.EL[4].hot)},smoothstep(0.,.4,x)); c=mix(c,${glsl3(EL1.EL[4].hot2)},smoothstep(.35,.8,x)); return mix(c,vec3(1.,.96,.82),smoothstep(.8,1.3,x)); }
 // 一組 K 條放射裂線（裂線沿半徑左右扭動）：x＝到最近一條的帶號距離（世界單位）、y＝第幾條
 vec2 rcrack(float a,float r,float K,float sd){ float wob=(n2(vec2(r*2.3,sd+1.))-.5)*.55+(n2(vec2(r*8.,sd+4.))-.5)*.14+(n2(vec2(r*26.,sd+2.))-.5)*.05/max(r,.3); float fa=a/6.2831853*K+wob+sd*.37; float c=mod(floor(fa+.5),K); return vec2((fract(fa+.5)-.5)/K*6.2831853*r,c); }
 void main(){
@@ -591,7 +592,7 @@ function makeShardBurst(root, R, o) {
   };
 }
 function makeGrit(root, R, o) {
-  let { n = 36, size = [0.018, 0.04], speed = [3.5, 6], up = 0.2, drag = 2.5, grav = 6, col = [0.36, 0.27, 0.18], plane = null, floor = null } = o;
+  let { n = 36, size = [0.018, 0.04], speed = [3.5, 6], up = 0.2, drag = 2.5, grav = 6, col = EL1.EL[4].sub, plane = null, floor = null } = o;
   if (o.mobile) n = Math.max(3, Math.ceil(n / 2));   // V0.1.28 PX1：手機碎屑減半
   const geo = gritGeoC(col), mat = rockMat({ plain: true, mobile: o.mobile, clipY: o.clipY, inst: true });
   const im = ro(new THREE.InstancedMesh(geo, mat, n), 'rock'); im.frustumCulled = false; root.add(im);

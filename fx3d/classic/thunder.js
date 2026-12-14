@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { EL, glsl3 } from '../fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 // 雷系 3D 特效模組：所有閃電都是 3D 折線（中點位移＋分岔），以「沿著路徑、寬度朝向鏡頭」的帶狀網格繪製，
 // 從任何角度看都是同一條立體閃電；電漿核心是球體網格＋沿視線取樣的體積 shader；光暈與火花用 billboard。
 // 動畫一律由（時間＋種子）決定，不用 Math.random。
@@ -333,9 +334,9 @@ void main(){ vec3 d=normalize(vD); vec3 p0=normalize(vP); float tl=max(-2.*dot(p
  float dm=length(pm); mat3 M=ry(uT*.8); vec3 fl=vec3(0.,-uT*.5,0.);
  vec2 f0=bolts(M*p0*2.3+fl), f1=bolts(M*pm*2.3+fl+3.1), f2=bolts(M*p1*2.3+fl);
  float core=exp(-dm*dm*16.), thick=tl*.5;
- vec3 body=mix(vec3(.07,.02,.2),vec3(.26,.1,.6),thick);
- vec3 c=body+vec3(.55,.32,1.)*(f0.y*.45+f1.y*.3+f2.y*.25)+vec3(.85,.8,1.)*(f0.x*.9+f1.x*.6)+vec3(.62,.5,1.)*f2.x*.55
-   +vec3(1.,.96,1.)*core*core*1.1+vec3(.78,.58,1.)*core*.5;
+ vec3 body=mix(${glsl3(EL[2].dk)},${glsl3(EL[2].sub)},thick);
+ vec3 c=body+${glsl3(EL[2].main)}*(f0.y*.45+f1.y*.3+f2.y*.25)+vec3(.85,.8,1.)*(f0.x*.9+f1.x*.6)+vec3(.62,.5,1.)*f2.x*.55
+   +${glsl3(EL[2].hi)}*core*core*1.1+vec3(.78,.58,1.)*core*.5;
  float a=clamp(.55+.45*thick+core,0.,1.)*smoothstep(0.,.25,thick+.05)*uA;
  gl_FragColor=vec4(c*uA,a); }`;
 export function createOrb(opts = {}) { CUR_MOB = !!opts.mobile;

@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL2 = PALS.fx2;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx2（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 // 雷系 3D 特效模組（fx2：暗黑符文版）。閃電是 3D 折線（中點位移＋分岔），以「沿路徑、寬度朝鏡頭」的管狀網格繪製；
 // 黑曜刃片／灰燼是 instanced 硬邊多面體；符文是精準的 3D 幾何線。動畫一律由（時間＋種子）決定，不用 Math.random。
 
@@ -252,7 +253,7 @@ void main(){ vec3 N=normalize(vN), V=normalize(vV); float nv=dot(N,V); if(nv<0.)
  vec3 L=normalize(vec3(-.4,.75,.5)); float df=max(dot(N,L),0.); float sp=pow(max(dot(N,normalize(L+V)),0.),40.);
  float fr=pow(1.-nv,2.5); float be=min(min(vBc.x,vBc.y),vBc.z); float edge=1.-smoothstep(0.,fwidth(be)*1.6,be);
  float vein=smoothstep(.06,.0,abs(vL.x*2.6+.05*sin(vL.y*13.)))*smoothstep(1.,.35,vL.y)*smoothstep(-.4,-.05,vL.y);
- vec3 c=vec3(.028,.024,.038)+vec3(.085,.08,.11)*df+vec3(.8,.78,1.)*sp*.6+vec3(.62,.5,1.)*fr*(.3+1.5*vH)+vec3(.95,.9,1.)*vein*vH*vH*1.3+vec3(.78,.7,1.)*edge*(.35+.65*fr)*(.25+1.1*vH);
+ vec3 c=${glsl3(EL2.EL[2].dk)}+vec3(.085,.08,.11)*df+vec3(.8,.78,1.)*sp*.6+${glsl3(EL2.EL[2].sub)}*fr*(.3+1.5*vH)+vec3(.95,.9,1.)*vein*vH*vH*1.3+vec3(.78,.7,1.)*edge*(.35+.65*fr)*(.25+1.1*vH);
  gl_FragColor=vec4(c*vA,vA); }`;
 class Shards {
   constructor(max) {
@@ -347,7 +348,7 @@ void main(){ float r=length(vP); if(r>1.||r>uRev+.01) discard; const float TAU=6
   else dg=min(sgd(q,vec2(0.,-hh),vec2(0.,hh)),sgd(q,vec2(-sw,0.),vec2(sw,0.)));
   rn=max(rn,ln(dg,lw*.8,aa)); }
  // 合成：深色的地（焦痕、溝、刻痕）一般混色；電光另外加
- vec3 HOT=vec3(.88,.84,1.), EMB=vec3(.5,.3,1.);
+ vec3 HOT=${glsl3(EL2.EL[2].hi)}, EMB=${glsl3(EL2.EL[2].main)};
  float hr=1.-.55*smoothstep(0.,.9,r);
  vec3 em=(HOT*uHot*1.8+EMB*uEmb*1.3)*crk*hr+(HOT*uHot*.7+EMB*uEmb*.45)*shat+mix(EMB*.85,HOT*1.2,clamp(uHot,0.,1.))*rn*uRune+HOT*uHot*exp(-r*r*60.)*.5;
  float aD=max(soot*(.8+.15*deep),max(grv*.92,max(shat*.85,rn*.8)));

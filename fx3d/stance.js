@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { STANCE, GOLD, glsl3 } from './fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 // 雙手架式特效＋劍氣 3D 模組
 //   createGoldBullet / createMuzzleFlash   雙槍連射的金色能量子彈、槍口火光
 //   createTimeStop                         時間停止（4 秒立體時鐘＋空間漣漪，最後碎裂）
@@ -770,7 +771,7 @@ const GOLD_FS = `uniform float uA; uniform float uGlow; uniform float uSheen; un
 vec3 env(vec3 r){ float y=r.y; vec3 c=mix(vec3(.18,.1,.03),vec3(.95,.82,.55),smoothstep(-.35,.7,y)); c*=1.-.55*exp(-y*y*40.);
  c+=vec3(1.)*1.6*smoothstep(.22,.05,length(r.xy-vec2(.5,.55))); c+=vec3(1.,.9,.7)*.9*smoothstep(.12,.02,abs(r.x+.6))*smoothstep(.6,.3,abs(r.y-.1)); return c; }
 void main(){ vec3 N=normalize(vN),E=normalize(vE); float ndv=clamp(dot(N,E),0.,1.); vec3 R=reflect(-E,N); float fr=pow(1.-ndv,3.);
- vec3 gold=vec3(1.,.7,.2); vec3 c=env(R)*gold*mix(.85,1.15,fr)+vec3(.16,.08,0.); c*=.8+.35*smoothstep(-.6,.6,vP.y+vP.x*.3);
+ vec3 gold=${glsl3(GOLD.main)}; vec3 c=env(R)*gold*mix(.85,1.15,fr)+vec3(.16,.08,0.); c*=.8+.35*smoothstep(-.6,.6,vP.y+vP.x*.3);
  float sh=smoothstep(.07,0.,abs(fract((vP.x+vP.y)*.6-uSheen)-.5)); c+=vec3(1.,.95,.8)*sh*1.2;
  c+=vec3(1.,.6,.12)*fr*uGlow*1.5;
  if(uGhost>0.){ float g=pow(1.-ndv,1.5)*.9+.15; gl_FragColor=vec4(vec3(1.,.7,.2)*g*uGhost,g*uGhost*.25); return; }
@@ -809,7 +810,7 @@ export function createSixSeven(opts = {}) {
     const a = new THREE.Mesh(g6, gmm), b = new THREE.Mesh(g7, gmm); a.scale.setScalar(S); b.scale.setScalar(S); a.position.x = -0.19; b.position.x = 0.19; a.renderOrder = b.renderOrder = 4; go.add(a, b); obj.add(g);
     return { g, go, a, b, lag, m: gmm };
   });
-  const rib = Ribbons.get(mob ? 500 : 1100, { order: 3, coreW: 0.3, dark: 0x2a1600, darkA: 0.35 }); obj.add(rib.mesh);
+  const rib = Ribbons.get(mob ? 500 : 1100, { order: 3, coreW: 0.3, dark: GOLD.dark, darkA: 0.35 }); obj.add(rib.mesh);
   const gl = Glows.get(mob ? 50 : 110, { order: 7 }); obj.add(gl.mesh);
   const halo = Glows.get(2, { order: 2 }); mover.add(halo.mesh);
   const q = frameQuat(dir), X = new V3(1, 0, 0).applyQuaternion(q), Y = new V3(0, 1, 0).applyQuaternion(q);
@@ -870,13 +871,7 @@ export function createSixSeven(opts = {}) {
 // =====================================================================
 // 5. 劍氣：新月形橫劈／細長突刺（5 元素）
 // =====================================================================
-const EL_COL = [
-  { edge: [1, 0.86, 0.55], main: [1, 0.45, 0.1], deep: [0.55, 0.08, 0.02], dark: 0x2a0800 },   // 火
-  { edge: [0.82, 0.97, 1], main: [0.36, 0.82, 1], deep: [0.1, 0.38, 0.72], dark: 0x06182c },   // 冰（偏青藍）
-  { edge: [0.9, 0.8, 1], main: [0.66, 0.38, 1], deep: [0.34, 0.1, 0.75], dark: 0x16062c },      // 雷（偏紫）
-  { edge: [0.95, 1, 0.97], main: [0.55, 0.95, 0.8], deep: [0.2, 0.55, 0.5], dark: 0x08241c },   // 風
-  { edge: [1, 0.9, 0.62], main: [0.9, 0.62, 0.28], deep: [0.4, 0.27, 0.14], dark: 0x1c1208 },   // 土
-];
+const EL_COL = STANCE;   // 表在 fx3d/fxpalette.js（STANCE）：火、冰（偏青藍）、雷（偏紫）、風、土
 // 劍氣片的 shader：vU.x＝沿刃（-1..1）、vU.y＝0 刃緣 →1 刃背 →(1..2) 拖尾；vQ＝雜訊座標（3D，避免接縫）
 const SW_VS = `attribute vec2 aU; attribute vec3 aQ; varying vec2 vU; varying vec3 vQ; varying vec3 vN; varying vec3 vE; ${EYE}
 void main(){ vU=aU; vQ=aQ; vN=normalMatrix*normal; vec4 mv=modelViewMatrix*vec4(position,1.); vE=eyeOf(mv); gl_Position=projectionMatrix*mv; }`;

@@ -4,6 +4,7 @@
 //   黑曜石般的黑色碎片；細亮的青色光絲（不是一團霧）；地面／周圍的符文幾何圓環（細線、刻字、八芒星）。發光克制、輪廓清楚。
 // 基礎建設（物件池、品質係數 __fxq、近鏡頭淡出 nearFade）沿用 classic。
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { PALS, glsl3 } from '../fxpalette.js'; const EL2 = PALS.fx2;   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js 的 PALS.fx2（快速版特效選這個風格時也讀同一張），數值跟原本寫死的一樣
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), X1 = new V3(1, 0, 0);
 const PREMUL = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
@@ -130,15 +131,15 @@ void main(){
     vein += smoothstep(.55, .75, vn(p * 4. + fi * 5.7 + 11.)) * (1. - .2 * fi) * wq;
   }
   crk *= uCG * uFrost; vein = vein * uAG / (float(STEPS) * .8);
-  vec3 deep = mix(vec3(.01, .035, .06), vec3(.16, .42, .6), dif) * uTint;
+  vec3 deep = mix(${glsl3(EL2.EL[1].dk)}, ${glsl3(EL2.EL[1].main)}, dif) * uTint;
   deep = mix(deep, deep * .35, clamp(vein, 0., 1.) * .8);
   deep += vec3(.08, .26, .38) * smoothstep(.2, 1., vLy) * .45;   // 越往尖端越透亮
-  vec3 crkC = vec3(.55, .92, 1.);
+  vec3 crkC = ${glsl3(EL2.EL[1].sub)};
   float a0 = .62;
   if (uDark > .5) { deep = mix(vec3(.006, .01, .016), vec3(.06, .08, .11), dif); crkC = vec3(.3, .75, .95); a0 = .93; }
   vec3 body = deep + crkC * crk * .9;
   float a = a0 + .3 * fr + crk * .2;
-  vec3 add = vec3(.35, .8, 1.) * fr * .3 + vec3(.4, .85, 1.) * halo * .22 * uGlow + vec3(.75, .97, 1.) * line * .95 * uGlow + vec3(1.) * sp * .7;
+  vec3 add = vec3(.35, .8, 1.) * fr * .3 + vec3(.4, .85, 1.) * halo * .22 * uGlow + ${glsl3(EL2.EL[1].hi)} * line * .95 * uGlow + vec3(1.) * sp * .7;
   if (uBack > .5) { a *= .5; body *= .5; add = vec3(.35, .8, 1.) * line * .45 * uGlow; }
   a = clamp(a, 0., 1.) * o;
   gl_FragColor = vec4(knee(body * a + add * o), a);

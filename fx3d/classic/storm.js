@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { STORM, FUNNEL } from '../fxpalette.js';   // 色表（2026-12-14）：顏色集中在 fx3d/fxpalette.js（快速版特效也讀同一張表），數值跟原本寫死的一樣
 // 元素風暴／雙手砲／終極大招 3D 特效模組
 // 匯出：createFireTornado、createThunderCloud、createSandstorm、createTornado（持續型，跟著手移動）、
 //       createBurst(kind)（風暴被握拳引爆）、createCannonBeam(a, b)（雙手砲光束）、createUltimate（元素崩壞・終焉）
@@ -53,13 +54,7 @@ float wisps(vec3 q,float t){ vec3 w=q; float s=0.,a=.6;
     if(k>=1.) s+=a*pow(rid(vn(w)),7.); else if(k>0.) s+=a*mix(.236,pow(rid(vn(w)),7.),k); else s+=a*.236;
     w=w*2.15+vec3(1.3,7.1,4.2); a*=.7; } return s; }` + NZ_B;
 // 元素配色：0 火 1 冰 2 雷 3 風 4 土（c1 主色、c2 亮芯、dk 亮背景上的遮擋色）
-const EL = [
-  { c1: [1.0, 0.40, 0.05], c2: [1.0, 0.86, 0.5], dk: [0.42, 0.07, 0.01] },
-  { c1: [0.42, 0.80, 1.0], c2: [0.9, 0.98, 1.0], dk: [0.06, 0.26, 0.5] },
-  { c1: [0.62, 0.36, 1.0], c2: [0.96, 0.9, 1.0], dk: [0.2, 0.06, 0.46] },
-  { c1: [0.55, 0.96, 0.80], c2: [0.93, 1.0, 0.97], dk: [0.12, 0.38, 0.32] },
-  { c1: [0.86, 0.60, 0.24], c2: [1.0, 0.9, 0.6], dk: [0.34, 0.2, 0.07] },
-];
+const EL = STORM;   // 表在 fx3d/fxpalette.js（STORM）
 const elU = () => ({ uE1: U(EL.map((e) => new V3(...e.c1))), uE2: U(EL.map((e) => new V3(...e.c2))), uEd: U(EL.map((e) => new V3(...e.dk))) });
 // 元素帶狀能量的質感（x＝離帶中心 0..1，u＝沿帶座標（已含流動），id＝種子）→ premultiplied
 const ELEM = /* glsl */`
@@ -622,7 +617,7 @@ function buildAirFunnel(mob, k) {
   const obj = new THREE.Group();   // 池化的那一整組
   const sand = k === 'sand';
   const fu = Object.assign({ uT: U(0) }, funnelU(sand ? { R0: 0.16, R1: 0.82, Rp: 1.25, wob: 0.08 } : { R0: 0.08, R1: 0.95, Rp: 1.7, wob: 0.06 }));
-  const col = sand ? { lo: '.50,.38,.22', hi: '.95,.83,.60', dk: '.36,.26,.14' } : { lo: '.62,.66,.72', hi: '.98,.99,1.', dk: '.4,.45,.53' };
+  const F = FUNNEL[sand ? 'sand' : 'wind'], col = { lo: F.lo.join(','), hi: F.hi.join(','), dk: F.dk.join(',') };   // 顏色在 fx3d/fxpalette.js（FUNNEL）
   // 殼：沿螺旋拉長的細條紋（乾淨的流線，不是一團霧）
   const SH = /* glsl */`
 void main(){ float y=vY; float v0=fvis(y)*smoothstep(0.,.05,y); if(v0<=0.) discard;   // 效能：還沒長到這個高度（或最底那一圈）→ 不透明度一定是 0，不算雜訊（結果一樣）

@@ -18,6 +18,9 @@ const glbDone = () => { glbRun--; const nx = glbQ.shift(); if (nx) nx(); };
 // 名額只算「下載」：檔案一到就讓下一個開始抓，解析（主執行緒）另外做——主執行緒正忙（例如進模式時在準備法術特效）也不會拖住後面的下載
 // V0.3.10 畫質等級：檔案由 fx3d/lod.js 依「畫質」設定挑（低 _l／中 _m／高 原檔／極高 _u，沒有就退回原檔），從頁面快取讀；lod.js 壞掉就照舊抓原檔
 const LODP = import('./lod.js' + VQ).catch(() => null);
+// 2026-12-14 動漫風格 C（畫質低／中；assets/models/<種類>_ac_l／_ac_m.glb，make_anime_c.py）：頂點色零件換成 toon 兩階＋平面著色（fx3d/animec.js）。高／極高不載 animec.js、路徑不變
+let ANIME = null;
+const ACP = LODP.then(L => (L && ['low', 'mid'].includes(L.level()) ? import('./animec.js' + VQ) : null)).then(m => (ANIME = m)).catch(() => null);
 const glbFetchLod = t => glbSlot().then(() => LODP).then(L => (L ? L.getGlb(t) : Promise.reject(new Error('lod.js'))).catch(e => { console.warn('怪物模型（畫質等級）載入失敗，改用原檔', t, e); return fetch(BASE + t + '.glb' + VQ).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }); })).then(b => (glbDone(), b), e => { glbDone(); throw e; });
 export const TYPES = ['icehog', 'golem', 'bat', 'knight', 'crow', 'lizard', 'mole', 'mirror', 'mimic', 'fairy', 'slime', 'boss', 'eboss', 'skeleton', 'jiangshi'];   // 已經用 Blender 做好的種類（其他種類還是用 monsters1／monsters2）
 const cache = new Map(), loader = new GLTFLoader(), _q = new THREE.Quaternion();
@@ -68,13 +71,13 @@ export function preload(types = TYPES, mobile = false) {
   return Promise.all(types.filter(t => TYPES.includes(t)).map(t => {
     if (cache.has(t)) return cache.get(t).p;
     const c = { scene: null, p: null }; cache.set(t, c);
-    c.p = glbFetchLod(t).then(b => loader.parseAsync(b, BASE)).then(g => {
+    c.p = glbFetchLod(t).then(b => ACP.then(() => loader.parseAsync(b, BASE))).then(g => {
       g.scene.traverse(o => { if (!o.isMesh || !o.material) return; o.castShadow = o.receiveShadow = true; const m = o.material = o.material.clone();   // 每個零件自己一份（發光與否不同）
         if (!m.map && o.geometry.attributes.color) {   // V0.1.27 低多邊形版（委員會標準）：頂點色每面色差、平面著色、不反光；只有 glow 零件（眼、核心、水晶、符文…）發光
           m.vertexColors = true; m.flatShading = true; m.roughness = 0.85; m.metalness = 0; m.envMap = null; m.emissiveMap = null; m.normalMap = null;
           if (o.userData.glow) { const c = o.geometry.attributes.color, avg = new THREE.Color(0, 0, 0); for (let i = 0; i < c.count; i++) avg.r += c.getX(i), avg.g += c.getY(i), avg.b += c.getZ(i); avg.multiplyScalar(1 / Math.max(1, c.count)); m.emissive.copy(avg); m.emissiveIntensity = 1.3; }
           else { m.emissive.setRGB(0, 0, 0); m.emissiveIntensity = 1; }
-          m.needsUpdate = true; return; }
+          m.needsUpdate = true; if (ANIME && !ANIME.HOLD.includes(t)) o.material = ANIME.acMaterial(m, new Map()); return; }   // HOLD＝人形怪物：使用者看圖前不換
         m.envMap = envMap(); m.envMapIntensity = 0.6; if (m.emissiveMap) { m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 2.2; } if (mobile && m.normalMap) m.normalScale.setScalar(0.8); });
       mergeStatic(g.scene);
       c.scene = g.scene; return true;
@@ -242,7 +245,8 @@ export function createMonster(type, opts = {}) {
   obj.traverse(o => {
     if (!o.isMesh) return;
     o.material = o.material.clone(); mats.push(o.material); bodyMeshes.push(o);
-    if (/^mirror_/.test(o.name)) { o.material.envMap = envMap(); o.material.metalness = 1; o.material.roughness = 0.12; o.material.envMapIntensity = 1.4; o.userData.mirror = true; }
+    if (/^mirror_/.test(o.name)) { if (o.material.isMeshToonMaterial) { const t = o.material; o.material = new THREE.MeshStandardMaterial({ color: t.color, vertexColors: t.vertexColors, emissive: t.emissive, emissiveIntensity: t.emissiveIntensity }); o.material.flatShading = true; mats[mats.length - 1] = o.material; }   /* 動漫 C：鏡片要反射（toon 沒有 envMap，會讓 three.js 報錯）→ 鏡片維持 Standard */
+      o.material.envMap = envMap(); o.material.metalness = 1; o.material.roughness = 0.12; o.material.envMapIntensity = 1.4; o.userData.mirror = true; }
     if (/^seam_/.test(o.name)) o.userData.seam = true;
     if (/^wingm_/.test(o.name)) { const m = o.material; m.transparent = true; m.opacity = 0.45; m.side = THREE.DoubleSide; m.depthWrite = false; m.metalness = 0.3; m.roughness = 0.15; m.envMapIntensity = 1.6; o.renderOrder = 2; }
     o.material.onBeforeCompile = sh => { sh.uniforms.uTint = { value: tint }; sh.fragmentShader = 'uniform vec3 uTint;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uTint;\n  { float rim = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.5); float far = smoothstep(4.0, 15.0, length(vViewPosition)); totalEmissiveRadiance += vec3(0.20, 0.14, 0.11) * rim * (1.0 + 1.6 * far) + vec3(0.025, 0.022, 0.03) * far; }'); };   // 黃昏逆光的淡邊緣光：暗怪在暗地面也分得出剪影（委員會 A §5-S2；不是白色描邊）
