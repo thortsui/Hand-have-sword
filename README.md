@@ -1542,7 +1542,7 @@
   - 音效：`initAudio` 的 `actx.resume()` 加 `.catch`（iPhone Safari 會拒絕，改成 console.debug，不影響遊戲）。
   - 版本號 V0.3.12（APP_VER、`#ver`、importmap 43 個 `?v=`）；`models_index.json` 重產（含動漫 C 檔）。`fx3d/chars.js`（別的 session 的 patchSkin）、`old/` 備份、候選檔、07～22 人物沒提交。
   - 測試：本機 headless 模型載入 低／中／高／極高 各 0 錯誤、0 個 HTTP 失敗；介面測試手機 33／33、桌機 33／33 通過；動漫 C 16 個場景量測 0 錯誤；快速版特效 98 招 21,406 筆命中事件跟精美版完全一樣。DGX 完整回歸 19 項全部通過（手勢 gr 473/512，跟 V0.3.11 一樣；cls 新增 0、errs 10 筆跟 V0.3.11 逐條相同；開場用新版 `title-reg-v0312.js` ALL PASS），測的是暫存版（chars.js 不含 patchSkin）。第一輪 reg 的 webkit「沒有程式錯誤」偶發失敗：`Cache API operation failed: Context is stopped`。查證：不是音效、頁面 unhandledrejection 不會觸發、封鎖 Service Worker 後變成其他「換頁中斷下載」訊息 → 是 WebKit 換頁時中斷還沒寫完的 Cache 寫入（8.4 MB 手勢模型、SW 安裝存檔）所記的錯誤，不是程式錯誤，看機器快慢（同一份 V0.3.11 前一天過、當天 3/3 失敗）。過濾規則不放寬，改測試流程：DGX `reg/t.js` 每次 reload／換頁前等 SW 裝好、手勢模型存進快取再等 1.5 秒（註解寫在 t.js）→ webkit 連跑 5 次 5/5 通過，再重跑完整 19 項全過。
-  - 連結確認：上線確認中（下一筆提交補）。
+  - 連結確認：上版 commit b141d43，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.12；`lods.json` 列的 88 個模型檔全部 200，抽查 knight_ac_l、street_u、street_ac_m、04-baker_u、bat 的 md5 跟提交一致；animec.js、fxpalette.js、fxq/ 11 個模組、sw.js、models_index.json、https://thortsui.github.io/Hand-have-sword/models.html 都是 200；線上 chars.js 沒有 patchSkin。
 
 ## 技能列表
 
