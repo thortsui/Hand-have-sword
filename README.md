@@ -1520,6 +1520,7 @@
   - 連結確認：本機 headless 瀏覽器主角、守衛 低／中／高／極高 各載一次，沒有錯誤；拼圖在 `assets/models/chars/cloth_fit/ingame/`（尚未上線）。
 - 2026-12-14：**版本 V0.3.11 上線**（使用者看過遊戲內拼圖後選「上版 V0.3.11」）：①主角 01 臉用打草稿建模法完全重做（下巴 sn–me 71.0→63.1 mm、臉圓）、脖子調粗，布料貼合後外袍穿內層 14→0；②03、04、05、06、13 高畫質改用寫實臉 c2fh＋Blender 布料貼合，衣服 Root 權重歸零（修走路時衣服往後拖）；③13 守衛換 SolidCraft 新肩甲（只做左半再鏡像），動畫穿模比舊的少；④動漫版低畫質：眼窩補進臉部貼圖、小網格減面下限（修領口破洞）、金、銅、黃銅改深；⑤極高、動漫版全部改用本機 Blender 4.3.2（MCP）重產。16、20 的布料／盔甲修正檔一起提交，但**不加進遊戲**（`lods.json` 只列 01、03、04、05、06、13）。遊戲程式只改版本號；`fx3d/chars.js` 工作目錄裡別的 session 的 patchSkin 沒有提交。
   - 測試：DGX 回歸 19 項（跟 V0.3.10 同一套，測的工作區 chars.js 是不含 patchSkin 的提交版）全部通過；本機 headless 低／中／高／極高四種畫質 0 錯誤。建模總覽清單 `models_index.json` 重產（24 個模型、124 個檔）。
+  - 連結確認：上版 commit 9574761，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.11；主角、守衛 低／中／高／極高（含 _m）10 個 glb 線上 200 且 md5 跟提交一致，`lods.json` 列的 24 個人物檔全部 200，`lods.json`／`models_index.json` md5 一致，線上 chars.js 沒有 patchSkin；https://thortsui.github.io/Hand-have-sword/models.html 200。
 
 ## 技能列表
 
