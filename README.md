@@ -1567,6 +1567,8 @@
   - 版本號 V0.3.13（APP_VER、`#ver`、importmap `?v=`）；`models_index.json` 重產。`fx3d/chars.js`（別的 session 的 patchSkin）、07～22 人物、`old/` 備份沒提交。
   - 測試：DGX 回歸 19 項全過、手勢 474/512（第一輪開場「主角走進麵包店」、丟火球 2 項在 DGX 負載 63 時逾時，負載降下來後含特效修正版重跑全部通過）；本版改的 8 個 glb 共面 0，懸空跟 V0.3.12 完全一樣（主角靴子金屬片、腰帶、守衛長矛，原本就有）；`make_lods.py check`、`make_anime_c.py check` 0 問題。
   - 連結確認：上版 commit fc9d185，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.13；`lods.json` 列的 88 個模型檔全部 200，抽查 street_ac_l、street_u、01-hero 的 md5 與本機一致。
+- 2026-12-15：**V0.3.13.1 緊急修正：手機高／極高畫質一開就閃退**（使用者回報「一開起來就閃退」「畫質切換後直接當掉」）。原因：手機在高／極高時寫實人物與商店街貼圖合計約 747～789 MB（iPhone 13 模擬實測），超過 iPhone Safari 分頁上限被系統砍掉；畫質存在手機，所以之後每次打開都閃退。修法：`fx3d/lod.js` 在手機的高／極高把 glb 內嵌大貼圖縮小（主角最長邊 1024、其他 512，縮好存快取），貼圖記憶體 高 747→207 MB、極高 703→90 MB；`index.html` 加畫面遺失／連續被關的提示，可一鍵改回低畫質。電腦不受影響。細節 `docs/experiments/QUALITY_SWITCH_CRASH.md`（隨 V0.3.14 提交）。
+  - 測試：本機 `tests/model-load-v0312.js` 低、高 console 錯誤 0；iPhone 模擬高／極高開場與劇情、連續切換正常。手機高畫質的人物貼圖會比電腦糊一點。
 
 ## 技能列表
 

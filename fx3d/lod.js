@@ -49,14 +49,91 @@ async function fetchBuf(url, onBytes, signal) {
 }
 async function store(c, url, buf) { if (c) try { await c.put(url, new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } })); } catch (e) {} }
 
+// ---------- V0.3.14 手機貼圖上限（修「切到高／極高畫質後直接當掉」）----------
+// 原因（docs/experiments/QUALITY_SWITCH_CRASH.md）：高／極高的寫實人物每個有 17～21 張貼圖、主角 9 張 2048²，
+//   開場就載商店街＋6 個人物＝187.5 百萬像素 → 顯示卡貼圖 750 MB（不含 mipmap，實測），瀏覽器還另外留一份解碼後的圖；
+//   iPhone Safari 一個分頁大約 1～1.5 GB 就會被系統砍掉（畫面閃一下重新載入／當掉）。低＝22 MB、中＝126 MB 所以沒事。
+// 做法：手機（iPhone／Android／iPad）在高／極高時，模型裡太大的貼圖先縮小再交給 three.js：主角最長邊 1024、其他（NPC、街道、怪物）512
+//   → 開場貼圖 750 → 約 230 MB。縮好的 .glb 存進同一個快取（網址後面加 &tc=<上限>），下次直接讀，不用再縮。
+//   一次只縮一張（解碼後馬上釋放），不會因為縮圖本身吃爆記憶體；有透明度的 PNG（頭髮片、睫毛）不縮，避免邊緣發黑。
+//   電腦不縮（記憶體夠）。網址 ?texcap=0 關掉、?texcap=1024 指定上限（測試用）。
+const UA = (globalThis.navigator && navigator.userAgent) || '';
+const QS = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(); } })();
+export const PHONE = QS.has('mobile') || /Android|iPhone|iPad|iPod|Mobile/i.test(UA) || (/Macintosh/.test(UA) && (globalThis.navigator && navigator.maxTouchPoints > 1));
+export function texCap(key, lv = level()) {
+  const q = QS.get('texcap');
+  if (q !== null) { const n = +q; return n > 0 ? n : 0; }
+  if (!PHONE || (lv !== 'high' && lv !== 'ultra')) return 0;
+  return key === 'chars/01-hero' ? 1024 : 512;
+}
+function imgInfo(d, mime) {   // 從檔頭讀寬高（不用解碼）；alpha＝PNG 有透明通道
+  try {
+    if (d[0] === 0x89 && d[1] === 0x50) { const v = new DataView(d.buffer, d.byteOffset, d.byteLength); return { w: v.getUint32(16), h: v.getUint32(20), alpha: d[25] === 4 || d[25] === 6, png: true }; }
+    if (d[0] === 0xff && d[1] === 0xd8) { let i = 2; while (i + 9 < d.length) { if (d[i] !== 0xff) { i++; continue; } const m = d[i + 1], L = (d[i + 2] << 8) | d[i + 3]; if (m >= 0xc0 && m <= 0xc3) return { h: (d[i + 5] << 8) | d[i + 6], w: (d[i + 7] << 8) | d[i + 8], alpha: false, png: false }; i += 2 + L; } }
+  } catch (e) {}
+  return null;   // webp 等：不動
+}
+function mkCanvas(w, h) { if (globalThis.OffscreenCanvas) return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const toBlob = (cv, type, q) => (cv.convertToBlob ? cv.convertToBlob({ type, quality: q }) : new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('toBlob'))), type, q)));
+async function shrinkImg(bytes, mime, info, cap) {
+  let bmp = await createImageBitmap(new Blob([bytes], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  let w = info.w, h = info.h, src = bmp;
+  const tw = Math.max(1, Math.round(w * cap / Math.max(w, h))), th = Math.max(1, Math.round(h * cap / Math.max(w, h)));
+  let cv = null;
+  while (w > tw || h > th) {   // 每次最多縮一半（一次縮 4 倍會有鋸齒）
+    const nw = Math.max(tw, Math.ceil(w / 2)), nh = Math.max(th, Math.ceil(h / 2));
+    const c2 = mkCanvas(nw, nh), g = c2.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, nw, nh);
+    if (src.close) src.close(); else if (src.width) { src.width = src.height = 0; }
+    src = cv = c2; w = nw; h = nh;
+  }
+  const out = await toBlob(cv, info.png ? 'image/png' : 'image/jpeg', 0.9);
+  if (cv.width && !cv.convertToBlob) cv.width = cv.height = 0;
+  return { bytes: new Uint8Array(await out.arrayBuffer()), mime: info.png ? 'image/png' : 'image/jpeg' };
+}
+// 改寫 .glb：太大的內嵌貼圖換成縮小版，其他 bufferView 原樣照抄（4 位元組對齊）；格式不認得就原樣回傳
+async function capGlb(buf, cap) {
+  const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546c67) return buf;
+  const jl = dv.getUint32(12, true); if (dv.getUint32(16, true) !== 0x4e4f534a) return buf;
+  const J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  const bo = 20 + jl; if (bo + 8 > buf.byteLength || dv.getUint32(bo + 4, true) !== 0x004e4942) return buf;
+  const bin = new Uint8Array(buf, bo + 8, dv.getUint32(bo, true));
+  if (!J.images || !J.bufferViews || (J.buffers || []).length !== 1) return buf;
+  const repl = new Map(); let n = 0;
+  for (const im of J.images) {
+    if (im.bufferView === undefined || repl.has(im.bufferView)) continue;
+    const v = J.bufferViews[im.bufferView], d = bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength), info = imgInfo(d, im.mimeType);
+    if (!info || info.alpha || Math.max(info.w, info.h) <= cap) continue;
+    const r = await shrinkImg(d, im.mimeType || (info.png ? 'image/png' : 'image/jpeg'), info, cap);
+    if (r.bytes.byteLength >= d.byteLength && r.mime === im.mimeType) { /* 縮完反而變大（很少見）：還是用縮小版，省的是顯示卡記憶體不是檔案大小 */ }
+    repl.set(im.bufferView, r); im.mimeType = r.mime; n++;
+  }
+  if (!n) return buf;
+  const parts = []; let off = 0;
+  J.bufferViews.forEach((v, i) => { const d = repl.has(i) ? repl.get(i).bytes : bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength); off = (off + 3) & ~3; parts.push([off, d]); v.byteOffset = off; v.byteLength = d.byteLength; off += d.byteLength; });
+  const binLen = (off + 3) & ~3; J.buffers[0].byteLength = binLen;
+  let js = new TextEncoder().encode(JSON.stringify(J)); const jsLen = (js.byteLength + 3) & ~3;
+  const out = new Uint8Array(12 + 8 + jsLen + 8 + binLen), odv = new DataView(out.buffer);
+  odv.setUint32(0, 0x46546c67, true); odv.setUint32(4, 2, true); odv.setUint32(8, out.byteLength, true);
+  odv.setUint32(12, jsLen, true); odv.setUint32(16, 0x4e4f534a, true); out.set(js, 20); for (let i = 20 + js.byteLength; i < 20 + jsLen; i++) out[i] = 0x20;
+  const b0 = 20 + jsLen; odv.setUint32(b0, binLen, true); odv.setUint32(b0 + 4, 0x004e4942, true);
+  for (const [o, d] of parts) out.set(d, b0 + 8 + o);
+  return out.buffer;
+}
+let capQ = Promise.resolve();   // 縮圖排隊：一次只處理一個模型（同時 7 個人物＋街道一起縮會把記憶體尖峰疊起來）
+const capOnce = (buf, cap) => { const p = capQ.then(() => capGlb(buf, cap)); capQ = p.catch(() => {}); return p; };
+
 // 遊戲載模型都走這裡：快取有就直接用；沒有就下載、順手存起來（低那一級第一次載入後也不用再下載）
+//   V0.3.14 手機的高／極高：先找縮好貼圖的版本（&tc=）；沒有就拿原檔縮一次、存起來
 export async function getGlb(key, lv = level()) {
   await ready;
-  const { url } = pick(key, lv), c = await cacheOpen();
-  if (c) try { const h = await c.match(url); if (h) return await h.arrayBuffer(); } catch (e) {}
-  const buf = await fetchBuf(url);
-  if (c && url.includes('?h=')) store(c, url, buf.slice(0));
-  return buf;
+  const { url } = pick(key, lv), c = await cacheOpen(), cap = texCap(key, lv), curl = cap ? url + (url.includes('?') ? '&' : '?') + 'tc=' + cap : url;
+  if (c && cap) try { const h = await c.match(curl); if (h) return await h.arrayBuffer(); } catch (e) {}
+  let buf = null;
+  if (c) try { const h = await c.match(url); if (h) buf = await h.arrayBuffer(); } catch (e) {}
+  if (!buf) { buf = await fetchBuf(url); if (c && url.includes('?h=')) store(c, url, buf.slice(0)); }
+  if (!cap) return buf;
+  try { const out = await capOnce(buf, cap); if (out !== buf && c && url.includes('?h=')) store(c, curl, out.slice(0)); return out; }
+  catch (e) { console.warn('貼圖縮小失敗，改用原檔', key, e); return buf; }
 }
 
 export async function need(lv) {
@@ -99,5 +176,5 @@ export async function prune() {
   const c = await cacheOpen(); if (!c || !Object.keys(MAN).length) return;
   const ok = new Set();
   for (const ent of Object.values(MAN)) for (const k of Object.keys(ent)) ok.add(BASE + ent[k][0] + '?h=' + ent[k][2]);
-  try { for (const r of await c.keys()) if (!ok.has(r.url)) await c.delete(r); } catch (e) {}
+  try { for (const r of await c.keys()) if (!ok.has(r.url.replace(/&tc=\d+$/, ''))) await c.delete(r); } catch (e) {}   // &tc＝手機縮好貼圖的版本，原檔還在清單上就留著
 }
