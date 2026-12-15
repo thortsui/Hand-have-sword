@@ -13,6 +13,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const SS = await import('./scenesoft.js' + new URL(import.meta.url).search);
 // 2026-12-14 動漫風格 C（畫質低／中；fx3d/animec.js、assets/models/src_lod/make_anime_c.py）：只在 ANIME 分支用，高／極高不經過
 const AC = await import('./animec.js' + new URL(import.meta.url).search);
+// V0.3.13 刪看不到的面（docs/experiments/CULL_HIDDEN_V0313.md「程式產生的場景」）：劇情室內、城門建好後把鏡頭到不了的三角形拿掉（四個畫質都做）
+const CF = await import('./cullfaces.js' + new URL(import.meta.url).search);
+// 劇情鏡頭到得了的範圍（長方體，含 VR 頭部 ±1.5 m、高 0.9～2.2）：街上（劇情站位、開場鏡頭、尾聲第三人稱，assets/models/src_scene/cull_hidden.py make_views）
+const REACH_STREET = [[-5, 0.9, -2.6], [163.2, 2.4, 6.2]];
+// 劇情室內兩間：深夜慘劇 spot (200, −59.4)、晨光鏡前 (240, −60)（鎖 x,z）±1.5 m。兩間同時都在場景裡、中間沒東西擋（鏡前那間沒有側牆）→ 互相看得到外牆，刪面時三個範圍都要背對
+const REACH_ROOMS = [REACH_STREET, [[198.5, 0.9, -60.9], [201.5, 2.2, -57.9]], [[238.5, 0.9, -61.5], [241.5, 2.2, -58.5]]];
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -305,7 +311,7 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
 
   // --- F 深夜慘劇（x≈200，屋內）---
   spots.tragedy = { x: 200, z: -59.4, yaw: 0, pitch: -0.42 };
-  { const g = new THREE.Group(); g.position.set(200, 0, -60); root.add(g);   // 室內場景放在街道後面（z-60），街上看不到
+  { const g = new THREE.Group(); g.name = 'tragedyRoom'; g.position.set(200, 0, -60); root.add(g);   // 室內場景放在街道後面（z-60），街上看不到
     // 2026-12-14：室內牆用室內粗石、地板用地板木紋（不跟街上共用）；地板改成 13 cm 厚的板（頂面 0.01、往下插過街道地面 −0.03）→ 整間不再離地 3 cm；
     //   牆角加深色角石收邊（使用者：轉折處要收邊）
     mesh(new THREE.BoxGeometry(7, 3.4, 0.3), MAT.inner, [0, 1.7, -4.6], null, g); mesh(new THREE.BoxGeometry(0.3, 3.4, 5), MAT.inner, [-3.5, 1.7, -2.1], null, g); mesh(new THREE.BoxGeometry(0.3, 3.4, 5), MAT.inner, [3.5, 1.7, -2.1], null, g);
@@ -329,12 +335,16 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
   }
   if (createAvatar) { const a = mkNpc('victim', { cls: 'villager', color: 0xc85a6a, hat: false, longHair: true, hair: 0x2a1a12 }, 199.6, -62.6, 0.4); if (a) { a.obj.rotation.order = 'YXZ'; a.obj.rotation.x = -Math.PI / 2 + 0.04; a.obj.position.y = 0.16; } }
   const bloodBox = new THREE.Group(); bloodBox.position.set(199.2, 0.06, -61.9); root.add(bloodBox); mesh(new THREE.BoxGeometry(0.22, 0.11, 0.15), MAT.brass, [0, 0, 0], [0, 0.6, 0.3], bloodBox);
+  // V0.3.13 刪看不到的面：鏡頭鎖在 spot（200, −59.4）、VR 頭部 ±1.5 m、高 0.9～2.2 → 背對這個範圍（也背對街上、鏡前那間）的面（外牆背面、牆頂、地板底）、
+  //   插進地板／牆／角石裡的面、埋在街道地面（−0.03）下的面不建（cull_proc.py 射線驗證；高／低畫質幾何一樣）
+  { const tg = root.getObjectByName('tragedyRoom'), S = CF.collectSolids(tg);
+    CF.cullHidden(tg, { region: REACH_ROOMS, ground: () => -0.03, solids: S }); CF.cullHidden(bloodBox, { region: REACH_ROOMS, ground: () => -0.03, solids: S }); }
   // 火星、餘燼（深夜場景）
   const embers = []; { const g = new THREE.Group(); g.position.set(200, 0, -62); root.add(g); for (let i = 0; i < (mobile ? 30 : 60); i++) { const s = sprite(glow, 0xff7a2a, 0.06 + rnd() * 0.06); s.position.set((rnd() - 0.5) * 6, rnd() * 3, (rnd() - 0.5) * 4); s.userData.v = 0.3 + rnd() * 0.6; g.add(s); embers.push(s); } }
 
   // --- G 晨光鏡前（x≈240）---
   spots.mirror = { x: 240, z: -60, yaw: 0, pitch: -0.04 };
-  { const g = new THREE.Group(); g.position.set(240, 0, -60); root.add(g);
+  { const g = new THREE.Group(); g.name = 'mirrorRoom'; g.position.set(240, 0, -60); root.add(g);
     mesh(new THREE.BoxGeometry(5, 3.4, 0.3), MAT.stone, [0, 1.7, -1.6], null, g);   // （藏起來的整面牆，下面用四塊補）
     // 鏡子：牆上開一個框，框後面是「鏡中的房間」（暗一點），鏡中人站在裡面面向你
     mesh(new THREE.BoxGeometry(1.2, 1.5, 0.05), M({ color: 0x0c0d10, metalness: 0.6, roughness: 0.1 }), [0, 1.5, -1.47], null, g).visible = false;
@@ -350,6 +360,8 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
     g.children[0].visible = false;
     mesh(new THREE.BoxGeometry(5, 0.76, 0.3), MAT.stone, [0, 0.375, -1.6], null, g); mesh(new THREE.BoxGeometry(5, 1.05, 0.3), MAT.stone, [0, 2.87, -1.6], null, g);
     mesh(new THREE.BoxGeometry(1.9, 1.6, 0.3), MAT.stone, [-1.55, 1.55, -1.6], null, g); mesh(new THREE.BoxGeometry(1.9, 1.6, 0.3), MAT.stone, [1.55, 1.55, -1.6], null, g);
+    // V0.3.13 刪看不到的面：鏡頭鎖在 spot（240, −60）±1.5 m、高 0.9～2.2（也要背對街上、慘劇那間；藏起來的整面牆、鏡面不算遮擋，也不動）
+    CF.cullHidden(g, { region: REACH_ROOMS, ground: () => -0.03, solids: CF.collectSolids(g) });
   }
   const mirrorMe = createAvatar ? (() => { const a = createAvatar({ mobile, noTag: true, cls: 'mage', robe: 0x1b2a55, color: 0x2a4a9a, hood: false }); a.setPose({ pos: [240, 0, -63.0], yaw: Math.PI, pitch: 0.05, busy: 0, blockHp: 1 }); a.update(0.016); root.add(a.obj); return a; })() : null;
 
@@ -609,11 +621,17 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
   };
   function dispose() { gchars.dispose(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); guard && guard.dispose(); root.removeFromParent(); }
   const gchars = charSwapper(loadChar, mobile); gchars.add('guard', guard, '13-guard');   // 寫實守衛（長槍背在背上：舊人形手上的長槍一起藏）
+  // V0.3.13 刪看不到的面（實心方塊先記下來：動漫版 patternize 會把方塊換成細分的幾何）；門片會轉開 → 不當遮擋也不刪
+  const inDoor = o => { for (let p = o; p; p = p.parent) if (p === doorL || p === doorR || (guard && p === guard.obj)) return true; return false; };
+  const SOL = CF.collectSolids(root, o => !inDoor(o));
   // 2026-12-14 動漫風格 C（畫質低／中）：石頭切石塊、木門切直條（頂點色色差，不用貼圖）→ 全部換 toon 兩階平塗；守衛（人）不動
   if (Math.max(0, Math.min(3, detail ?? (mobile ? 1 : 2))) <= 1) {
     root.traverse(o => { if (!o.isMesh) return; if (o.material === st || o.material === dk) AC.patternize(o, 'block', 0.7); else if (o.material === wd) AC.patternize(o, 'plank', 0.3, [1, 0.84, 1.05, 0.92]); });
     AC.toonize(root, { skip: o => guard && o === guard.obj });
   }
+  // V0.3.13 刪看不到的面：城門只在劇情森林出現（index.html stEnv），鏡頭最遠到第四幕 stBattleTick 的 x∈[−9,9]、z∈[−14,1.2]（其他幕鎖在這範圍裡，
+  //   第三人稱鏡頭也在裡面）＋VR 頭部 ±1.5 m、高 0.9～2.2 → 城門背面（+z）、塔頂、城垛頂、底面、插進塔裡的面不建。門片（會打開）、冰、法陣、守衛不動
+  if (root.position.z === 3) CF.cullHidden(root, { region: [[-10.5, 0.9, -15.5], [10.5, 2.2, 2.7]], solids: SOL, skip: o => inDoor(o) || o === ice || o === runes });
   return { root, guard, chars: gchars, doors: [doorL, doorR], ice: iceApi, runes: { add: runeAdd, clear: runeClear }, update, dispose };
 }
 

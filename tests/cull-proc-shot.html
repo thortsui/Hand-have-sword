@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><title>程式場景刪面前後截圖（V0.3.13）</title></head><body style="margin:0">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+// 刪看不到的面（docs/experiments/CULL_HIDDEN_V0313.md「程式產生的場景」）：同一個場景「刪之前（?cull=0）／刪之後」從鏡頭到得了的位置拍照＋每格時間。
+//   tests/cull-proc-shot.js 開這頁、存 PNG；比對用 tests/cull-diff.py（檔名 <級>_前_nn.png／<級>_後_nn.png）。
+// 網址：?s=forest|gate|story&d=0..3&cull=0|1&sh=0|1（森林開「真實 3D 光影」：夕陽陰影）
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search), S = q.get('s'), D = +q.get('d'), SH = q.get('sh') === '1';
+if (q.get('cull') === '0') globalThis.__cullOff = true;
+const W = 480, H = 300, ren = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: false }); ren.setSize(W, H); ren.setPixelRatio(1); document.body.appendChild(ren.domElement);
+const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, W / H, 0.1, 140);
+let F = null, upd = () => {}, triCount = 0;
+const t0 = performance.now();
+if (S === 'forest' || S === 'gate') {
+  const { buildForest } = await import('../fx3d/forest2.js'); F = buildForest(sc, { mobile: D <= 1, renderer: ren, seed: 12345, detail: D, shadows: false }); await F.ready;
+  sc.fog = F.fog; sc.background = F.background; Object.assign(ren, { toneMapping: F.renderer.toneMapping, outputColorSpace: F.renderer.outputColorSpace });
+  if (SH) { ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; F.setShadows(true); }
+  if (S === 'gate') { const { buildGate } = await import('../fx3d/town.js'); const G = buildGate({ createAvatar: null, mobile: D <= 1, z: 3, detail: D }); sc.add(G.root); }
+  upd = () => F.update(0, 3);
+} else {
+  const { buildTown } = await import('../fx3d/town.js'); const T = buildTown({ createAvatar: null, mobile: D <= 1, detail: D }); sc.add(T.root); T.setTime('night');
+  sc.background = T.background; sc.fog = T.fog; upd = () => T.update(0);
+}
+const buildMs = performance.now() - t0;
+sc.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) { const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; triCount += o.isInstancedMesh ? n * o.count : n; } });
+// 鏡頭：[x, y, z, yaw, pitch]（yaw 0＝看 −z，跟遊戲 VR.yaw 一樣）
+const C = [], R8 = [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 4);
+const ring = (x, z, ys = [1.58], pitch = -0.12) => { for (const y of ys) for (const a of R8) C.push([x, y, z, a, pitch]); C.push([x, 1.58, z, 0, 0.7], [x, 1.58, z, Math.PI, -0.7]); };
+if (S === 'story') for (const [x, z] of [[200, -59.4], [240, -60]]) { ring(x, z); for (const [dx, dz] of [[1.5, 1.5], [-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5]]) for (const y of [0.9, 2.2]) for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) C.push([x + dx, y, z + dz, a, y > 2 ? -0.3 : 0.15]); }
+else if (S === 'gate') { for (const [x, z] of [[0, 0], [0, -2.5], [0, -14], [-9, 1.2], [9, 1.2], [-9, -14], [9, -14]]) for (const a of [Math.PI, Math.PI * 0.75, Math.PI * 1.25]) for (const y of [0.9, 1.58, 2.2]) C.push([x, y, z, a, y > 2 ? 0.25 : 0.1]);
+  for (const [x, z] of [[-10.5, 2.7], [10.5, 2.7], [0, 2.7], [-4, 2.7], [4, 2.7]]) for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) C.push([x, 2.2, z, a, 0.6], [x, 0.9, z, a, 0.4]); }
+else { // 森林：營火、木屋、殘牆、斷劍、斷塔、路燈、遠處四角＋固定亂數取樣
+  for (const [x, z] of [[0, 0], [6, -4], [11, -12], [14, -11], [15.5, -16], [-13, -1], [-15.5, -6], [-16, 4], [-5, 10], [-14, -58], [3, -40], [0, 60], [40, 40], [-70, 20], [84, -84], [-84, 84]]) ring(x, z, [0.9, 1.58, 2.2]);
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 40; i++) C.push([(r() - 0.5) * 170, 0.9 + r() * 1.3, (r() - 0.5) * 170, r() * 6.283, (r() - 0.6) * 0.6]); }
+upd(); sc.updateMatrixWorld(true);
+const shots = [], NOSHOT = q.get('shots') === '0';
+if (!NOSHOT) for (const [x, y, z, yaw, pitch] of C) { cam.position.set(x, y, z); cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.updateMatrixWorld(true); if (F) F.sun && (F.sun.shadow.needsUpdate = true); ren.render(sc, cam); shots.push(ren.domElement.toDataURL('image/png')); }
+// 每格時間：固定鏡頭畫 30 格（SwiftShader，純 CPU：看相對值）
+cam.position.set(...C[0].slice(0, 3)); cam.rotation.set(C[0][4], C[0][3], 0, 'YXZ'); for (let i = 0; i < 3; i++) ren.render(sc, cam);
+const px = new Uint8Array(4), gl = ren.getContext(); const f0 = performance.now(); for (let i = 0; i < 30; i++) { ren.render(sc, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const frameMs = (performance.now() - f0) / 30;   // readPixels 逼 GPU（SwiftShader）真的畫完
+window.result = { scene: S, detail: D, cull: !globalThis.__cullOff, tris: triCount, buildMs, frameMs, calls: ren.info.render.calls, rtris: ren.info.render.triangles, cams: C, shots }; window.done = true;
+</script></body></html>

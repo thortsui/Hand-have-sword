@@ -1543,6 +1543,19 @@
   - 版本號 V0.3.12（APP_VER、`#ver`、importmap 43 個 `?v=`）；`models_index.json` 重產（含動漫 C 檔）。`fx3d/chars.js`（別的 session 的 patchSkin）、`old/` 備份、候選檔、07～22 人物沒提交。
   - 測試：本機 headless 模型載入 低／中／高／極高 各 0 錯誤、0 個 HTTP 失敗；介面測試手機 33／33、桌機 33／33 通過；動漫 C 16 個場景量測 0 錯誤；快速版特效 98 招 21,406 筆命中事件跟精美版完全一樣。DGX 完整回歸 19 項全部通過（手勢 gr 473/512，跟 V0.3.11 一樣；cls 新增 0、errs 10 筆跟 V0.3.11 逐條相同；開場用新版 `title-reg-v0312.js` ALL PASS），測的是暫存版（chars.js 不含 patchSkin）。第一輪 reg 的 webkit「沒有程式錯誤」偶發失敗：`Cache API operation failed: Context is stopped`。查證：不是音效、頁面 unhandledrejection 不會觸發、封鎖 Service Worker 後變成其他「換頁中斷下載」訊息 → 是 WebKit 換頁時中斷還沒寫完的 Cache 寫入（8.4 MB 手勢模型、SW 安裝存檔）所記的錯誤，不是程式錯誤，看機器快慢（同一份 V0.3.11 前一天過、當天 3/3 失敗）。過濾規則不放寬，改測試流程：DGX `reg/t.js` 每次 reload／換頁前等 SW 裝好、手勢模型存進快取再等 1.5 秒（註解寫在 t.js）→ webkit 連跑 5 次 5/5 通過，再重跑完整 19 項全過。
   - 連結確認：上版 commit b141d43，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.12；`lods.json` 列的 88 個模型檔全部 200，抽查 knight_ac_l、street_u、street_ac_m、04-baker_u、bat 的 md5 跟提交一致；animec.js、fxpalette.js、fxq/ 11 個模組、sw.js、models_index.json、https://thortsui.github.io/Hand-have-sword/models.html 都是 200；線上 chars.js 沒有 patchSkin。
+- 2026-12-15：**人物模型三項修正**（V0.3.12 稽核留下的，詳細見 `docs/experiments/MODEL_FIX_V0313.md`）：
+  - 主角頭髮：頭皮殼離耳朵上緣 0.30 mm → 1.24 mm（高）、0.29 → 1.27 mm（極高）、0.32 → 1.50 mm（中，動漫）；頭髮在皮膚內的頂點沒有變多，共面 0，只動到頭髮頂點。新工具 `tools/hair_ear_fix_v0313.py`。
+  - 守衛手機版 `13-guard_m.glb` 胸甲：動畫穿透 平均／最差 3.9%／7.5% → 1.5%／3.0%（腋下側面往內收；最差沒到 2%）。靜止穿透、間隙不足都是 0，共面 0。新工具 `tools/guard_m_fit_v0313.py`。
+  - 07、08、09、10、11、12、18、21 的極高畫質 `_u`：重複 primitive 去掉，共面歸 0（別的 session 還沒提交的檔，只改硬碟）。
+  - `lods.json` 雜湊、`models_index.json` 已更新。連結確認：未上版。
+- 2026-12-15：**商店街造型細節**（V0.3.12 稽核留下的，詳細見 `docs/experiments/STREET_TRIM_V0313.md`）：四個畫質都加了窗扇（原本的窗＋新加的窗）、沒收邊的轉角加角石／石條／木角柱／封邊條（柵欄背面加橫撐、花台加封邊條）、36 組簷溝＋落水管（掛鉤插進封簷板、管夾插進牆、底部插進排水石）；寫實版修 UV 拉伸。
+  - R16 沒收邊：高／極高 335／428 條 → 12 條；低／中 297／389 → 27／32 條。R04 拉伸零件（高、極高）324 → 0。共面 0、真懸空 0（四級）。
+  - 三角形：低 +7.6%、中 +11.0%、高 +22.9%、極高 +33.1%；每格時間（SwiftShader）低 182 → 187 ms、中 210 → 219 ms。遊戲載入 低／中／高／極高 console 錯誤 0。
+  - 前後對照圖：`assets/concept/anime-v1/ingame/street_收邊雨水槽_{低,中,高,極高}_對照.jpg`；舊檔備份 `old/V0.3.12/assets/models/street/`。連結確認：未上版。
+- 2026-12-15：**程式產生的場景刪掉看不到的面**（使用者：「壓縮掉看不到的面 例如房子的背面」；詳細見 `docs/experiments/CULL_HIDDEN_V0313.md`「程式產生的場景」）：新增 `fx3d/cullfaces.js`，`fx3d/town.js`（劇情室內、城門）、`fx3d/forest2.js`（森林）建好場景後拿掉背對所有可到位置、埋在地下、被不透明方塊包住的面；森林不刪背面（陰影要用）。
+  - 三角形：劇情室內 −24～25%、城門 低／中 −18%、高／極高 −4%、森林 −0.6～1.5%（極高 75% 是草葉）。規則刪掉的面都經 DGX（Docker、Open3D 射線）確認看不到，例外 0。
+  - 驗證：可到位置截圖 633 張 × 4 畫質前後逐像素相同（森林開陰影最大差 3/255）；共面、懸空沒有增加；`tests/model-load-v0312.js` 四級 console 錯誤 0；每格時間差在 ±3 ms 內。
+  - 這批先單獨上 git（沒升版號：舊快取的玩家繼續用舊模組，新玩家拿到新模組，兩者都能正常跑）；商店街 glb 刪面、人物修正、商店街造型細節等 V0.3.13 一起上版。
 
 ## 技能列表
 

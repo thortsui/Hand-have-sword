@@ -1,0 +1,15 @@
+# 符文劍「刪除看不到的面」：程式場景（森林、城門、劇情室內）的可見性射線計算（numpy＋Open3D/Embree，只用 CPU）。不常駐、沒有 port。
+services:
+  cull:
+    build: .
+    image: scene-cull:1
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+      PYTHONIOENCODING: utf-8
+      OMP_NUM_THREADS: "12"
+    volumes:
+      - ./work:/work
+    working_dir: /work
+    mem_limit: 24g
+    cpus: 12

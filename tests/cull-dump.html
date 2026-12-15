@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><title>程式場景三角形匯出（刪看不到的面 V0.3.13）</title></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+// 刪看不到的面（docs/experiments/CULL_HIDDEN_V0313.md「程式產生的場景」）：把執行期產生的場景幾何匯出（tests/cull-dump.js 存檔），給 DGX 算可見性。
+//   跟 scene-dump-v0312.html 一樣在瀏覽器裡建出來，另外帶：材質面向（side）、會不會擋視線（opaque）、投影（cast）、共用幾何編號（gid：InstancedMesh 的所有實例共用一個 gid，
+//   刪面只能刪「每個實例都看不到」的三角形）、來源（幾何種類＋參數＋本地位置，對照產生程式用）。
+// 網址參數：?s=forest|gate|story&d=0..3（畫質 detail）
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search), S = q.get('s') || 'forest', D = +(q.get('d') || 2), V = q.get('v') || '';
+const sc = new THREE.Scene(), ren = new THREE.WebGLRenderer(); ren.setSize(64, 64);
+let pick = () => true;
+globalThis.__cullLog = [];   // fx3d/cullfaces.js 把刪掉的三角形（世界座標）記在這裡 → removed（cull_proc.py check 跟射線結果比對）
+if (S === 'forest') { const { buildForest } = await import('../fx3d/forest2.js' + V); const F = buildForest(sc, { mobile: D <= 1, renderer: ren, seed: 12345, detail: D, shadows: false }); await F.ready; F.update(1 / 60, 3); }
+else if (S === 'gate') { const { buildGate } = await import('../fx3d/town.js' + V); const G = buildGate({ createAvatar: null, mobile: D <= 1, z: 3, detail: D }); sc.add(G.root); G.ice.set(); }
+else { const { buildTown } = await import('../fx3d/town.js' + V); const T = buildTown({ createAvatar: null, mobile: D <= 1, detail: D }); sc.add(T.root);
+  // 劇情室內（深夜慘劇 x 200、晨光鏡前 x 240，z −60 一帶）：只匯出那兩間（含街道地面：會擋視線）
+  pick = (o, box) => box.min.x > 190 && box.max.z < -50 || (o.geometry.parameters && o.geometry.parameters.width === 420); }
+sc.updateMatrixWorld(true);
+const parts = [], gids = new Map(); const m4 = new THREE.Matrix4(), mw = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.Box3();
+const visibleUp = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+const b64 = T => { const b = new Uint8Array(T.buffer); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const r4 = x => Math.round(x * 1e4) / 1e4;
+sc.traverse(o => {
+  if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || !visibleUp(o)) return;
+  if (o.geometry.isInstancedBufferGeometry) return;   // shader 自己擺位置的（光暈卡片、地上光圈）：不擋視線、不刪
+  if (o.material && o.material.isShaderMaterial) return;   // 天空、火焰
+  const g = o.geometry, P = g.attributes.position, I = g.index ? g.index.array : null, nt = I ? I.length / 3 : P.count / 3;
+  const m = Array.isArray(o.material) ? o.material[0] : o.material;
+  const opaque = !!m && !m.transparent && m.depthWrite !== false && !(m.alphaTest > 0) && m.colorWrite !== false && !/wind|grass/.test(m.customProgramCacheKey ? m.customProgramCacheKey() : '');
+  if (!gids.has(g)) gids.set(g, gids.size);
+  const src = { type: g.type, par: g.parameters ? Object.fromEntries(Object.entries(g.parameters).filter(([k, x]) => typeof x === 'number')) : null,
+    pos: o.position.toArray().map(r4), rot: [o.rotation.x, o.rotation.y, o.rotation.z].map(r4), par0: o.parent && o.parent.name, mat: m && (m.name || m.type), color: m && m.color && m.color.getHexString() };
+  const inst = o.isInstancedMesh ? o.count : 1;
+  for (let k = 0; k < inst; k++) {
+    if (o.isInstancedMesh) { o.getMatrixAt(k, m4); mw.multiplyMatrices(o.matrixWorld, m4); } else mw.copy(o.matrixWorld);
+    const T = new Float32Array(nt * 9);
+    for (let t = 0; t < nt; t++) for (let c = 0; c < 3; c++) { const i = I ? I[t * 3 + c] : t * 3 + c; v.fromBufferAttribute(P, i).applyMatrix4(mw); T.set([v.x, v.y, v.z], t * 9 + c * 3); }
+    box.makeEmpty(); for (let i = 0; i < T.length; i += 3) box.expandByPoint(v.set(T[i], T[i + 1], T[i + 2]));
+    if (!pick(o, box)) continue;
+    parts.push({ id: o.id, name: (o.parent && o.parent.name ? o.parent.name + '/' : '') + (o.name || o.type), inst: o.isInstancedMesh ? k : -1, gid: gids.get(g), side: m ? m.side : 0,
+      flip: mw.determinant() < 0, opaque, cast: !!o.castShadow, src: k ? null : src, b64: b64(T) });
+  }
+});
+window.dump = { scene: S, detail: D, parts, removed: b64(new Float32Array(globalThis.__cullLog)) }; window.done = true;
+</script></body></html>

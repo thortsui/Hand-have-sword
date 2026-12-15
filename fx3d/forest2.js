@@ -15,6 +15,10 @@ const SS = await import('./scenesoft.js' + new URL(import.meta.url).search);
 // 2026-12-14 動漫風格 C（畫質低／中，fx3d/animec.js；規則同 assets/models/src_lod/anime_c_rules.json）：toon 兩階、不要每面雜訊、地面色塊硬邊、樹皮直條、
 //   樹／石頭／木頭腳下的硬邊陰影面片、漸層天空。高／極高（detail ≥ 2）完全不經過（ANI＝false）
 const AC = await import('./animec.js' + new URL(import.meta.url).search);
+// V0.3.13 刪看不到的面（docs/experiments/CULL_HIDDEN_V0313.md「程式產生的場景」）：埋進土裡的面、被別的石塊／木板包住的面建好就拿掉（四個畫質都做）。
+//   森林自由走（VR.lim 85）、還能開「真實 3D 光影」→ 只用兩條跟影子無關的規則（埋在地面下、在另一個實心方塊裡面），不刪背對鏡頭的面（夕陽的陰影貼圖畫的是背面）
+const CF = await import('./cullfaces.js' + new URL(import.meta.url).search);
+const REACH = [[-86.5, 0.9, -86.5], [86.5, 2.2, 86.5]];   // 鏡頭到得了的範圍：自由模式 VR.lim 85（index.html）＋VR 頭部 ±1.5 m，鏡頭高固定 1.58（蹲／踮 0.9～2.2）
 let ANI = false;   // buildForest 開頭設定；facet() 等幾何函式照它決定要不要每面雜訊（亂數照樣抽，樹和石頭的位置不變）
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
@@ -97,9 +101,15 @@ const shadeUp = (col, y0 = 0.35) => (x, y, z, nx, ny) => mul(col, (ny > 0.6 ? 1.
 // 零件工具：方塊／圓柱，先抖動、旋轉、平移（可以再套一個矩陣），再上色，收進 list
 function Kit(R, list) {
   const place = (g, o) => { if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); if (o.ry) g.rotateY(o.ry); g.translate(o.x || 0, o.y || 0, o.z || 0); if (o.m) g.applyMatrix4(o.m); return g; };
-  const bx = (w, h, d, col, o = {}) => { const g = place(jit(new THREE.BoxGeometry(w, h, d), o.j ?? Math.min(w, h, d) * 0.12), o); list.push(facet(g, o.fn || shadeUp(col, o.y0 ?? 0.3), R, o.jt ?? 0.12)); return g; };
+  // V0.3.13：每個方塊記下「實心範圍」（place 的矩陣＋半邊長，抖動 a 的往內縮 a）→ solids() 給 cullfaces.js 判斷別的面是不是被包在裡面
+  const boxes = [], placeM = o => { const M = new THREE.Matrix4().makeRotationX(o.rx || 0).premultiply(new THREE.Matrix4().makeRotationZ(o.rz || 0)).premultiply(new THREE.Matrix4().makeRotationY(o.ry || 0)).premultiply(new THREE.Matrix4().makeTranslation(o.x || 0, o.y || 0, o.z || 0)); if (o.m) M.premultiply(o.m); return M; };
+  const bx = (w, h, d, col, o = {}) => { const a = o.j ?? Math.min(w, h, d) * 0.12, g = place(jit(new THREE.BoxGeometry(w, h, d), a), o); boxes.push({ i: list.length, M: placeM(o), h: [w / 2 - a, h / 2 - 0.6 * a, d / 2 - a] }); list.push(facet(g, o.fn || shadeUp(col, o.y0 ?? 0.3), R, o.jt ?? 0.12)); return g; };
   const cy = (rt, rb, h, n, col, o = {}) => { const g = place(jit(new THREE.CylinderGeometry(rt, rb, h, n, 1, !!o.open), o.j ?? Math.min(rt, rb, h) * 0.1), o); list.push(facet(g, o.fn || shadeUp(col, o.y0 ?? 0.3), R, o.jt ?? 0.12)); return g; };
-  return { bx, cy, list };
+  // merge(list) 之前呼叫：每個方塊在合併後幾何裡的三角形範圍 → 合併成網格 mesh 之後用 bind(mesh) 換成世界座標
+  const solids = () => { const off = []; let t = 0; for (const g of list) { off.push(t); t += (g.index ? g.index.count : g.attributes.position.count) / 3; } off.push(t);
+    const S = boxes.filter(b => b.h.every(v => v > 0)).map(b => ({ M: b.M, h: b.h, t0: off[b.i], t1: off[b.i + 1] }));
+    S.bind = mesh => { mesh.updateMatrixWorld(true); for (const x of S) { x.g = mesh.geometry; x.o = null; x.inv = new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, x.M).invert(); } return S; }; return S; };
+  return { bx, cy, list, solids };
 }
 
 // ---------- 樹 ----------
@@ -211,7 +221,7 @@ function cabinGeo(R) {
     K.cy(0, 0.15, 0.13, 4, 0, { x, y: FH + 2.13, z: D / 2 + 0.25, ry: Math.PI / 4, fn: ironFn, j: 0 });
     KG.bx(0.13, 0.25, 0.13, 0, { x, y: FH + 1.952, z: D / 2 + 0.25, j: 0, jt: 0, fn: glass() });
     glows.push({ l: new V3(x, FH + 1.95, D / 2 + 0.25), s: 1.3, c: [0.9, 0.55, 0.25], f: 1 }); pools.push({ l: new V3(x * 0.5, 0, D / 2 + 1.0), s: 4.0, c: [0.3, 0.2, 0.1] }); }
-  return { solid: merge(S), glass: merge(G), glows, pools };
+  const sol = K.solids(); return { solid: merge(S), sol, glass: merge(G), glows, pools };
 }
 
 // ---------- 材質 ----------
@@ -341,7 +351,7 @@ export function buildForest(scene, opts = {}) {
   const mGrass = SS.grassMaterial(M({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), TIME, SUN, 0xffb07a, 0.45);   // 草葉：風（高度平方）＋逆光透光＋雙面不翻法線
   const mIron = M({ vertexColors: true, flatShading: true, roughness: 0.6, metalness: 0.55 });
   const mGlow = new THREE.MeshBasicMaterial({ vertexColors: true }), mLampG = new THREE.MeshBasicMaterial({ color: 0xffdca8 });
-  const castAll = [], recv = []; const add = (o, cast) => { root.add(o); if (cast) castAll.push(o); return o; };
+  const castAll = [], recv = [], buried = []; const add = (o, cast) => { root.add(o); if (cast) castAll.push(o); return o; };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qe = new THREE.Euler(), sc = new V3(), pp = new V3(), col = new THREE.Color();
   const mat = (x, y, z, ry, sx, sy = sx, sz = sx, tx = 0, tz = 0) => m4.compose(pp.set(x, y, z), q.setFromEuler(qe.set(tx, ry, tz)), sc.set(sx, sy, sz)).clone();
   // 效能：同一個材質不能同時給一般 Mesh 和 InstancedMesh 用（three.js 每畫一次就要在兩種著色器之間重新比對一次，每格好幾次）→ InstancedMesh 用自己的一份（設定完全一樣，畫面不變）
@@ -449,6 +459,7 @@ export function buildForest(scene, opts = {}) {
   // ---- 小木屋 ----
   const cab = new THREE.Group(); cab.position.set(CAB.x, 0, CAB.z); cab.rotation.y = CAB.ry; root.add(cab);
   { const C = cabinGeo(R), m = new THREE.Mesh(C.solid, mFlat); m.castShadow = m.receiveShadow = shadows; cab.add(m); castAll.push(m); cab.add(new THREE.Mesh(C.glass, mGlow)); cab.updateMatrixWorld(true);
+    CF.cullHidden(m, { solids: C.sol.bind(m), reach: REACH });   // V0.3.13：疊在一起的木板、牆基、角柱互相包住的面（木屋地面壓平在 0，沒有埋進土的面）
     for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) logs.push(new THREE.Matrix4().multiplyMatrices(cab.matrixWorld, mat(-0.5 + k * 0.62 + r * 0.31, -0.1 + r * 0.5, -CAB.D / 2 - 0.5, Math.PI / 2, 0.45, 0.85, 0.85)));   // 柴堆（靠後牆）
     for (const o of C.glows) glows.push({ p: cab.localToWorld(o.l.clone()).toArray(), s: o.s, c: o.c, f: o.f }); for (const o of C.pools) { const w = cab.localToWorld(o.l.clone()); pools.push({ p: [w.x, 0.03, w.z], s: o.s, c: o.c }); }
     if (!mobile) { const l = new THREE.PointLight(0xffb060, 5, 10, 1.5); l.position.set(0, 2.4, CAB.D / 2 + 1.3); cab.add(l); cab.userData.light = l; } }
@@ -462,7 +473,7 @@ export function buildForest(scene, opts = {}) {
     for (let i = 0; i < 12; i++) { if (!has(i)) continue; const lx = (i < 6 ? -1 : 1) * (3.7 + (i % 6) * 2.1), lz = 1.2 + Math.sin(i * 1.7) * 0.25, x = CAB.x + lx * cr + lz * sr, z = CAB.z - lx * sr + lz * cr;
       const M4 = mat(x, gy(x, z), z, CAB.ry + Math.sin(i * 2.3) * 0.07, 1, 1, 1, i === 7 ? 0.5 : 0, Math.sin(i * 3.1) * 0.04); mt.push(M4);
       const nxt = i < 6 ? i - 1 : i + 1; if (!(i < 6 ? nxt >= 0 && has(nxt) : nxt < 12 && has(nxt))) ends.push(M4); }   // 本地 +x 那一邊沒有下一段 → 補右柱
-    inst(g, mFlat, mt, null, true); inst(merge(PL), mFlat, ends, null, true); }
+    buried.push(inst(g, mFlat, mt, null, true), inst(merge(PL), mFlat, ends, null, true)); }
   // ---- 魂系地標（合併成一個模型一次畫完）：巨大斷劍、墓碑、殘牆、石拱、火盆、斷塔、插在地上的斷劍 ----
   const RU = [], RK = Kit(R, RU), EG = [], EK = Kit(R, EG), lights = [fireL], lampLs = [];
   const stoneFn = (x, y, z, nx, ny) => mul(mix3(PAL.stoneD, PAL.stone, hash3(x * 2, y * 2, z * 2)), (ny > 0.6 ? 1.15 : ny < -0.6 ? 0.55 : 1) * (y < 0.4 ? 0.7 : 1));
@@ -513,12 +524,13 @@ export function buildForest(scene, opts = {}) {
     glows.push({ p: [TOWER.x + 1.2, gy(TOWER.x, TOWER.z) + 5.2, TOWER.z + 1.5], s: 1.4, c: [0.5, 0.3, 0.14], f: 0.4 }); }
   for (const b of BRZ_X) brazier(b.x, b.z);
   smallSword(-4.3, -14.5, 0.4, -0.2); smallSword(4.6, -27, -0.8, 0.25);
-  { const m = add(new THREE.Mesh(merge(RU), mFlat), true); m.receiveShadow = shadows; recv.push(m); m.layers.enable(1); add(new THREE.Mesh(merge(EG), mGlow)); }
+  { const sol = RK.solids(), m = add(new THREE.Mesh(merge(RU), mFlat), true); m.receiveShadow = shadows; recv.push(m); m.layers.enable(1); add(new THREE.Mesh(merge(EG), mGlow));
+    CF.cullHidden(m, { ground: gy, solids: sol.bind(m), reach: REACH }); }   // V0.3.13：殘牆／拱腳一塊塊往下壓 6 cm、第一塊埋進土 8 cm → 埋在土裡、被上下左右石塊包住的面不建
   // ---- 路燈：沿著路每 14 公尺一盞、左右交錯；兩盞熄掉（歪）；燈罩發光＋光暈＋地上的光圈；桌機只給離起點最近的兩盞真的點光源 ----
   const lampY = LAMPS.map(L => gm(L.x, L.z, 0.2) - 0.02);   // 2026-12-14：路燈放在底座一圈最低的地面（原本一律 y＝0，坡地上懸空最多 9.8 cm）
   { const mt = [], gc = []; LAMPS.forEach((L, i) => { const ry = L.side > 0 ? Math.PI : 0, lit = lampLit[i], ly = lampY[i]; mt.push(mat(L.x, ly, L.z, ry, 1, 1, 1, lit ? 0 : 0.12, lit ? 0 : -0.08)); gc.push(col.setRGB(lit ? 1 : 0.06, lit ? 1 : 0.05, lit ? 1 : 0.05).clone()); if (!lit) return;
       const lx = L.x + Math.cos(ry) * LANTERN.x; glows.push({ p: [lx, LANTERN.y + ly, L.z], s: 1.5, c: [0.95, 0.6, 0.3], f: 1 }); pools.push({ p: [lx * 0.85, gy(lx * 0.85, L.z) + 0.03, L.z], s: 6.0, c: [0.26, 0.17, 0.09], f: 0.7 }); });
-    inst(lampGeo(R), mIron, mt, null, true); inst(new THREE.BoxGeometry(0.15, 0.27, 0.15).translate(LANTERN.x, LANTERN.y, 0), mLampG, mt, gc);
+    buried.push(inst(lampGeo(R), mIron, mt, null, true)); inst(new THREE.BoxGeometry(0.15, 0.27, 0.15).translate(LANTERN.x, LANTERN.y, 0), mLampG, mt, gc);
     if (!mobile) for (const L of LAMPS.filter(l => Math.abs(l.z + 5) < 9)) { const ry = L.side > 0 ? Math.PI : 0, l = new THREE.PointLight(0xffa458, 4, 12, 1.6); l.position.set(L.x + Math.cos(ry) * LANTERN.x, LANTERN.y - 0.1 + lampY[LAMPS.indexOf(L)], L.z); root.add(l); lights.push(l); lampLs.push(l); } }
   if (cab.userData.light) lights.push(cab.userData.light);
   if (!mobile) for (const B of [BRZ_B, BRZ_L]) { const l = new THREE.PointLight(0xff8a3c, 3.2, 9, 1.6); l.position.set(B.x, gy(B.x, B.z) + 1.5, B.z); root.add(l); lights.push(l); }   // 後、左兩個火盆（只有桌機有真的光）
@@ -548,7 +560,9 @@ export function buildForest(scene, opts = {}) {
     if (GL.cards) { const ct = SS.grassCardTex(GL.tex); texs.push(ct); const cm = SS.grassMaterial(M({ map: ct, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 }), TIME, SUN, 0xffb07a, 0.38), cl = [], cc = [];
       for (const [x, z] of sample(GL.cards, GL.R1, GL.R2, 0.3)) { const s = 0.8 + R() * 0.5; cl.push(mat(x, gm(x, z, 0.3 * s), z, R() * TAU, s, s * (0.8 + R() * 0.4), s)); const v = 0.85 + R() * 0.2; cc.push(col.setRGB(v, v, v * 0.95).clone()); }
       const im = inst(SS.grassCardGeo(0.7, 0.38), cm, cl, cc); im.name = 'grassCards'; } }
-  inst(rockGeo(N, R, DL >= 3 ? 1 : 0), mFlat, rocksS, null, true); inst(rockGeo(N, R, DL >= 3 ? 2 : DL ? 1 : 0), mFlat, rocksB, null, true); const logIM = inst(logGeo(R), mFlat, logs, null, true); inst(stumpGeo(R), mFlat, stumps, null, true);
+  const rkS = inst(rockGeo(N, R, DL >= 3 ? 1 : 0), mFlat, rocksS, null, true), rkB = inst(rockGeo(N, R, DL >= 3 ? 2 : DL ? 1 : 0), mFlat, rocksB, null, true), logIM = inst(logGeo(R), mFlat, logs, null, true), stIM = inst(stumpGeo(R), mFlat, stumps, null, true);
+  // V0.3.13：石頭底部、樹樁底面、柵欄柱腳、路燈底座底面埋在土裡 → 每個實例都埋著的三角形從共用幾何拿掉（共用幾何：要每一個實例都看不到才刪）
+  for (const o of [rkS, rkB, logIM, stIM, ...buried]) CF.cullHidden(o, { ground: gy });
   // ---- 光：低角度的暖色夕陽（前方偏左）＋冷色天光（地色改偏冷，A §11）；陰影只給桌機、而且要 opts.shadows ----
   const hemi = new THREE.HemisphereLight(0x8496b8, 0x1e2026, 2.3), sun = new THREE.DirectionalLight(0xffb07a, 1.6); sun.position.copy(SUN).multiplyScalar(60); root.add(hemi, sun, sun.target); lights.push(hemi, sun);
   if (ANI) { const L = AC.SKY.forest.light; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemi; sun.color.set(L.sun); sun.intensity = L.sunI;
