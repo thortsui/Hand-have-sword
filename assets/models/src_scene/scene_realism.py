@@ -881,10 +881,12 @@ def r16_trim(C):
         d = pt_tri(np.repeat(s[None], len(cand), 0), T[cand, 0], T[cand, 1], T[cand, 2])
         other = tm[cand] != m
         # 別的材質在 6 cm 內＝有收邊；同材質的另一個零件在 4 mm 內＝板縫／接縫（不是外露的稜角）
-        return bool(((d <= r) & other).any() or ((d <= 0.004) & ~other).any())
+        # same_ok＝False（V0.3.13 trim_parts 用）：同材質 4 mm 內不算收邊 → coplanar_fix 推開 3 mm 之後才冒出來的稜線也先補上
+        return bool(((d <= r) & other).any() or (getattr(C, 'r16_same_ok', True) and ((d <= 0.004) & ~other).any()))
     n_edges = n_bad = 0
     bad_len = 0.0
     per = {}
+    C.r16_edges = []
     for i, p in enumerate(C.parts):
         m = p['mat']
         if not match(m, C.R['trim_required_materials']):
@@ -923,6 +925,8 @@ def r16_trim(C):
             if cov / ns < th['min_cover_frac']:
                 n_bad += 1; bad_len += Ln
                 pm[1] += 1; pm[2] += Ln
+                # V0.3.13（STREET_TRIM_V0313.md）：記下沒收邊稜線的幾何，給 anime_c_enhance.trim_parts 加角石／封邊條
+                C.r16_edges.append(dict(A=A.copy(), B=B.copy(), n1=n_[t1].copy(), n2=n_[t2].copy(), part=i, mat=m))
                 C.add('R16', mat=m, node=p['node'], edge_len=round(Ln, 2), at=[round(float(x), 2) for x in mid], count=1)
     C.stats['R16'] = dict(convex_edges=n_edges, untrimmed=n_bad, untrimmed_len_m=round(bad_len, 1),
                           per_mat={k: f'{v[1]}/{v[0]}（{v[2]:.0f} m）' for k, v in sorted(per.items())})

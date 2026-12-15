@@ -20,6 +20,8 @@ import math
 
 import numpy as np
 
+import collections as _co
+PDBG = _co.Counter()   # V0.3.13 落水管路徑失敗原因（除錯用）
 STAT = {}      # 每種紋路多出來的三角形（slice_patterns 累計，給紀錄用）
 
 
@@ -127,6 +129,8 @@ def window_parts(c, U, V, N, W, rng, mats_pool, mid):
     # 窗格只插進窗框 2 mm（玻璃插 4 mm）→ 端面不跟玻璃共面（第一次兩個都 4 mm：玻璃×窗格 728 組共面）
     P.append((box_tris(c, U, V, N, mt / 2, hh - fb + 0.002, -0.005, 0.040), frame_m, True))
     P.append((box_tris(c, U, V, N, hw - fb + 0.002, mt / 2 - 0.002, -0.004, 0.037), frame_m, True))
+    # V0.3.13 窗扇（STREET_TRIM_V0313.md）：右半邊做好再跟窗框一起鏡像
+    P += sash_parts_new(c, U, V, N, hw - fb, hh - fb, mt, W)
     # 窗台（插進牆 1.3 cm、往外 14 cm；上緣插進窗框下緣 5 mm）
     sill_c = c - V * (hh + 0.025 - 0.005)
     P.append((BX(sill_c, U, V, N, hw + 0.07, 0.025, -0.013, 0.14), W['sill_mat'], True))
@@ -139,6 +143,9 @@ def window_parts(c, U, V, N, W, rng, mats_pool, mid):
         # 花台往外伸到 30 cm（比窗台的 14 cm 遠）、花長在窗台前面（n 0.17～0.27）→ 花不會插進窗台、前後面也不跟窗台共面（第一次 256 組共面）
         bc = sill_c - V * (0.025 + 0.08 - 0.005)
         P.append((box_tris(bc, U, V, N, hw, 0.08, -0.016, 0.30), 'wood', True))
+        # V0.3.13 收邊（R16）：花台正面上下兩條 0.7 m 稜線包深色木封邊條（包住稜角、各面凸出 6～8 mm、兩端多 6 mm；花在 n 0.17～0.27 不碰到）
+        for sv in (1, -1):
+            P.append((box_tris(bc + V * sv * 0.074 + N * 0.0, U, V, N, hw + 0.006, 0.014, 0.276, 0.308), W.get('rim_mat', 'wood_dark'), True))
         top = bc + V * 0.08
         fl = mats_pool['flower']
         for k, du in enumerate((-hw * 0.6, 0.0, hw * 0.6)):
@@ -153,6 +160,7 @@ def windows(meshes, R, lv, rng):
     if not W or not lv_get(W.get('on', True), lv):
         return 0
     mid = lv == 'm'
+    W = dict(W, sash=lv_get(W.get('sash'), lv))       # V0.3.13 窗扇樣式依畫質
     # 遮擋物 BVH（世界座標）＋每個三角形的材質名
     allP, allMat, owner = [], [], []
     for name, d in meshes.items():
@@ -507,3 +515,609 @@ def shadows(meshes, R, lv, skip_mat, split_mat=lambda mn: True):
         stats['shadowed'] += int(d['S'].sum())
     stats['rays'] = nray[0]
     return stats
+
+
+# ───────────────────────── 5. V0.3.13 商店街造型細節：窗扇、收邊（R16）、雨水槽 ─────────────────────────
+# 紀錄：docs/experiments/STREET_TRIM_V0313.md。全部零件都插進支撐面（不懸空），面與面錯開 3～8 mm（不共面），左右對稱的只做一半再鏡像。
+# 回傳一律是 [(世界座標三角形 (k,3,3), 材質名, 擁有者網格名 或 None)]；anime 用 merge_parts 併進網格，寫實高清版另外收集。
+def orient_to(T, nrm):
+    """三角形繞序改成法線跟 nrm（(3,) 或 (k,3)）同向"""
+    T = np.array(T, float).reshape(-1, 3, 3)
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    nrm = np.broadcast_to(np.asarray(nrm, float), n.shape)
+    flip = np.einsum('ij,ij->i', n, nrm) < 0
+    T[flip] = T[flip][:, [0, 2, 1]]
+    return T
+
+
+def quad(a, b, c, d, nrm):
+    return orient_to([(a, b, c), (a, c, d)], nrm)
+
+
+def prism(sec, A, B):
+    """凸多邊形截面 sec（相對向量，垂直 A→B）沿 A→B 擠出 → 封閉，法線朝外（凸的 → 用中心判斷）"""
+    k = len(sec)
+    S0 = [A + s for s in sec]; S1 = [B + s for s in sec]
+    cen = (A + B) / 2 + np.mean(sec, 0)
+    out = []
+    for i in range(k):
+        j = (i + 1) % k
+        out += [(S0[i], S0[j], S1[j]), (S0[i], S1[j], S1[i])]
+    for i in range(1, k - 1):
+        out += [(S0[0], S0[i], S0[i + 1]), (S1[0], S1[i + 1], S1[i])]
+    T = np.array(out)
+    return orient_to(T, T.mean(1) - cen)
+
+
+def ring_tris(c, U, V, N, u0, u1, v0, v1, bar, n0, n1):
+    """長方形框（窗扇）：外框 u0～u1、v0～v1，框條寬 bar，厚度 n0～n1（沿 N）。32 個三角形，封閉，內側面法線朝洞口"""
+    P = lambda u, v, n: c + U * u + V * v + N * n
+    O = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    I = [(u0 + bar, v0 + bar), (u1 - bar, v0 + bar), (u1 - bar, v1 - bar), (u0 + bar, v1 - bar)]
+    cu, cv = (u0 + u1) / 2, (v0 + v1) / 2
+    out = []
+    for k in range(4):
+        k2 = (k + 1) % 4
+        out.append(quad(P(*O[k], n1), P(*O[k2], n1), P(*I[k2], n1), P(*I[k], n1), N))
+        out.append(quad(P(*O[k], n0), P(*O[k2], n0), P(*I[k2], n0), P(*I[k], n0), -N))
+        mu, mv = (O[k][0] + O[k2][0]) / 2 - cu, (O[k][1] + O[k2][1]) / 2 - cv
+        so = U * mu + V * mv; so = so / np.linalg.norm(so)
+        out.append(quad(P(*O[k], n0), P(*O[k2], n0), P(*O[k2], n1), P(*O[k], n1), so))
+        out.append(quad(P(*I[k], n0), P(*I[k2], n0), P(*I[k2], n1), P(*I[k], n1), -so))
+    return np.concatenate(out)
+
+
+# ── 5a. 窗扇 ──
+def sash_parts_new(c, U, V, N, iu, iv, mt, W):
+    """新加的窗（window_parts）的窗扇，只回右半邊（u ≥ 0）。iu／iv＝窗框內緣半寬／半高；玻璃前面 n＝0.015，窗格到 0.037～0.040，窗框到 0.057～0.06。
+    sash：'bars'＝每半邊中間再加一根直窗格（低畫質，24 面）、'leaf2'＝左右兩扇（每扇一個框，跨過橫窗格）、'pane4'＝四格各一個扇框。
+    扇框背面插進玻璃 3 mm（n 0.012）、正面 0.028（比窗格前面退 9 mm）；外緣插進窗框／窗格 3 mm。"""
+    mode = W.get('sash')
+    if not mode:
+        return []
+    b = W.get('sash_bar', 0.03)
+    if mode == 'bars':
+        return [(box_tris(c + U * (iu / 2 + mt / 4), U, V, N, 0.009, iv + 0.003, 0.012, 0.030), W['frame_mat'], False)]
+    if mode == 'leaf2':
+        return [(ring_tris(c, U, V, N, 0.004, iu + 0.003, -iv - 0.003, iv + 0.003, b, 0.012, 0.028), W['frame_mat'], False)]
+    hm = mt / 2 - 0.002
+    return [(ring_tris(c, U, V, N, mt / 2 - 0.003, iu + 0.003, -iv - 0.003, -hm + 0.003, b * 0.9, 0.012, 0.028), W['frame_mat'], False),
+            (ring_tris(c, U, V, N, mt / 2 - 0.003, iu + 0.003, hm - 0.003, iv + 0.003, b * 0.9, 0.012, 0.028), W['frame_mat'], False)]
+
+
+def world_bvh(meshes, extra=()):
+    allP, allMat, owner = [], [], []
+    for name, d in meshes.items():
+        for Wm in d['Ws']:
+            allP.append(d['P'] @ Wm[:3, :3].T + Wm[:3, 3]); allMat += [d['mats'][i] for i in d['M']]; owner += [name] * len(d['P'])
+    for T, m, *_ in extra:
+        T = np.asarray(T).reshape(-1, 3, 3)
+        allP.append(T); allMat += [m] * len(T); owner += [None] * len(T)
+    AP = np.concatenate(allP)
+    return AP, np.array(allMat), np.array(owner, dtype=object), to_bvh(AP)
+
+
+def sashes_existing(meshes, R, lv):
+    """原本街上的窗（build_street.window：窗框 7 cm、十字木框 8 cm（橫的在 64% 高）、玻璃 win 在窗框裡）加窗扇。
+    找法：win 材質、法線朝街、0.6～0.9 m 寬、0.9～1.25 m 高的玻璃片（前後兩片取靠街那片）；射線確認十字木框在預期位置才加。"""
+    S = R.get('sash_existing')
+    if not S or not lv_get(S.get('on', True), lv):
+        return [], 0
+    mode = lv_get(S['mode'], lv)
+    AP, AM, AO, bvh = world_bvh(meshes)
+    N_, A_ = tri_normals(AP)
+    sel = np.where((AM == 'win') & (np.abs(N_[:, 2]) > 0.95))[0]
+    cz = (R['corridor_z'][0] + R['corridor_z'][1]) / 2
+    panes = {}
+    # 同一平面、外框相接的三角形併成一片（玻璃片＝2 個三角形）
+    for t in sel:
+        T = AP[t]
+        key = (round(float(T[:, 2].mean()), 3), int(np.sign(N_[t, 2])))
+        panes.setdefault(key, []).append(t)
+    found = {}
+    for (z, sg), ts in panes.items():
+        Tz = AP[ts]
+        # 同平面上可能有好幾片（同一排窗）：依 x 分群
+        order = np.argsort(Tz[:, :, 0].min(1))
+        groups, cur, xmax = [], [], -1e9
+        for k in order:
+            lo, hi = Tz[k, :, 0].min(), Tz[k, :, 0].max()
+            if cur and lo > xmax + 0.01:
+                groups.append(cur); cur = []; xmax = -1e9
+            cur.append(k); xmax = max(xmax, hi)
+        if cur:
+            groups.append(cur)
+        for g in groups:
+            # 同一個 x 範圍裡還要依 y 分（上下兩層樓的窗）
+            gy = sorted(g, key=lambda k: Tz[k, :, 1].min())
+            sub, cur, ymax = [], [], -1e9
+            for k in gy:
+                lo, hi = Tz[k, :, 1].min(), Tz[k, :, 1].max()
+                if cur and lo > ymax + 0.01:
+                    sub.append(cur); cur = []; ymax = -1e9
+                cur.append(k); ymax = max(ymax, hi)
+            if cur:
+                sub.append(cur)
+            for s_ in sub:
+                pts = Tz[s_].reshape(-1, 3)
+                lo, hi = pts.min(0), pts.max(0)
+                w, h = hi[0] - lo[0], hi[1] - lo[1]
+                if not (0.6 < w < 0.9 and 0.9 < h < 1.25):
+                    continue
+                out_sg = 1 if cz > z else -1
+                k2 = (round(float(lo[0] + hi[0]) / 2, 2), round(float(lo[1] + hi[1]) / 2, 2))
+                prev = found.get(k2)
+                score = z * out_sg
+                if prev is None or score > prev[0]:
+                    found[k2] = (score, lo, hi, z, out_sg, AO[ts[s_[0]]])
+    out = []
+    n = 0
+    for k2, (score, lo, hi, z, sg, own) in found.items():
+        N = np.array([0, 0, float(sg)]); Vv = np.array([0, 1.0, 0]); U = np.cross(Vv, N)
+        cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+        c = np.array([cx, cy, z])
+        iu = (hi[0] - lo[0]) / 2
+        vb, vt = lo[1] - cy, hi[1] - cy
+        y0 = lo[1] - 0.08; wh = hi[1] + 0.07 - y0
+        ym = y0 + wh * 0.64 - cy
+        # 十字木框在不在：直的打 (0, vb/2)、橫的打 (iu/2, ym)，前面 30 cm 往回打，要打到木框（beam）且在玻璃前面 2～5 cm
+        ok = True
+        for (pu, pv) in ((0.0, vb / 2), (iu / 2, ym)):
+            o = c + U * pu + Vv * pv + N * 0.3
+            hit, dd = ray_hits(bvh, o[None], -N[None], 0.6)
+            if hit[0] < 0 or AM[hit[0]] not in ('beam', 'beam_end') or not (0.24 < dd[0] < 0.29):
+                ok = False
+        if not ok:
+            continue
+        P = []
+        if mode == 'bars':
+            vm = (vb + ym - 0.04) / 2
+            P.append((box_tris(c + U * (0.04 + iu) / 2 + Vv * vm, U, Vv, N, (iu - 0.04) / 2 + 0.003, 0.01, -0.003, 0.02), S['mat'], False))
+        elif mode == 'leaf2':
+            P.append((ring_tris(c, U, Vv, N, 0.004, iu + 0.003, vb - 0.003, vt + 0.003, S['bar'], -0.003, 0.022), S['mat'], False))
+        else:
+            P.append((ring_tris(c, U, Vv, N, 0.037, iu + 0.003, vb - 0.003, ym - 0.04 + 0.003, S['bar'], -0.003, 0.022), S['mat'], False))
+            P.append((ring_tris(c, U, Vv, N, 0.037, iu + 0.003, ym + 0.04 - 0.003, vt + 0.003, S['bar'], -0.003, 0.022), S['mat'], False))
+        for T, m, _ in mirror_half(P, c, U):
+            out.append((T, m, own))
+        n += 1
+    return out, n
+
+
+def merge_parts(meshes, parts):
+    """[(世界三角形, 材質, 擁有者網格)] → 換回擁有者網格的父空間、加在網格尾巴（anime 流程）"""
+    for T, m, own in parts:
+        d = meshes[own]
+        Winv = np.linalg.inv(d['Ws'][0])
+        append_tris(d, np.asarray(T) @ Winv[:3, :3].T + Winv[:3, 3], m)
+
+
+# ── 5b. 收邊（R16）──
+def untrimmed_edges(meshes, same_ok=True):
+    """用 scene_realism.py 的 R16 演算法（同一份規則表）找沒收邊的外凸稜線；回傳 (稜線 list, 零件 list, 統計)。
+    same_ok＝False：同材質 4 mm 內的別的零件不算收邊（相鄰房子的灰泥牆、柵欄木條貼著別的木條：coplanar_fix 推開 3 mm 後就變成沒收邊）"""
+    import json as _json
+    import scene_realism as SR
+    tup = []
+    for name, d in meshes.items():
+        if len(d['Ws']) != 1 or not len(d['P']):
+            continue
+        Wm = d['Ws'][0]
+        Pw = d['P'] @ Wm[:3, :3].T + Wm[:3, 3]
+        for mi in np.unique(d['M']):
+            T = Pw[d['M'] == mi]
+            tup.append((name, d['mats'][mi], T.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), None))
+    parts = SR.parts_from_meshes(tup)
+    C = SR.Ctx(parts, _json.load(open(SR.RULES_PATH, encoding='utf-8')))
+    C.r16_same_ok = same_ok
+    SR.r16_trim(C)
+    return C.r16_edges, parts, C.stats['R16']
+
+
+def face_width(V, A, e, L, n, f):
+    """零件頂點 V 中，落在「過 A、法線 n」平面上（±2 mm）而且在稜線範圍內的點，沿 f 最遠多遠（＝這個面從稜線往裡有多寬）"""
+    d = V - A
+    on = (np.abs(d @ n) < 0.002) & (d @ e > -0.01) & (d @ e < L + 0.01)
+    return float((d[on] @ f).max()) if on.any() else 0.0
+
+
+def pent_sec(n1, n2, f1, f2, a, b, t, d):
+    """稜線截面五邊形：面 1 上蓋 b 寬、面 2 上蓋 a 寬，兩面各凸出 t，往裡插 d（截面在垂直稜線的平面上；凸的）"""
+    c = float(n1 @ n2)
+    return [f1 * b - n1 * d, f1 * b + n1 * t, (n1 + n2) * t / (1 + c), f2 * a + n2 * t, f2 * a - n2 * d]
+
+
+def trim_parts(meshes, R, lv):
+    """沒收邊的稜線依材質加收邊：石牆直角＝角石（一長一短交錯）、其他石頭／台階＝石條（每塊 ≤ max_len）、灰泥＝木角柱、
+    木板＝深色木封邊條；同一排直立木條（柵欄）＝背面加橫撐。參數 R['trim']。"""
+    TR = R.get('trim')
+    if not TR or not lv_get(TR.get('on', True), lv):
+        return [], {}
+    import fnmatch
+    edges, parts, st0 = untrimmed_edges(meshes)
+    if TR.get('strict_mats'):
+        # 第二輪（V0.3.13 第 2 次）：同材質貼著也不算收邊，只補 strict_mats（灰泥、石牆、柵欄木條）。第一次只用一般判斷 →
+        #   共面修正把相鄰零件推開 3 mm 後，R16 還剩 72 條（柵欄 60、灰泥 10）
+        e2, p2, _ = untrimmed_edges(meshes, same_ok=False)
+        assert len(p2) == len(parts)
+        have = {(tuple(np.round(E['A'], 3)), tuple(np.round(E['B'], 3))) for E in edges}
+        extra = [dict(E, strict=True) for E in e2 if (tuple(np.round(E['A'], 3)), tuple(np.round(E['B'], 3))) not in have
+                 and any(fnmatch.fnmatchcase(E['mat'], p) for p in TR['strict_mats'])]
+        edges = edges + extra
+    out = []
+    stat = dict(edges=len(edges), strict_extra=sum(1 for E in edges if E.get('strict')), len_m=round(sum(float(np.linalg.norm(E['B'] - E['A'])) for E in edges), 1), blocks=0, battens=0, skipped=0)
+    cz = (R['corridor_z'][0] + R['corridor_z'][1]) / 2
+    used = set()
+    # 柵欄：同一排直立木條的稜線（≥ min_n 條、同高度、同深度）→ 背面加橫撐
+    BT = TR.get('battens')
+    if BT:
+        rows = {}
+        for k, E in enumerate(edges):
+            ev = E['B'] - E['A']; L = float(np.linalg.norm(ev))
+            if not fnmatch.fnmatchcase(E['mat'], BT['mats'][0]) or abs(ev[1]) / L < 0.9:
+                continue
+            ylo, yhi = sorted((float(E['A'][1]), float(E['B'][1])))
+            rows.setdefault((round(ylo / 0.03), round(yhi / 0.03)), []).append(k)
+        for _, ks in rows.items():
+            # 同高度的稜線在水平面上單連結分群（0.4 m 內算同一排）；排的方向＝分布比較長的水平軸
+            #   （第一次用側面法線判斷方向：木條的稜線兩個面一個朝 x、一個朝 z，判不出來 → 橫撐變成 2.5 cm 長的小塊）
+            xz = np.array([[float(edges[k]['A'][0]), float(edges[k]['A'][2])] for k in ks])
+            lab = np.arange(len(ks))
+            for _ in range(len(ks)):
+                ch = False
+                for a_ in range(len(ks)):
+                    nb = np.where(np.linalg.norm(xz - xz[a_], axis=1) < 0.4)[0]
+                    m_ = lab[nb].min()
+                    if (lab[nb] != m_).any() or lab[a_] != m_:
+                        lab[np.isin(lab, lab[nb])] = m_; ch = True
+                if not ch:
+                    break
+            for L_ in np.unique(lab):
+                run = [ks[i] for i in np.where(lab == L_)[0]]
+                if len(run) < BT['min_n']:
+                    continue
+                sub = xz[lab == L_]
+                axis = 0 if np.ptp(sub[:, 0]) >= np.ptp(sub[:, 1]) else 2
+                across = 2 - axis
+                vals = [float(edges[k]['A'][across]) for k in run]
+                zmid = float(np.mean(vals))
+                sg = 1.0 if (zmid > cz if across == 2 else False) else -1.0     # 背面＝離街道中線遠的那一側
+                if across == 0:
+                    sg = 1.0
+                plane = max(vals) if sg > 0 else min(vals)
+                lo = min(float(edges[k]['A'][axis]) for k in run) - 0.02; hi = max(float(edges[k]['A'][axis]) for k in run) + 0.02
+                ylo = min(min(float(edges[k]['A'][1]), float(edges[k]['B'][1])) for k in run)
+                yhi = max(max(float(edges[k]['A'][1]), float(edges[k]['B'][1])) for k in run)
+                L = yhi - ylo
+                ax = np.zeros(3); ax[axis] = 1.0
+                Nn = np.zeros(3); Nn[across] = sg
+                hh = BT['h'] / 2
+                for fy in BT['at']:
+                    yc = min(max(ylo + L * fy, ylo + hh + 0.01), yhi - hh - 0.01)
+                    cc = np.zeros(3); cc[axis] = (lo + hi) / 2; cc[1] = yc; cc[across] = plane
+                    T = box_tris(cc, ax, np.array([0, 1.0, 0]), Nn, (hi - lo) / 2, hh, -0.003, BT['t'])
+                    out.append((T, BT['mat'], parts[edges[run[0]]['part']]['node']))
+                    stat['battens'] += 1
+                used.update(run)
+    for k, E in enumerate(edges):
+        if k in used:
+            continue
+        if E.get('strict') and E['mat'] == 'wood':      # 木板之間的縫（同材質貼著）不加封邊條，只有整排柵欄加橫撐
+            continue
+        rule = next((r for r in TR['rules'] if any(fnmatch.fnmatchcase(E['mat'], p) for p in r['mats'])
+                     and (r.get('vertical') is None or (abs((E['B'] - E['A'])[1]) / np.linalg.norm(E['B'] - E['A']) > 0.9) == r['vertical'])), None)
+        if rule is None:
+            stat['skipped'] += 1
+            continue
+        A, B = E['A'].astype(float), E['B'].astype(float)
+        L = float(np.linalg.norm(B - A)); e = (B - A) / L
+        n1, n2 = E['n1'].astype(float), E['n2'].astype(float)
+        f1 = np.cross(n1, e); f1 /= np.linalg.norm(f1)
+        f2 = np.cross(n2, e); f2 /= np.linalg.norm(f2)
+        # f 要指向面的裡面（從稜線往面 1／面 2 裡走）：凸稜線＝往另一個面法線的反方向
+        if f1 @ n2 > 0:
+            f1 = -f1
+        if f2 @ n1 > 0:
+            f2 = -f2
+        V = parts[E['part']]['tris'].reshape(-1, 3)
+        W1 = face_width(V, A, e, L, n1, f1); W2 = face_width(V, A, e, L, n2, f2)
+        if W1 < 0.006 or W2 < 0.006:
+            stat['skipped'] += 1
+            continue
+        t, d = rule['t'], min(rule['d'], 0.45 * min(W1, W2))
+        own = parts[E['part']]['node']
+        kind = lv_get(rule['kind'], lv)
+        e0, e1 = 0.003, L - 0.003
+        if kind == 'quoin':
+            cs = lv_get(rule['course'], lv); g = rule.get('gap', 0.005)
+            nb = max(1, int(round((e1 - e0) / cs))); cs = (e1 - e0) / nb
+            for i in range(nb):
+                lg, sh = (rule['long'], rule['short']) if i % 2 == 0 else (rule['short'], rule['long'])
+                a = min(lg, W2 - 0.003); b = min(sh, W1 - 0.003)
+                sec = pent_sec(n1, n2, f1, f2, a, b, t, d)
+                out.append((prism(sec, A + e * (e0 + i * cs + g / 2), A + e * (e0 + (i + 1) * cs - g / 2)), rule['mat'], own))
+                stat['blocks'] += 1
+        else:
+            w = rule['w']
+            sec = pent_sec(n1, n2, f1, f2, min(w, W2 - 0.003), min(w, W1 - 0.003), t, d)
+            ml = rule.get('max_len') or 0
+            nb = max(1, int(math.ceil((e1 - e0) / ml))) if ml else 1
+            cs = (e1 - e0) / nb; g = 0.005 if nb > 1 else 0.0
+            for i in range(nb):
+                out.append((prism(sec, A + e * (e0 + i * cs + g / 2), A + e * (e0 + (i + 1) * cs - g / 2)), rule['mat'], own))
+                stat['blocks'] += 1
+    return out, stat
+
+
+# ── 5c. 雨水槽（簷溝＋落水管）──
+def extrude2d(poly, caps, Q0, Q1, H, Yv):
+    """2D 截面 poly（(h,y) 逆時針）沿 Q0→Q1 擠出；caps＝端面三角形（poly 的索引）；側面法線用 2D 外法線"""
+    P0 = [Q0 + H * a + Yv * b for a, b in poly]; P1 = [Q1 + H * a + Yv * b for a, b in poly]
+    e = (Q1 - Q0) / np.linalg.norm(Q1 - Q0)
+    out = []
+    k = len(poly)
+    for i in range(k):
+        j = (i + 1) % k
+        dh, dy = poly[j][0] - poly[i][0], poly[j][1] - poly[i][1]
+        nrm = H * dy - Yv * dh
+        out.append(quad(P0[i], P0[j], P1[j], P1[i], nrm))
+    for tri in caps:
+        out.append(orient_to([[P0[i] for i in tri]], -e)); out.append(orient_to([[P1[i] for i in tri]], e))
+    return np.concatenate(out)
+
+
+def gutter_tris(Q0, Q1, H, Yv, G, lv):
+    """簷溝截面（中心在 Q 線上、上緣＝中心高度）：box 實心方槽（低）、u 方 U 槽、round 半圓槽＋兩端堵頭（高、極高）"""
+    r, th = G['r'], G['th']
+    prof = lv_get(G['profile'], lv)
+    if prof == 'box':
+        return [extrude2d([(-r, -r), (r, -r), (r, 0), (-r, 0)], [(0, 1, 2), (0, 2, 3)], Q0, Q1, H, Yv)]
+    if prof == 'u':
+        poly = [(-r, 0), (-r, -r), (r, -r), (r, 0), (r - th, 0), (r - th, -r + th), (-r + th, -r + th), (-r + th, 0)]
+        caps = [(0, 1, 6), (0, 6, 7), (1, 2, 5), (1, 5, 6), (2, 3, 4), (2, 4, 5)]
+        return [extrude2d(poly, caps, Q0, Q1, H, Yv)]
+    k = lv_get(G['arc'], lv)
+    ang = np.linspace(math.pi, 2 * math.pi, k + 1)
+    outer = [(r * math.cos(a), r * math.sin(a)) for a in ang]
+    inner = [((r - th) * math.cos(a), (r - th) * math.sin(a)) for a in ang[::-1]]
+    poly = outer + inner                      # 外弧（左→下→右）＋內弧（右→下→左）：逆時針
+    m = k + 1
+    caps = []
+    for i in range(k):
+        a0, a1, b1, b0 = i, i + 1, 2 * m - 2 - i, 2 * m - 1 - i
+        caps += [(a0, a1, b1), (a0, b1, b0)]
+    out = [extrude2d(poly, caps, Q0, Q1, H, Yv)]
+    e = (Q1 - Q0) / np.linalg.norm(Q1 - Q0)
+    disc = [(0.0, 0.0)] + [((r - th + 0.002) * math.cos(a), (r - th + 0.002) * math.sin(a)) for a in ang]
+    for Qe, sg in ((Q0, 1), (Q1, -1)):        # 堵頭：半圓板插進槽壁 2 mm、離端口 4 mm
+        sec = [H * a + Yv * b for a, b in disc[1:]]
+        out.append(prism(sec, Qe + e * sg * 0.004, Qe + e * sg * 0.009))
+    return out
+
+
+def tube(pts, e, r, n):
+    """落水管：折線 pts（世界座標，都在垂直 e 的平面上）掃 n 邊形圓管；轉角斜接（不會有內部端面），兩端封口"""
+    pts = [np.asarray(p, float) for p in pts]
+    ds = [(pts[i + 1] - pts[i]) / np.linalg.norm(pts[i + 1] - pts[i]) for i in range(len(pts) - 1)]
+    qs = [np.cross(d, e) for d in ds]
+    rings = []
+    th = np.linspace(0, 2 * math.pi, n, endpoint=False) + math.pi / n
+    for i, p in enumerate(pts):
+        if i == 0:
+            q, s = qs[0], 1.0
+        elif i == len(pts) - 1:
+            q, s = qs[-1], 1.0
+        else:
+            q = qs[i - 1] + qs[i]; q /= np.linalg.norm(q); s = 1.0 / max(0.3, float(q @ qs[i]))
+        rings.append([p + r * math.cos(a) * e + r * math.sin(a) * q * s for a in th])
+    out = []
+    for i in range(len(pts) - 1):
+        mid = (pts[i] + pts[i + 1]) / 2
+        for j in range(n):
+            j2 = (j + 1) % n
+            qd = [rings[i][j], rings[i][j2], rings[i + 1][j2], rings[i + 1][j]]
+            c = np.mean(qd, 0); ax = c - mid; ax = ax - (ax @ ds[i]) * ds[i]
+            out.append(quad(*qd, ax))
+    for i, sg in ((0, -1), (len(pts) - 1, 1)):
+        d = ds[0] if i == 0 else ds[-1]
+        rg = rings[i]
+        out.append(orient_to([(rg[0], rg[j], rg[j + 1]) for j in range(1, n - 1)], d * sg))
+    return np.concatenate(out)
+
+
+def eaves(AP, AM, AO, R):
+    """屋頂面（roof_* 斜面上面）最低的水平邊＝簷口；朝街背面的簷不做（看不到）"""
+    import fnmatch
+    N_, A_ = tri_normals(AP)
+    isr = np.array([fnmatch.fnmatchcase(m, 'roof_*') for m in AM])
+    sel = np.where(isr & (A_ > 0.3) & (N_[:, 1] > 0.3) & (N_[:, 1] < 0.95))[0]
+    groups = {}
+    for t in sel:
+        key = (AO[t], tuple(np.round(N_[t] * 50).astype(int)), round(float(N_[t] @ AP[t, 0]) / 0.01))
+        groups.setdefault(key, []).append(t)
+    cz = (R['corridor_z'][0] + R['corridor_z'][1]) / 2
+    out = []
+    for (own, nk, _), ts in groups.items():
+        V = AP[ts].reshape(-1, 3)
+        n = N_[ts[0]]
+        h = np.array([n[0], 0, n[2]]); h /= np.linalg.norm(h)
+        e = np.cross(np.array([0, 1.0, 0]), h)
+        ymin = V[:, 1].min()
+        low = V[V[:, 1] < ymin + 0.01]
+        s = low @ e
+        A, B = low[np.argmin(s)], low[np.argmax(s)]
+        if s.max() - s.min() < R['gutters']['min_len']:
+            continue
+        zc = V[:, 2].mean()
+        if h[2] * np.sign(cz - zc) < -0.5:          # 背街的簷
+            continue
+        out.append(dict(A=A, B=B, e=e, h=h, own=own, toward=float(h[2] * np.sign(cz - zc))))
+    return out
+
+
+def gutters(meshes, R, lv, extra=()):
+    """每個朝街（或朝側面）的簷口：簷溝（掛鉤插進封簷板）＋一根落水管（從簷溝底往下、斜接繞過出挑樓層、管夾插進牆、底部插進地上的排水石）。
+    落水管位置從簷溝兩端往中間試（每 10 cm），路徑：每 4 cm 高度往牆打 3 條水平射線量「最前面的面」→ 管中心＝之後再往外留 r＋12 mm，
+    斜率最多 45°（max-plus 膨脹）；整條路徑沿管打 5 條射線不能撞到東西、每個高度的牆面要是牆材質、底下要是地面，才採用。"""
+    G = R.get('gutters')
+    if not G or not lv_get(G.get('on', True), lv):
+        return [], {}
+    import fnmatch
+    AP, AM, AO, bvh = world_bvh(meshes, extra)
+    Y = np.array([0, 1.0, 0])
+    wall_ok = lambda m: m is not None and any(fnmatch.fnmatchcase(m, p) for p in G['wall_mats'])
+    ground_ok = lambda m: m is not None and any(fnmatch.fnmatchcase(m, p) for p in G['ground_mats'])
+    r, pr, gap = G['r'], G['pipe_r'], G['gap']
+    out = []
+    stat = dict(eaves=0, gutters=0, no_pipe=0, no_hanger=0, segs=0)
+    for ev in eaves(AP, AM, AO, R):
+        stat['eaves'] += 1
+        A, B, e, h, own = ev['A'], ev['B'], ev['e'], ev['h'], ev['own']
+        L = float(np.linalg.norm(B - A))
+        Ey = float(A[1])
+        yc = -G['drop']                               # 簷溝中心（上緣）在簷口下 drop
+        C0 = A + e * 0.08 + Y * yc; C1 = B - e * 0.08 + Y * yc
+        # 掛鉤：每 hanger_step，從簷溝中心往牆（-h）打，打到封簷板／屋面端面（r＋12 cm 內）才掛
+        hang = []
+        for s in np.arange(0.2, L - 0.16, G['hanger_step']):
+            o = A + e * s + Y * (yc - r * 0.35)
+            hit, dd = ray_hits(bvh, o[None], -h[None], r + 0.12)
+            if hit[0] >= 0:
+                hang.append((o, float(dd[0])))
+        if len(hang) < 2:
+            stat['no_hanger'] += 1
+            continue
+        # 落水管
+        tries = [s for s in np.arange(0.45, min(L / 2, G['pipe_search']), 0.1)]      # 0.45：簷口比牆多出 0.32 m（山牆封簷），從牆角裡面開始試
+        ends = [(lambda s: s), (lambda s: L - s)]
+        if ev['toward'] < 0.5:                          # 山牆屋頂的側簷：先試靠街那端
+            zA, zB = float(A[2]), float(B[2])
+            cz = (R['corridor_z'][0] + R['corridor_z'][1]) / 2
+            if abs(zB - cz) < abs(zA - cz):
+                ends = ends[::-1]
+        best = None
+        for s in [f(s_) for s_ in tries for f in ends]:
+            best = pipe_path(bvh, AM, A + e * s, e, h, Ey, yc, G, wall_ok, ground_ok)
+            if best:
+                break
+        if not best:
+            stat['no_pipe'] += 1
+            continue
+        pts, clips, drain = best
+        stat['gutters'] += 1; stat['segs'] += len(pts) - 1
+        for T in gutter_tris(C0, C1, h, Y, G, lv):
+            out.append((T, G['mat'], own))
+        for o, dd in hang:
+            out.append((box_tris(o, e, Y, -h, 0.012, 0.004, -r * 0.3, dd + 0.01), G['mat'], own))
+        out.append((tube(pts, e, pr, lv_get(G['pipe_sides'], lv)), G['mat'], own))
+        for c, ln in clips:
+            out.append((box_tris(c, e, Y, -h, 0.022, 0.012, 0.0, ln), G['mat'], own))
+        out.append(drain + (own,))
+    return out, stat
+
+
+def pipe_path(bvh, AM, Q, e, h, Ey, yc, G, wall_ok, ground_ok):
+    """Q＝簷口上的點（落水管的 x）。回傳 (折線點, 管夾 [(中心, 長度)], (排水石三角形, 材質)) 或 None"""
+    Y = np.array([0, 1.0, 0])
+    r, pr, gap = G['r'], G['pipe_r'], G['gap']
+    y_top = yc - r * 0.5                              # 管頂插進簷溝底
+    ys = np.arange(y_top, -Ey - 0.5, -0.04)           # 相對 Ey
+    env = np.full(len(ys), -np.inf); envc = np.full(len(ys), np.inf); mat = [None] * len(ys)
+    for k, y in enumerate(ys):
+        best = np.inf; bm = None
+        for du in (-pr, 0.0, pr):
+            o = Q + e * du + Y * y + h * 0.35
+            hit, dd = ray_hits(bvh, o[None], -h[None], 2.5)
+            if hit[0] >= 0:
+                if dd[0] < best:
+                    best = dd[0]; bm = AM[hit[0]]
+                if du == 0.0:
+                    envc[k] = 0.35 - dd[0]
+        env[k] = 0.35 - best; mat[k] = bm
+    # 地面：從牆前（低處的最前面＋管半徑）往下打
+    low = (ys + Ey > 0.4) & (ys + Ey < 1.6)
+    if not low.any() or not np.isfinite(env[low]).all():
+        return PDBG.update(['low_env', 'low_env_t%.1f' % float(Q @ h)]) or None
+    p_low = float(env[low].max()) + pr + gap
+    o = Q + Y * (1.0 - Ey) + h * p_low
+    hit, dd = ray_hits(bvh, o[None], -Y[None], 3.0)
+    if hit[0] < 0 or not ground_ok(AM[hit[0]]):
+        return PDBG.update(['ground']) or None
+    yg = 1.0 - Ey - float(dd[0])                      # 地面（相對 Ey）
+    keep = ys > yg + 0.03
+    ys, env, envc = ys[keep], env[keep], envc[keep]; mat = [m for m, k_ in zip(mat, keep) if k_]
+    if not np.isfinite(env).all():
+        return PDBG.update(['env_inf']) or None
+    under = ys < -0.2                                 # 簷口下 20 cm 以下才要求是牆（上面是屋面、封簷板）
+    if not all(wall_ok(m) for m, u in zip(mat, under) if u):
+        return PDBG.update(['wallmat']) or None
+    need = env + (pr + gap) * 1.45      # ×1.45：45° 斜段的垂直間隙＝水平間隙／√2（第一次 ×1：斜段擦到椽尾、樑頭）
+    top = ys > y_top - 0.12                           # 先直落 12 cm 再斜
+    need[top] = np.maximum(need[top], 0.0)
+    p = np.max(need[None, :] - np.abs(ys[:, None] - ys[None, :]), axis=1)
+    # 整平：每 ±plateau 公尺取最大、往外取整到 2 cm，再膨脹一次（斜率 ≤ 45°）→ 一層樓一段直管，只在出挑處斜接
+    #   （第一次直接用 p：木構凸 2 cm 的地方也拐，8 根管 142 段）
+    w = int(round(G.get('plateau', 0.6) / 0.04))
+    q = np.array([p[max(0, k - w):k + w + 1].max() for k in range(len(p))])
+    q = np.ceil(q / 0.02) * 0.02
+    q[top] = np.maximum(q[top], 0.0)
+    if p[0] <= 0.02:
+        q[top] = np.minimum(q[top], max(p[0], 0.0))
+    p = np.max(q[None, :] - np.abs(ys[:, None] - ys[None, :]), axis=1)
+    # 再走一次：往下看 0.8 m 內最凸的需求，差不到 tol 就維持直管（不為 2 cm 的木構拐彎），要變才以 45° 斜接（第二次還是每根 13 段）
+    look, tol = int(0.8 / 0.04), 0.06
+    c = p[0]; pp = np.empty_like(p); moving = False
+    for k in range(len(p)):
+        tgt = p[k:k + look + 1].max()
+        if tgt > c:
+            c = min(tgt, c + 0.04); moving = False
+        elif moving or tgt < c - tol:                  # 開始往牆靠就一路斜到底（不然會變階梯）
+            c = max(tgt, c - 0.04); moving = c > tgt + 1e-9
+        pp[k] = c
+    p = pp
+    if p[0] > 0.02 or p.max() - p[-1] > 1.2:          # 簷下就有東西比簷溝還凸、或要繞太遠
+        return PDBG.update(['top_protrude']) or None
+    if (p - env).max() > 0.9:
+        return PDBG.update(['too_far']) or None
+    # 折線（只留轉折點）
+    pts2 = [(p[0], ys[0])]
+    for k in range(1, len(ys) - 1):
+        if abs((p[k + 1] - p[k]) - (p[k] - p[k - 1])) > 1e-4:
+            pts2.append((p[k], ys[k]))
+    pts2.append((p[-1], yg - 0.02))
+    simp = [pts2[0]]
+    for k in range(1, len(pts2) - 1):
+        a, b, c = np.array(simp[-1]), np.array(pts2[k]), np.array(pts2[k + 1])
+        dvec = c - a
+        if abs(dvec[0] * (b - a)[1] - dvec[1] * (b - a)[0]) / max(np.linalg.norm(dvec), 1e-9) > 0.004:
+            simp.append(pts2[k])
+    simp.append(pts2[-1])
+    W = [Q + h * a + Y * b for a, b in simp]
+    # 碰撞：沿每段打 5 條射線（中心＋上下左右 0.9 r）
+    for i in range(len(W) - 1):
+        d = W[i + 1] - W[i]; ln = float(np.linalg.norm(d)); d /= ln
+        q = np.cross(d, e)
+        stop = ln - (0.03 if i == len(W) - 2 else 0.0)
+        for off in (np.zeros(3), e * pr * 0.9, -e * pr * 0.9, q * pr * 0.9, -q * pr * 0.9):
+            hit, dd = ray_hits(bvh, (W[i] + off)[None], d[None], stop)
+            if hit[0] >= 0:
+                return PDBG.update(['collide', 'collide_seg%d_%s' % (min(i, 3), AM[hit[0]])]) or None
+    # 管夾：直的段每 clip_step 一個（中心射線打到牆、離管 ≤ 8 cm）
+    clips = []
+    for i in range(len(simp) - 1):
+        (pa, ya), (pb, yb) = simp[i], simp[i + 1]
+        if abs(pa - pb) > 1e-3 or ya - yb < 0.6:
+            continue
+        for yy in np.arange(ya - 0.3, yb + 0.25, -G['clip_step']):
+            k = int(np.argmin(np.abs(ys - yy)))
+            if not np.isfinite(envc[k]) or pa - envc[k] - pr > 0.08 or not wall_ok(mat[k]):
+                continue
+            clips.append((Q + h * pa + Y * ys[k], float(pa - envc[k] + 0.012)))
+    if not clips:
+        return PDBG.update(['noclip']) or None
+    pb = simp[-1][0]
+    e_low = float(env[-1])
+    h0 = max(pb - 0.13, e_low + 0.004)
+    dc = Q + h * ((h0 + pb + 0.14) / 2) + Y * yg
+    drain = (box_tris(dc, e, h, Y, 0.13, (pb + 0.14 - h0) / 2, -0.03, 0.025), G['drain_mat'])
+    return W, clips, drain

@@ -32,6 +32,8 @@ make_anime_c.py — 《符文劍》畫質「低」「中」的動漫風格 C（�
   （MCP 執行印出來的程式碼）
   python -X utf8 assets/models/src_lod/make_anime_c.py bake --jobs assets/models/src_lod/work/anime_c/jobs.json
   python -X utf8 assets/models/src_lod/make_anime_c.py stats            # 跟現在的 低／中 比：三角形、draw call（primitive 數）、檔案大小
+  商店街（street/street）bake 之後：coplanar_fix fix --off 0.003 到 0 → float_fix fix --batch → 再 coplanar_fix 到 0 →
+  V0.3.13 刪看不到的面（最後一步；順序：產生 → 共面修正 → 刪看不到的面）：Blender MCP 跑 assets/models/src_scene/cull_hidden.py vis／apply（docs/experiments/CULL_HIDDEN_V0313.md）
   做完跑 python -X utf8 assets/models/src_lod/make_lods.py stats（lods.json 的 低／中 會優先用 _ac_l／_ac_m）和 python tools/build_models_index.py
 
 【參數】都在 anime_c_rules.json（每個模型可以覆寫），由來與結果見 docs/experiments/ANIME_C.md：
@@ -320,8 +322,20 @@ def enhance(out, R, job, posts, np):
     rng = np.random.default_rng(20261214)
     E.STAT.clear()
     t0 = time.time()
+    # V0.3.13（STREET_TRIM_V0313.md）：原本的窗加窗扇（要在加新窗之前找，不然會找到新窗的玻璃）
+    sx, nsx = E.sashes_existing(out, R, lv)
+    E.merge_parts(out, sx)
     nwin = E.windows(out, R, lv, rng)
     ncr = E.crate_x(out, posts, R, lv)
+    # V0.3.13：沒收邊的稜線（R16）加收邊、簷口加雨水槽（用加完窗戶的幾何找路徑）
+    sys.path.insert(0, os.path.join(MODELS, 'src_scene'))
+    if os.path.isdir('C:/Users/ethan/Tools/blender_py311_site'):
+        sys.path.insert(0, 'C:/Users/ethan/Tools/blender_py311_site')       # Blender 沒有 scipy（R16 的 KD 樹要用）
+    trims, tst = E.trim_parts(out, R, lv)
+    E.merge_parts(out, trims)
+    gut, gst = E.gutters(out, R, lv)
+    E.merge_parts(out, gut)
+    v0313 = dict(sash_existing=nsx, sash_tris=sum(len(t) for t, _, _ in sx), trim=tst, trim_tris=sum(len(t) for t, _, _ in trims), gutters=gst, gutter_tris=sum(len(t) for t, _, _ in gut))
     t1 = time.time()
     nsl = 0
     for mname, o in out.items():
@@ -334,7 +348,7 @@ def enhance(out, R, job, posts, np):
     t3 = time.time()
     for o in out.values():
         o.pop('Ws', None)
-    return dict(windows=nwin, crates=ncr, slice_added=nsl, per_pattern=dict(E.STAT), shadow=st, sec=[round(t1 - t0, 1), round(t2 - t1, 1), round(t3 - t2, 1)])
+    return dict(windows=nwin, crates=ncr, v0313=v0313, slice_added=nsl, per_pattern=dict(E.STAT), shadow=st, sec=[round(t1 - t0, 1), round(t2 - t1, 1), round(t3 - t2, 1)])
 
 
 def make_tree(bm, mats, rep, lv, np, bmesh, Vector):

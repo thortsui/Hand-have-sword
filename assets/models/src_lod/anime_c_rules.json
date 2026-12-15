@@ -362,7 +362,14 @@
      "flower_yellow",
      "flower_white"
     ]
-   }
+   },
+   "sash": {
+    "l": "bars",
+    "m": "leaf2"
+   },
+   "sash_bar": 0.03,
+   "rim_mat": "wood_dark",
+   "_V0313說明": "V0.3.13（STREET_TRIM_V0313.md）：sash＝窗扇樣式（bars＝每半邊多一根直窗格、leaf2＝左右兩扇框、pane4＝四格各一個扇框）；花台正面上下稜線加 rim_mat 封邊條（R16）"
   },
   "crate_x": {
    "_說明": "木箱（4 根 3×3 cm beam 立柱排成矩形）四面加 X 斜木條",
@@ -439,7 +446,168 @@
      }
     }
    },
-   "src": "street/old/V0.3.11/street.glb"
+   "src": "street/old/V0.3.11/street.glb",
+   "_V0313說明": "2026-12-15 V0.3.13 商店街造型細節（STREET_TRIM_V0313.md）：sash_existing＝原本的窗加窗扇；trim＝沒收邊的外凸稜線（R16，scene_realism 同一套量法）加角石／石條／木角柱／封邊條／柵欄橫撐；gutters＝簷溝＋落水管。數值寫成 {l,m,h,u}（低、中＝動漫 C，高、極高＝寫實）。",
+   "sash_existing": {
+    "on": true,
+    "mode": {
+     "l": "bars",
+     "m": "leaf2",
+     "h": "leaf2",
+     "u": "pane4"
+    },
+    "bar": 0.03,
+    "mat": "beam"
+   },
+   "trim": {
+    "on": true,
+    "_說明": "依材質挑第一條符合的規則；kind：quoin＝角石一長一短交錯（course 每層高）、strip＝整條（max_len 以上切塊、縫 5 mm）。w／long／short＝蓋在牆面上的寬，t＝凸出牆面，d＝插進牆裡（不懸空）；t 跟現有零件錯開（灰泥上的木構凸 2 cm → 角柱 2.4 cm；舊角石 1.5 cm → 1.7 cm）",
+    "battens": {
+     "mats": [
+      "wood"
+     ],
+     "min_n": 6,
+     "at": [
+      0.12,
+      0.5,
+      0.88
+     ],
+     "h": 0.05,
+     "t": 0.022,
+     "mat": "wood_dark",
+     "_說明": "同一排 ≥ 6 根直立木條（柵欄）的稜線 → 背面加 3 條橫撐（插進木條 3 mm）"
+    },
+    "rules": [
+     {
+      "mats": [
+       "stone"
+      ],
+      "vertical": true,
+      "kind": {
+       "l": "strip",
+       "m": "quoin",
+       "h": "quoin",
+       "u": "quoin"
+      },
+      "mat": "stone_trim",
+      "course": {
+       "l": 0.6,
+       "m": 0.45,
+       "h": 0.3,
+       "u": 0.3
+      },
+      "long": 0.3,
+      "short": 0.18,
+      "w": 0.16,
+      "t": 0.017,
+      "d": 0.03,
+      "max_len": 1.5
+     },
+     {
+      "mats": [
+       "stone"
+      ],
+      "kind": "strip",
+      "mat": "stone_trim",
+      "w": 0.12,
+      "t": 0.014,
+      "d": 0.03,
+      "max_len": 1.0
+     },
+     {
+      "mats": [
+       "plaster_*"
+      ],
+      "kind": "strip",
+      "mat": "beam",
+      "w": 0.1,
+      "t": 0.024,
+      "d": 0.02,
+      "max_len": 0
+     },
+     {
+      "mats": [
+       "stone_step"
+      ],
+      "kind": "strip",
+      "mat": "stone_trim",
+      "w": 0.05,
+      "t": 0.009,
+      "d": 0.02,
+      "max_len": 1.0
+     },
+     {
+      "mats": [
+       "wood"
+      ],
+      "kind": "strip",
+      "mat": "wood_dark",
+      "w": 0.03,
+      "t": 0.006,
+      "d": 0.004,
+      "max_len": 0
+     }
+    ],
+    "strict_mats": [
+     "plaster_*",
+     "stone",
+     "wood"
+    ],
+    "_strict說明": "strict_mats：這些材質再用「同材質 4 mm 內不算收邊」找一次（coplanar_fix 推開 3 mm 後才冒出來的稜線）；wood 只拿來找柵欄（同一排 ≥ min_n 根才加橫撐，其他木頭不加，見 trim_parts）"
+   },
+   "gutters": {
+    "on": true,
+    "_說明": "簷溝（profile：box 方槽、u U 槽、round 半圓槽＋堵頭）中心在簷口正下 drop、半徑 r、壁厚 th；掛鉤每 hanger_step 插進封簷板；落水管半徑 pipe_r、離牆 gap、管夾每 clip_step、底部插進排水石（drain_mat）。wall_mats＝落水管後面可以是的材質（窗台、窗、招牌、門都不行）",
+    "profile": {
+     "l": "box",
+     "m": "u",
+     "h": "round",
+     "u": "round"
+    },
+    "arc": {
+     "l": 4,
+     "m": 4,
+     "h": 6,
+     "u": 8
+    },
+    "r": 0.065,
+    "th": 0.006,
+    "drop": 0.04,
+    "pipe_r": 0.04,
+    "pipe_sides": {
+     "l": 4,
+     "m": 6,
+     "h": 8,
+     "u": 12
+    },
+    "gap": 0.012,
+    "hanger_step": 0.8,
+    "clip_step": 1.2,
+    "pipe_search": 20.0,
+    "min_len": 1.5,
+    "mat": "iron",
+    "drain_mat": "stone_grey",
+    "wall_mats": [
+     "plaster_*",
+     "stone",
+     "stone_grey",
+     "stone_trim",
+     "beam",
+     "beam_end",
+     "brick",
+     "logwood",
+     "chink",
+     "roof_*"
+    ],
+    "ground_mats": [
+     "cobble",
+     "pave",
+     "curb",
+     "ground",
+     "dirt",
+     "stone_step"
+    ]
+   }
   }
  },
  "monster": {
@@ -507,6 +675,10 @@
    "bevel": {
     "h": 0,
     "u": 0.008
+   },
+   "sash": {
+    "h": "leaf2",
+    "u": "pane4"
    }
   },
   "crate_x": {

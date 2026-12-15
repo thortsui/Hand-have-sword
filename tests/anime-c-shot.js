@@ -23,7 +23,14 @@ const JOBS = PERF ? ['l', 'm'].flatMap(lv => { const d = lv === 'l' ? 0 : 1, qq 
   { n: `perf_森林_改前${lv}`, q: `s=forest&B=1&d=${d}&q=${qq}`, cams: FCAMS }, { n: `perf_森林_改後${lv}`, q: `s=forest&d=${d}&q=${qq}`, cams: FCAMS },
   { n: `perf_開場_改前${lv}`, q: `s=title&B=1&d=${d}&q=${qq}&glb=${old}`, cams: [CAM] }, { n: `perf_開場_改後${lv}`, q: `s=title&d=${d}&q=${qq}&glb=street/street_ac_${lv}.glb`, cams: [CAM] },
   { n: `perf_怪物_改前${lv}`, q: `s=mon&B=1&d=${d}&q=${qq}`, cams: MCAMS }, { n: `perf_怪物_改後${lv}`, q: `s=mon&d=${d}&q=${qq}`, cams: MCAMS }]; })
- : process.argv.includes('hd') ? [
+ : process.argv.includes('trim') ? [
+  // V0.3.13 商店街造型細節（STREET_TRIM_V0313.md）：四級 改前（old/V0.3.12 備份）／改後，截圖＋效能；低、中跑兩輪交錯（前後前後）減少雜訊
+  ...[1, 2].flatMap(k => ['l', 'm'].flatMap(lv => { const d = lv === 'l' ? 0 : 1, qq = lv === 'l' ? 'low' : 'mid'; return [
+    { n: `trim${k}_改前_${lv}`, q: `s=street&d=${d}&q=${qq}&glb=../../old/V0.3.12/assets/models/street/street_ac_${lv}.glb`, cams: PERF_CAMS0 },
+    { n: `trim${k}_改後_${lv}`, q: `s=street&d=${d}&q=${qq}&glb=street/street_ac_${lv}.glb`, cams: PERF_CAMS0 }]; })),
+  { n: 'trim1_改前_h', q: 's=street&d=2&q=high&glb=../../old/V0.3.12/assets/models/street/street.glb', cams: PERF_CAMS0 }, { n: 'trim1_改後_h', q: 's=street&d=2&q=high&glb=street/street.glb', cams: PERF_CAMS0 },
+  { n: 'trim1_改前_u', q: 's=street&d=3&q=ultra&glb=../../old/V0.3.12/assets/models/street/street_u.glb', cams: PERF_CAMS0 }, { n: 'trim1_改後_u', q: 's=street&d=3&q=ultra&glb=street/street_u.glb', cams: PERF_CAMS0 },
+] : process.argv.includes('hd') ? [
   // 寫實商店街（高、極高）改前（street/old/V0.3.11/street.glb）／改後（street.glb、street_u.glb）：截圖＋效能
   { n: 'hd_改前_高', q: 's=street&d=2&q=high&glb=street/old/V0.3.11/street.glb', cams: PERF_CAMS0 }, { n: 'hd_改後_高', q: 's=street&d=2&q=high&glb=street/street.glb', cams: PERF_CAMS0 },
   { n: 'hd_改前_極高', q: 's=street&d=3&q=ultra&glb=street/old/V0.3.11/street.glb', cams: PERF_CAMS0 }, { n: 'hd_改後_極高', q: 's=street&d=3&q=ultra&glb=street/street_u.glb', cams: PERF_CAMS0 },
@@ -50,7 +57,7 @@ const PERF_CAMS = [CAM, [40, 1.6, 0.5, 80, 1.5, 0, 62], [113.5, 1.6, 0.4, 150, 1
     p.on('pageerror', e => errs.push('PE ' + e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push('C ' + m.text().slice(0, 200)); });
     await p.goto(`http://127.0.0.1:${PORT}/tests/anime-c-shot.html?${j.q}&w=1280&h=720`); try { await p.waitForFunction('window.ready', null, { timeout: +(process.env.WAIT || 300000) }); } catch (e) { console.log('沒載完', j.n, JSON.stringify(errs.slice(0, 8))); await p.close(); continue; }
     await p.evaluate(c => window.place(...c), j.cam || CAM); await p.evaluate(() => window.shot());
-    if (process.argv.includes('hd')) { await p.screenshot({ path: path.join(OUT, j.n + '.jpg'), type: 'jpeg', quality: 90 }); const st = await p.evaluate(() => window.stats()); const r = []; for (const c of j.cams) { await p.evaluate(c => window.place(...c), c); r.push(await p.evaluate(() => window.perf(10))); }
+    if (process.argv.includes('hd') || process.argv.includes('trim')) { if (process.env.SHOTCAM) { await p.evaluate(c => window.place(...c), JSON.parse(process.env.SHOTCAM)); await p.evaluate(() => window.shot()); } await p.screenshot({ path: path.join(OUT, j.n + '.jpg'), type: 'jpeg', quality: 90 }); const st = await p.evaluate(() => window.stats()); const r = []; for (const c of j.cams) { await p.evaluate(c => window.place(...c), c); r.push(await p.evaluate(n => window.perf(n), process.argv.includes('trim') ? 15 : 10)); }
       all[j.n] = { calls: st.calls, tris: st.tris, glbOk: st.glbOk, black: st.blackFrac, perf: r, errs }; console.log(j.n, JSON.stringify(all[j.n])); await p.close(); continue; }
     if (PERF) { const r = []; for (const c of (j.cams || PERF_CAMS)) { await p.evaluate(c => window.place(...c), c); r.push(await p.evaluate(() => window.perf(15))); } all[j.n] = { perf: r, errs }; console.log(j.n, JSON.stringify(all[j.n])); await p.close(); continue; }
     await p.screenshot({ path: path.join(OUT, j.n + '.jpg'), type: 'jpeg', quality: 90 });
@@ -58,6 +65,6 @@ const PERF_CAMS = [CAM, [40, 1.6, 0.5, 80, 1.5, 0, 62], [113.5, 1.6, 0.4, 150, 1
     console.log(j.n, JSON.stringify(all[j.n]));
     await p.close();
   }
-  fs.writeFileSync(path.join(OUT, PERF ? 'perf.json' : 'stats.json'), JSON.stringify(all, null, 1));
+  fs.writeFileSync(path.join(OUT, PERF ? 'perf.json' : process.argv.includes('trim') ? 'trim.json' : 'stats.json'), JSON.stringify(all, null, 1));
   await b.close(); srv.close(); process.exit(0);
 })();
