@@ -1,0 +1,145 @@
+{
+ "set": "fxqlow",
+ "mode": "life",
+ "cases": [
+  {
+   "id": "fire.orb",
+   "life": null,
+   "draws": 1,
+   "tris": 48,
+   "frameMs": 1.54,
+   "updMs": 0.116,
+   "frames": 120,
+   "bbox": 2.26,
+   "err": null
+  },
+  {
+   "id": "fire.explosion",
+   "life": 0.8,
+   "draws": 4,
+   "tris": 156,
+   "frameMs": 1.53,
+   "updMs": 0.255,
+   "frames": 47,
+   "bbox": 1.46,
+   "err": null
+  },
+  {
+   "id": "ice.orb",
+   "life": null,
+   "draws": 1,
+   "tris": 48,
+   "frameMs": 1.09,
+   "updMs": 0.044,
+   "frames": 120,
+   "bbox": 1.94,
+   "err": null
+  },
+  {
+   "id": "ice.nova",
+   "life": 1.05,
+   "draws": 3,
+   "tris": 544,
+   "frameMs": 1.23,
+   "updMs": 0.155,
+   "frames": 62,
+   "bbox": 0.48,
+   "err": null
+  },
+  {
+   "id": "thunder.orb",
+   "life": null,
+   "draws": 1,
+   "tris": 48,
+   "frameMs": 0.97,
+   "updMs": 0.014,
+   "frames": 120,
+   "bbox": 2.03,
+   "err": null
+  },
+  {
+   "id": "wind.orb",
+   "life": null,
+   "draws": 1,
+   "tris": 48,
+   "frameMs": 0.89,
+   "updMs": 0.015,
+   "frames": 120,
+   "bbox": 2.26,
+   "err": null
+  },
+  {
+   "id": "earth.orb",
+   "life": null,
+   "draws": 1,
+   "tris": 48,
+   "frameMs": 0.79,
+   "updMs": 0.015,
+   "frames": 120,
+   "bbox": 1.86,
+   "err": null
+  },
+  {
+   "id": "fusion.orb01",
+   "life": null,
+   "draws": 2,
+   "tris": 88,
+   "frameMs": 0.84,
+   "updMs": 0.039,
+   "frames": 120,
+   "bbox": 1.9,
+   "err": null
+  },
+  {
+   "id": "fusion.orb24",
+   "life": null,
+   "draws": 2,
+   "tris": 368,
+   "frameMs": 0.84,
+   "updMs": 0.016,
+   "frames": 120,
+   "bbox": 1.5,
+   "err": null
+  },
+  {
+   "id": "fusion.orb30",
+   "life": null,
+   "draws": 2,
+   "tris": 160,
+   "frameMs": 0.8,
+   "updMs": 0.007,
+   "frames": 120,
+   "bbox": 2.44,
+   "err": null
+  },
+  {
+   "id": "fusion.orb12",
+   "life": null,
+   "draws": 2,
+   "tris": 368,
+   "frameMs": 0.8,
+   "updMs": 0.012,
+   "frames": 120,
+   "bbox": 1.47,
+   "err": null
+  },
+  {
+   "id": "fusion.orb43",
+   "life": null,
+   "draws": 2,
+   "tris": 160,
+   "frameMs": 0.82,
+   "updMs": 0.005,
+   "frames": 120,
+   "bbox": 2.37,
+   "err": null
+  }
+ ],
+ "programs": 2,
+ "errs": [
+  "[.WebGL-0x66cc00125500]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x66cc00125500]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x66cc00125500]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x66cc00125500]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

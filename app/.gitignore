@@ -1,0 +1,18 @@
+# App 版建置產物（node build.mjs、electron-builder、cap sync 產生；不進 git）
+node_modules/
+www/
+dist/
+.cache/
+build-res/icon.png
+# iOS：cap sync 複製進去的網頁檔與相依（每次建置重新產生）
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcworkspace/xcuserdata/
+test/out/
+test/*.log
+www-size.json

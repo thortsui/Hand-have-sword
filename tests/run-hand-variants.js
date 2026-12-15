@@ -6,6 +6,7 @@
 //   環境變數 BG=clutter（選填）：3D 手後面換成雜亂背景（每一題換一張）
 //   環境變數 SHAPE=0~7（選填）：只跑一種手形；OUTJSON=檔名（選填）：結果寫成 JSON、不寫 md（DGX 上 8 個手形同時跑再合併）
 //   需要 Node 和 Playwright（找不到 playwright 時會用全域安裝的位置）。會開一個本機伺服器，載入 tests/hand-rig.html（3D 手模型 → 真的 MediaPipe → 遊戲 ?sim）。
+//   環境變數 PURE=1（選填）：打開遊戲的 pureFinger（手勢只看五指伸／收組合，不混原本的規則）
 // 量的東西（標準答案＝測試用 3D 手模型真正的關節位置，投影到鏡頭畫面上）：
 //   手勢：在遊戲裡認成的手勢對不對（每種手勢 × 每個角度）
 //   MediaPipe 誤差：MediaPipe 偵測到的關節 vs 真正的關節（像素，鏡頭畫面 640×480）
@@ -30,6 +31,7 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
   await pg.waitForFunction(() => window.ready && document.getElementById('game').contentWindow.__sim, null, { timeout: 180000 });
   const ver = await pg.evaluate(() => document.getElementById('game').contentWindow.document.getElementById('ver').textContent.replace('⟳', '').trim());
   await pg.evaluate(() => { const S = document.getElementById('game').contentWindow.__sim; S.phoneLike(true); S.monster(true); S.dbg('MON.queue = []; MON.breakT = 1e9;'); });
+  if (process.env.PURE === '1') { await pg.evaluate(() => document.getElementById('game').contentWindow.__sim.pureFinger(true)); console.log('pureFinger 開（只看手指組合）'); }   // V0.3.14 研究：環境變數 PURE=1
   // 頁面裡用的量測工具：真正關節（投影到 640×480）、MediaPipe 關節、遊戲骨骼（投回鏡頭畫面平面）
   await pg.evaluate(() => {
     const T = rig.THREE, BN = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'].concat(...['index', 'middle', 'ring', 'pinky'].map(f => ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map(s => f + '-finger-' + s)));

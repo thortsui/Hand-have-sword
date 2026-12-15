@@ -31,10 +31,11 @@ let MAN = {};
 export const ready = fetch(BASE + 'lods.json' + VQ).then(r => (r.ok ? r.json() : {})).then(j => { MAN = (j && j.models) || {}; }).catch(e => { console.warn('lods.json 載入失敗，模型一律用原檔', e); MAN = {}; });
 
 // key 在這一級實際要載的檔：{ url, bytes }；清單裡沒有這個模型 → 原檔名（舊行為）
-function pick(key, lv) {
+//   V0.3.14 手機的高／極高：清單裡有 KTX2 壓縮貼圖版（hk／uk）就先用它（noK＝不要 KTX2 版，KTX2 不能用時退回）
+function pick(key, lv, noK = false) {
   const ent = MAN[key];
-  if (ent) for (const k of ORDER[lv] || ORDER.low) if (ent[k]) return { url: BASE + ent[k][0] + '?h=' + ent[k][2], bytes: ent[k][1] };
-  return { url: BASE + key + '.glb' + VQ, bytes: 0 };
+  if (ent) for (const k of (!noK && ktxWant() && ORDER_K[lv]) || ORDER[lv] || ORDER.low) if (ent[k]) return { url: BASE + ent[k][0] + '?h=' + ent[k][2], bytes: ent[k][1], k };
+  return { url: BASE + key + '.glb' + VQ, bytes: 0, k: '' };
 }
 const cacheOpen = () => (globalThis.caches && globalThis.isSecureContext ? caches.open(CACHE).catch(() => null) : Promise.resolve(null));
 
@@ -119,6 +120,69 @@ async function capGlb(buf, cap) {
   for (const [o, d] of parts) out.set(d, b0 + 8 + o);
   return out.buffer;
 }
+// ---------- V0.3.14 KTX2 壓縮貼圖（使用者：「高畫質的想辦法壓縮一下」）----------
+// 手機的高／極高改載 <name>_k.glb／_uk.glb（tools/ktx2/make_ktx2.mjs：貼圖解析度不變（2048），臉／皮膚／法線 UASTC、其他 ETC1S）。
+//   顯示卡直接存壓縮格式（iPhone：ASTC 4x4＝每像素 1 位元組、ETC2 RGB＝0.5 位元組；未壓縮 RGBA＝4 位元組）→ 貼圖記憶體約 1/4～1/8，而且不用縮圖、不會糊。
+//   解碼器（basis_transcoder.js／.wasm）放在專案裡 fx3d/libs/jsm/libs/basis/（不靠 CDN），存在同一個快取（rune-lod-v1），離線也能用。
+//   KTX2Loader 要 renderer 才知道顯示卡吃哪種格式 → index.html 建好 renderer 後呼叫 useRenderer(renderer)。
+//   所有 GLTFLoader（chars.js、town.js、glbmon.js 共用同一個 CDN 模組）在 parse 時自動接上 KTX2Loader（改 prototype，不用改那些檔）。
+//   KTX2 不能用（舊瀏覽器、沒有任何壓縮格式、解碼器載不到）→ 自動退回原檔＋上面的縮圖。電腦不用 KTX2（ETC1S 畫質比原本的 JPEG 差，電腦記憶體也夠）。
+//   網址 ?ktx=1 強制開（電腦測試用）、?ktx=0 關。
+const ORDER_K = { high: ['hk', 'h'], ultra: ['uk', 'u', 'h'] };
+const KTX_Q = QS.get('ktx');
+let ktxBroken = false;
+function ktxWant() { return !ktxBroken && (KTX_Q === '1' || (KTX_Q !== '0' && PHONE)); }
+export function ktxOn() { return ktxWant(); }
+const LIB = new URL('./libs/jsm/', import.meta.url).href, BASIS = LIB + 'libs/basis/';
+const KTX_FILES = [BASIS + 'basis_transcoder.js', BASIS + 'basis_transcoder.wasm'];
+let RENDERER = null; const rendWait = [];
+export function useRenderer(r) { RENDERER = r; while (rendWait.length) rendWait.shift()(r); }
+async function libGet(url) {   // 解碼器檔：快取有就用，沒有就下載並存起來
+  const c = await cacheOpen();
+  if (c) try { const h = await c.match(url); if (h) return await h.arrayBuffer(); } catch (e) {}
+  const b = await fetchBuf(url); if (c) try { await c.put(url, new Response(b.slice(0))); } catch (e) {}
+  return b;
+}
+// 所有 GLTFLoader 共用的修補（改 prototype，chars.js／town.js／glbmon.js 不用改）：
+//   ① 有 KTX2 解碼器時自動接上（setKTX2Loader）
+//   ② 解析完把 parser 的快取和整個 .glb 的二進位內容放掉：chars.js 的人物快取會一直留著 gltf（含 gltf.parser），
+//      以前整個 .glb（主角 10～16 MB）會跟著一直留在記憶體裡。模型、動畫、貼圖都已經建好，放掉不影響
+let KTXL = null;
+function gltfPatch(GLTFLoader, k) {
+  if (k) KTXL = k;
+  const P = GLTFLoader.prototype; if (P.__runePatched) return; P.__runePatched = true;
+  const orig = P.parse;
+  P.parse = function (data, path, onLoad, onError) {
+    if (KTXL && !this.ktx2Loader) this.setKTX2Loader(KTXL);
+    return orig.call(this, data, path, g => { try { const ps = g && g.parser; if (ps) { ps.cache && ps.cache.removeAll(); const b = ps.extensions && ps.extensions.KHR_binary_glTF; if (b) b.body = null; } } catch (e) {} onLoad(g); }, onError);
+  };
+}
+import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m => gltfPatch(m.GLTFLoader, null)).catch(() => {});
+let ktxP = null;
+export function ktxReady() {
+  if (!ktxP) ktxP = (async () => {
+    const r = RENDERER || await Promise.race([new Promise(ok => rendWait.push(ok)), new Promise(ok => setTimeout(() => ok(null), 20000))]);
+    if (!r) throw new Error('沒有 renderer');
+    const [{ KTX2Loader }, { GLTFLoader }, THREE] = await Promise.all([import(LIB + 'loaders/KTX2Loader.js' + VQ), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'), import('three')]);
+    const blobs = {}; for (const u of KTX_FILES) blobs[u] = URL.createObjectURL(new Blob([await libGet(u)], { type: u.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' }));
+    const mgr = new THREE.LoadingManager(); mgr.setURLModifier(u => blobs[u] || u);
+    const k = new KTX2Loader(mgr).setTranscoderPath(BASIS).setWorkerLimit(2).detectSupport(r);
+    const w = k.workerConfig;
+    if (!(w.astcSupported || w.etc2Supported || w.etc1Supported || w.bptcSupported || w.dxtSupported || w.pvrtcSupported)) throw new Error('顯示卡不支援任何壓縮貼圖格式');
+    await k.init();
+    // 壓縮貼圖上傳到顯示卡之後，JS 這邊留著的那一份（mipmaps 的資料）就用不到了 → 放掉（約等於顯示卡那份的大小）。
+    //   之後萬一又要求重新上傳（這個遊戲不會），three.js 會拿到空資料、顯示卡上的內容維持原樣，只會在 console 留一筆 WebGL 警告
+    const KP = KTX2Loader.prototype, mk = KP._createTextureFrom;
+    if (!KP.__freePatched) { KP.__freePatched = true; KP._createTextureFrom = function (...a) { const t = mk.apply(this, a);
+      const free = tx => { tx.onUpdate = null; if (Array.isArray(tx.mipmaps)) tx.mipmaps = tx.mipmaps.map(m => ({ width: m.width, height: m.height, data: new Uint8Array(0) })); };
+      if (t && t.isCompressedTexture) t.onUpdate = free; return t; }; }
+    gltfPatch(GLTFLoader, k);
+    globalThis.__ktxInfo = { astc: w.astcSupported, etc2: w.etc2Supported, etc1: w.etc1Supported, bptc: w.bptcSupported, dxt: w.dxtSupported, pvrtc: w.pvrtcSupported };
+    return k;
+  })().catch(e => { console.warn('KTX2 壓縮貼圖不能用，改用一般貼圖', e); ktxBroken = true; return null; });
+  return ktxP.then(k => !!k);
+}
+
 let capQ = Promise.resolve();   // 縮圖排隊：一次只處理一個模型（同時 7 個人物＋街道一起縮會把記憶體尖峰疊起來）
 const capOnce = (buf, cap) => { const p = capQ.then(() => capGlb(buf, cap)); capQ = p.catch(() => {}); return p; };
 
@@ -126,7 +190,13 @@ const capOnce = (buf, cap) => { const p = capQ.then(() => capGlb(buf, cap)); cap
 //   V0.3.14 手機的高／極高：先找縮好貼圖的版本（&tc=）；沒有就拿原檔縮一次、存起來
 export async function getGlb(key, lv = level()) {
   await ready;
-  const { url } = pick(key, lv), c = await cacheOpen(), cap = texCap(key, lv), curl = cap ? url + (url.includes('?') ? '&' : '?') + 'tc=' + cap : url;
+  let f = pick(key, lv);
+  if (f.k === 'hk' || f.k === 'uk') {   // KTX2 版：解碼器準備好才用；不行就退回原檔（＋手機縮圖）
+    if (await ktxReady()) { const c = await cacheOpen(); if (c) try { const h = await c.match(f.url); if (h) return await h.arrayBuffer(); } catch (e) {}
+      try { const buf = await fetchBuf(f.url); if (c) store(c, f.url, buf.slice(0)); return buf; } catch (e) { console.warn('KTX2 模型下載失敗，改用原檔', key, e); } }
+    f = pick(key, lv, true);
+  }
+  const { url } = f, c = await cacheOpen(), cap = texCap(key, lv), curl = cap ? url + (url.includes('?') ? '&' : '?') + 'tc=' + cap : url;
   if (c && cap) try { const h = await c.match(curl); if (h) return await h.arrayBuffer(); } catch (e) {}
   let buf = null;
   if (c) try { const h = await c.match(url); if (h) buf = await h.arrayBuffer(); } catch (e) {}
@@ -144,6 +214,10 @@ export async function need(lv) {
     const f = pick(key, lv); if (seen.has(f.url)) continue; seen.add(f.url);
     if (c) { try { if (await c.match(f.url)) continue; } catch (e) {} }
     files.push(f);
+  }
+  if (ktxWant() && ORDER_K[lv] && [...seen].some(u => /_u?k\.glb\?/.test(u))) for (const u of KTX_FILES) {   // KTX2 解碼器也先下載（離線也能開高畫質）
+    if (c) { try { if (await c.match(u)) continue; } catch (e) {} }
+    files.push({ url: u, bytes: u.endsWith('.wasm') ? 527333 : 57529 });
   }
   return { files, bytes: files.reduce((s, f) => s + f.bytes, 0) };
 }
@@ -163,7 +237,7 @@ export async function download(lv, onProg, signal) {
       let got = 0;
       try {
         const buf = await fetchBuf(f.url, n => { got += n; done += n; prog(Math.min(done, bytes), bytes); }, signal);
-        await c.put(f.url, new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } }));
+        await c.put(f.url, new Response(buf, { headers: { 'content-type': f.url.endsWith('.glb') || f.url.includes('.glb?') ? 'model/gltf-binary' : 'application/octet-stream' } }));
       } catch (e) { done -= got; dead = true; throw e; }
     }
   };
@@ -176,5 +250,5 @@ export async function prune() {
   const c = await cacheOpen(); if (!c || !Object.keys(MAN).length) return;
   const ok = new Set();
   for (const ent of Object.values(MAN)) for (const k of Object.keys(ent)) ok.add(BASE + ent[k][0] + '?h=' + ent[k][2]);
-  try { for (const r of await c.keys()) if (!ok.has(r.url.replace(/&tc=\d+$/, ''))) await c.delete(r); } catch (e) {}   // &tc＝手機縮好貼圖的版本，原檔還在清單上就留著
+  try { for (const r of await c.keys()) if (!ok.has(r.url.replace(/&tc=\d+$/, '')) && !KTX_FILES.includes(r.url)) await c.delete(r); } catch (e) {}   // &tc＝手機縮好貼圖的版本，原檔還在清單上就留著
 }

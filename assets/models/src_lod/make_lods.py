@@ -110,7 +110,7 @@ CHAR_RE = re.compile(r"^\d\d-[a-z-]+$")             # 正式人物檔名（01-he
 #   之後新人物接進遊戲（town.js 有用到、檔案提交了）再加進來；要看全部人物用 --all-chars。
 GAME_CHARS = ["01-hero", "03-fiancee", "04-baker", "05-flower-girl", "06-crafter", "13-guard"]
 SUF = {"l": "_l", "m": "_m", "h": "", "u": "_u"}
-LEVEL_NAME = {"l": "低", "m": "中", "h": "高", "u": "極高"}
+LEVEL_NAME = {"l": "低", "m": "中", "h": "高", "u": "極高", "hk": "高（手機 KTX2）", "uk": "極高（手機 KTX2）"}
 
 
 # =============================================================================================
@@ -827,6 +827,12 @@ def level_files(all_chars=False):
                     p = pa
             if os.path.exists(p):
                 row[lv] = p
+        # 2026-12-15 手機用的 KTX2 壓縮貼圖版（tools/ktx2/make_ktx2.mjs 產生）：高＝<key>_k、極高＝<key>_uk；lod.js 只在手機選它（電腦照舊用 h／u）
+        #   lods.json 的鍵用 hk／uk（兩個字母，不影響上面 lmhu 的表格和總大小）
+        for lv, suf in (("hk", "_k"), ("uk", "_uk")):
+            pk = os.path.join(MODELS, key + suf + ".glb")
+            if os.path.exists(pk):
+                row[lv] = pk
         res.append((key, cat, row))
     return res
 
@@ -845,7 +851,7 @@ def cmd_stats(args):
         for lv, p in row.items():
             b = open(p, "rb").read()
             ent[lv] = [os.path.relpath(p, MODELS).replace("\\", "/"), len(b), hashlib.sha1(b).hexdigest()[:10]]
-            tr[lv] = tri_count(glb_read(p)[0]); sz[lv] = len(b); tot[lv] += len(b)
+            tr[lv] = tri_count(glb_read(p)[0]); sz[lv] = len(b); tot[lv] = tot.get(lv, 0) + len(b)
         for lv in "lmhu":
             for f in order[lv]:
                 if f in sz:

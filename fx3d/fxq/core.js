@@ -113,12 +113,103 @@ const G = {};
   G.wall = shade(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).translate(0, 0, 0.5), (n, m, i) => (i % 2 ? 0.75 : 1));   // 半圈矮牆（森林地面結界）：本地 +Y 那半圈，往 +Z 長高
 }
 
+// ───────────── V0.3.14 低畫質：球狀物改「三片交叉＋換圖」偽 3D（使用者選定）─────────────
+// 三張貼圖平面繞球心（本地 Y 軸）各轉 60° 交叉成星形 → 從各角度看都有厚度；每一片在同一個元素的 3 張圖之間輪流換（三片錯開相位）＝燒、轉的感覺。
+// 貼圖：載入時用 canvas 畫（每元素 3 張，128 px，動漫平塗、硬邊），配色＝pal4（fxpalette.js 同一張表）。一張圖集 512×640：3 欄×5 列是元素的圖，第 4 欄整欄白色。
+// 為了「全部特效仍然只有一支著色器」：卡片模式下每一層材質都掛同一張圖集＋alphaTest（數值是 uniform，只有開關進程式）；
+//   不是卡片的幾何 uv 全部指到白色那欄 → 顏色跟以前一樣（白×頂點色×實例色），第一次施放還是只編一支程式。
+// 開關：index.html 在載入特效前設 globalThis.__fxqCard（畫質＝低）；網址 ?fxqcard=1／0 強制（測試用）。中畫質不受影響。
+const CARD = (() => { try { const v = new URLSearchParams(location.search).get('fxqcard'); if (v === '1') return true; if (v === '0') return false; } catch (e) {} return !!globalThis.__fxqCard; })();
+export const FXQ_CARD = CARD;
+const CW = 128, AW = 512, AH = 640;   // 一格 128 px；圖集 4 欄×5 列
+let ATLAS = null;
+const CARD_FPS = [11, 4, 14, 8, 4];   // 每秒換幾張：火、雷快；冰、土慢
+const CARD_LIFT = [0.12, 0, 0, 0, 0];   // 火的球心畫在圖的下半（火舌往上竄）→ 卡片沿流動方向抬高，讓球心在原點
+const CARD_SZ = [0.88, 0.9, 0.68, 0.76, 0.92];   // 卡片大小：照 tests/fxq-bench.js cover 量到的畫面寬度對齊中畫質的球（雷、風的圖比較滿 → 縮多一點）
+function paintCards() {
+  const cv = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(AW, AH); cv.width = AW; cv.height = AH;
+  const x = cv.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(3 * CW, 0, CW, AH);
+  const css = c => '#' + c.getHexString();
+  const poly = (pts, fill, stroke, lw) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw; x.lineJoin = 'miter'; x.stroke(); } };
+  const circ = (cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fillStyle = fill; x.fill(); };
+  const star4 = (cx, cy, r, fill) => poly([[cx, cy - r], [cx + r * 0.25, cy - r * 0.25], [cx + r, cy], [cx + r * 0.25, cy + r * 0.25], [cx, cy + r], [cx - r * 0.25, cy + r * 0.25], [cx - r, cy], [cx - r * 0.25, cy - r * 0.25]], fill);
+  // 火焰輪廓：下半是圓，上半是幾條往上竄的火舌（峰／谷交錯）
+  const flame = (r, cy, tongues, h, R, sway) => { const pts = [];
+    for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; pts.push([Math.cos(a) * r, cy + Math.sin(a) * r]); }   // 右 → 下 → 左
+    const n = tongues * 2; for (let i = 0; i <= n; i++) { const u = i / n, px = -r + 2 * r * u, peak = i % 2 === 1, top = peak ? cy - r - h * (0.55 + 0.45 * R()) * (1 - 0.55 * Math.abs(u - 0.5) * 2) : cy - r * (0.55 + 0.25 * R());
+      pts.push([px + (peak ? sway * (cy - top) : 0), top]); }
+    return pts; };
+  for (let el = 0; el < 5; el++) {
+    const [M, S, H, D] = pal4(el).map(css);
+    for (let f = 0; f < 3; f++) {
+      const R = rng(100 + el * 7 + f);
+      x.save(); x.beginPath(); x.rect(f * CW, el * CW, CW, CW); x.clip(); x.translate(f * CW + CW / 2, el * CW + CW / 2); x.scale(CW / 2 * 0.94, CW / 2 * 0.94);   // 單位：±1＝格子邊（留一點邊）
+      if (el === 0) {   // 火：暗紅外圈 → 橘 → 黃 → 白熱核，四層硬邊火舌，每張火舌高低、擺動不同
+        const sw = (f - 1) * 0.12;
+        poly(flame(0.5, 0.42, 3, 1.0, R, sw), D); poly(flame(0.4, 0.44, 3, 0.8, R, sw * 1.2), M); poly(flame(0.28, 0.47, 2, 0.55, R, sw * 1.4), S); circ(0, 0.5, 0.15, H);
+        for (let i = 0; i < 3; i++) { const a = R() * 1.6 - 0.8, d = 0.62 + 0.25 * R(); poly([[Math.sin(a) * d, 0.45 - Math.cos(a) * d - 0.06], [Math.sin(a) * d + 0.05, 0.45 - Math.cos(a) * d], [Math.sin(a) * d, 0.45 - Math.cos(a) * d + 0.06], [Math.sin(a) * d - 0.05, 0.45 - Math.cos(a) * d]], i % 2 ? S : M); }
+      } else if (el === 1) {   // 冰：六角星冰晶（長短尖交錯）＋內層反轉小星＋高光切面＋閃光
+        const rot = f * 0.18, star = (r1, r2, a0) => { const p = []; for (let i = 0; i < 12; i++) { const a = a0 + i * Math.PI / 6, r = i % 2 ? r2 : (i % 4 ? r1 * 0.78 : r1); p.push([Math.sin(a) * r, -Math.cos(a) * r]); } return p; };
+        poly(star(0.98, 0.36, rot), D); poly(star(0.86, 0.3, rot), M); poly(star(0.5, 0.2, rot + Math.PI / 6), S);
+        poly([[0, -0.3], [0.26, -0.15], [0, 0], [-0.26, -0.15]], H); circ(0, 0, 0.1, H);
+        for (let i = 0; i < 2; i++) { const a = R() * TAU, d = 0.55 + 0.3 * R(); star4(Math.cos(a) * d, Math.sin(a) * d, 0.12 + 0.06 * R(), H); }
+      } else if (el === 2) {   // 雷：紫色雷球（暗紫外圈＋紫＋白芯）＋往外劈的鋸齒閃電（每張方向不同）
+        circ(0, 0, 0.46, D); circ(0, 0, 0.4, S); circ(0, 0, 0.32, M); circ(-0.05, -0.05, 0.16, H);
+        for (let i = 0; i < 4; i++) { const a = (i / 4 + R() * 0.2 + f * 0.13) * TAU, p = [[Math.cos(a) * 0.3, Math.sin(a) * 0.3]]; for (let s = 1; s <= 4; s++) { const r = 0.3 + 0.17 * s, j = (s % 2 ? 1 : -1) * (0.18 + 0.1 * R()); p.push([Math.cos(a + j) * r, Math.sin(a + j) * r]); }
+          for (const [c, w] of [[D, 0.16], [M, 0.1], [H, 0.04]]) { x.beginPath(); p.forEach(([a1, b1], k) => (k ? x.lineTo(a1, b1) : x.moveTo(a1, b1))); x.strokeStyle = c; x.lineWidth = w; x.lineJoin = 'miter'; x.lineCap = 'butt'; x.stroke(); } }
+      } else if (el === 3) {   // 風：三條綠色螺旋色帶（逗號形）繞白芯，每張轉 40°
+        for (let i = 0; i < 3; i++) { const a0 = i * TAU / 3 + f * 0.7, band = (sc, wk) => { const o = [], inn = []; for (let s = 0; s <= 16; s++) { const u = s / 16, a = a0 + u * 2.5, rc = (0.22 + 0.62 * u) * sc, w = 0.3 * wk * Math.sin(Math.PI * Math.pow(u, 0.8)); o.push([Math.cos(a) * (rc + w / 2), Math.sin(a) * (rc + w / 2)]); inn.push([Math.cos(a) * (rc - w / 2), Math.sin(a) * (rc - w / 2)]); } return o.concat(inn.reverse()); };
+          poly(band(1, 1.35), D); poly(band(1, 1), i % 2 ? S : M); poly(band(1.02, 0.35), H); }
+        circ(0, 0, 0.2, S); circ(0, 0, 0.12, H);
+      } else {   // 土：不規則岩塊（暗面／亮面兩塊切面）＋外圈繞的小石塊
+        const n = 7, pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + f * 0.25, r = 0.5 + 0.12 * R(); pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+        poly(pts.map(([a, b]) => [a * 1.12, b * 1.12]), D); poly(pts, M);
+        poly([pts[0], pts[1], pts[2], [0.05, 0.08]], D); poly([pts[4], pts[5], [-0.12, -0.12]], H); poly([[0.05, 0.08], pts[2], [-0.12, -0.12]], S);
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + f * 0.5 + 0.3, d = 0.8, s = 0.1 + 0.04 * R(); poly([[Math.cos(a) * d - s, Math.sin(a) * d], [Math.cos(a) * d, Math.sin(a) * d - s], [Math.cos(a) * d + s, Math.sin(a) * d + s * 0.4]], i % 2 ? S : D); }
+      }
+      x.restore();
+    }
+  }
+  // 畫完就把像素拿出來、canvas 釋放：留著 2D canvas 在 SwiftShader 量測時會拖慢之後每一格（V0.3.14 量到 ice.nova 1.8 → 4.8 ms）
+  const px = x.getImageData(0, 0, AW, AH).data; cv.width = cv.height = 1;
+  ATLAS = new THREE.DataTexture(px, AW, AH, THREE.RGBAFormat); ATLAS.flipY = true; ATLAS.colorSpace = SRGB; ATLAS.generateMipmaps = false; ATLAS.minFilter = ATLAS.magFilter = THREE.LinearFilter; ATLAS.needsUpdate = true;
+  return px;
+}
+// 卡片的外形：每個元素 3 張圖「看得到的像素」聯集，取 16 個方向的最遠距離 → 外切 16 邊形（比整張方形少畫很多透明像素；SwiftShader 量到填色是主要成本）
+// 回傳格子座標（0～1，左上原點）的多邊形頂點
+function cardHull(px, el) {
+  const ND = 16, mx = new Array(ND).fill(0.02), dirs = []; for (let k = 0; k < ND; k++) { const a = k / ND * TAU; dirs.push([Math.cos(a), Math.sin(a)]); }
+  for (let f = 0; f < 3; f++) for (let yy = 0; yy < CW; yy += 1) for (let xx = 0; xx < CW; xx += 1) {
+    if (px[((el * CW + yy) * AW + f * CW + xx) * 4 + 3] < 100) continue;
+    const u = (xx + 0.5) / CW - 0.5, v = (yy + 0.5) / CW - 0.5;
+    for (let k = 0; k < ND; k++) { const d = u * dirs[k][0] + v * dirs[k][1]; if (d > mx[k]) mx[k] = d; } }
+  const pts = [];
+  for (let k = 0; k < ND; k++) { const [a1, b1] = dirs[k], [a2, b2] = dirs[(k + 1) % ND], c1 = Math.min(0.5, mx[k] + 1.5 / CW), c2 = Math.min(0.5, mx[(k + 1) % ND] + 1.5 / CW), det = a1 * b2 - a2 * b1;
+    pts.push([clamp((c1 * b2 - c2 * b1) / det, -0.5, 0.5) + 0.5, clamp((a1 * c2 - a2 * c1) / det, -0.5, 0.5) + 0.5]); }
+  return pts;
+}
+// 卡片幾何：三片平面（外形＝上面的 16 邊形）繞 Y 轉 0／60／120°；第 s 個狀態：第 i 片顯示第 (s+i)%3 張 → 每個元素 3 個狀態，換圖＝換幾何（不用上傳任何資料）
+G.card = [];
+if (CARD) {
+  const px = paintCards();
+  const WU = 3.5 / 4, WV = 0.5;   // 白色那欄的中心
+  for (const k in G) if (k !== 'card') { const g = G[k], n = g.attributes.position.count, uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { uv[i * 2] = WU; uv[i * 2 + 1] = WV; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  for (let el = 0; el < 5; el++) { G.card[el] = []; const hull = cardHull(px, el);
+    for (let s = 0; s < 3; s++) { const P = [], U = [];
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, c = Math.cos(a), sn = Math.sin(a), fr = (s + i) % 3;
+        const vtx = ([fx, fy]) => { const h = fx - 0.5, y = 0.5 - fy; P.push(h * c, y, -h * sn); U.push((fr * CW + fx * CW) / AW, 1 - (el * CW + fy * CW) / AH); };   // 本地 XY 平面轉 a 角（繞 Y）；flipY：圖的上緣＝v 1
+        for (let k = 0; k < hull.length; k++) { vtx([0.5, 0.5]); vtx(hull[k]); vtx(hull[(k + 1) % hull.length]); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(P.length).fill(1), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeBoundingSphere();
+      G.card[el].push(g); } }
+}
+
 // ───────────── 一層實例網格（一層＝一個 draw call）─────────────
 const _m = new THREE.Matrix4(), _p = new V3(), _s = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new V3(), _w = new V3(), _u = new V3();
 const YUP = new V3(0, 1, 0), ZAX = new V3(0, 0, 1), XAX = new V3(1, 0, 0), QFLIP = new THREE.Quaternion().setFromAxisAngle(XAX, Math.PI);
 class Layer {
   constructor(geo, cap, o = {}) {
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: o.dw ?? true, depthTest: o.dt ?? true, side: o.side ?? THREE.DoubleSide, forceSinglePass: true, toneMapped: false, fog: false });   // forceSinglePass：透明雙面材質 three.js 預設會分正反兩次畫（2 個 draw call）→ 一次畫完（平塗不需要分面排序）
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: o.dw ?? true, depthTest: o.dt ?? true, side: o.side ?? THREE.DoubleSide, forceSinglePass: true, toneMapped: false, fog: false });
+    if (CARD && o.card) { m.map = ATLAS; m.alphaTest = o.at ?? 0.002; }   // V0.3.14 低畫質球狀物：圖集＋alphaTest（卡片層 0.5＝硬邊、不用排序）。只有球狀物用這支程式；其他招式照舊（量到全部都掛圖集，每一招每格多 0.1～0.3 ms）   // forceSinglePass：透明雙面材質 three.js 預設會分正反兩次畫（2 個 draw call）→ 一次畫完（平塗不需要分面排序）
     const me = new THREE.InstancedMesh(geo, m, cap); me.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     me.frustumCulled = false; me.count = 0; me.visible = false; me.renderOrder = o.ro ?? 0;
@@ -185,9 +276,19 @@ const SPARK = [G.chip, G.gem, G.chip, G.gem, G.chip];
 // ================================================================ 元素招式
 // 手上的球／融合球的核心（球心在原點、直徑約 1）
 function orbParts(el, mob) {
+  if (CARD) return [L(G.card[el][0], 1, { ro: 3, at: 0.5, card: true })];   // V0.3.14 低畫質：只有一層卡片星（1 個 draw call；小火星、閃光畫在圖裡）
   return [L(el === 3 ? G.ball : el === 4 ? G.rock : G.ball, 2, { ro: 2 }), L(PIECE[el], mob ? 7 : 9, { ro: 3 }), L(SPARK[el], mob ? 4 : 6, { ro: 4 })];
 }
+// V0.3.14 低畫質卡片球：星形軸對準流動方向（手上＝往上；丟出去＝往後拖），繞軸慢轉；換圖＝換幾何（三片錯開相位）
+function cardDraw(R, el, t, flowL, heat, k) {
+  const cd = R.L[0];
+  cd.mesh.geometry = G.card[el][Math.floor(t * CARD_FPS[el] + R.T[0].ph * 3) % 3];
+  const sz = CARD_SZ[el] * (el === 0 ? 1 + 0.15 * heat : 1) * k, lift = CARD_LIFT[el] * sz, spinA = t * (el === 3 ? 3.2 : el === 1 ? 0.6 : 1.4);
+  _q2.copy(qDir(flowL)).multiply(qAxis(YUP, spinA));
+  cd.begin(); cd.put(flowL.x * lift, flowL.y * lift, flowL.z * lift, _q2, sz, sz, sz, WHITE); cd.end();
+}
 function orbDraw(R, el, t, flowL, heat, k = 1) {
+  if (CARD) return cardDraw(R, el, t, flowL, heat, k);
   const [core, pc, sp] = R.L, [M, S, H, D] = pal4(el), T = R.T;
   core.begin(); pc.begin(); sp.begin();
   if (el === 0) {   // 火：白熱小核＋往上（飛行時往後）竄的菱形火舌，前後兩色
@@ -373,13 +474,13 @@ const PRIO = [1, 3, 2, 0, 4];
 export function createFusedOrb(a, b, opts = {}) {
   const mob = !!opts.mobile; a = clamp(a | 0, 0, 4); b = clamp(b | 0, 0, 4);
   const [core, aura] = PRIO[a] >= PRIO[b] ? [a, b] : [b, a];
-  const R = take('fo' + core + aura + mob, () => ({ L: [...orbParts(core, mob), L(aura === 3 ? G.band : aura === 2 ? G.zig : PIECE[aura], mob ? 5 : 7, { ro: 5 })], T: orbTab(91 + core) })); sized(R, SIZE.fusedOrb);
+  const R = take('fo' + core + aura + mob, () => ({ L: [...orbParts(core, mob), L(aura === 3 ? G.band : aura === 2 ? G.zig : PIECE[aura], mob ? 5 : 7, { ro: 5, card: true })], T: orbTab(91 + core) })); sized(R, SIZE.fusedOrb);
   const flowL = new V3(0, 1, 0), dl = new V3(); let fly = 0; const CS = a === b ? 0.9 : 0.74;
   return handle(R, opts, (t, dt, st) => {
     fly += ((st.flying ? 1 : 0) - fly) * Math.min(1, dt * 7);
     if (st.dir && fly > 0.01) { toLocal(R.obj, st.dir, dl).negate(); flowL.set(0, 1, 0).lerp(dl, fly).normalize(); } else flowL.set(0, 1, 0);
     orbDraw(R, core, t, flowL, st.heat ?? 0, CS);
-    const au = R.L[3], [M, S, H] = pal4(aura); au.begin();
+    const au = R.L[R.L.length - 1], [M, S, H] = pal4(aura); au.begin();   // 光環層一定是最後一層（低畫質卡片球只有 2 層核心）
     for (let i = 0; i < au.cap; i++) { const an = t * (aura === 3 ? 5 : 2.2) + i / au.cap * TAU, r = 0.42, y = Math.sin(an * 1.4 + i) * 0.12;
       if (aura === 3) { au.put(0, -0.04, 0, qAxis(YUP, an), 0.46, 0.38, 0.46, i % 2 ? M : S); if (i >= 1) break; continue; }
       if (aura === 2) { const st2 = Math.floor(t / 0.06) + i; au.put(Math.cos(an) * r * 0.5, y, Math.sin(an) * r * 0.5, qAxis(YUP, st2 * 2.3), st2 % 2 ? 0.3 : -0.3, 0.3, 0.3, i % 2 ? M : H); continue; }
@@ -492,6 +593,13 @@ export function createBlizzard(opts = {}) {
       sn.put(Math.cos(a) * r, y, Math.sin(a) * r, _q, 0.03 * k, 0.12 * k, 0.03 * k, i % 3 === 0 ? ELC[1].main : i % 3 === 1 ? fz.snow : fz.core); }
     const rr = RAD * k; rg.put(0, 0.01, 0, QI, rr, 1, rr, ELC[1].sub); rg.put(0, 0.02, 0, QI, rr * 0.6, 1, rr * 0.6, fz.ground); rg.alpha(0.85);
   });
+}
+// V0.3.14 低畫質：球狀物那支程式（圖集＋alphaTest）在載入時先編好 → 第一次起手（球＋手心法印同一格出現）不會一次編兩支
+export function prewarm(renderer, camera) {
+  if (!CARD || !renderer || !renderer.compile) return;
+  const sc = new THREE.Scene(), l = L(G.card[0][0], 1, { at: 0.5, card: true }); l.begin(); l.put(0, 0, -2, QI, 1, 1, 1, WHITE); l.end(); sc.add(l.mesh);
+  try { renderer.compile(sc, camera || new THREE.PerspectiveCamera()); if (renderer.initTexture) renderer.initTexture(ATLAS); } catch (e) {}   // 圖集也先上傳
+  l.mesh.material.dispose();
 }
 export function setCamera() {}          // 精美版有（排序用）；快速版不需要
 export function setViewportHeight() {}  // 精美版有（細線最小線寬）；快速版的面片不需要

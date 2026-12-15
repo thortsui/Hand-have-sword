@@ -7,13 +7,17 @@
 //   每個特效 × 四種動作：停住、慢移、快移、轉動（平面轉＋左右轉）；畫質 low／mid（快速版特效 fx3d/fxq）、high／ultra（精美版）
 //   為了只量位置：測試期間把「丟出去」（tether）關掉、握劍的手當成一直握著（notFistT=0），其他照遊戲原樣
 // 標準：停住 ≤ 0.1 手長、移動中 ≤ 0.25 手長（手長＝畫面上手腕到中指尖的長度；640×480 基準）
-// 用法：node tests/fx-anchor-test.js [low,mid,high,ultra] [phone,forest,mr] [輸出 JSON 檔（選填）]
+// V0.3.14 加 cam 模式（鏡頭模式：手機鏡頭、沒有怪物；使用者：「鏡頭模式防止特效在畫面外」「丟到畫面邊緣相當於一個實體會爆炸」）：
+//   ① 手放在 中間／左／右／上／下 邊，每個跟手的特效 → 遊戲畫之前的 camFit() 推完之後，量「看得到的部分」外框（Box3 逐頂點、只算看得到的）
+//      有沒有超出鏡頭畫面（camBox：畫布 ∩ 鏡頭影像），超出幾 px（標準 ≤ 1 px）；手在中間時錨在手上的特效（掌心、握點）camFit 不能推（偏移 ≤ 停住標準 0.1 手長，實際應該 0）
+//   ② 四個邊各丟一次（五元素×四邊＋融合彈＋丟法陣）：爆炸位置在邊上（≤ 2 px）、撞邊爆炸的 3D 特效推完在畫面內（≤ 1 px）
+// 用法：node tests/fx-anchor-test.js [low,mid,high,ultra] [phone,forest,mr,cam] [輸出 JSON 檔（選填）]
 //   建議經過記憶體閘門：python docs/experiments/scratch_backup/local_run.py node tests/fx-anchor-test.js
 const path = require('path'), http = require('http'), fs = require('fs');
 const pwPath = (() => { try { return require.resolve('playwright'); } catch (e) { return path.join(process.env.APPDATA || '', 'npm/node_modules/playwright'); } })();
 const { chromium } = require(pwPath);
 const root = path.join(__dirname, '..');
-const LVS = (process.argv[2] || 'low,mid,high,ultra').split(','), MODES = (process.argv[3] || 'phone,forest,mr').split(','), OUT = process.argv[4] || '';
+const LVS = (process.argv[2] || 'low,mid,high,ultra').split(','), MODES = (process.argv[3] || 'phone,forest,mr,cam').split(','), OUT = process.argv[4] || '';
 const ONLY = process.env.FX ? process.env.FX.split(',') : null;
 const LIM = { still: 0.1, slow: 0.25, fast: 0.25, rotate: 0.25 };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.bin': 'application/octet-stream' };
@@ -159,6 +163,79 @@ async function runMode(pg, mode, lv) {
   return res;
 }
 
+// ---------- V0.3.14 鏡頭模式：手上的特效在畫面內、丟出去撞邊爆炸 ----------
+const CAM_TOOLS = `window.__CAMT = (() => {
+  const V = THREE.Vector3, tb = new THREE.Box3();
+  function visBox(objs) {   // 跟遊戲的 cfBox 分開寫：Box3 逐頂點（precise），InstancedMesh 重算外框；只算看得到的、不透明度不是 0 的
+    const out = new THREE.Box3();
+    for (const r of objs) r.traverseVisible(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.opacity === 0) return;
+      if (o.isInstancedMesh) {   // 實例：縮成 0 的（藏起來的）不算；其他照實例矩陣
+        o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const M = new THREE.Matrix4();
+        for (let j = 0; j < o.count; j++) { o.getMatrixAt(j, M); if (Math.abs(M.determinant()) < 1e-12) continue; tb.copy(o.geometry.boundingBox).applyMatrix4(M.premultiply(o.matrixWorld)); out.union(tb); } return; }
+      tb.makeEmpty(); tb.expandByObject(o, true); if (!tb.isEmpty() && isFinite(tb.min.x) && isFinite(tb.max.x)) out.union(tb); });
+    return out;
+  }
+  function hl() { const h = lastHands.find(h => h && h.visible); if (!h) return 0; const w = h.get('wrist').clone().applyMatrix4(space.matrixWorld), t = h.get('middle-finger-tip').clone().applyMatrix4(space.matrixWorld); return Math.hypot(w.x - t.x, w.y - t.y) * vhPx; }
+  return {
+    hand() {   // 手上的特效：camFit 推完 → 外框超出鏡頭畫面幾 px；還原
+      const sv = camFit(), last = CF.last.slice(), B = camBox(true); scene.updateMatrixWorld(true);
+      const gs = cfGroups(), objs = gs.flatMap(g => g.objs), bx = visBox(objs); camFitUndo(sv);
+      if (bx.isEmpty()) return { miss: 'nofx', groups: gs.length };
+      const over = Math.max(0, B.x0 - bx.min.x, bx.max.x - B.x1, B.y0 - bx.min.y, bx.max.y - B.y1) * vhPx;
+      const sh = last.reduce((a, q) => Math.max(a, Math.hypot(q.dx, q.dy)), 0) * vhPx, L = hl(), shH = last.filter(q => q.kind === 'hand' || q.kind === 'sword').reduce((a, q) => Math.max(a, Math.hypot(q.dx, q.dy)), 0) * vhPx;
+      return { cf: last, over: +over.toFixed(2), push: last.length, s: last.length ? Math.min(...last.map(q => q.s)) : 1, shift: +sh.toFixed(1), shiftHL: L ? +(sh / L).toFixed(3) : null, handShiftHL: L ? +(shH / L).toFixed(3) : null, L: +L.toFixed(1), box: [bx.min.x, bx.max.x, bx.min.y, bx.max.y].map(v => +(v * vhPx).toFixed(0)), cam: [B.x0, B.x1, B.y0, B.y1].map(v => +(v * vhPx).toFixed(0)) };
+    },
+    edge() {   // 撞邊爆炸的特效：推完之後的外框
+      const sv = camFit(), B = camBox(true); scene.updateMatrixWorld(true); const objs = fx3dLive.filter(e => e.edge).map(e => e.h.obj), bx = visBox(objs); camFitUndo(sv);
+      if (!objs.length || bx.isEmpty()) return { n: objs.length, over: null };
+      return { n: objs.length, over: +(Math.max(0, B.x0 - bx.min.x, bx.max.x - B.x1, B.y0 - bx.min.y, bx.max.y - B.y1) * vhPx).toFixed(2) };
+    },
+  };
+})(); 0`;
+async function runCam(pg, lv) {
+  const S = (src) => pg.evaluate(s => window.__sim.dbg(s), src), res = [];
+  await pg.evaluate(() => { __sim.vr(false); __sim.monster(false); __sim.phoneLike(true); __sim.smooth(false); });
+  await S(`MON.queue = []; tether = () => null; 0`); await S(PAGE_TOOLS); await S(CAM_TOOLS);
+  const on = await S(`camOn()`); console.log(lv, 'cam 模式 camOn =', on);
+  const POS = { 中間: [[0.55, 0.55], [0.62, 0.55, 0.38, 0.55]], 左邊: [[0.04, 0.55], [0.2, 0.55, 0.05, 0.55]], 右邊: [[0.96, 0.55], [0.95, 0.55, 0.8, 0.55]], 上邊: [[0.55, 0.33], [0.62, 0.33, 0.38, 0.33]], 下邊: [[0.55, 0.985], [0.62, 0.985, 0.38, 0.985]] };
+  for (const fx of FX) for (const [pn, P] of Object.entries(POS)) {
+    const r = await pg.evaluate(async ({ fx, P, fns }) => {
+      const D = __sim.dbg, mpResult = eval('(' + fns.mpResult + ')'), handPts = eval('(' + fns.handPts + ')');
+      D(`clearFire(); clearLfx(); resetState(); for (const q of palmSeals.splice(0)) { space.remove(q.h.obj); } STACK.force = null; for (const e of ents) killEnt(e); ents.length = 0; for (const e of fx3dLive.slice()) fx3dKill(e); 0`);
+      const p2 = fx.hands === 2 ? P[1] : P[0], base = fx.hands === 2 ? [{ cx: p2[0], cy: p2[1], mir: false }, { cx: p2[2], cy: p2[3], mir: true }] : [{ cx: p2[0], cy: p2[1], mir: false }];
+      const frame = () => { if (fx.sword) D(`if (F >= 0) G[F].notFistT = 0; 0`); __sim.mpFrame(mpResult(base.map(b => ({ ...b, rz: 0, ry: 0 }))), 640 / 480, 1 / 30, true); D(`space.scale.setScalar(1 / (k || 1)); 0`); };
+      for (let n = 0; n < 14; n++) frame();
+      const hi = D(`lastHands.findIndex(h => h && h.visible)`); if (hi < 0) return { err: 'nohand' };
+      D(`(() => { const i = ${hi}, sp = palmSpot(i), hs = G[i].scale || 1; ${fx.spawn.replace(/`/g, '')} ; return 1; })()`);
+      for (let n = 0; n < 20; n++) frame();
+      return D(`__CAMT.hand()`);
+    }, { fx, P, fns: { handPts: handPts.toString().replace('TPL.map', JSON.stringify(TPL) + '.map').replace(/PC\[/g, `${JSON.stringify(PC)}[`), mpResult: mpResult.toString().replace('handPts(', '(' + handPts.toString().replace('TPL.map', JSON.stringify(TPL) + '.map').replace(/PC\[/g, `${JSON.stringify(PC)}[`) + ')(') } });
+    const ok = r.err || r.miss ? null : r.over <= 1 && (pn !== '中間' || (r.handShiftHL ?? 0) <= LIM.still);   // 手在中間：錨在手上的（掌心／握點）不能推；超大火球（球心設計在兩手上方、比畫面大）、龍捲／雷雲（設計上貼畫面下／上緣）的錨點本來就不在手上，只列數字
+    res.push({ lv, mode: 'cam', fx: fx.name, prof: pn, ...r, ok, kind: 'hand' });
+    console.log(`${lv}\tcam\t${fx.name}\t${pn}\t` + (r.err || r.miss ? '略過：' + (r.err || r.miss) : `超出 ${r.over}px\t推了 ${r.push} 組（縮 ${r.s}、移 ${r.shift}px＝${r.shiftHL} 手長；錨在手上的移 ${r.handShiftHL}）\t${ok ? '✓' : '✗'}\t外框 ${r.box} 畫面 ${r.cam}`));
+  }
+  // 丟出去撞邊爆炸
+  const THROWS = [];
+  for (const [en, d] of [['右', [1, 0.1]], ['左', [-1, -0.1]], ['上', [0.1, 1]], ['下', [-0.1, -1]]]) for (let el = 0; el < 5; el++) THROWS.push({ name: `球${el}→${en}邊`, src: `__sim.shoot(0, 0, ${d[0]}, ${d[1]}, ${el})`, side: en });
+  THROWS.push({ name: '融合彈(火冰)→右邊', src: `__sim.shootFused(0, 1, 0, 0, 1, 0.05, 2.5)`, side: '右' }, { name: '丟法陣(冰)→右邊', src: `__sim.cast('sealthrow', 1, 0, 0)`, side: '右' });
+  for (const t of THROWS) {
+    const r = await pg.evaluate(async (t) => {
+      const D = __sim.dbg; D(`clearFire(); clearLfx(); resetState(); for (const e of fx3dLive.slice()) fx3dKill(e); for (const e of ents) killEnt(e); ents.length = 0; fireLog.length = 0; 0`);
+      eval(t.src); let hit = null;
+      for (let n = 0; n < 120 && !hit; n++) { __sim.monTick(1 / 30); hit = D(`fireLog.find(x => x.startsWith('edge:')) || null`); }
+      if (!hit) return { err: 'noedge' };
+      const [x, y] = hit.slice(5).split(',').map(Number), B = D(`camBox()`), kd = D(`k || 1`), vh = D(`vhPx`);
+      const dEdge = { 右: Math.abs(x - B.x1), 左: Math.abs(x - B.x0), 上: Math.abs(y - B.y1), 下: Math.abs(y - B.y0) }[t.side] / kd * vh;
+      let worst = 0, n3 = 0; for (let n = 0; n < 12; n++) { __sim.monTick(1 / 30); const e = D(`__CAMT.edge()`); if (e.over != null) { worst = Math.max(worst, e.over); n3 = Math.max(n3, e.n); } }
+      return { at: [+(x / kd * vh).toFixed(0), +(y / kd * vh).toFixed(0)], dEdge: +dEdge.toFixed(2), fx3: n3, over: +worst.toFixed(2), boom: D(`fireLog.filter(x => x === 'boom' || x.startsWith('fuse:')).length`) };
+    }, t);
+    const ok = r.err ? false : r.dEdge <= 2 && r.over <= 1 && r.fx3 > 0;   // fx3＝撞邊產生的爆炸 3D 特效（boom＝fireLog 裡的 boom 筆數，冰／風的爆炸走別條路不記，只列參考）
+    res.push({ lv, mode: 'cam', fx: t.name, prof: 'throw', ...r, ok, kind: 'throw' });
+    console.log(`${lv}\tcam\t${t.name}\t` + (r.err ? '✗ ' + r.err : `爆在 ${r.at}px（離邊 ${r.dEdge}px）\t3D 特效 ${r.fx3} 個、推完超出 ${r.over}px\t爆炸 ${r.boom}\t${ok ? '✓' : '✗'}`));
+  }
+  return res;
+}
+
 srv.listen(0, async () => {
   const port = srv.address().port, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const all = [], errsAll = {};
@@ -168,14 +245,14 @@ srv.listen(0, async () => {
     await pg.goto(`http://127.0.0.1:${port}/index.html?sim&q=${lv}`, { waitUntil: 'load', timeout: 180000 });
     await pg.waitForFunction(() => window.__sim && window.__sim.dbg('FX3D.every(Boolean) && !!FX3X.storm && !!FX3X.fuse && !!FX3X.seal && !!FX3X.stance && !!FX3X.dome && typeof FLYSWORD !== "undefined" && !!FLYSWORD'), null, { timeout: 300000, polling: 500 });
     const info = await pg.evaluate(() => __sim.dbg('({ FXQ_ON, QUAL, fire: fxPath("fire") })')); console.log(lv, JSON.stringify(info));
-    for (const md of MODES) all.push(...await runMode(pg, md, lv));
+    for (const md of MODES) all.push(...(md === 'cam' ? await runCam(pg, lv) : await runMode(pg, md, lv)));
     errsAll[lv] = errs.slice(0, 20); if (errs.length) console.log(lv, '頁面錯誤：', errs.slice(0, 5));
     await ctx.close();
   }
   await b.close(); srv.close();
   const bad = all.filter(r => r.ok === false), skip = all.filter(r => r.ok == null);
   console.log(`\n合計 ${all.length} 項：通過 ${all.filter(r => r.ok).length}、超標 ${bad.length}、略過 ${skip.length}`);
-  for (const r of bad) console.log(`  ✗ ${r.lv} ${r.mode} ${r.fx} ${r.prof}：${r.px}px（${r.hl} 手長，標準 ${LIM[r.prof]}）`);
+  for (const r of bad) console.log(r.mode === 'cam' ? `  ✗ ${r.lv} cam ${r.fx} ${r.prof}：${JSON.stringify(r)}` : `  ✗ ${r.lv} ${r.mode} ${r.fx} ${r.prof}：${r.px}px（${r.hl} 手長，標準 ${LIM[r.prof]}）`);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify({ date: new Date().toISOString(), LIM, rows: all, errs: errsAll }, null, 1));
   process.exit(bad.length ? 1 : 0);
 });

@@ -33,13 +33,13 @@ const caseIds = () => { const src = fs.readFileSync(path.join(__dirname, 'fxq-ca
   }
   const res = {};
   if (mode === 'life' || mode === 'all') {
-    for (const s of SETS) { const o = await open(`set=${s}&mode=life${only ? '&ids=' + only : ''}`); res['life_' + s] = o; fs.writeFileSync(path.join(OUT, `life_${s}.json`), JSON.stringify(o, null, 1)); console.log('life', s, 'programs', o.programs, o.err || '', o.errs.length ? o.errs.slice(0, 3) : ''); }
+    for (const s of SETS) { const o = await open(`set=${s}&mode=life${only ? '&ids=' + only : ''}${process.env.FXQ_WARM ? '&warm=1' : ''}${process.env.FXQ_Q ? '&' + process.env.FXQ_Q : ''}`); res['life_' + s] = o; fs.writeFileSync(path.join(process.env.FXQ_OUT || OUT, `life_${s}.json`), JSON.stringify(o, null, 1)); console.log('life', s, 'programs', o.programs, o.err || '', o.errs.length ? o.errs.slice(0, 3) : ''); }
   }
   if (mode === 'hitch' || mode === 'all') {
     const { CASES } = await import('file:///' + path.join(__dirname, 'fxq-cases.js').replace(/\\/g, '/'));
     const ids = only ? only.split(',') : CASES.map(c => c.id);
     for (const s of SETS) { const arr = []; for (const id of ids) { const o = await open(`set=${s}&mode=hitch&id=${id}`); arr.push(o.cases[0] || { id, err: o.err }); if (o.err) console.log('hitch err', s, id, o.err); }
-      res['hitch_' + s] = arr; fs.writeFileSync(path.join(OUT, `hitch_${s}.json`), JSON.stringify(arr, null, 1)); console.log('hitch', s, 'done'); }
+      res['hitch_' + s] = arr; fs.writeFileSync(path.join(process.env.FXQ_OUT || OUT, `hitch_${s}.json`), JSON.stringify(arr, null, 1)); console.log('hitch', s, 'done'); }
   }
   if (mode === 'cover') {   // 大小對照（調快速版尺寸用）：同一招兩版畫面上占多大
     let lives = {}; try { lives = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(OUT, 'life_classic.json'), 'utf8')).cases.map(c => [c.id, c.life])); } catch (e) {}

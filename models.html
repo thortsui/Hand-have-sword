@@ -76,6 +76,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { KTX2Loader } from './fx3d/libs/jsm/loaders/KTX2Loader.js';   // 2026-12-15 手機 KTX2 版（_k／_uk）也看得到；解碼器在 fx3d/libs/jsm/libs/basis/
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
@@ -98,7 +99,7 @@ ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 2000);
 const controls = new OrbitControls(camera, cv);
 controls.enableDamping = true; controls.screenSpacePanning = true;
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath('fx3d/libs/jsm/libs/basis/').detectSupport(renderer));
 const clock = new THREE.Clock();
 
 // 動漫版：跟遊戲 fx3d/chars.js 一樣換成三階卡通材質（90/175/255）

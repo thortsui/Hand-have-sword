@@ -1,0 +1,115 @@
+# 符文劍 電腦版（Electron）自動打包：Windows 安裝檔（.exe，NSIS）＋ macOS（.dmg，Intel／Apple 晶片通用）
+# - 推送 app/ 相關的改動、或手動執行：打包後放在 Actions 的 Artifacts（保留 14 天）
+# - 打 app-v* 標籤（例如 git tag app-v0.3.13 && git push origin app-v0.3.13）：另外發佈到 GitHub Releases，玩家可以直接下載
+# - 簽章（有設定 Secrets 才做，沒有就打包「未簽章」版本）：
+#   Windows：WIN_CSC_LINK（.pfx 的 base64）、WIN_CSC_KEY_PASSWORD
+#   macOS：MAC_CSC_LINK（Developer ID Application .p12 的 base64）、MAC_CSC_KEY_PASSWORD；公證另需 APPLE_API_KEY_P8、ASC_KEY_ID、ASC_ISSUER_ID
+# 不影響 GitHub Pages（網頁版仍是 main 分支根目錄直接發佈）
+name: App（電腦版）
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/app-desktop.yml'
+    tags: ['app-v*']
+
+concurrency:
+  group: app-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win nsis --x64
+            name: windows
+          - os: macos-15
+            target: --mac dmg --universal
+            name: mac
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: 安裝相依（app/）
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: 外部檔快取（three.js、MediaPipe…）
+        uses: actions/cache@v4
+        with:
+          path: app/.cache/vendor
+          key: rune-vendor-${{ hashFiles('app/build.mjs') }}
+
+      - name: 建置 www/
+        working-directory: app
+        run: node build.mjs
+
+      - name: 打包
+        working-directory: app
+        shell: bash
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          # 有憑證才簽章；沒有就關掉自動找憑證（打包未簽章版本）
+          if [ "${{ matrix.name }}" = windows ] && [ -n "$WIN_CSC_LINK" ]; then export CSC_LINK="$WIN_CSC_LINK" CSC_KEY_PASSWORD="$WIN_CSC_KEY_PASSWORD";
+          elif [ "${{ matrix.name }}" = mac ] && [ -n "$MAC_CSC_LINK" ]; then export CSC_LINK="$MAC_CSC_LINK" CSC_KEY_PASSWORD="$MAC_CSC_KEY_PASSWORD";
+            if [ -n "$APPLE_API_KEY_P8" ]; then printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"; export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8" APPLE_API_KEY_ID="$ASC_KEY_ID" APPLE_API_ISSUER="$ASC_ISSUER_ID"; fi
+          else export CSC_IDENTITY_AUTO_DISCOVERY=false; echo "沒有簽章憑證：打包未簽章版本"; fi
+          npx electron-builder ${{ matrix.target }} --publish never
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuneSword-${{ matrix.name }}
+          path: |
+            app/dist/*.exe
+            app/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: 發佈到 GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="符文劍 電腦版 ${TAG#app-v}
+
+          - Windows：下載 RuneSword-*-win-x64.exe 安裝（未簽章時 Windows 會跳「已保護您的電腦」→ 其他資訊 → 仍要執行）
+          - macOS：下載 RuneSword-*-mac-universal.dmg（未簽章時第一次要在「系統設定 → 隱私權與安全性」按「強制打開」）
+          - 第一次開會詢問相機權限：相機只用來在本機辨識手勢，不會上傳（隱私權政策 https://thortsui.github.io/Hand-have-sword/privacy.html）
+          - 網頁版：https://thortsui.github.io/Hand-have-sword/"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "符文劍 電腦版 ${TAG#app-v}" --notes "$NOTES"
+          gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber

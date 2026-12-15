@@ -127,7 +127,9 @@ body.vr #flipBtn{display:none}
 #tBtns button{width:100%;min-height:54px;font-size:19px;letter-spacing:.12em;opacity:0;transform:translateY(40px) scale(.96);transition:opacity .7s,transform .9s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #tBtns button.sub{min-height:44px;font-size:15px;width:72%;background:rgba(20,16,12,.72);color:#f0e4c8;border-color:rgba(200,168,96,.6)}
 #title.btns #tBtns button{opacity:1;transform:none;animation:tFloat 3.2s ease-in-out infinite}
-#title.btns #tBtns button:nth-child(2){transition-delay:.18s;animation-delay:-1s}#title.btns #tBtns button:nth-child(3){transition-delay:.36s;animation-delay:-2s}#title.btns #tBtns button:nth-child(5){transition-delay:.54s;animation-delay:-.5s}
+#title.btns #tBtns button:nth-child(2){transition-delay:.18s;animation-delay:-1s}#title.btns #tBtns button:nth-child(3){transition-delay:.36s;animation-delay:-2s}#title.btns #tBtns button:nth-child(5){transition-delay:.54s;animation-delay:-.5s}#title.btns #tBtns button:nth-child(6){transition-delay:.66s;animation-delay:-1.5s}
+/* V0.3.14 開場多了「鏡頭模式」（5 個按鈕）：手機橫拿等矮螢幕改兩欄，不超出畫面 */
+@media (max-height:520px){#tBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;width:min(76vw,540px);justify-items:center}#tBtns #tMsg{grid-column:1/3}#tBtns button{min-height:46px;font-size:17px}#tBtns button.sub{grid-column:1/3;width:40%;min-height:44px}#title h1{font-size:36px}}
 /* V0.3.12 練習場（實心）＋設定；鏡頭模式右上角的技能速查表（可開關） */
 #prPick{z-index:5}#prMsg{color:#ffd6c0;min-height:1em}
 #skMini{position:fixed;top:calc(34px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));z-index:3;width:min(44vw,250px);max-height:calc(100vh - 150px);overflow-y:auto;box-sizing:border-box;background:rgba(14,12,10,.72);border:1px solid var(--line);border-radius:3px;color:var(--ink);font-size:12px;line-height:1.45;padding:6px 8px;pointer-events:none}
@@ -149,6 +151,48 @@ body.vr #flipBtn{display:none}
 .qual .qBar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 .qual .qBtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .qual .qBtns button{min-height:36px;padding:4px 12px;font-size:14px;flex:1}
+/* ---------- V0.3.14 開遊戲就跳的「選畫質下載」畫面（#qPick）：幾乎全螢幕；直拿一欄、橫拿／桌機兩欄；按鈕 ≥48px；不水平捲動 ---------- */
+#qPick{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.72);padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));box-sizing:border-box}
+#qPick .qpBox{width:100%;max-width:1120px;height:100%;max-height:100%;align-content:center;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;background:rgba(16,13,10,.97);border:1px solid rgba(200,168,96,.55);border-radius:4px;padding:16px 16px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#qPick h2{margin:0;font-family:var(--ft-title);font-weight:700;color:var(--gold);font-size:24px;letter-spacing:.24em;text-indent:.24em;text-align:center;text-shadow:0 1px 2px #000}
+#qPick .qpLead{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink2);text-align:center}
+#qPick .qpCmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#qPick figure{margin:0;position:relative;min-width:0}
+#qPick img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:2px;background:#221b13}
+#qPick figcaption{position:absolute;left:6px;top:6px;padding:2px 8px;font-size:13px;font-weight:700;background:rgba(14,12,10,.82);color:var(--ink);border:1px solid rgba(200,168,96,.55);border-radius:2px}
+#qPick .qpCmp figure:last-child figcaption{background:var(--gold);color:#1A140C;border-color:var(--gold)}
+#qPick .qpSide{display:flex;flex-direction:column;gap:10px;min-width:0}
+#qPick .qpLv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#qPick .qpLv button{min-height:52px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;font-weight:700}
+#qPick .qpLv button small{font-size:11.5px;font-weight:400;color:var(--ink2);white-space:nowrap}
+#qPick .qpLv button[aria-checked="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);background:rgba(200,168,96,.16)}
+#qPick .qpPrev{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:10px;align-items:center}
+#qPick .qpPrev b{font-size:16px;color:var(--ink)}
+#qPick .qpPrev p{margin:3px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)}
+#qPick .qpPrev .qpWarn{color:var(--warn);font-weight:700}
+#qPick .qpPrev .qpRec{color:var(--gold);font-weight:700}
+#qPick .qpProg .qBar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#qPick .qpProg .qBar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+#qPick .qpProg div:last-child{margin-top:5px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+#qPick #qpMsg{font-size:13.5px;line-height:1.5;color:var(--ink)}
+#qPick #qpMsg:empty{display:none}
+#qPick #qpMsg.err{color:var(--warn)}
+#qPick #qpGo{min-height:52px;font-size:17px;width:100%}
+#qPick #qpSkip{min-height:46px;width:100%;background:transparent;border:1px solid rgba(200,168,96,.55);color:var(--ink2);font-weight:500}
+@media (min-width:900px) and (min-height:600px){ #qPick .qpBox{height:auto;min-height:min(92%,760px);grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important} }
+@media (min-aspect-ratio:6/5) and (min-width:560px){
+  #qPick .qpBox{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;column-gap:18px}
+  #qPick .qpPrev{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+}
+@media (min-aspect-ratio:6/5) and (max-height:460px){
+  #qPick .qpBox{padding:10px 12px;gap:8px}
+  #qPick h2{font-size:20px}
+  #qPick .qpLead{font-size:12.5px;line-height:1.4}
+  #qPick .qpCmp{margin-top:6px}
+  #qPick .qpLv button{min-height:46px}
+  #qPick #qpGo{min-height:48px}
+  #qPick #qpSkip{min-height:44px}
+}
 #tMsg{color:#ffd6c0;text-shadow:0 1px 3px #000;font-size:14px;min-height:1em;text-align:center;max-width:420px}
 canvas.anime{filter:saturate(1.3) brightness(1.03) contrast(1.06)}   /* 開場動漫風：整個畫面高飽和（只在開場） */
 #tFade{position:fixed;inset:0;z-index:3;background:#fff8ec;opacity:0;pointer-events:none}
@@ -253,7 +297,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.13.1","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.13.1","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.13.1","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.13.1","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.13.1","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.13.1","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.13.1","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.13.1","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.13.1","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.13.1","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.13.1","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.13.1","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.13.1","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.13.1","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.13.1","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.13.1","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.13.1","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.13.1","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.13.1","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.13.1","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.13.1","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.13.1","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.13.1","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.13.1","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.13.1","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.13.1","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.13.1","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.13.1","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.13.1","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.13.1","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.13.1","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.13.1","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.13.1","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.13.1","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.13.1","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.13.1","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.13.1","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.13.1","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.13.1","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.13.1","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.13.1","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.13.1","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.13.1"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.14","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.14","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.14","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.14","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.14","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.14","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.14","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.14","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.14","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.14","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.14","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.14","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.14","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.14","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.14","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.14","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.14","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.14","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.14","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.14","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.14","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.14","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.14","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.14","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.14","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.14","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.14","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.14","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.14","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.14","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.14","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.14","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.14","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.14","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.14","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.14","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.14","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.14","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.14","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.14","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.14","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.14","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.14"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -262,7 +306,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.13.1 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.14 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -280,11 +324,28 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tCam">鏡頭模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="qPick" hidden role="dialog" aria-modal="true" aria-labelledby="qpH">
+  <div class="qpBox">
+    <div class="qpMain">
+      <h2 id="qpH">選擇畫質</h2>
+      <p class="qpLead">先下載一個建模畫質（人物、怪物、街道的模型與貼圖）存到這台裝置，之後沒有網路也能玩；特效畫質會換成對應的等級一起下載。兩個都可以在「設定」裡分開改。</p>
+      <div class="qpCmp"><figure><img src="assets/ui/quality/low.webp" width="480" height="360" alt="低畫質的遊戲畫面：商店街、手上的火球（動漫平塗）"><figcaption>低</figcaption></figure><figure><img src="assets/ui/quality/high.webp" width="600" height="450" alt="高畫質的遊戲畫面：同一條商店街、手上的火球（寫實）"><figcaption>高</figcaption></figure></div>
+    </div>
+    <div class="qpSide">
+      <div class="qpLv" role="radiogroup" aria-label="畫質"><button type="button" role="radio" data-lv="low">低<small></small></button><button type="button" role="radio" data-lv="mid">中<small></small></button><button type="button" role="radio" data-lv="high">高<small></small></button><button type="button" role="radio" data-lv="ultra">極高<small></small></button></div>
+      <div class="qpPrev"><img id="qpImg" width="600" height="450" alt=""><div><b id="qpName"></b><p id="qpNote"></p></div></div>
+      <div class="qpProg" hidden><div class="qBar"><i></i></div><div id="qpPT"></div></div>
+      <div id="qpMsg" role="status" aria-live="polite"></div>
+      <button type="button" id="qpGo" class="primary">下載</button>
+      <button type="button" id="qpSkip">略過</button>
+    </div>
+  </div>
+</div>
 <div id="prPick" class="sheet" hidden>
   <h1>練習場</h1>
-  <p class="hint">選一個地方練習手勢和招式。</p>
-  <div class="btns modes"><button id="prCam" class="mode primary"><b>鏡頭模式</b><small>手機立在前方練手勢，右上角有技能表</small></button><button id="prForest" class="mode"><b>森林模式</b><small>黃昏森林裡打怪；裡面可以切換成 AR（鏡頭實景＋怪物）</small></button></div>
+  <p class="hint">在森林裡練習手勢和招式（鏡頭模式在開場選單）。</p>
+  <div class="btns modes"><button id="prForest" class="mode primary"><b>森林模式</b><small>黃昏森林裡打怪；裡面可以切換成 AR（鏡頭實景＋怪物）</small></button></div>
   <div class="links"><button id="prMore" class="sub">其他模式</button><button id="prBack" class="sub">返回</button></div>
   <div id="prMsg" class="hint"></div>
 </div>
@@ -344,8 +405,9 @@ body.monster.ar #ver:not(.new){display:none}
   </div>
   <div id="skSet" hidden>
     <h3>畫面</h3>
-    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
-    <div class="setRow" style="cursor:default"><span style="flex:1"><b>畫質（模型面數）</b><br><small>畫質越高，人物、怪物、街道、森林的模型越精細，也越吃效能。預設「低」；選中／高／極高會先下載那一級的模型（顯示大小），下載過的存在手機裡，下次不用再下載。</small><div id="setQual" class="qual" style="margin-top:6px"></div></span></div>
+    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>特效畫質「高」（精美版）才用這個風格。切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
+    <div class="setRow" style="cursor:default"><span style="flex:1"><b>建模畫質（模型與貼圖）</b><br><small>畫質越高，人物、怪物、街道、森林的模型與貼圖越精細，也越吃效能。預設「低」；選中／高／極高會先下載那一級的模型（顯示大小），下載過的存在手機裡，下次不用再下載。</small><div id="setQual" class="qual" style="margin-top:6px"></div><button type="button" id="qpOpenBtn" class="sub" style="margin-top:8px;min-height:44px">開啟「選畫質下載」畫面（比較圖）</button></span></div>
+    <div class="setRow" style="cursor:default"><span style="flex:1"><b>特效畫質</b><br><small>招式特效可以跟建模分開調（例如建模低＋特效高）。低＝快速版、球是三片交叉的圖（最省）；中＝快速版（動漫平塗）；高＝精美版（光暈、粒子，最吃效能）。沒下載過的特效會先下載。</small><div id="setFxQual" class="qual" style="margin-top:6px"></div></span></div>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
     <h3>手勢</h3>
     <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢都可以換成別的手勢（張開、握拳是基本動作，不能換）。設定存在這支手機裡。</p>
@@ -408,7 +470,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.13.1';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.14';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -439,6 +501,13 @@ settingsApply();
 const QUAL_LV = ['low', 'mid', 'high', 'ultra'], QUAL_NAME = { low: '低', mid: '中', high: '高', ultra: '極高' };
 const QUAL = (() => { const q = new URLSearchParams(location.search).get('q'); return QUAL_LV.includes(q) ? q : (QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'); })();
 const QLV = QUAL_LV.indexOf(QUAL);   // 0 低、1 中、2 高、3 極高（森林 detail 用）
+// V0.3.14 特效畫質跟建模畫質分開（使用者：「特效跟建模可以去單獨調整各自的畫質」）：SETTINGS.fxQual＝'low'（快速版＋三片交叉卡片球）／'mid'（快速版 fx3d/fxq）／'high'（精美版，風格看「招式特效風格」）
+//   預設跟著建模：低→低、中→中、高→高、極高→高（FXQ_DEF）。舊存檔（只有 quality）第一次開就補上 fxQual（照對應）寫回 localStorage。
+//   網址 ?fq=low|mid|high 測試用（不存）；只給 ?q= 時特效照 ?q 的對應（舊測試的意思不變）；?fxq=1／0、?fxqcard=1／0 照舊可以強制
+const FXQ_LV = ['low', 'mid', 'high'], FXQ_NAME = { low: '低', mid: '中', high: '高' }, FXQ_DEF = { low: 'low', mid: 'mid', high: 'high', ultra: 'high' };
+if (!FXQ_LV.includes(SETTINGS.fxQual)) { SETTINGS.fxQual = FXQ_DEF[QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'];
+  try { const raw = localStorage.getItem('runeSettings'); if (raw) { const o = JSON.parse(raw); o.fxQual = SETTINGS.fxQual; localStorage.setItem('runeSettings', JSON.stringify(o)); } } catch (e) {} }   // 只補這一個欄位（不把網址的測試參數存進去）
+const FXQUAL = (() => { const qs = new URLSearchParams(location.search), f = qs.get('fq'), q = qs.get('q'); return FXQ_LV.includes(f) ? f : QUAL_LV.includes(q) ? FXQ_DEF[q] : SETTINGS.fxQual; })();
 const LODP = import('./fx3d/lod.js?v=' + APP_VER).catch(e => { console.warn('lod.js 載入失敗，模型一律用原檔', e); return null; });
 // 2026-12-14 動漫風格 C（畫質低／中，fx3d/animec.js）：道具（劍…）換 toon 兩階平塗；模組還沒到就先排隊，到了再換。高／極高不載、不換
 const ACQ = []; let ACM = null;
@@ -447,7 +516,7 @@ if (QLV <= 1) import('./fx3d/animec.js?v=' + APP_VER).then(m => { ACM = m; for (
 const FT_TITLE = '"Noto Serif TC","Songti TC",serif', FT_BODY = 'system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif';   // 畫布字也只用這兩種字體角色（標題襯線、內文黑體）
 var TITLE = null;   // V0.3.0 開場動畫（初始化在檔案最後面；var：前面的函式先用到也不會出錯）
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, stencil: true, powerPreference: 'high-performance' });   // stencil：模板圖層（手背朝鏡頭時，火球不畫在手的範圍）
-// V0.3.13.1 畫質當機保護（docs/experiments/QUALITY_SWITCH_CRASH.md）：記憶體不夠時 iPhone 會先「WebGL 畫面遺失」（畫面黑掉／停住），再不行就把分頁砍掉重開。
+// V0.3.14 畫質當機保護（docs/experiments/QUALITY_SWITCH_CRASH.md）：記憶體不夠時 iPhone 會先「WebGL 畫面遺失」（畫面黑掉／停住），再不行就把分頁砍掉重開。
 //   ① 畫面遺失 → 顯示原因＋「改用低畫質並重新載入」「重新整理」，不再停在黑畫面
 //   ② 高／極高畫質連續 2 次還沒撐過 25 秒就被關掉（多半是被系統砍掉）→ 開頁時提醒，一鍵改回低
 function qualRescue(why) {
@@ -462,6 +531,7 @@ function qualRescue(why) {
   for (const ev of ['pointerdown', 'click', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
   document.body.appendChild(b);
 }
+LODP.then(L => { if (L && L.useRenderer) L.useRenderer(renderer); });   // V0.3.14 KTX2 壓縮貼圖（fx3d/lod.js）要知道顯示卡吃哪種格式
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); console.warn('WebGL 畫面遺失（多半是記憶體不夠）'); qualRescue('畫面遺失了（手機記憶體不夠，瀏覽器把 3D 畫面收回去）。'); });
 {
   let n = 0; try { const v = JSON.parse(localStorage.getItem('runeQBoot') || 'null'); if (v && v.q === QUAL) n = v.n; } catch (e) {}
@@ -1712,9 +1782,77 @@ const FX_K = 1.5;   // 爆炸整體放大（更浮誇）
 // 手機：特效的中心拉回畫面內（離邊緣至少 m），爆炸、龍捲、雷雲才不會跑到畫面外看不到
 function keepIn(p, m = 0) {
   if (!phoneLike() || MON.on) return p;   // 怪物模式：在哪裡爆就在哪裡爆（畫面外的怪物才打得到）
+  if (camOn()) { const b = camBox(), mx = Math.min(m, (b.x1 - b.x0) / 2 * 0.55), my = Math.min(m, (b.y1 - b.y0) / 2 * 0.55); p.x = clamp(p.x, b.x0 + mx, b.x1 - mx); p.y = clamp(p.y, b.y0 + my, b.y1 - my); return p; }   // V0.3.14 鏡頭模式：以鏡頭畫面（不含黑邊）為準
   const kd = k || 1, hw = ortho.right * kd, hh = (ortho.top - ortho.bottom) / 2 * kd, mx = Math.min(m, hw * 0.55), my = Math.min(m, hh * 0.55);
   p.x = clamp(p.x, -hw + mx, hw - mx); p.y = clamp(p.y, ortho.bottom * kd + my, ortho.top * kd - my); return p;
 }
+// ---------- V0.3.14 鏡頭模式（使用者：「鏡頭模式防止特效在畫面外」「可以把它丟到畫面邊緣，相當於一個實體會爆炸」）----------
+// ① 手上的特效（元素球＋三連衛星、手心法印、疊陣、彈匣光點、環繞球、結界、光之盾、劍、超大火球／融合球、跟手的龍捲／雷雲）整組都在畫面內：
+//    畫之前（camFit）量每一組「看得到的部分」的外框，超出鏡頭畫面就以錨點（掌心／兩手中點／握點）為中心縮小到放得下、再往內推；畫完（camFitUndo）還原。
+//    只動畫面上的位置，遊戲邏輯（判定、錨點、平滑）完全不碰；整組都在畫面內時一點都不動（手在中間不會偏）。
+// ② 丟出去的球／子彈／融合彈／丟出去的法陣：碰到鏡頭畫面四邊（當成看不見的牆）就在碰到的位置爆（原本的爆炸／命中特效）；爆炸特效（f.edge → fx3dAdd 標 e.edge）一樣整個推進畫面內。
+//    只有鏡頭模式（手機鏡頭、沒有怪物、不是森林／AR／劇情）；畫面範圍＝畫布 ∩ 鏡頭影像（4:3 鏡頭左右有黑邊時以影像為準）
+const camOn = () => phoneLike() && !MON.on && !MON.vr && !MON.ar && !ANC && !renderer.xr.isPresenting;
+function camBox(world = false) {   // world＝世界座標（正交鏡頭單位，1＝影像高）；否則 space 座標（× k）
+  const a = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 4 / 3, kd = world ? 1 : (k || 1);
+  return { x0: Math.max(ortho.left, -a / 2) * kd, x1: Math.min(ortho.right, a / 2) * kd, y0: Math.max(ortho.bottom, -0.5) * kd, y1: Math.min(ortho.top, 0.5) * kd };
+}
+let EDGE_FX = false;   // 撞邊爆炸那一下產生的 3D 特效 → fx3dAdd 標 e.edge（camFit 會把它推進畫面）
+const _cfB = new THREE.Box3(), _cfT = new THREE.Box3(), _cfM = new THREE.Matrix4(), _cfV = new V3(), _cfA = new V3();
+function cfBox(root, out) {   // 看得到的部分在世界座標的外框（InstancedMesh 逐個實例算；幾何有更新就重算）
+  root.traverseVisible(o => {
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.opacity === 0) return;
+    const g = o.geometry, pa = g && g.attributes && g.attributes.position; if (!pa) return;
+    const ver = pa.version ?? (pa.data && pa.data.version); if (!g.boundingBox || g.userData.cfV !== ver || g.userData.cfA !== pa || (pa.usage ?? (pa.data && pa.data.usage)) !== THREE.StaticDrawUsage) { g.computeBoundingBox(); g.userData.cfV = ver; g.userData.cfA = pa; }   // 換過屬性、動態更新的幾何每格重算
+    if (g.boundingBox.isEmpty()) return;
+    if (o.isInstancedMesh) { for (let j = 0; j < o.count; j++) { o.getMatrixAt(j, _cfM); if (Math.abs(_cfM.determinant()) < 1e-12) continue; _cfT.copy(g.boundingBox).applyMatrix4(_cfM.premultiply(o.matrixWorld)); out.union(_cfT); } }
+    else { _cfT.copy(g.boundingBox).applyMatrix4(o.matrixWorld); out.union(_cfT); }
+  });
+  return out;
+}
+function cfGroups() {   // 跟著手的特效，一組一個錨點（space 座標）
+  const out = [], add = (a, objs, kind) => { const L = [...new Set(objs)].filter(o => o && o.isObject3D && o.parent && o.visible); if (a && L.length) out.push({ a, objs: L, kind }); };
+  for (let i = 0; i < MAXH; i++) {
+    const c = C[i], L = []; if (!c) continue;
+    if (c.st === 'ball' || c.st === 'absorb') L.push(balls[i], ...sats[i]);
+    for (const q of palmSeals) if (q.i === i) L.push(q.h.obj);
+    const S = STACK.slots[i]; if (S && S.g.visible) L.push(S.g);
+    if (c.magS) L.push(...c.magS);
+    for (const f of lfx) if (f.hand === i && f.objs) L.push(...f.objs);
+    if (L.length) add(palmSpot(i) || c.pos.clone(), L, 'hand');
+  }
+  if (F >= 0 && st !== 'idle' && sword.visible) add(sword.position.clone(), [sword, ench.ice && ench.ice.im], 'sword');   // 劍：以握點為中心
+  if (duo.m && (duo.st === 'mega' || duo.st === 'fused' || duo.st === 'duo') && duo.m.isObject3D) add(duo.pos.clone(), [duo.m], 'duo');   // 錨點＝球心（設計上在兩手上方）
+  for (const e of ents) if (e.follow && e.fx3 && e.fx3.h) add(e.pos.clone(), [e.fx3.h.obj], 'ent');   // 錨點＝設計位置（手機：雲貼上方、龍捲從底部長，只有左右跟手）
+  for (const e of fx3dLive) if (e.edge) add(e.h.obj.position.clone(), [e.h.obj], 'edge');   // 撞邊爆炸
+  return out;
+}
+const CF = { n: 0, last: [] };   // 測試用：這一格推了幾組、每組的縮放／位移
+function camFit() {
+  CF.last.length = 0; if (!camOn()) return null;
+  const B = camBox(true), mg = (B.y1 - B.y0) * 0.01; B.x0 += mg; B.x1 -= mg; B.y0 += mg; B.y1 -= mg;
+  scene.updateMatrixWorld(); const saved = [];
+  for (const g of cfGroups()) {
+    _cfB.makeEmpty(); for (const o of g.objs) cfBox(o, _cfB); if (_cfB.isEmpty() || !isFinite(_cfB.min.x) || !isFinite(_cfB.max.x)) continue;
+    const a = space.localToWorld(_cfA.copy(g.a)), w = _cfB.max.x - _cfB.min.x, h = _cfB.max.y - _cfB.min.y;
+    let s = Math.min(1, (B.x1 - B.x0) / Math.max(w, 1e-6), (B.y1 - B.y0) / Math.max(h, 1e-6));
+    const x0 = a.x + (_cfB.min.x - a.x) * s, x1 = a.x + (_cfB.max.x - a.x) * s, y0 = a.y + (_cfB.min.y - a.y) * s, y1 = a.y + (_cfB.max.y - a.y) * s;
+    let dx = x0 < B.x0 ? B.x0 - x0 : x1 > B.x1 ? B.x1 - x1 : 0, dy = y0 < B.y0 ? B.y0 - y0 : y1 > B.y1 ? B.y1 - y1 : 0;
+    // 能不推就不推：只以錨點為中心縮小（特效留在手上）就放得下、而且縮的不超過「推＋縮」的 0.6 倍，或手在畫面中間一帶 → 只縮不推（錨點不會跑掉）
+    const rr = (ad, bd) => (ad <= 0 ? 0 : bd <= 1e-9 ? 1 : ad / bd), H = B.y1 - B.y0;   // ad＝錨點到畫面邊、bd＝錨點到外框邊；錨點在畫面外＝0（一定要推）
+    const sa = Math.min(1, _cfB.min.x < B.x0 ? rr(a.x - B.x0, a.x - _cfB.min.x) : 1, _cfB.max.x > B.x1 ? rr(B.x1 - a.x, _cfB.max.x - a.x) : 1, _cfB.min.y < B.y0 ? rr(a.y - B.y0, a.y - _cfB.min.y) : 1, _cfB.max.y > B.y1 ? rr(B.y1 - a.y, _cfB.max.y - a.y) : 1);
+    const mid = a.x - B.x0 > H * 0.25 && B.x1 - a.x > H * 0.25 && a.y - B.y0 > H * 0.25 && B.y1 - a.y > H * 0.25;   // 錨點（手）在畫面中間一帶：一律只縮不推（例如手在中間握劍、劍比畫面長 → 劍縮短，不離開手）
+    if ((dx || dy) && (sa >= 0.6 * s || mid)) { s = sa; dx = dy = 0; }
+    if (s > 0.999 && Math.abs(dx) < 1e-7 && Math.abs(dy) < 1e-7) continue;
+    for (const o of g.objs) { saved.push([o, o.position.clone(), o.scale.clone()]);
+      const pw = o.getWorldPosition(_cfV).sub(a).multiplyScalar(s).add(a); pw.x += dx; pw.y += dy;
+      o.position.copy(o.parent.worldToLocal(pw)); o.scale.multiplyScalar(s); o.updateMatrixWorld(true); }
+    CF.last.push({ s: +s.toFixed(3), dx: +dx.toFixed(4), dy: +dy.toFixed(4), n: g.objs.length, kind: g.kind, a: [+a.x.toFixed(3), +a.y.toFixed(3)], sa: +sa.toFixed(3), mid });
+  }
+  CF.n++; return saved;
+}
+function camFitUndo(sv) { if (sv) for (let j = sv.length - 1; j >= 0; j--) { const [o, p, sc2] = sv[j]; o.position.copy(p); o.scale.copy(sc2); } }
 // 畫面震動（手機）
 let shakeA = 0;
 function shake(a) { if (!SETTINGS.shake) return; shakeA = Math.max(shakeA, a); }   // V0.1.27 PU：設定「畫面震動」關掉就不晃
@@ -2212,9 +2350,10 @@ const FX_BASE = FX_OLD ? './old/V0.1.26/fx3d/' : '';
 const FX_DIR = FX_CLASSIC ? FX_STYLE : '';
 // 2026-12-14 快速版特效（使用者：「特效也需要有獨立的（為了能快速玩）」）：畫質低、中 → 招式特效全部改用 fx3d/fxq/（動漫平塗、只用 MeshBasicMaterial、全部共用一支著色器、不用預熱；配色跟精美版同一張表 fx3d/fxpalette.js）
 //   高、極高 → 照舊用上面「招式特效風格」選的精美版。舊版原樣（old）不受影響。網址 ?fxq=1／?fxq=0 強制開關（測試用）。判定、傷害、時間軸都在遊戲這邊，只換畫面
-const FXQ_ON = (() => { const v = new URLSearchParams(location.search).get('fxq'); return v === '1' ? true : v === '0' ? false : !FX_OLD && (QUAL === 'low' || QUAL === 'mid'); })();
+const FXQ_ON = (() => { const v = new URLSearchParams(location.search).get('fxq'); return v === '1' ? true : v === '0' ? false : !FX_OLD && FXQUAL !== 'high'; })();   // V0.3.14：看「特效畫質」（FXQUAL），不再看建模畫質
 const FXQ_MODS = ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm', 'stance', 'seal', 'dome'];
-globalThis.__fxStyle = FX_STYLE;   // 快速版的配色跟著這裡選的精美風格（classic／fx1／fx2 各一張表，fx3d/fxpalette.js PALS；其他風格用 classic）
+globalThis.__fxStyle = FX_STYLE;
+globalThis.__fxqCard = FXQ_ON && FXQUAL === 'low';   // V0.3.14（使用者選定）：低畫質的球狀物（手上元素球、火球、丟出去的球、融合球）改「三片交叉＋換圖」偽 3D（fx3d/fxq/core.js 卡片）；中畫質照舊。?fxqcard=1／0 強制   // 快速版的配色跟著這裡選的精美風格（classic／fx1／fx2 各一張表，fx3d/fxpalette.js PALS；其他風格用 classic）
 const fxPath = n => FXQ_ON && FXQ_MODS.includes(n) ? `./fx3d/fxq/${n}.js` : FX_BASE ? `${FX_BASE}${n}.js` : (FX_DIR && ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'].includes(n) ? `./fx3d/${FX_DIR}/${n}.js` : `./fx3d/${n}.js`);
 // V0.1.25 寫實怪物模型：新的 8 種（monsters2.js）、原本的 5 種（monsters1.js）；載不到就用舊的程式模型
 const MON2_TYPES = ['icehog', 'crow', 'knight', 'fairy', 'lizard', 'mole', 'mirror', 'mimic', 'skeleton', 'jiangshi'];   // V0.1.28 PM：骷髏士兵、中式殭屍
@@ -2269,7 +2408,7 @@ addEventListener('resize', () => setTimeout(fx3dVH, 50));
 function loadFx3d() {
   if (!FX3D_ON) return;
   ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
-  ['fusion', 'storm', 'stance', 'seal', 'dome'].forEach(n => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fusion', 'storm', 'stance', 'seal', 'dome'].forEach(n => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); if (m.prewarm) setTimeout(() => { try { m.prewarm(renderer); } catch (er) {} }, 0); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
 }
 setTimeout(loadFx3d, 50);
 const fx3dLive = [];
@@ -2330,7 +2469,7 @@ function fx3dAdd(h, pos, scale = 1, o = {}) {
   if (ANC && ANC.vk) scale *= ANC.vk;   // V0.1.27 PC：森林落點的特效縮小（見 VR_VK）
   else if (!ANC && !MON.vr && phoneLike() && !o.noCamK) scale *= CAM_VK * (innerHeight > innerWidth ? 0.8 : 1);   // V0.1.27 PC：手機鏡頭／AR 畫面：3D 特效整體再縮（以前大招、範圍招佔滿 80～100% 畫面；直式畫面視角窄再乘 0.8）；傷害範圍不變
   fx3dOrder(h.obj, o.order ?? 30); h.obj.position.copy(pos); h.obj.scale.multiplyScalar(scale); if (o.rot) h.obj.quaternion.copy(o.rot);
-  space.add(h.obj); const e = { h, age: 0, max: o.max ?? 10, state: o.state || {}, onEnd: o.onEnd, follow: o.follow, tag: CAST_TAG }; fx3dLive.push(e);
+  space.add(h.obj); const e = { h, age: 0, max: o.max ?? 10, state: o.state || {}, onEnd: o.onEnd, follow: o.follow, tag: CAST_TAG }; if (EDGE_FX) e.edge = true; fx3dLive.push(e);
   if (o.lit) fxLit(h.obj, o.lit[0], o.lit[1]);
   return e;
 }
@@ -3345,7 +3484,7 @@ function animFire(dt, t) {
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
     const f = shots[n]; try {   // 單一顆飛行球出錯：收掉、移出清單（以前沒接，同一顆每格再丟一次，畫面停住）；catch 在這個迴圈最下面
-    f.age += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
+    f.age += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null; EDGE_FX = false;
     if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
     if (MON.vr && !f.v3 && !f.meteor && !f.no3 && !f.a3) vrShot3(f);
     let D = f.D, end = f.age >= f.life, hitCam = false;
@@ -3368,12 +3507,15 @@ function animFire(dt, t) {
       f.pos.set(f.cp.x * pr, f.cp.y * pr, 0); D = f.D * pr / f.p0;
       if (Z > 6 || pr / f.p0 < 0.4) end = true;   // 飛遠變太小之前就爆，爆炸才看得到
       const hw = ortho.right * kd, yT = ortho.top * kd, yB = ortho.bottom * kd;
-      const ed = MON.on ? 1.25 : 0.9;   // 怪物模式：飛到畫面外一點，打得到剛進場的怪物
-      if (Math.abs(f.pos.x) > hw * ed || f.pos.y > yT * ed || f.pos.y < yB * ed) { f.pos.x = clamp(f.pos.x, -hw * ed, hw * ed); f.pos.y = clamp(f.pos.y, yB * ed, yT * ed); end = true; }
+      const ed = MON.on ? 1.25 : 0.9, cb = camOn() ? camBox() : null;   // 怪物模式：飛到畫面外一點，打得到剛進場的怪物
+      if (cb) { if (f.pos.x < cb.x0 || f.pos.x > cb.x1 || f.pos.y < cb.y0 || f.pos.y > cb.y1) { f.pos.x = clamp(f.pos.x, cb.x0, cb.x1); f.pos.y = clamp(f.pos.y, cb.y0, cb.y1); end = true; f.edge = true; } }   // V0.3.14 鏡頭模式：碰到畫面邊緣就在邊上爆
+      else if (Math.abs(f.pos.x) > hw * ed || f.pos.y > yT * ed || f.pos.y < yB * ed) { f.pos.x = clamp(f.pos.x, -hw * ed, hw * ed); f.pos.y = clamp(f.pos.y, yB * ed, yT * ed); end = true; }
       fd.set(f.dir.x, f.dir.y, 0);
     } else {
       f.pos.addScaledVector(f.dir, f.speed * dt); fd.copy(f.dir);
-      if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd, ed = MON.on ? 1.25 : 0.9; if (Math.abs(f.pos.x) > hw * ed || f.pos.y > ortho.top * kd * ed || f.pos.y < ortho.bottom * kd * ed) end = true; }
+      if (phoneLike() && !f.meteor) { const kd = k || 1, hw = ortho.right * kd, ed = MON.on ? 1.25 : 0.9, cb = camOn() ? camBox() : null;
+        if (cb) { if (f.pos.x < cb.x0 || f.pos.x > cb.x1 || f.pos.y < cb.y0 || f.pos.y > cb.y1) { f.pos.x = clamp(f.pos.x, cb.x0, cb.x1); f.pos.y = clamp(f.pos.y, cb.y0, cb.y1); end = true; f.edge = true; } }   // V0.3.14 鏡頭模式：碰到畫面邊緣（看不見的牆）就在邊上爆
+        else if (Math.abs(f.pos.x) > hw * ed || f.pos.y > ortho.top * kd * ed || f.pos.y < ortho.bottom * kd * ed) end = true; }
       if (!phoneLike() && !f.meteor && f.age * f.speed > 6) end = true;   // MR：飛 6 公尺就爆，太遠就看不到了
     }
     if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
@@ -3383,6 +3525,7 @@ function animFire(dt, t) {
     if (f.imb != null) trail(f.em2 || (f.em2 = {}), f.pos, D * 0.75, f.imb, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);   // 附加的元素也拖出自己的尾巴
     if (f.fuse) { const e2 = (FUSE_ELS[f.fuse] || [])[1]; if (e2 != null) trail(f.em3 || (f.em3 = {}), f.pos, D * 0.75, e2, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); }
     if (end) {
+      if (f.edge) { EDGE_FX = true; fireLog.push('edge:' + f.pos.x.toFixed(3) + ',' + f.pos.y.toFixed(3)); }   // V0.3.14：撞邊爆炸的特效標起來（camFit 推進畫面）
       f.m.userData.kill(); shots.splice(n, 1); if (f.v3 && STORY.on) stShot(f);
       if (f.fuse) { const nm = f.fuse; withBoost(DUO_BOOST, () => { const S2 = fxS() * 1.6; fuseInstant(nm, keepIn(f.pos.clone(), 0.35 * S2), S2); }); fireLog.push('fuse:' + nm); }
       else if (hitCam) { if (f.imb != null) react(f.el, f.imb, f.pos.clone()); else boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
@@ -3394,7 +3537,7 @@ function animFire(dt, t) {
     }
     } catch (er) { console.warn('飛行球出錯，已移除：', er); fireLog.push('shot-err'); try { f.m.userData.kill(); } catch (e2) {} const q = shots.indexOf(f); if (q >= 0) shots.splice(q, 1); }   // 對應上面的 try：出錯的球直接移除，其他球和後面的畫面照常
   }
-  ANC = null; CAST_TAG = null; shotCollide();
+  ANC = null; CAST_TAG = null; EDGE_FX = false; shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
   for (let n = booms.length - 1; n >= 0; n--) {
     const x = booms[n]; x.age += dt; const u = x.age / x.dur;
@@ -3781,7 +3924,7 @@ function castWard(i, el, spot, hs, del = el) {   // V0.1.27：el＝畫面、del�
   const Rd = () => MON.vr ? RW * vrConv : ph ? hhK() * 0.3 : WARD_RW;   // 盾的半徑（特效座標）
   sfx(SND_EL[el]); sfx('arm');
   const st0 = wardSpot(i, palmSpot(i) || spot, Rd(), far), wd = { el: del, alive: true, W: st0.W || null, n: new V3(), Rw: RW, x: 0, y: 0, R: 0 }; WARDS.push(wd);
-  addLfx({ name: 'ward', el: del, dur: 6, pos: st0.pos.clone(), fade: 0, upd(f, dt, t) {
+  addLfx({ name: 'ward', el: del, dur: 6, pos: st0.pos.clone(), fade: 0, hand: i, objs: [seal.g], upd(f, dt, t) {
     const sp = palmSpot(i), R = Rd();
     if (sp) { const ws = wardSpot(i, sp, R, far); f.pos.copy(ws.pos); if (ws.W) wd.W = ws.W; }   // V0.3.13：結界＝這一格手掌前方（以前慢 0.1 秒跟上）
     else if (wd.W) f.pos.copy(space.worldToLocal(wd.W.clone()));   // 手不見了：盾留在原地
@@ -3826,7 +3969,8 @@ function throwSeal(seal, el, pos, dir, R, hs, del = el) {
     rate(f.em, 'p', 70, dt, () => { const a = rf() * 6.283; emit(p.clone().add(new V3(Math.cos(a) * Rn, Math.sin(a) * Rn, 0)), v.clone().multiplyScalar(-0.15).add(rv3(Rn)), 0.35, Rn * 0.08, el === 0 ? 'fire' : PK_EL[el], 1, el, PKC(el)); });
     if (MON.on) { const kd = monKd(); for (const m of MON.list) if (!hit.has(m) && monNear(m, p, Rn)) { hit.add(m); monHurt(m, 3 * FX_BOOST, del, true); flash(monLocal(m), m.r * kd * 3, 0.15, EL[el].glow); } }
     if (ph && MON.on) { const hw = hwK(), hh = hhK(); if (Math.abs(p.x) > hw * 1.3 || p.y > scrT() + hh * 0.3 || p.y < scrB() - hh * 0.3) f.t = f.dur; }
-  }, end() { if (del === el) boom(p, 1.6, el); else { dmgBoom(p, 1.6, del); visOnly(() => boom(p, 1.6, el)); } }, kill() { seal.kill(); } });
+    else if (camOn()) { const b = camBox(); if (p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1) { p.x = clamp(p.x, b.x0, b.x1); p.y = clamp(p.y, b.y0, b.y1); f.t = f.dur; f.edge = true; } }   // V0.3.14 鏡頭模式：丟出去的法陣碰到畫面邊緣就爆
+  }, end(f) { if (f && f.edge) { EDGE_FX = true; fireLog.push('edge:' + p.x.toFixed(3) + ',' + p.y.toFixed(3)); } try { if (del === el) boom(p, 1.6, el); else { dmgBoom(p, 1.6, del); visOnly(() => boom(p, 1.6, el)); } } finally { EDGE_FX = false; } }, kill() { seal.kill(); } });
 }
 // 怪物模式的小工具
 function monAim(from, rand = false) {   // 找一隻怪物（rand：隨便一隻；否則最近的），回傳 space 座標
@@ -3879,7 +4023,7 @@ function castPillar(i, el, spot, hs, del = el) {   // V0.1.27：del＝傷害元�
 // 環繞球：五顆小球繞著手轉 6 秒，時間到就往外飛出去
 function castOrbit(i, el, spot, hs, el2 = null, del = el) {   // V0.1.27：el2＝融合（雙／多屬性）：五顆一樣的二合一球（形 el2＋質 el）
   const R = FB_D * hs * 2.0, D = FB_D * hs * 0.55, orbs = [0, 1, 2, 3, 4].map((_, j) => el2 != null && !(LOWFX && (FX_CLASSIC || j % 2)) ? makeDuoOrb(el2, el) : makeOrb(el, 33))   /* 手機：二合一球一顆要 ~11 個 draw call → 一半換成質元素的單球 */, ph = phoneLike(); sfx(SND_EL[el]);
-  addLfx({ name: 'orbit', dur: 6, pos: spot.clone(), upd(f, dt, t) {
+  addLfx({ name: 'orbit', dur: 6, pos: spot.clone(), hand: i, objs: orbs, upd(f, dt, t) {   // hand／objs：鏡頭模式夾在畫面內（camFit）用
     const sp = palmSpot(i); if (sp) f.pos.copy(sp);   // V0.3.13：繞圈中心＝這一格的掌心（以前慢 0.06 秒跟上，轉手時偏 0.5 手長）
     orbs.forEach((m, j) => { const a = t * 3 + j * 1.2566, p = f.pos.clone().add(ph ? new V3(Math.cos(a) * R, Math.sin(a) * R, 0) : new V3(Math.cos(a) * R, Math.sin(a * 0.5) * R * 0.3, Math.sin(a) * R));
       m.userData.pos = p; m.userData.upd(p, D, t + j, WUP, dt); trail(f.em['o' + j] || (f.em['o' + j] = {}), p, D, el, dt, fxS(), null, false); });
@@ -5106,9 +5250,23 @@ function wkStart(first) {   // first：Worker 優先（這台裝置確認過了�
     WK.initT = setTimeout(() => { if (WK.st === 'init') wkFail('init-timeout'); }, 60000);
   } catch (e) { wkFail('create ' + e.message); }
 }
+// V0.3.14（使用者：手部辨識送進 MediaPipe 的畫面隨畫質稍微縮小）：先只做「可設定」，預設不改（DET_ON＝false，保持原本的長邊 800／主執行緒原圖）。
+//   開啟後：長邊＝min(800, 鏡頭長邊) × DET_SC[畫質]（低 0.7、中 0.85、高／極高 1）；Worker 用 createImageBitmap 縮、主執行緒畫到一張小畫布再辨識。
+//   量法：tests/run-hand-variants.js（512 題、MODEL=gr）每一級各跑一次（node tests/run-hand-variants.js <port> gr detsc=0.85 → tests/hand-rig.html 縮圖後再辨識），
+//   只有認對題數比現在（474/512）少不超過 2 題的那一級才在 DET_SC_OK 打開。網址 ?detq=1／0 強制開關（測試用）
+const DET_SC = { low: 0.7, mid: 0.85, high: 1, ultra: 1 }, DET_SC_OK = { low: true, mid: true };   // DGX 量測（512 題 gr）：×1 474、×0.85 479、×0.7 473 → 都在同輪基準 −2 題內，打開；辨識耗時 240.3／240.0／239.7 ms（SwiftShader CPU）
+const DET_K = (() => { const v = new URLSearchParams(location.search).get('detq'); const on = v === '1' ? true : v === '0' ? false : !!DET_SC_OK[QUAL]; return on ? DET_SC[QUAL] || 1 : 1; })();
+let dsCv = null, dsX = null;
+function detShrink(v) {   // 主執行緒那條路：只有 DET_K < 1 才縮（預設直接回傳原圖＝原本的行為）
+  if (DET_K >= 1) return v;
+  const w = v.videoWidth || v.width, h = v.videoHeight || v.height, s = Math.min(1, 800 / Math.max(w, h, 1)) * DET_K, tw = Math.max(1, Math.round(w * s)), th = Math.max(1, Math.round(h * s));
+  if (!dsCv) { dsCv = newCanvas(); dsX = dsCv.getContext('2d'); }
+  if (dsCv.width !== tw || dsCv.height !== th) { dsCv.width = tw; dsCv.height = th; }
+  dsX.drawImage(v, 0, 0, tw, th); return dsCv;
+}
 function wkSend(full) {
   WK.busy = true; WK.sentT = performance.now();
-  const vW = video.videoWidth, vH = video.videoHeight, sc0 = Math.min(1, 800 / Math.max(vW, vH, 1));   // V0.1.34：鏡頭拉到 1280 時，送去辨識的畫面縮到長邊 800（範圍一樣大，傳圖不變慢）
+  const vW = video.videoWidth, vH = video.videoHeight, sc0 = Math.min(1, 800 / Math.max(vW, vH, 1)) * DET_K;   // V0.3.14 × DET_K（預設 1）   // V0.1.34：鏡頭拉到 1280 時，送去辨識的畫面縮到長邊 800（範圍一樣大，傳圖不變慢）
   (sc0 < 1 ? createImageBitmap(video, { resizeWidth: Math.round(vW * sc0), resizeHeight: Math.round(vH * sc0), resizeQuality: 'medium' }) : createImageBitmap(video)).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; try { WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); } catch (e) { try { bmp.close(); } catch (e2) {} wkFail('post ' + ((e && e.name) || e)); } },   /* 畫面送不過去（postMessage 丟例外）以前沒人接：跳「未處理的錯誤」紅框、WK.busy 永遠卡住 → 改回主執行緒辨識 */
     () => { WK.busy = false; WK.cmp = null; if (++WK.ibFail > 8) wkFail('bitmap'); });
 }
@@ -5316,7 +5474,7 @@ function detectPhone() {
   if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on, MON.ar, vidKey()].join() !== fitKey) fitOrtho();
   if (!r) {
     lastVT = video.currentTime;
-    const t0 = performance.now(), src = detSource(video); if (WK.mT) { const iv = t0 - WK.mT; if (iv < 500) WK.mIv = WK.mIv ? WK.mIv * 0.9 + iv * 0.1 : iv; if (WK.mIv) WK.hzM = 1000 / WK.mIv; } WK.mT = t0;   /* 主執行緒每秒辨識幾次（之後跟 Worker 比） */
+    const t0 = performance.now(), src = detSource(detShrink(video)); if (WK.mT) { const iv = t0 - WK.mT; if (iv < 500) WK.mIv = WK.mIv ? WK.mIv * 0.9 + iv * 0.1 : iv; if (WK.mIv) WK.hzM = 1000 / WK.mIv; } WK.mT = t0;   /* 主執行緒每秒辨識幾次（之後跟 Worker 比） */
     r = recognizer ? landmarker.recognizeForVideo(src, t0) : landmarker.detectForVideo(src, t0);
     if (WK.st === 'check' && !WK.busy && !WK.cmp && (r.landmarks || []).length) { WK.msM += performance.now() - t0; WK.cmp = { w: r.landmarks.map(lm => ({ x: lm[0].x, y: lm[0].y })) }; wkSend(false); }   // 同一張畫面也給 Worker 辨識一次，回來再比對
     gloveStep(r); if (roiRec) roiPass(r, video);
@@ -5796,7 +5954,7 @@ function castShield() {
   shieldHits.length = 0;
   for (let i = 0; i < 2; i++) { const seal = makeSeal(5, 33), p0 = palmSpot(i) || stanceMid(); if (seal.dm) seal.dm.material.uniforms.hxW.value = 1;
     const side = i === 0 ? -1 : 1, tiltN = new V3(side * 0.32, 0.18, 1).normalize();   // 手機：圓頂朝鏡頭稍微往外側傾斜，靠邊緣的光看得出是曲面
-    addLfx({ name: 'shield', dur: 6, pos: p0.clone(), R: R0, em: {}, upd(f, dt, t) {
+    addLfx({ name: 'shield', dur: 6, pos: p0.clone(), R: R0, em: {}, hand: i, objs: [seal.g], upd(f, dt, t) {
       const sp = palmSpot(i); if (sp) f.pos.copy(sp);   // V0.3.13：盾＝這一格的掌心
       const fade = Math.min(1, f.t / 0.15, (f.dur - f.t) / 0.6), nrm = ph ? tiltN : f.pos.clone().sub(camLocal()), R = f.R * (0.96 + 0.04 * Math.sin(t * 5 + i * 2));   // MR：盾面朝前、符陣正對玩家
       seal.upd(f.pos, R, nrm && nrm.lengthSq() > 1e-6 ? nrm : null, t + i * 1.7, f.t, fade, dt);
@@ -8314,10 +8472,12 @@ function stLookTick() {
   }
   if (ST_UI.look.hidden === want) ST_UI.look.hidden = !want;
 }
+const ST_FOCUS = new THREE.Vector3();
 function storyTick(dt) {
   if (!STORY.on) return;
   if (STORY.lock) { VR.px = STORY.lock.x; VR.pz = STORY.lock.z; }
-  if (STORY.town && STORY.town.root.visible) STORY.town.update(dt); if (STORY.gate && STORY.gate.root.visible) STORY.gate.update(dt);
+  const stF = VR.cam ? VR.cam.getWorldPosition(ST_FOCUS) : null;   // V0.3.14 分批載入：鏡頭附近的寫實人物才載（fx3d/town.js charSwapper）
+  if (STORY.town && STORY.town.root.visible) STORY.town.update(dt, stF); if (STORY.gate && STORY.gate.root.visible) STORY.gate.update(dt, stF);
   if (STORY.me && STORY.me.obj.visible) {
     if (STORY.walk) { const W = STORY.walk; W.t += dt; const u = clamp(W.t / 3, 0, 1); STORY.me.setPose({ pos: [0, 0, W.z0 + (W.z1 - W.z0) * u] }); if (u >= 1) STORY.walk = null; }
     if (STORY.leave) { const L = STORY.leave; L.t += dt; STORY.me.setPose({ yaw: -2.2, pos: [L.x - Math.min(6, L.t * 0.8), 0, L.z + Math.min(4, L.t * 0.5)] }); }
@@ -8842,7 +9002,7 @@ ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : 
     updateHum(); if (WARM.on) fxWarmTick(); else perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
     fxWarmBg();   // 預熱的背景部分：遮罩收掉後還在編的著色器，編好就在這一格 render 之前畫掉（畫面上看不到）
     if (MON.vr) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }   // 先畫森林，再把手、特效、怪物疊上去
-    else renderer.render(scene, monCam());
+    else { const cf = camFit(); renderer.render(scene, monCam()); camFitUndo(cf); }   // V0.3.14 鏡頭模式：手上的特效、撞邊爆炸只在畫的時候推進畫面內，畫完還原
   } else if (mode === 'sim') {
     if (MON.vr) { vrTick(dt); renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }
     else renderer.render(scene, MON.on ? monCam() : camera);
@@ -9562,10 +9722,10 @@ $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorag
 //   選了別的等級 → 算還要下載多少（快取裡有的不算）→ 0 MB 直接套用；否則顯示大小＋「下載」「取消」→ 進度條（可取消）
 //   → 下載完存好設定：開始畫面直接重新載入（還沒開始玩，最穩）；設定分頁（可能正在玩）顯示「立即重新整理」按鈕，不打斷遊戲
 //   下載失敗／取消：設定不變、選單跳回目前等級，顯示原因和「重試」；已經下載完的檔留在快取，重試只抓剩下的
-function qualReload() { const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u.toString()); }   // 網址的 ?q= 測試參數要拿掉，不然蓋過新設定
+function qualReload() { const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('qpick'); u.searchParams.delete('fq'); location.replace(u.toString()); }   // V0.3.14：?qpick=1（強制跳選畫質畫面，測試用）也拿掉   // 網址的 ?q= 測試參數要拿掉，不然蓋過新設定
 function qualUI(root, inTitle) {
   if (!root) return;
-  root.innerHTML = `<label>畫質 <select aria-label="畫質（模型面數）">${QUAL_LV.map(v => `<option value="${v}">${QUAL_NAME[v]}</option>`).join('')}</select></label><div class="qBox" hidden><div class="qMsg"></div><div class="qBar" hidden><i></i></div><div class="qBtns"></div></div>`;
+  root.innerHTML = `<label>建模畫質 <select aria-label="建模畫質（模型與貼圖）">${QUAL_LV.map(v => `<option value="${v}">${QUAL_NAME[v]}</option>`).join('')}</select></label><div class="qBox" hidden><div class="qMsg"></div><div class="qBar" hidden><i></i></div><div class="qBtns"></div></div>`;
   const sel = root.querySelector('select'), box = root.querySelector('.qBox'), msgEl = root.querySelector('.qMsg'), bar = root.querySelector('.qBar'), barI = bar.querySelector('i'), btns = root.querySelector('.qBtns');
   let ac = null;
   sel.value = QUAL;
@@ -9605,6 +9765,140 @@ function qualUI(root, inTitle) {
   for (const ev of ['pointerdown', 'click', 'touchstart']) root.addEventListener(ev, e => e.stopPropagation());   // 開始畫面：點選單不要算成點畫面
 }
 qualUI($('tQual'), true); qualUI($('setQual'), false);
+// V0.3.14 特效畫質（設定分頁第二排）：低／中＝快速版 fx3d/fxq（低再加三片交叉卡片球）、高＝精美版（招式特效風格選的那套）。
+//   換等級：這一級的特效模組還沒存在這台裝置 → 先下載（顯示大小、可取消、失敗可重試；跟「選畫質下載」同一份清單 qpFxUrls）→ 存 SETTINGS.fxQual → 重新整理後生效
+const FXQ_DESC = { low: '低（快速・三片交叉球）', mid: '中（快速版）', high: '高（精美版）' };
+function fxQualUI(root) {
+  if (!root) return;
+  root.innerHTML = `<label>特效畫質 <select aria-label="特效畫質">${FXQ_LV.map(v => `<option value="${v}">${FXQ_DESC[v]}</option>`).join('')}</select></label><div class="qBox" hidden><div class="qMsg"></div><div class="qBar" hidden><i></i></div><div class="qBtns"></div></div>`;
+  const sel = root.querySelector('select'), box = root.querySelector('.qBox'), msgEl = root.querySelector('.qMsg'), bar = root.querySelector('.qBar'), barI = bar.querySelector('i'), btns = root.querySelector('.qBtns');
+  let ac = null; sel.value = FXQUAL;
+  const show = (t, buttons = [], prog = null) => {
+    box.hidden = false; msgEl.textContent = t; bar.hidden = prog === null; if (prog !== null) barI.style.width = (prog * 100).toFixed(1) + '%';
+    btns.innerHTML = ''; for (const [label, fn, cls] of buttons) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = e => { e.preventDefault(); e.stopPropagation(); fn(); }; btns.appendChild(b); }
+  };
+  const close = () => { box.hidden = true; if (!ac) sel.value = FXQUAL; };
+  const apply = fl => { SETTINGS.fxQual = fl; settingsSave(); show(`特效「${FXQ_NAME[fl]}」準備好了，重新整理後生效。`, [['立即重新整理', qualReload, 'primary'], ['稍後', () => { box.hidden = true; }]]); };
+  const fail = (fl, e) => { ac = null; sel.disabled = false; sel.value = FXQUAL; show(`${e && e.name === 'AbortError' ? '已取消' : '下載失敗' + (navigator.onLine === false ? '（沒有網路）' : '')}，仍使用特效「${FXQ_NAME[FXQUAL]}」。`, [['重試', () => choose(fl)], ['關閉', close]]); };
+  const go = async (fl, n) => {
+    ac = new AbortController(); sel.disabled = true; show('下載中…', [['取消', () => ac && ac.abort()]], 0); swReg();
+    try { let d = 0; for (const f of n.files) { const r = await fetch(f.url, { signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); d += (await r.arrayBuffer()).byteLength; msgEl.textContent = `下載特效「${FXQ_NAME[fl]}」：${(d / 1e6).toFixed(1)} / ${(n.bytes / 1e6).toFixed(1)} MB`; barI.style.width = Math.min(100, d / Math.max(1, n.bytes) * 100).toFixed(1) + '%'; }
+      try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(ok => setTimeout(() => ok(null), 4000))]); if (reg && reg.active) reg.active.postMessage({ t: 'keep', urls: n.files.map(f => f.url) }); } catch (e) {}   // 交給 sw.js 存（離線也能用）
+      ac = null; sel.disabled = false; apply(fl);
+    } catch (e) { console.warn('特效下載', e); fail(fl, e); }
+  };
+  const choose = async fl => {
+    if (ac) return;
+    if (fl === FXQUAL && SETTINGS.fxQual === FXQUAL) { box.hidden = true; return; }
+    show('計算下載大小…'); let n; try { n = await qpFxNeed(fl, QUAL); } catch (e) { fail(fl, e); return; }
+    if (!n.bytes) { apply(fl); return; }
+    show(`切換到特效「${FXQ_NAME[fl]}」要下載 ${(n.bytes / 1e6).toFixed(2)} MB（${n.files.length} 個特效檔），下載過的會存在這台裝置。`, [['下載', () => go(fl, n), 'primary'], ['取消', close]]);
+  };
+  sel.onchange = () => choose(sel.value);
+  for (const ev of ['pointerdown', 'click', 'touchstart']) root.addEventListener(ev, e => e.stopPropagation());
+}
+fxQualUI($('setFxQual'));
+// ---------- V0.3.14 開遊戲就跳的「選畫質下載」畫面（#qPick）----------
+// 使用者：全新玩家、或還沒下載高清的玩家，打開遊戲就跳出幾乎全螢幕的畫面問要下載哪個畫質；一左一右比較圖（低 vs 高）；
+//   選每一個畫質時都有該畫質的示意圖（實際遊戲截圖，tests/qpick-shots.js 產生 assets/ui/quality/*.webp，低的檔最小）；低＝「不建議，但效能比較高」；
+//   上面實心「下載」、下面空心細線「略過」。
+// 下載＝該畫質的模型（lods.json 列的檔，fx3d/lod.js 存 Cache Storage rune-lod-v1）＋該畫質會用到的特效模組（帶 ?v= 的網址，交給 sw.js 存）→ 可離線；
+//   進度條＋MB、可取消；失敗顯示原因＋重試（已下載的檔留著，重試只抓剩下的）；下載完存好設定（SETTINGS.quality）＋記住（runeQPick＝done:<畫質>），重新載入套用。
+// 略過＝維持目前畫質（預設低），記住 runeQPick＝skip，之後不再自動跳；設定 →「開啟『選畫質下載』畫面」可以再打開。
+// 不自動跳：已經是高／極高、或高的模型已經全部在快取裡（下載過高清）、記過選擇、網址有 ?q=（測試）、?sim（測試）。?qpick=1 強制跳（測試用）
+const QP_KEY = 'runeQPick';
+const QP_NOTE = {   // V0.3.14：這個畫面選的是「建模畫質」；特效畫質跟著換成對應等級（qpFxFor；玩家在設定裡自己混搭過就不動）
+  low: ['<span class="qpWarn">不建議，但效能比較高</span>', '建模：動漫平塗、面數最少。特效跟著用「低」（快速版，球狀物是三片交叉的圖），舊手機或想要最順時再選。'],
+  mid: ['動漫平塗＋較多細節', '建模：人物、街道的面數多一點。特效跟著用「中」（快速版）。'],
+  high: ['<span class="qpRec">建議</span>：寫實材質、精美特效', '建模：人物、街道換成寫實模型與貼圖。特效跟著用「高」（精美版，火球有光暈、粒子）。'],
+  ultra: ['最精細，比較吃效能', '建模：面數最多的模型與貼圖。特效跟著用「高」（精美版），建議新手機或電腦再選。'],
+};
+// 選了建模 lv 之後的特效畫質：特效還是「跟著建模」的預設對應 → 換成 lv 的對應；玩家自己混搭過（例如建模低＋特效高）→ 不動
+const qpFxFor = lv => (SETTINGS.fxQual === FXQ_DEF[QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'] ? FXQ_DEF[lv] : SETTINGS.fxQual);
+const QP = { el: $('qPick'), lv: 'high', ac: null, from: 'start', need: {} };
+function qpFxUrls(fl, lv) {   // 特效畫質 fl（low／mid＝快速版、high＝精美版）會用到的特效模組＋建模 lv 要的動漫平塗模組（跟 importmap 同一個帶 ?v= 的網址，sw.js 才會存）
+  if (FX_BASE) return [];   // 舊版原樣（old/V0.1.26）不帶版本號，不預先下載
+  const u = p => new URL(p + '?v=' + APP_VER, location.href).href, EL5 = ['fire', 'ice', 'thunder', 'wind', 'earth'];
+  const fx = fl === 'high' ? [...[...EL5, 'fusion', 'storm'].map(n => u(FX_DIR ? `fx3d/${FX_DIR}/${n}.js` : `fx3d/${n}.js`)), ...['stance', 'seal', 'dome'].map(n => u(`fx3d/${n}.js`))] : [...FXQ_MODS.map(n => u(`fx3d/fxq/${n}.js`)), u('fx3d/fxq/core.js')];
+  return [...fx, u('fx3d/fxpalette.js'), ...(lv === 'low' || lv === 'mid' ? [u('fx3d/animec.js')] : [])];
+}
+async function qpFxNeed(fl, lv) {   // 還沒存在手機裡的特效模組（caches.match 找全部的快取）；大小用 HEAD 的 content-length（拿不到就估 60 KB）
+  const files = [];
+  for (const url of qpFxUrls(fl, lv)) { let hit = null; try { hit = globalThis.caches && isSecureContext ? await caches.match(url) : null; } catch (e) {} if (!hit) files.push({ url, bytes: 60000 }); }
+  await Promise.all(files.map(f => fetch(f.url, { method: 'HEAD', cache: 'no-store' }).then(r => { const n = +r.headers.get('content-length'); if (r.ok && n > 0) f.bytes = n; }).catch(() => {})));
+  return { files, bytes: files.reduce((s, f) => s + f.bytes, 0) };
+}
+async function qpNeed(lv) { const L = await LODP; const m = L ? await L.need(lv) : { files: [], bytes: 0 }, f = await qpFxNeed(qpFxFor(lv), lv); return { m, f, bytes: m.bytes + f.bytes }; }
+async function qpDownload(lv, onProg, signal) {
+  const L = await LODP; if (!L) throw new Error('畫質元件載入失敗');
+  swReg();   // Service Worker 先註冊（第一次開的玩家：特效模組、網頁、three.js 才會存進手機）
+  const n = await qpNeed(lv), total = Math.max(1, n.bytes); let mD = 0, fD = 0; const prog = () => onProg(Math.min(mD + fD, total), total);
+  prog();
+  if (n.m.bytes) await L.download(lv, d => { mD = d; prog(); }, signal);
+  for (const f of n.f.files) {
+    if (signal.aborted) throw new DOMException('已取消', 'AbortError');
+    const r = await fetch(f.url, { signal }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + f.url);
+    fD += (await r.arrayBuffer()).byteLength; prog();
+  }
+  // Service Worker 還沒接手這一頁（第一次開）：剛抓的模組不會經過它 → 把網址交給它補存（多半直接從瀏覽器快取拿）
+  try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(ok => setTimeout(() => ok(null), 8000))]);
+    const urls = [...new Set([...qpFxUrls(qpFxFor(lv), lv), ...performance.getEntriesByType('resource').map(x => x.name).filter(x => x.startsWith(location.origin) && /[?&]v=/.test(x))])];
+    if (reg && reg.active) reg.active.postMessage({ t: 'keep', urls }); } catch (e) {}
+  onProg(total, total);
+}
+const qpMB = b => (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' MB';
+function qpPick(lv) {
+  QP.lv = lv;
+  for (const b of QP.el.querySelectorAll('.qpLv button')) b.setAttribute('aria-checked', String(b.dataset.lv === lv));
+  $('qpImg').src = `assets/ui/quality/${lv}.webp?v=${APP_VER}`; $('qpImg').alt = `「${QUAL_NAME[lv]}」畫質的遊戲畫面示意圖`;
+  $('qpName').textContent = `「${QUAL_NAME[lv]}」`; $('qpNote').innerHTML = QP_NOTE[lv][0] + '<br>' + QP_NOTE[lv][1];
+  const n = QP.need[lv]; if (!QP.ac) $('qpGo').textContent = n == null ? `下載「${QUAL_NAME[lv]}」` : n.bytes ? `下載「${QUAL_NAME[lv]}」・${qpMB(n.bytes)}` : `套用「${QUAL_NAME[lv]}」（已下載）`;
+}
+function qpMsg(t, err) { const m = $('qpMsg'); m.textContent = t || ''; m.classList.toggle('err', !!err); }
+function qpBusy(on) { QP.el.querySelector('.qpProg').hidden = !on; for (const b of QP.el.querySelectorAll('.qpLv button')) b.disabled = on; $('qpGo').disabled = on; $('qpSkip').textContent = on ? '取消下載' : QP.from === 'start' ? '略過（先用低畫質）' : '關閉'; }
+async function qpOpen(from = 'start') {
+  QP.from = from; QP.el.hidden = false; qpMsg(''); qpBusy(false);
+  qpPick(QP.lv = from === 'start' ? 'high' : (QUAL === 'low' ? 'high' : QUAL));
+  for (const lv of QUAL_LV) { const sm = QP.el.querySelector(`.qpLv button[data-lv="${lv}"] small`); sm.textContent = lv === QUAL ? '目前' : '…'; }
+  setTimeout(() => $('qpGo').focus({ preventScroll: true }), 0);
+  for (const lv of QUAL_LV) qpNeed(lv).then(n => { QP.need[lv] = n; const sm = QP.el.querySelector(`.qpLv button[data-lv="${lv}"] small`); sm.textContent = lv === QUAL ? '目前' : n.bytes ? qpMB(n.bytes) : '已下載'; if (QP.lv === lv) qpPick(lv); }).catch(e => console.warn('qpNeed', e));
+}
+function qpClose() { QP.el.hidden = true; if (QP.from === 'set') { const s = $('qpOpenBtn'); if (s) s.focus(); } }
+function qpRemember(v) { try { localStorage.setItem(QP_KEY, v); } catch (e) {} }
+$('qpGo').onclick = async () => {
+  if (QP.ac) return; const lv = QP.lv;
+  QP.ac = new AbortController(); qpBusy(true); qpMsg(''); const barI = QP.el.querySelector('.qpProg .qBar i');
+  try {
+    await qpDownload(lv, (d, t) => { barI.style.width = (d / t * 100).toFixed(1) + '%'; $('qpPT').textContent = `下載「${QUAL_NAME[lv]}」：${(d / 1e6).toFixed(1)} / ${(t / 1e6).toFixed(1)} MB`; }, QP.ac.signal);
+    QP.ac = null; SETTINGS.fxQual = qpFxFor(lv); SETTINGS.quality = lv; settingsSave(); qpRemember('done:' + lv);   // 特效要先算（qpFxFor 看的是換之前的建模畫質）
+    qpBusy(false); $('qpGo').disabled = true; $('qpSkip').hidden = true;
+    if (QP.from === 'start' || (TITLE && TITLE.on)) { qpMsg(`「${QUAL_NAME[lv]}」已存在這台裝置，重新載入中…`); setTimeout(qualReload, 400); }
+    else { qpMsg(`「${QUAL_NAME[lv]}」已下載，重新整理後生效。`); $('qpGo').disabled = false; $('qpGo').textContent = '立即重新整理'; $('qpGo').onclick = qualReload; $('qpSkip').hidden = false; $('qpSkip').textContent = '稍後'; }
+  } catch (e) {
+    const ab = e && e.name === 'AbortError'; QP.ac = null; qpBusy(false); qpPick(lv); console.warn('畫質下載', e);
+    qpMsg(ab ? '已取消下載。已經下載的檔案會留著，下次只抓剩下的。' : `下載失敗${navigator.onLine === false ? '（沒有網路）' : ''}：${(e && e.message) || e}。已經下載的檔案會留著，按「重試」只抓剩下的。`, !ab);
+    if (!ab) $('qpGo').textContent = `重試（下載「${QUAL_NAME[lv]}」）`;
+  }
+};
+$('qpSkip').onclick = () => {
+  if (QP.ac) { QP.ac.abort(); return; }   // 下載中＝取消
+  if (QP.from === 'start') qpRemember('skip');
+  qpClose();
+};
+for (const b of QP.el.querySelectorAll('.qpLv button')) b.onclick = () => { if (!QP.ac) qpPick(b.dataset.lv); };
+QP.el.addEventListener('keydown', e => { if (e.key === 'Escape' && !QP.ac) $('qpSkip').click(); });
+for (const ev of ['pointerdown', 'click', 'touchstart']) QP.el.addEventListener(ev, e => e.stopPropagation());   // 開場：點這個畫面不要算成點背景
+$('qpOpenBtn').onclick = () => qpOpen('set');
+(async () => {   // 開遊戲：要不要自動跳
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('qpick') === '1') { qpOpen('start'); return; }
+  if (qs.has('sim') || qs.has('q') || qs.get('qpick') === '0') return;
+  let seen = null; try { seen = localStorage.getItem(QP_KEY); } catch (e) {}
+  if (seen || QUAL === 'high' || QUAL === 'ultra') return;
+  const L = await LODP; if (!L) return;
+  try { const n = await L.need('high'); if (!n.files.length) return; } catch (e) { return; }   // 高的模型全都在快取裡＝下載過高清
+  qpOpen('start');
+})();
 // ---------- V0.3.12 設定裡的「手勢」：每個角色選一個實際手勢；兩個角色同一個手勢＝衝突（不能存），很像的手勢＝提醒 ----------
 let GEST_EDIT = {};
 function gestUI() {
@@ -9641,7 +9935,7 @@ function skMiniSet(on) { SKMINI_ON = on; try { localStorage.setItem('runeSkMini'
 function skMiniShow() { const cam = mode === 'phone' && !MON.on; $('skMiniBtn').hidden = !cam; $('skMiniBtn').textContent = '右上技能表：' + (SKMINI_ON ? '開' : '關'); if (cam && SKMINI_ON) skMiniRender(); $('skMini').hidden = !(cam && SKMINI_ON); }
 $('skMiniBtn').onclick = () => skMiniSet(!SKMINI_ON);
 // ---------- V0.3.12 練習場：先選「鏡頭模式」或「森林模式」；森林裡可以切換成 AR（鏡頭實景＋怪物） ----------
-var PRACTICE = { pick: false, kind: null, switching: false };
+var PRACTICE = { pick: false, kind: null, switching: false, camOnly: false };   // V0.3.14 camOnly：從開場「鏡頭模式」按鈕進來（結束回開場，不回練習場選單）
 function prShow(m) { $('panel').hidden = true; $('prPick').hidden = false; $('prMsg').textContent = m || ''; }
 function prAfter() {   // 模式開好（或失敗）之後
   if (PRACTICE.pick && mode !== 'phone') { prShow($('msg').textContent || ''); return; }
@@ -9650,6 +9944,7 @@ function prAfter() {   // 模式開好（或失敗）之後
 }
 function prLeave() {
   $('skMini').hidden = $('skMiniBtn').hidden = $('arTglBtn').hidden = true;
+  if (PRACTICE.camOnly && !PRACTICE.switching) { PRACTICE.camOnly = PRACTICE.pick = false; PRACTICE.kind = null; $('panel').hidden = true; titleShow(); return; }   // V0.3.14：開場「鏡頭模式」結束 → 回開場
   if (PRACTICE.pick && TITLE && TITLE.test) { $('panel').hidden = true; if (!PRACTICE.switching) { PRACTICE.kind = null; prShow(); } }
 }
 async function prStart(kind) {
@@ -9658,7 +9953,6 @@ async function prStart(kind) {
   else { VR.arPass = false; if (GYRO.want) gyroStart(); await startCamMode(true, true, true); }
   prAfter();
 }
-$('prCam').onclick = () => prStart('cam');
 $('prForest').onclick = () => prStart('forest');
 $('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
 $('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
@@ -10007,6 +10301,15 @@ function coopSwordTouch(y) {
     }
   };
   $('tCoop').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; $('coopBtn').click(); };
+  // V0.3.14 開場「鏡頭模式」（使用者：「鏡頭模式屬於另外一個大模式」）：以前在練習場裡，現在開場直接進；功能照舊（右上角技能表可開關、結束回開場）
+  //   載入時開場留著、按鈕收起來、上方顯示「載入中…」（跟開始遊戲一樣）；失敗（鏡頭權限等）留在開場，訊息顯示在按鈕上方
+  $('tCam').onclick = async () => {
+    if (TITLE.busy || camStarting) return; TITLE.busy = true; $('tMsg').textContent = ''; tEl.classList.add('go'); initAudio();
+    try { localStorage.setItem('runeLastMode', 'camBtn'); } catch (e) {}
+    VR.arPass = false; await startCamMode(false);
+    if (mode === 'phone') { TITLE.on = false; TITLE.test = true; TITLE.busy = false; tEl.hidden = true; PRACTICE.pick = true; PRACTICE.camOnly = true; PRACTICE.kind = 'cam'; prAfter(); }
+    else { const m = $('msg').textContent; titleShow(); $('tMsg').textContent = m || '無法啟動，請再試一次。'; }
+  };
   $('tTest').onclick = () => { if (TITLE.busy) return; TITLE.test = true; TITLE.on = false; tEl.hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; renderer.setClearColor(0x000000, 0); PRACTICE.pick = true; toPreview(); };   // V0.3.12 練習場：toPreview → prLeave 顯示「鏡頭／森林」選單
   $('tSet').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; openSkills('set'); };   // V0.3.12 設定（畫質、特效、手勢）；關閉回開場
   $('panelBack').onclick = () => { titleShow(); };

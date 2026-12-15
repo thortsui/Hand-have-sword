@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>符文劍 隱私權政策</title>
+<meta name="description" content="符文劍（網頁版、iPhone App、電腦版）的隱私權政策：相機影像只在你的裝置上辨識手勢，不會上傳。">
+<style>
+  :root { --bg: #100d0a; --ink: #e8dcc0; --ink2: #bdb096; --gold: #c8a860; --line: #6b5a3a; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.75 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-family: "Noto Serif TC", "Songti TC", serif; color: var(--gold); font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; color: var(--gold); margin: 32px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  p, li { color: var(--ink); } small, .muted { color: var(--ink2); }
+  a { color: var(--gold); }
+  .en { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--ink2); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+<h1>符文劍 隱私權政策</h1>
+<p class="muted">適用：網頁版（thortsui.github.io/Hand-have-sword）、iPhone App、電腦版（Windows／macOS）。最後更新：2026-12-15</p>
+
+<h2>一句話</h2>
+<p>符文劍用相機看你的手勢來施法。<strong>相機畫面只在你的裝置上即時辨識，不會錄影、不會存檔、也不會上傳到任何伺服器。</strong>我們不蒐集個人資料，沒有帳號、沒有廣告、沒有追蹤。</p>
+
+<h2>相機</h2>
+<ul>
+  <li>用途：辨識手的位置和手勢（例如「食指＋中指併攏」施放火訣），讓你用手操控遊戲。</li>
+  <li>辨識在裝置上完成（Google MediaPipe 的手部模型，模型檔已經放在遊戲／App 裡）。影像不離開你的裝置。</li>
+  <li>你可以隨時在系統設定關掉相機權限；關掉後可以用觸控／滑鼠模式玩。</li>
+</ul>
+
+<h2>存在你裝置上的資料</h2>
+<ul>
+  <li>遊戲設定（畫質、音量、手勢對應等）和進度，存在瀏覽器／App 的本機儲存空間。</li>
+  <li>選擇「高／極高」畫質時下載的模型檔，存在裝置上，方便離線遊玩。刪除 App（或清除網站資料）就會一起刪除。</li>
+  <li>這些資料不會傳給我們。</li>
+</ul>
+
+<h2>網路連線</h2>
+<ul>
+  <li>下載高畫質模型時，會連到 GitHub Pages（thortsui.github.io）下載檔案。GitHub 可能依其政策記錄一般的連線紀錄（例如 IP 位址）。</li>
+  <li>網頁版另外會從 cdn.jsdelivr.net、storage.googleapis.com、fonts.googleapis.com 下載程式庫、模型與字型；App 版已內建這些檔案，不會連到這些網站。</li>
+  <li>多人連機（自行選擇才會使用）：玩家之間透過 PeerJS（WebRTC）與公開的 MQTT 伺服器交換遊戲狀態（位置、招式等），不包含相機影像。</li>
+</ul>
+
+<h2>兒童</h2>
+<p>我們不蒐集任何人的個人資料，包括兒童。</p>
+
+<h2>聯絡</h2>
+<p>有問題請在 GitHub 專案頁提出：<a href="https://github.com/thortsui/Hand-have-sword/issues">github.com/thortsui/Hand-have-sword/issues</a></p>
+
+<div class="en" lang="en">
+<h2>Privacy Policy (English summary)</h2>
+<p>Rune Sword uses your camera only to recognize hand gestures. <strong>All recognition happens on your device; camera images are never recorded, stored, or uploaded.</strong> We collect no personal data: no accounts, no ads, no analytics, no tracking. Settings, progress, and optional high-quality model downloads are stored locally on your device. High-quality models are downloaded from GitHub Pages (thortsui.github.io). Optional multiplayer exchanges game state (not camera images) via PeerJS/WebRTC and a public MQTT broker. Contact: github.com/thortsui/Hand-have-sword/issues</p>
+</div>
+</main>
+</body>
+</html>

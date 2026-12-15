@@ -153,19 +153,38 @@ function sprite(tex, col, size, add = true) {
 // ---------- V0.3.2 寫實人物（assets/models/chars/NN-*.glb，fx3d/chars.js 的 loadChar）----------
 // 舊的人形照樣建立、照樣被劇情移動／轉向／放倒；寫實模型載好後「跟著舊人形走」：每格複製位置與旋轉、舊人形的網格藏起來
 //   （userData.keep 的子物件不藏，例如她手上的音樂盒）。有在移動＝播 walk，停下＝idle；也可以外部呼叫 act(key, 動作)
+// V0.3.14 分批載入（使用者：「高畫質的想辦法壓縮一下 或者分批載入」）：寫實人物不再一建好城鎮就全部一起載
+//   ① 一次只載一個（前一個載好才開始下一個）→ 解碼、上傳顯示卡的尖峰不會疊在一起
+//   ② 有給「鏡頭位置」（update(dt, focus)）時，離鏡頭 NEAR 公尺內的人物才載；遠的先用舊人形，走近了才換（開場只會載麵包店老闆）
+//      沒給 focus 的舊呼叫方式＝照順序一個一個全部載
+//   ③ 城門（buildGate）的守衛：城門藏著時 update 不會被呼叫 → 到城門那一幕才載
+//   限制：人物模型的快取在 fx3d/chars.js（同一個人物只解析一次、不釋放）→ 這裡沒辦法在離開時釋放；要釋放得改 chars.js（這次不動）
+const NEAR = 45;
 function charSwapper(loadChar, mobile) {
-  const list = []; let dead = false; const tmp = new V3();
+  const list = [], wait = []; let dead = false, busy = false; const tmp = new V3(), wp = new V3();
   function add(key, a, id) {
     if (!loadChar || !a) return;
+    wait.push({ key, a, id });
+  }
+  function pump(focus) {
+    if (busy || dead || !wait.length) return;
+    let i = 0;
+    if (focus) { i = -1; let bd = NEAR; wait.forEach((w, k) => { const d = w.a.obj.getWorldPosition(wp).distanceTo(focus); if (d < bd) { bd = d; i = k; } }); if (i < 0) return; }
+    const [{ key, a, id }] = wait.splice(i, 1);
+    busy = true;
     loadChar(id, { mobile }).then(c => {
+      busy = false;
       if (dead) { c.dispose(); return; }
       (a.obj.parent || a.obj).add(c.obj);
       const hide = o => { if (o.userData.keep) return; if (o.isMesh || o.isSprite) o.visible = false; for (const k of o.children) hide(k); };
       hide(a.obj);
       list.push({ key, a, c, last: a.obj.position.clone(), mv: 0, force: null });
-    }).catch(e => console.warn('char', id, e));
+      if (pend[key]) { const [n, sec] = pend[key]; delete pend[key]; act(key, n, sec); }
+    }).catch(e => { busy = false; console.warn('char', id, e); });
   }
-  function update(dt) {
+  const pend = {};   // 人物還沒載好時收到的 act（之後補上）
+  function update(dt, focus) {
+    pump(focus);
     for (const e of list) {
       const { a, c } = e;
       c.obj.position.copy(a.obj.position); c.obj.quaternion.copy(a.obj.quaternion); c.obj.visible = a.obj.visible;
@@ -177,8 +196,8 @@ function charSwapper(loadChar, mobile) {
       c.update(dt);
     }
   }
-  function act(key, name, sec) { for (const e of list) if (e.key === key) { e.force = name; if (sec) setTimeout(() => { if (e.force === name) e.force = null; }, sec * 1000); } }
-  function dispose() { dead = true; for (const e of list) e.c.dispose(); list.length = 0; }
+  function act(key, name, sec) { let hit = false; for (const e of list) if (e.key === key) { hit = true; e.force = name; if (sec) setTimeout(() => { if (e.force === name) e.force = null; }, sec * 1000); } if (!hit && wait.some(w => w.key === key)) pend[key] = [name, sec]; }
+  function dispose() { dead = true; wait.length = 0; for (const e of list) e.c.dispose(); list.length = 0; }
   return { add, update, act, dispose, list };
 }
 // V0.3.10：NPC 站位＝assets/models/street/anchors.json 的 npc_baker／npc_florist／npc_crafter／npc_fiancee（腳底 x, y, z），glb 載好後才套（見 afterGlb 第 6 步）
@@ -532,7 +551,7 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
   };
   function fx(name) { const f = SEQ_FX[name]; if (f) f(); }
   let T = 0;
-  function update(dt) {
+  function update(dt, focus) {   // focus＝鏡頭的世界座標（選填；有給才會依距離分批載寫實人物）
     T += dt;
     for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; a.f(Math.min(1, a.t / a.dur), dt); if (a.t >= a.dur) anims.splice(i, 1); }
     if (ovenFire.visible) for (const s of ovenFire.children) { const k = s.userData.k; s.position.y = 0.88 + ((T * 0.8 + k * 0.17) % 0.3); s.scale.setScalar(0.2 + 0.12 * Math.sin(T * 13 + k)); }
@@ -541,7 +560,7 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
     if (time === 'night') for (const e of embers) { e.position.y += e.userData.v * dt; e.position.x += Math.sin(T * 2 + e.userData.v * 9) * 0.2 * dt; if (e.position.y > 3.3) e.position.y = 0; }
     for (const a of Object.values(npc)) if (a) a.update(dt);
     if (mirrorMe) mirrorMe.update(dt);
-    chars.update(dt);
+    chars.update(dt, focus);
   }
   function dispose() { disposed = true; chars.dispose(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isMesh && glbRoot && o.material && o.material.map) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m[k] && m[k].dispose(); }); for (const a of Object.values(npc)) a && a.dispose && a.dispose(); mirrorMe && mirrorMe.dispose(); root.removeFromParent(); }
   // V0.1.37（使用者：第一幕的教學要把對應的屬性球丟過去）：每個任務要丟中的東西（城鎮座標，root 在原點）
@@ -598,7 +617,7 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
   }
   function runeClear(fadeOut = true) { for (const m of runes.children) m.userData.out = fadeOut ? 0.001 : 1; }
   let T = 0;
-  function update(dt) {
+  function update(dt, focus) {
     T += dt;
     for (let i = runes.children.length - 1; i >= 0; i--) { const m = runes.children[i], d = m.userData; d.t += dt; m.rotation.z += d.sp * dt; const k = ease(d.t / 0.5); m.scale.setScalar(d.s * (0.3 + 0.7 * k));
       m.material.opacity = d.out ? Math.max(0, 1 - (d.out += dt) / 0.8) : 0.75 + 0.25 * Math.sin(T * 5 + i); if (d.out && d.out > 0.8) { runes.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); } }
@@ -610,7 +629,7 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
       if (t > 0.9) { const u = ease((t - 0.9) / 2); doorL.rotation.y = 1.3 * u; doorR.rotation.y = -1.3 * u; }
       if (t > 4.5) { ice.visible = false; for (const s of steam) s.visible = false; ICE.state = 'gone'; } }
     if (guard) guard.update(dt);
-    gchars.update(dt);
+    gchars.update(dt, focus);
   }
   const iceApi = {
     get state() { return ICE.state; },

@@ -16,7 +16,8 @@ const q = new URLSearchParams(location.search);
 const SET = q.get('set') || 'classic', MODE = q.get('mode') || 'life', W = +(q.get('w') || 360), H = +(q.get('h') || 640);
 globalThis.__fxq = 1; globalThis.__fxStyle = q.get('sty') || 'classic';   // 快速版的配色跟哪一種精美風格（classic／fx1／fx2）
 const STY = ['fire', 'ice', 'thunder', 'wind', 'earth', 'fusion', 'storm'];
-const pathOf = (set, n) => set === 'fxq' ? `../fx3d/fxq/${n}.js` : STY.includes(n) ? `../fx3d/${set}/${n}.js` : `../fx3d/${n}.js`;
+globalThis.__fxqCard = SET === 'fxqlow' || (q.get('sets') || '').split(',').includes('fxqlow');   // 同一頁只能一種（core.js 載入時決定）   // V0.3.14：fxqlow＝快速版＋低畫質卡片球（三片交叉＋換圖）
+const pathOf = (set, n) => set === 'fxq' || set === 'fxqlow' ? `../fx3d/fxq/${n}.js` : STY.includes(n) ? `../fx3d/${set}/${n}.js` : `../fx3d/${n}.js`;
 const modCache = {};
 const loadMod = async (set, n) => (modCache[set + n] ??= await import(pathOf(set, n)));
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: true, preserveDrawingBuffer: MODE === 'sheet' });
@@ -58,6 +59,7 @@ const out = { set: SET, mode: MODE, cases: [] };
 try {
   if (MODE === 'life') {
     const ids = q.get('ids') ? q.get('ids').split(',') : null;
+    if (q.get('warm') === '1') for (const c of [CASES.find(x => !ids || ids.includes(x.id)), CASES.find(x => x.id === 'fire.explosion')]) { const o = await make(SET, c); for (let k = 1; k <= 10; k++) { step(c, o, k * DT, DT); renderer.render(scene, cam); finish(); } kill(o); }   // V0.3.14：先暖身（第一招＋火爆炸：兩種程式的著色器編譯、貼圖上傳不算進平均；遊戲裡低畫質的球程式載入時 prewarm）
     for (const c of CASES) {
       if (ids && !ids.includes(c.id)) continue;
       const r = { id: c.id, life: null, draws: 0, tris: 0, frameMs: 0, updMs: 0, frames: 0, bbox: 0, err: null };
@@ -80,6 +82,7 @@ try {
   } else if (MODE === 'hitch') {
     const c = CASES.find(x => x.id === q.get('id'));
     await loadMod(SET, c.mod);   // 模組下載、解析不算在施放卡頓裡（遊戲是背景先載好的）
+    if (SET === 'fxqlow') { const Mf = await loadMod(SET, 'fusion'); if (Mf.prewarm) Mf.prewarm(renderer, cam); }   // V0.3.14：遊戲載入 fusion 模組時就 prewarm（低畫質球的程式＋圖集），一樣不算在施放卡頓裡
     renderer.render(scene, cam); finish();
     const once = async () => { const t0 = performance.now(); const o = await make(SET, c); step(c, o, DT, DT); renderer.render(scene, cam); finish(); const ms = performance.now() - t0; for (let k = 2; k < 20; k++) step(c, o, k * DT, DT); kill(o); return ms; };
     const p0 = renderer.info.programs.length; const first = await once(); const p1 = renderer.info.programs.length; const second = await once();

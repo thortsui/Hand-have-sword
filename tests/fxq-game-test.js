@@ -3,7 +3,7 @@
 //   把 monHurt 包一層記下每一次（第幾格、哪隻怪、傷害、元素、是否直擊）；兩版的紀錄逐筆比對。
 //   亂數：遊戲用的 Math.random 換成固定種子；特效模組（呼叫堆疊裡有 /fx3d/ 的）用另一條亂數 → 特效換了也不會打亂遊戲的亂數
 //   另外記：特效模組有沒有出錯（fx3dErr）、每一招放完場上還留幾個 3D 特效、模組實際載入的路徑
-// 用法：node tests/fxq-game-test.js [每招推幾格，預設 240] [最多幾招，預設 60]
+// 用法：node tests/fxq-game-test.js [每招推幾格，預設 240] [最多幾招，預設 60]（FXQ_GAME_OUT＝結果 JSON 路徑；V0.3.14 起快速版那一邊是 q=low＝低畫質卡片球）
 const path = require('path'), http = require('http'), fs = require('fs');
 const pwPath = (() => { try { return require.resolve('playwright'); } catch (e) { return path.join(process.env.APPDATA || '', 'npm/node_modules/playwright'); } })();
 const { chromium } = require(pwPath);
@@ -61,5 +61,5 @@ srv.listen(0, async () => {
   const r = cmp(A, B, ['精美版', '快速版']);
   console.log(`\n${A.res.length} 招、共 ${r.ev} 筆命中事件；精美版 vs 快速版 不一樣的招數：${r.bad}`);
   console.log('招式：', A.res.map(x => `${x.name}(${x.log.length})`).join('、'));
-  fs.writeFileSync(path.join(root, 'docs/experiments/fxq_bench/game_test.json'), JSON.stringify({ A: A.info, B: B.info, res: A.res.map((a, i) => ({ name: a.name, r: a.r, n: a.log.length, same: JSON.stringify(a.log) === JSON.stringify(B.res[i].log), liveA: a.live, liveB: B.res[i].live })) }, null, 1));
+  fs.writeFileSync(process.env.FXQ_GAME_OUT || path.join(root, 'docs/experiments/fxq_bench/game_test.json'), JSON.stringify({ A: A.info, B: B.info, res: A.res.map((a, i) => ({ name: a.name, r: a.r, n: a.log.length, same: JSON.stringify(a.log) === JSON.stringify(B.res[i].log), liveA: a.live, liveB: B.res[i].live })) }, null, 1));
 });

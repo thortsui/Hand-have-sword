@@ -77,7 +77,7 @@ export function buildTitle({ town, createAvatar, handPoints, loadChar, mobile = 
   const made = new Map(), toonAll = () => animeify(scene, made);
   const fill = new THREE.HemisphereLight(0xfff0ff, 0xffd0a0, 0.9); scene.add(fill);   // 補光：陰影不要太黑
   if (town.glbReady) town.glbReady.then(ok => { if (ok) toonAll(); });
-  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400), focusP = new V3();
 
   // ---------- 主角 ----------
   const me = createAvatar({ mobile, noTag: true, cls: 'mage', robe: 0x1b2a55, color: 0x2a4a9a, hood: false });
@@ -237,7 +237,7 @@ export function buildTitle({ town, createAvatar, handPoints, loadChar, mobile = 
     keeperTick(dt); for (const p of pool) p.a.update(dt);
     confTick(dt); moteTick(dt);
     if (town.bunting) town.bunting.position.y = Math.sin(st.t * 1.1) * 0.03;
-    if (town.update) town.update(dt);
+    if (town.update) town.update(dt, cam.getWorldPosition(focusP));   // V0.3.14：離鏡頭近的寫實人物才載（town.js charSwapper）
     toonT -= dt; if (toonT <= 0) { toonT = 1; toonAll(); }   // 寫實人物是陸續載進來的：每秒補一次動漫風材質（已轉過的會跳過）
     camTick(dt, aspect);
     api.fade = st.fade;

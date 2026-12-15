@@ -1,0 +1,46 @@
+{
+ "set": "fxqlow",
+ "mode": "life",
+ "cases": [
+  {
+   "id": "fire.explosion",
+   "life": 0.8,
+   "draws": 4,
+   "tris": 156,
+   "frameMs": 1.32,
+   "updMs": 0.104,
+   "frames": 47,
+   "bbox": 1.46,
+   "err": null
+  },
+  {
+   "id": "ice.explosion",
+   "life": 0.6,
+   "draws": 4,
+   "tris": 460,
+   "frameMs": 2.01,
+   "updMs": 0.143,
+   "frames": 35,
+   "bbox": 3.32,
+   "err": null
+  },
+  {
+   "id": "ice.nova",
+   "life": 1.05,
+   "draws": 3,
+   "tris": 544,
+   "frameMs": 1.95,
+   "updMs": 0.226,
+   "frames": 62,
+   "bbox": 0.48,
+   "err": null
+  }
+ ],
+ "programs": 1,
+ "errs": [
+  "[.WebGL-0x1c2c00114700]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x1c2c00114700]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x1c2c00114700]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x1c2c00114700]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

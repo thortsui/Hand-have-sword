@@ -1,0 +1,13 @@
+{
+  "name": "rune-ktx2-tools",
+  "private": true,
+  "description": "高／極高畫質 .glb 貼圖轉 KTX2（Basis：臉、皮膚、法線 UASTC，其他 ETC1S）→ <name>_k.glb／<name>_uk.glb。見 make_ktx2.mjs",
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "ktx2-encoder": "^0.6.0",
+    "sharp": "^0.33.5"
+  }
+}
