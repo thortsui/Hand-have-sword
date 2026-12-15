@@ -1566,7 +1566,7 @@
 - 2026-12-15：**版本 V0.3.13 上線**：商店街刪掉看不到的面（四個畫質 −34～41%）、商店街收邊／雨水槽／窗扇、所有特效貼手、主角頭髮離耳、守衛手機版胸甲（細節見上面幾筆與 `docs/VERSIONS.md`）。
   - 版本號 V0.3.13（APP_VER、`#ver`、importmap `?v=`）；`models_index.json` 重產。`fx3d/chars.js`（別的 session 的 patchSkin）、07～22 人物、`old/` 備份沒提交。
   - 測試：DGX 回歸 19 項全過、手勢 474/512（第一輪開場「主角走進麵包店」、丟火球 2 項在 DGX 負載 63 時逾時，負載降下來後含特效修正版重跑全部通過）；本版改的 8 個 glb 共面 0，懸空跟 V0.3.12 完全一樣（主角靴子金屬片、腰帶、守衛長矛，原本就有）；`make_lods.py check`、`make_anime_c.py check` 0 問題。
-  - 連結確認：見下一筆。
+  - 連結確認：上版 commit fc9d185，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.13；`lods.json` 列的 88 個模型檔全部 200，抽查 street_ac_l、street_u、01-hero 的 md5 與本機一致。
 
 ## 技能列表
 
