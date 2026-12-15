@@ -1611,6 +1611,7 @@
   - 測試：DGX 回歸 19 項全過、手勢 474/512（跟 V0.3.13 一樣）。開場回歸新版 `title-reg-v0314.js`：新玩家跳選畫質畫面→略過、按鈕順序含鏡頭模式、練習場沒有鏡頭模式、Chromium 假鏡頭進出鏡頭模式、WebKit 沒鏡頭時留在開場顯示錯誤，三種瀏覽器全過；舊的 reg `t.js` 用 `?notitle` 會被選畫質畫面擋住，DGX 上的副本加 `&qpick=0`（只改測試）。
   - 連結確認：上版 commit c825456，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.14；`lods.json` 列的 102 個模型檔（含 `_k`／`_uk`）全部 200，`fx3d/libs/jsm/` 全部 200，抽查 01-hero_k、street_uk、street_ac_l 的 md5 與本機一致；https://thortsui.github.io/Hand-have-sword/privacy.html 200。
   - App 建置（GitHub Actions）：電腦版 Windows＋macOS 成功（run 49555988604，第一次 macOS 排不到雲端機器、重跑成功）；iPhone 模擬器建置成功（run 49566111331，前三次都是 GitHub 雲端 Mac 排不到機器被取消，不是程式錯誤）。安裝檔在各 run 的 Artifacts。
+- 2026-12-16：SITCON 投稿整理 Word 檔（含個人資料）從 repo 移除，改放在本機 SITCON 資料夾；`.gitignore` 加 `docs/sitcon2027/`。遊戲本體沒有改動，線上網址照舊。
 
 ## 技能列表
 
