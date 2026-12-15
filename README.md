@@ -1609,7 +1609,8 @@
   - 版本號 V0.3.14（APP_VER、`#ver`、importmap 43 個 `?v=`）；`node app/build.mjs` 照最終 index.html 建置成功（55.1 MB）；`models_index.json` 重產（24 個模型、171 個檔，含 14 個 KTX2 檔）。`fx3d/chars.js`（patchSkin）、07～22 人物、`old/`、`assets/models/bench/`、人物 `src/*.py` 沒提交。
   - 稽核：14 個 `_k`／`_uk.glb` 跟原檔幾何／骨架／動畫／節點完全相同（`tools/ktx2/verify_geom.mjs`），共面全部 0（原檔也 0）；`make_lods.py check` 0 問題、`stats` 後 `lods.json` 不變。
   - 測試：DGX 回歸 19 項全過、手勢 474/512（跟 V0.3.13 一樣）。開場回歸新版 `title-reg-v0314.js`：新玩家跳選畫質畫面→略過、按鈕順序含鏡頭模式、練習場沒有鏡頭模式、Chromium 假鏡頭進出鏡頭模式、WebKit 沒鏡頭時留在開場顯示錯誤，三種瀏覽器全過；舊的 reg `t.js` 用 `?notitle` 會被選畫質畫面擋住，DGX 上的副本加 `&qpick=0`（只改測試）。
-  - 連結：推上後確認（見下一筆）。
+  - 連結確認：上版 commit c825456，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.14；`lods.json` 列的 102 個模型檔（含 `_k`／`_uk`）全部 200，`fx3d/libs/jsm/` 全部 200，抽查 01-hero_k、street_uk、street_ac_l 的 md5 與本機一致；https://thortsui.github.io/Hand-have-sword/privacy.html 200。
+  - App 建置（GitHub Actions）：電腦版 Windows＋macOS 成功（run 49555988604，第一次 macOS 排不到雲端機器、重跑成功）；iPhone 模擬器建置成功（run 49566111331，前三次都是 GitHub 雲端 Mac 排不到機器被取消，不是程式錯誤）。安裝檔在各 run 的 Artifacts。
 
 ## 技能列表
 

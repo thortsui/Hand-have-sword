@@ -79,3 +79,11 @@
 - 推上 GitHub → 看 Actions「App（iPhone）」模擬器建置、「App（電腦版）」Windows＋macOS 打包結果。
 - 使用者準備 Apple Developer 帳號 → 設 4 個 Secrets → 手動執行 workflow → TestFlight 實機測。
 - 1024 的 App 圖示原圖；App Store 截圖；審核備註（4.2 最低功能、沒有相機時怎麼玩）。
+
+## GitHub Actions 第一次結果（2026-12-15，V0.3.14 c825456）
+| workflow | run | 結果 |
+|---|---|---|
+| App（電腦版） | 49555988604 | Windows 成功；macOS 第一次「The job was not acquired by Runner」（GitHub 雲端 Mac 容量不足）→ 重跑成功 |
+| App（iPhone） | 49555988527（push 觸發）×3 次 | 都是排不到雲端 Mac、15 分鐘後取消，不是程式錯誤 |
+| App（iPhone） | 49566111331（手動觸發） | **成功**：不簽章的模擬器建置通過 |
+- 坑：macos-15（arm64）雲端機器常排不到；失敗時看 annotation 是不是「not acquired by Runner」，是的話直接重跑或手動 `gh workflow run app-ios.yml`。
