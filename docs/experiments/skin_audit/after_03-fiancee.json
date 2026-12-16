@@ -1,0 +1,3184 @@
+{
+ "03-fiancee": {
+  "files": {
+   "h": {
+    "file": "assets/models/chars/03-fiancee.glb",
+    "size": 6359384,
+    "nJ": 86,
+    "nV": 24042,
+    "nPrim": 21,
+    "height": 1.6418,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1920928955078125e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 109,
+     "far_max": 0.234,
+     "far_bones": [
+      [
+       "head",
+       109
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_hair/M_hair_cards",
+       109
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0461,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 5.448,
+      "min_r": 0.083,
+      "n_bad_e": 17,
+      "bad_bones": [
+       [
+        "spine_03",
+        12
+       ],
+       [
+        "upperarm_l",
+        7
+       ],
+       [
+        "upperarm_r",
+        7
+       ],
+       [
+        "clavicle_l",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        26
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 1.75,
+      "p999": 1.84,
+      "bad_worst": 11.989,
+      "bad_worst_edge": [
+       8440,
+       8458
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0406,
+       0.0034
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 9.682,
+      "min_r": 0.057,
+      "n_bad_e": 231,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        150
+       ],
+       [
+        "clavicle_r",
+        45
+       ],
+       [
+        "spine_03",
+        41
+       ],
+       [
+        "lowerarm_r",
+        28
+       ],
+       [
+        "clavicle_l",
+        25
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        93
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        83
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        82
+       ],
+       [
+        "fiancee03_body/M_skin",
+        59
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.033,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 3.508,
+      "bad_worst": 17.416,
+      "bad_worst_edge": [
+       1175,
+       1179
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_body/M_skin",
+      "bad_worst_len": [
+       0.0094,
+       0.0005
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 5.783,
+      "min_r": 0.078,
+      "n_bad_e": 27,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        15
+       ],
+       [
+        "lowerarm_r",
+        12
+       ],
+       [
+        "spine_03",
+        9
+       ],
+       [
+        "upperarm_l",
+        7
+       ],
+       [
+        "clavicle_l",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        43
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.0,
+      "p999": 1.857,
+      "bad_worst": 12.816,
+      "bad_worst_edge": [
+       8513,
+       8531
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0255,
+       0.002
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 6.514,
+      "min_r": 0.043,
+      "n_bad_e": 137,
+      "bad_bones": [
+       [
+        "cloth_skirt_front_R_4",
+        29
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        24
+       ],
+       [
+        "cloth_skirt_back_R_4",
+        22
+       ],
+       [
+        "spine_03",
+        17
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        17
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_dress/M_dress_in.001",
+        66
+       ],
+       [
+        "fiancee03_dress/M_skirt.001",
+        58
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        28
+       ],
+       [
+        "fiancee03_body/M_skin",
+        6
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.081,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 0.486,
+      "p999": 2.863,
+      "bad_worst": 23.471,
+      "bad_worst_edge": [
+       8082,
+       8100
+      ],
+      "bad_worst_t": 0.486,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0402,
+       0.0017
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 6.553,
+      "min_r": 0.071,
+      "n_bad_e": 188,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        130
+       ],
+       [
+        "clavicle_r",
+        48
+       ],
+       [
+        "spine_03",
+        36
+       ],
+       [
+        "lowerarm_r",
+        31
+       ],
+       [
+        "cloth_shawl_R_2",
+        11
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        82
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        73
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        64
+       ],
+       [
+        "fiancee03_body/M_skin",
+        41
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        8
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.033,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.333,
+      "p999": 3.115,
+      "bad_worst": 14.001,
+      "bad_worst_edge": [
+       383,
+       389
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_body/M_skin",
+      "bad_worst_len": [
+       0.0142,
+       0.001
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 19.9,
+    "level": "h"
+   },
+   "u": {
+    "file": "assets/models/chars/03-fiancee_u.glb",
+    "size": 9143680,
+    "nJ": 86,
+    "nV": 68103,
+    "nPrim": 21,
+    "height": 1.6419,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.4668330550193787e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 109,
+     "far_max": 0.234,
+     "far_bones": [
+      [
+       "head",
+       109
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_hair/M_hair_cards",
+       109
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0451,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 10.493,
+      "min_r": 0.08,
+      "n_bad_e": 66,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        25
+       ],
+       [
+        "upperarm_r",
+        24
+       ],
+       [
+        "clavicle_l",
+        17
+       ],
+       [
+        "spine_03",
+        17
+       ],
+       [
+        "cloth_shawl_L_1",
+        10
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        59
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        17
+       ],
+       [
+        "fiancee03_shawl/M_fringe.001",
+        10
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        9
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.018,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 1.965,
+      "bad_worst": 10.493,
+      "bad_worst_edge": [
+       46226,
+       52980
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "clavicle_l",
+       "clavicle_l"
+      ],
+      "bad_worst_prim": "fiancee03_hair/M_hair_base",
+      "bad_worst_len": [
+       0.0006,
+       0.0062
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 18.183,
+      "min_r": 0.018,
+      "n_bad_e": 789,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        421
+       ],
+       [
+        "spine_03",
+        125
+       ],
+       [
+        "lowerarm_r",
+        91
+       ],
+       [
+        "clavicle_r",
+        74
+       ],
+       [
+        "clavicle_l",
+        65
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        299
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        262
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        202
+       ],
+       [
+        "fiancee03_body/M_skin",
+        132
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        26
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.033,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.848,
+      "bad_worst": 55.651,
+      "bad_worst_edge": [
+       64548,
+       65858
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_shawl/M_shawl.001",
+      "bad_worst_len": [
+       0.0056,
+       0.0001
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 10.567,
+      "min_r": 0.046,
+      "n_bad_e": 107,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        53
+       ],
+       [
+        "upperarm_r",
+        37
+       ],
+       [
+        "upperarm_l",
+        25
+       ],
+       [
+        "spine_03",
+        18
+       ],
+       [
+        "clavicle_l",
+        10
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        130
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        10
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        7
+       ],
+       [
+        "fiancee03_shawl/M_fringe.001",
+        5
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.018,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.0,
+      "p999": 2.025,
+      "bad_worst": 21.733,
+      "bad_worst_edge": [
+       30416,
+       30733
+      ],
+      "bad_worst_t": 2.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0083,
+       0.0004
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 12.508,
+      "min_r": 0.031,
+      "n_bad_e": 551,
+      "bad_bones": [
+       [
+        "cloth_skirt_front_R_4",
+        82
+       ],
+       [
+        "cloth_skirt_back_R_4",
+        74
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        68
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        60
+       ],
+       [
+        "cloth_skirt_front_L_3",
+        53
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_dress/M_dress_in.001",
+        198
+       ],
+       [
+        "fiancee03_dress/M_skirt.001",
+        178
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        72
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        43
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        28
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.084,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.764,
+      "p999": 2.993,
+      "bad_worst": 32.398,
+      "bad_worst_edge": [
+       64868,
+       65994
+      ],
+      "bad_worst_t": 0.764,
+      "bad_worst_bones": [
+       "upperarm_l",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "fiancee03_shawl/M_shawl.001",
+      "bad_worst_len": [
+       0.0041,
+       0.0001
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 10.88,
+      "min_r": 0.012,
+      "n_bad_e": 673,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        384
+       ],
+       [
+        "spine_03",
+        107
+       ],
+       [
+        "lowerarm_r",
+        98
+       ],
+       [
+        "clavicle_r",
+        73
+       ],
+       [
+        "cloth_shawl_R_1",
+        51
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        254
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        250
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        145
+       ],
+       [
+        "fiancee03_body/M_skin",
+        85
+       ],
+       [
+        "fiancee03_shawl/M_fringe.001",
+        25
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.029,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.333,
+      "p999": 3.76,
+      "bad_worst": 84.612,
+      "bad_worst_edge": [
+       64058,
+       67530
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_shawl/M_shawl.001",
+      "bad_worst_len": [
+       0.011,
+       0.0001
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 57.3,
+    "level": "u"
+   },
+   "hk": {
+    "file": "assets/models/chars/03-fiancee_k.glb",
+    "size": 11578196,
+    "nJ": 86,
+    "nV": 24042,
+    "nPrim": 21,
+    "height": 1.6418,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1920928955078125e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 109,
+     "far_max": 0.234,
+     "far_bones": [
+      [
+       "head",
+       109
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_hair/M_hair_cards",
+       109
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0461,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 5.448,
+      "min_r": 0.083,
+      "n_bad_e": 17,
+      "bad_bones": [
+       [
+        "spine_03",
+        12
+       ],
+       [
+        "upperarm_l",
+        7
+       ],
+       [
+        "upperarm_r",
+        7
+       ],
+       [
+        "clavicle_l",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        26
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 1.75,
+      "p999": 1.84,
+      "bad_worst": 11.989,
+      "bad_worst_edge": [
+       8440,
+       8458
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0406,
+       0.0034
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 9.682,
+      "min_r": 0.057,
+      "n_bad_e": 231,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        150
+       ],
+       [
+        "clavicle_r",
+        45
+       ],
+       [
+        "spine_03",
+        41
+       ],
+       [
+        "lowerarm_r",
+        28
+       ],
+       [
+        "clavicle_l",
+        25
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        93
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        83
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        82
+       ],
+       [
+        "fiancee03_body/M_skin",
+        59
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.033,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 3.508,
+      "bad_worst": 17.416,
+      "bad_worst_edge": [
+       1175,
+       1179
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_body/M_skin",
+      "bad_worst_len": [
+       0.0094,
+       0.0005
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 5.783,
+      "min_r": 0.078,
+      "n_bad_e": 27,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        15
+       ],
+       [
+        "lowerarm_r",
+        12
+       ],
+       [
+        "spine_03",
+        9
+       ],
+       [
+        "upperarm_l",
+        7
+       ],
+       [
+        "clavicle_l",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        43
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.0,
+      "p999": 1.857,
+      "bad_worst": 12.816,
+      "bad_worst_edge": [
+       8513,
+       8531
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0255,
+       0.002
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 6.514,
+      "min_r": 0.043,
+      "n_bad_e": 137,
+      "bad_bones": [
+       [
+        "cloth_skirt_front_R_4",
+        29
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        24
+       ],
+       [
+        "cloth_skirt_back_R_4",
+        22
+       ],
+       [
+        "spine_03",
+        17
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        17
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_dress/M_dress_in.001",
+        66
+       ],
+       [
+        "fiancee03_dress/M_skirt.001",
+        58
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        28
+       ],
+       [
+        "fiancee03_body/M_skin",
+        6
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.081,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 0.486,
+      "p999": 2.863,
+      "bad_worst": 23.471,
+      "bad_worst_edge": [
+       8082,
+       8100
+      ],
+      "bad_worst_t": 0.486,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0402,
+       0.0017
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 6.553,
+      "min_r": 0.071,
+      "n_bad_e": 188,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        130
+       ],
+       [
+        "clavicle_r",
+        48
+       ],
+       [
+        "spine_03",
+        36
+       ],
+       [
+        "lowerarm_r",
+        31
+       ],
+       [
+        "cloth_shawl_R_2",
+        11
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        82
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        73
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        64
+       ],
+       [
+        "fiancee03_body/M_skin",
+        41
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        8
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.033,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.333,
+      "p999": 3.115,
+      "bad_worst": 14.001,
+      "bad_worst_edge": [
+       383,
+       389
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_body/M_skin",
+      "bad_worst_len": [
+       0.0142,
+       0.001
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 21.3,
+    "level": "hk"
+   },
+   "uk": {
+    "file": "assets/models/chars/03-fiancee_uk.glb",
+    "size": 14361148,
+    "nJ": 86,
+    "nV": 68103,
+    "nPrim": 21,
+    "height": 1.6419,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.4668330550193787e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 109,
+     "far_max": 0.234,
+     "far_bones": [
+      [
+       "head",
+       109
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_hair/M_hair_cards",
+       109
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0451,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 10.493,
+      "min_r": 0.08,
+      "n_bad_e": 66,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        25
+       ],
+       [
+        "upperarm_r",
+        24
+       ],
+       [
+        "clavicle_l",
+        17
+       ],
+       [
+        "spine_03",
+        17
+       ],
+       [
+        "cloth_shawl_L_1",
+        10
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        59
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        17
+       ],
+       [
+        "fiancee03_shawl/M_fringe.001",
+        10
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        9
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.018,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 1.965,
+      "bad_worst": 10.493,
+      "bad_worst_edge": [
+       46226,
+       52980
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "clavicle_l",
+       "clavicle_l"
+      ],
+      "bad_worst_prim": "fiancee03_hair/M_hair_base",
+      "bad_worst_len": [
+       0.0006,
+       0.0062
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 18.183,
+      "min_r": 0.018,
+      "n_bad_e": 789,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        421
+       ],
+       [
+        "spine_03",
+        125
+       ],
+       [
+        "lowerarm_r",
+        91
+       ],
+       [
+        "clavicle_r",
+        74
+       ],
+       [
+        "clavicle_l",
+        65
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        299
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        262
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        202
+       ],
+       [
+        "fiancee03_body/M_skin",
+        132
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        26
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.033,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.848,
+      "bad_worst": 55.651,
+      "bad_worst_edge": [
+       64548,
+       65858
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_shawl/M_shawl.001",
+      "bad_worst_len": [
+       0.0056,
+       0.0001
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 10.567,
+      "min_r": 0.046,
+      "n_bad_e": 107,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        53
+       ],
+       [
+        "upperarm_r",
+        37
+       ],
+       [
+        "upperarm_l",
+        25
+       ],
+       [
+        "spine_03",
+        18
+       ],
+       [
+        "clavicle_l",
+        10
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        130
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        10
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        7
+       ],
+       [
+        "fiancee03_shawl/M_fringe.001",
+        5
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.018,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.0,
+      "p999": 2.025,
+      "bad_worst": 21.733,
+      "bad_worst_edge": [
+       30416,
+       30733
+      ],
+      "bad_worst_t": 2.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0083,
+       0.0004
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 12.508,
+      "min_r": 0.031,
+      "n_bad_e": 551,
+      "bad_bones": [
+       [
+        "cloth_skirt_front_R_4",
+        82
+       ],
+       [
+        "cloth_skirt_back_R_4",
+        74
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        68
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        60
+       ],
+       [
+        "cloth_skirt_front_L_3",
+        53
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_dress/M_dress_in.001",
+        198
+       ],
+       [
+        "fiancee03_dress/M_skirt.001",
+        178
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        72
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        43
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        28
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.084,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.764,
+      "p999": 2.993,
+      "bad_worst": 32.398,
+      "bad_worst_edge": [
+       64868,
+       65994
+      ],
+      "bad_worst_t": 0.764,
+      "bad_worst_bones": [
+       "upperarm_l",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "fiancee03_shawl/M_shawl.001",
+      "bad_worst_len": [
+       0.0041,
+       0.0001
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 10.88,
+      "min_r": 0.012,
+      "n_bad_e": 673,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        384
+       ],
+       [
+        "spine_03",
+        107
+       ],
+       [
+        "lowerarm_r",
+        98
+       ],
+       [
+        "clavicle_r",
+        73
+       ],
+       [
+        "cloth_shawl_R_1",
+        51
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        254
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        250
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        145
+       ],
+       [
+        "fiancee03_body/M_skin",
+        85
+       ],
+       [
+        "fiancee03_shawl/M_fringe.001",
+        25
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.029,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.333,
+      "p999": 3.76,
+      "bad_worst": 84.612,
+      "bad_worst_edge": [
+       64058,
+       67530
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_shawl/M_shawl.001",
+      "bad_worst_len": [
+       0.011,
+       0.0001
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 60.5,
+    "level": "uk"
+   },
+   "m": {
+    "file": "assets/models/chars/03-fiancee_toon_m.glb",
+    "size": 1232184,
+    "nJ": 86,
+    "nV": 11796,
+    "nPrim": 1,
+    "height": 1.6414,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 34,
+     "far_max": 0.228,
+     "far_bones": [
+      [
+       "head",
+       34
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_belt/M_toon",
+       34
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0675,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 3.343,
+      "min_r": 0.099,
+      "n_bad_e": 5,
+      "bad_bones": [
+       [
+        "spine_03",
+        3
+       ],
+       [
+        "clavicle_l",
+        2
+       ],
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "cloth_shawl_R_2",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        10
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 1.722,
+      "bad_worst": 10.108,
+      "bad_worst_edge": [
+       5318,
+       5324
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0358,
+       0.0035
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 6.318,
+      "min_r": 0.087,
+      "n_bad_e": 67,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        54
+       ],
+       [
+        "spine_03",
+        12
+       ],
+       [
+        "clavicle_r",
+        12
+       ],
+       [
+        "clavicle_l",
+        10
+       ],
+       [
+        "cloth_shawl_R_2",
+        9
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        111
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.031,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 3.18,
+      "bad_worst": 11.485,
+      "bad_worst_edge": [
+       568,
+       573
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0104,
+       0.0009
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 3.5,
+      "min_r": 0.113,
+      "n_bad_e": 6,
+      "bad_bones": [
+       [
+        "clavicle_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        2
+       ],
+       [
+        "spine_03",
+        2
+       ],
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "cloth_shawl_R_2",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        11
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.75,
+      "p999": 1.706,
+      "bad_worst": 8.851,
+      "bad_worst_edge": [
+       5319,
+       5325
+      ],
+      "bad_worst_t": 2.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0369,
+       0.0042
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 4.496,
+      "min_r": 0.12,
+      "n_bad_e": 23,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        5
+       ],
+       [
+        "cloth_skirt_front_R_4",
+        5
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        5
+       ],
+       [
+        "spine_03",
+        4
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        37
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.072,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.278,
+      "p999": 2.065,
+      "bad_worst": 8.336,
+      "bad_worst_edge": [
+       5318,
+       5324
+      ],
+      "bad_worst_t": 0.278,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0358,
+       0.0043
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 5.727,
+      "min_r": 0.11,
+      "n_bad_e": 46,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        40
+       ],
+       [
+        "clavicle_r",
+        10
+       ],
+       [
+        "cloth_shawl_R_2",
+        9
+       ],
+       [
+        "spine_03",
+        8
+       ],
+       [
+        "lowerarm_r",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        76
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.03,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.0,
+      "p999": 2.959,
+      "bad_worst": 9.091,
+      "bad_worst_edge": [
+       5318,
+       5324
+      ],
+      "bad_worst_t": 2.0,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0358,
+       0.0039
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 10.2,
+    "level": "m"
+   },
+   "l": {
+    "file": "assets/models/chars/03-fiancee_toon_l.glb",
+    "size": 1020340,
+    "nJ": 86,
+    "nV": 10326,
+    "nPrim": 1,
+    "height": 1.6411,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 27,
+     "far_max": 0.219,
+     "far_bones": [
+      [
+       "head",
+       27
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_belt/M_toon",
+       27
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0656,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 2.144,
+      "min_r": 0.479,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "clavicle_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 1.563,
+      "bad_worst": 2.017,
+      "bad_worst_edge": [
+       6375,
+       6378
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "clavicle_l",
+       "clavicle_l"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0042,
+       0.0086
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 5.566,
+      "min_r": 0.087,
+      "n_bad_e": 39,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        53
+       ],
+       [
+        "spine_03",
+        8
+       ],
+       [
+        "lowerarm_r",
+        4
+       ],
+       [
+        "clavicle_l",
+        4
+       ],
+       [
+        "cloth_shawl_R_2",
+        3
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        76
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.031,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 3.385,
+      "bad_worst": 11.485,
+      "bad_worst_edge": [
+       533,
+       538
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0104,
+       0.0009
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 2.278,
+      "min_r": 0.479,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "clavicle_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.0,
+      "p999": 1.601,
+      "bad_worst": 2.029,
+      "bad_worst_edge": [
+       6375,
+       6378
+      ],
+      "bad_worst_t": 1.0,
+      "bad_worst_bones": [
+       "clavicle_l",
+       "clavicle_l"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0042,
+       0.0086
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 4.657,
+      "min_r": 0.43,
+      "n_bad_e": 10,
+      "bad_bones": [
+       [
+        "cloth_skirt_front_R_4",
+        6
+       ],
+       [
+        "clavicle_l",
+        4
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        3
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        2
+       ],
+       [
+        "cloth_skirt_front_L_3",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        19
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.081,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.556,
+      "p999": 1.984,
+      "bad_worst": 4.657,
+      "bad_worst_edge": [
+       5599,
+       5657
+      ],
+      "bad_worst_t": 0.556,
+      "bad_worst_bones": [
+       "cloth_skirt_front_L_4",
+       "cloth_skirt_front_R_4"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0301,
+       0.1402
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 5.727,
+      "min_r": 0.221,
+      "n_bad_e": 29,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        42
+       ],
+       [
+        "clavicle_l",
+        4
+       ],
+       [
+        "lowerarm_r",
+        4
+       ],
+       [
+        "spine_03",
+        4
+       ],
+       [
+        "cloth_shawl_R_2",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_belt/M_toon",
+        56
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.024,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.5,
+      "p999": 2.733,
+      "bad_worst": 5.727,
+      "bad_worst_edge": [
+       5057,
+       5063
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_belt/M_toon",
+      "bad_worst_len": [
+       0.0041,
+       0.0232
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 8.9,
+    "level": "l"
+   },
+   "fb_m": {
+    "file": "assets/models/chars/03-fiancee_m.glb",
+    "size": 3648652,
+    "nJ": 86,
+    "nV": 12602,
+    "nPrim": 21,
+    "height": 1.6414,
+    "lat_axis": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1734664440155029e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 49,
+     "far_max": 0.228,
+     "far_bones": [
+      [
+       "head",
+       49
+      ]
+     ],
+     "far_prims": [
+      [
+       "fiancee03_hair/M_hair_cards",
+       49
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 1,
+     "iso_bones": [
+      [
+       "cloth_skirt_side_R_4",
+       1
+      ]
+     ],
+     "iso_prims": [
+      [
+       "fiancee03_dress/M_dress_in.001",
+       1
+      ]
+     ]
+    },
+    "torso_r": 0.0475,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 3.32,
+      "min_r": 0.098,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "spine_03",
+        3
+       ],
+       [
+        "clavicle_l",
+        2
+       ],
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        6
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 1.683,
+      "bad_worst": 10.235,
+      "bad_worst_edge": [
+       4046,
+       4052
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0358,
+       0.0035
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 6.38,
+      "min_r": 0.087,
+      "n_bad_e": 74,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        59
+       ],
+       [
+        "spine_03",
+        20
+       ],
+       [
+        "clavicle_r",
+        12
+       ],
+       [
+        "clavicle_l",
+        12
+       ],
+       [
+        "upperarm_l",
+        8
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_body/M_skin",
+        30
+       ],
+       [
+        "fiancee03_shawl/M_shawl.001",
+        30
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        24
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        23
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.032,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.054,
+      "bad_worst": 11.509,
+      "bad_worst_edge": [
+       574,
+       579
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_body/M_skin",
+      "bad_worst_len": [
+       0.0104,
+       0.0009
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 258,
+      "max_r": 3.476,
+      "min_r": 0.113,
+      "n_bad_e": 6,
+      "bad_bones": [
+       [
+        "spine_03",
+        3
+       ],
+       [
+        "upperarm_r",
+        3
+       ],
+       [
+        "upperarm_l",
+        2
+       ],
+       [
+        "clavicle_l",
+        2
+       ],
+       [
+        "lowerarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_chemise/M_chemise.001",
+        9
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 2.75,
+      "p999": 1.644,
+      "bad_worst": 8.831,
+      "bad_worst_edge": [
+       4047,
+       4053
+      ],
+      "bad_worst_t": 2.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0369,
+       0.0042
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.833,
+      "n_ch": 258,
+      "max_r": 4.609,
+      "min_r": 0.118,
+      "n_bad_e": 48,
+      "bad_bones": [
+       [
+        "cloth_skirt_front_R_4",
+        15
+       ],
+       [
+        "cloth_skirt_front_R_3",
+        13
+       ],
+       [
+        "cloth_skirt_back_R_4",
+        8
+       ],
+       [
+        "cloth_skirt_front_L_4",
+        8
+       ],
+       [
+        "upperarm_l",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_dress/M_dress_in.001",
+        32
+       ],
+       [
+        "fiancee03_dress/M_skirt.001",
+        22
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        9
+       ],
+       [
+        "fiancee03_body/M_skin",
+        4
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.072,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_pouch/M_brass.001",
+      "worst_t": 0.278,
+      "p999": 2.45,
+      "bad_worst": 8.495,
+      "bad_worst_edge": [
+       4046,
+       4052
+      ],
+      "bad_worst_t": 0.278,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0358,
+       0.0042
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 258,
+      "max_r": 6.553,
+      "min_r": 0.109,
+      "n_bad_e": 47,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        48
+       ],
+       [
+        "clavicle_r",
+        10
+       ],
+       [
+        "spine_03",
+        9
+       ],
+       [
+        "lowerarm_r",
+        4
+       ],
+       [
+        "cloth_shawl_R_1",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "fiancee03_shawl/M_shawl.001",
+        28
+       ],
+       [
+        "fiancee03_body/M_skin",
+        20
+       ],
+       [
+        "fiancee03_hair/M_hair_base",
+        14
+       ],
+       [
+        "fiancee03_chemise/M_chemise.001",
+        10
+       ],
+       [
+        "fiancee03_dress/M_dress_in.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "fiancee03_belt/M_brass.001",
+      "worst_t": 2.0,
+      "p999": 2.69,
+      "bad_worst": 9.149,
+      "bad_worst_edge": [
+       4046,
+       4052
+      ],
+      "bad_worst_t": 2.0,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "fiancee03_chemise/M_chemise.001",
+      "bad_worst_len": [
+       0.0358,
+       0.0039
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 11.1,
+    "level": "fb_m"
+   }
+  },
+  "lod": {
+   "u": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9003,
+    "dom_agree": 0.9237,
+    "w_l1_mean": 0.1552,
+    "w_l1_p95": 1.3173,
+    "dom_diff_top": [
+     [
+      "head→spine_03",
+      1369
+     ],
+     [
+      "spine_01→pelvis",
+      355
+     ],
+     [
+      "head→neck_01",
+      258
+     ],
+     [
+      "pelvis→spine_01",
+      225
+     ],
+     [
+      "head→clavicle_l",
+      70
+     ],
+     [
+      "spine_03→neck_01",
+      69
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0471,
+      "disp_p99": 0.0074
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0989,
+      "disp_p99": 0.0433
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0463,
+      "disp_p99": 0.0137
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0529,
+      "disp_p99": 0.0112
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.101,
+      "disp_p99": 0.0162
+     }
+    ]
+   },
+   "hk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 1.0,
+    "dom_agree": 1.0,
+    "w_l1_mean": 0.0,
+    "w_l1_p95": 0.0,
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     }
+    ]
+   },
+   "uk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9003,
+    "dom_agree": 0.9237,
+    "w_l1_mean": 0.1552,
+    "w_l1_p95": 1.3173,
+    "dom_diff_top": [
+     [
+      "head→spine_03",
+      1369
+     ],
+     [
+      "spine_01→pelvis",
+      355
+     ],
+     [
+      "head→neck_01",
+      258
+     ],
+     [
+      "pelvis→spine_01",
+      225
+     ],
+     [
+      "head→clavicle_l",
+      70
+     ],
+     [
+      "spine_03→neck_01",
+      69
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0471,
+      "disp_p99": 0.0074
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0989,
+      "disp_p99": 0.0433
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0463,
+      "disp_p99": 0.0137
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0529,
+      "disp_p99": 0.0112
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.101,
+      "disp_p99": 0.0162
+     }
+    ]
+   },
+   "m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9935,
+    "dom_agree": 0.9733,
+    "w_l1_mean": 0.0487,
+    "w_l1_p95": 0.1944,
+    "dom_diff_top": [
+     [
+      "spine_01→pelvis",
+      53
+     ],
+     [
+      "head→spine_03",
+      36
+     ],
+     [
+      "head→neck_01",
+      15
+     ],
+     [
+      "spine_02→spine_03",
+      7
+     ],
+     [
+      "head→upperarm_l",
+      7
+     ],
+     [
+      "head→upperarm_r",
+      6
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0262,
+      "disp_p99": 0.0041
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0835,
+      "disp_p99": 0.0104
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0232,
+      "disp_p99": 0.0044
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0284,
+      "disp_p99": 0.0046
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0694,
+      "disp_p99": 0.0081
+     }
+    ]
+   },
+   "l": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9901,
+    "dom_agree": 0.9567,
+    "w_l1_mean": 0.0844,
+    "w_l1_p95": 0.3538,
+    "dom_diff_top": [
+     [
+      "head→spine_03",
+      78
+     ],
+     [
+      "spine_01→pelvis",
+      50
+     ],
+     [
+      "head→neck_01",
+      18
+     ],
+     [
+      "cloth_shawl_R_1→upperarm_r",
+      13
+     ],
+     [
+      "neck_01→head",
+      11
+     ],
+     [
+      "spine_02→spine_01",
+      11
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.028,
+      "disp_p99": 0.0069
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0898,
+      "disp_p99": 0.0264
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0422,
+      "disp_p99": 0.0089
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0305,
+      "disp_p99": 0.008
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0743,
+      "disp_p99": 0.0135
+     }
+    ]
+   },
+   "fb_m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9926,
+    "dom_agree": 0.9726,
+    "w_l1_mean": 0.0463,
+    "w_l1_p95": 0.1952,
+    "dom_diff_top": [
+     [
+      "spine_01→pelvis",
+      53
+     ],
+     [
+      "head→spine_03",
+      36
+     ],
+     [
+      "head→neck_01",
+      13
+     ],
+     [
+      "neck_01→upperarm_l",
+      11
+     ],
+     [
+      "spine_02→spine_03",
+      9
+     ],
+     [
+      "neck_01→upperarm_r",
+      8
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0228,
+      "disp_p99": 0.005
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0748,
+      "disp_p99": 0.0129
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0208,
+      "disp_p99": 0.0048
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0248,
+      "disp_p99": 0.0057
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0612,
+      "disp_p99": 0.0098
+     }
+    ]
+   }
+  }
+ }
+}

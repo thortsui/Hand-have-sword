@@ -60,12 +60,39 @@ async function store(c, url, buf) { if (c) try { await c.put(url, new Response(b
 //   電腦不縮（記憶體夠）。網址 ?texcap=0 關掉、?texcap=1024 指定上限（測試用）。
 const UA = (globalThis.navigator && navigator.userAgent) || '';
 const QS = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(); } })();
-export const PHONE = QS.has('mobile') || /Android|iPhone|iPad|iPod|Mobile/i.test(UA) || (/Macintosh/.test(UA) && (globalThis.navigator && navigator.maxTouchPoints > 1));
+// V0.3.16 手機判斷加強（docs/experiments/MODEL_AUDIT_V0316.md 第 6 節 #3）：手機開「電腦版網站」時 UA 會變成桌機
+//   （Android → "X11; Linux x86_64"；iPhone／iPad → "Macintosh"），以前 Android 會被當成電腦、走 1.7 GB 的電腦高畫質 → 一定閃退。
+//   現在：UA 認得出來 → 手機；Macintosh＋多點觸控 → iPhone／iPad 的電腦版網站；
+//   有觸控（maxTouchPoints > 1 或 pointer:coarse）而且符合任一項 → 也當手機：螢幕小（短邊 ≤ 900、長邊 ≤ 1024 CSS px，電腦版網站模式不會改 screen）、
+//   主要指標只有手指（沒有任何精細指標＝沒有滑鼠／觸控板）、平台是 Linux ARM（Android）、navigator.deviceMemory ≤ 4 GB、userAgentData.mobile。
+//   觸控筆電（有觸控板＝有精細指標、螢幕大、記憶體 8 GB 以上）照舊當電腦。網址 ?mobile 強制手機、?desk=1 強制電腦（測試用）。
+const NAV = globalThis.navigator || {};
+const mq = q => { try { return !!(globalThis.matchMedia && matchMedia(q).matches); } catch (e) { return false; } };
+export const PHONE_WHY = (() => {
+  if (QS.get('desk') === '1') return '';
+  if (QS.has('mobile')) return '網址 ?mobile';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(UA)) return 'UA';
+  if (/Macintosh/.test(UA) && NAV.maxTouchPoints > 1) return 'Macintosh＋觸控（iPhone／iPad 電腦版網站）';
+  if (NAV.userAgentData && NAV.userAgentData.mobile === true) return 'userAgentData.mobile';
+  const touch = NAV.maxTouchPoints > 1 || mq('(pointer:coarse)');
+  if (!touch) return '';
+  let sw = 0, sh = 0; try { sw = Math.min(screen.width, screen.height); sh = Math.max(screen.width, screen.height); } catch (e) {}
+  if (sw > 0 && sw <= 900 && sh <= 1024) return `觸控＋小螢幕 ${sw}×${sh}`;
+  if (mq('(pointer:coarse)') && !mq('(any-pointer:fine)')) return '觸控＋沒有滑鼠／觸控板';
+  if (/Linux.*(arm|aarch)/i.test(NAV.platform || '')) return '觸控＋Linux ARM（' + NAV.platform + '）';
+  if (NAV.deviceMemory > 0 && NAV.deviceMemory <= 4) return `觸控＋記憶體 ${NAV.deviceMemory} GB`;
+  return '';
+})();
+export const PHONE = !!PHONE_WHY;
+if (PHONE && PHONE_WHY !== 'UA' && PHONE_WHY !== '網址 ?mobile') console.info('[畫質] 這台裝置當成手機（用手機的記憶體預算）：' + PHONE_WHY);
+// V0.3.16 KTX2 不能用時的退回上限（第 6 節 #1）：以前主角 1024、其他 512 → 模型 540～582 MB（接近 iOS 分頁上限）。
+//   現在主角 1024（開場特寫）、街道 512（整片背景）、其他人物 256（都在遠處）＋上傳後釋放解碼副本（下面「解碼副本」段落）→ 約 250 MB，跟 KTX2 版同一級。
+//   有 KTX2 的手機完全不受影響（不走這條）。
 export function texCap(key, lv = level()) {
   const q = QS.get('texcap');
   if (q !== null) { const n = +q; return n > 0 ? n : 0; }
   if (!PHONE || (lv !== 'high' && lv !== 'ultra')) return 0;
-  return key === 'chars/01-hero' ? 1024 : 512;
+  return key === 'chars/01-hero' ? 1024 : key.startsWith('street/') ? 512 : 256;
 }
 function imgInfo(d, mime) {   // 從檔頭讀寬高（不用解碼）；alpha＝PNG 有透明通道
   try {
@@ -147,6 +174,7 @@ async function libGet(url) {   // 解碼器檔：快取有就用，沒有就下�
 //   ① 有 KTX2 解碼器時自動接上（setKTX2Loader）
 //   ② 解析完把 parser 的快取和整個 .glb 的二進位內容放掉：chars.js 的人物快取會一直留著 gltf（含 gltf.parser），
 //      以前整個 .glb（主角 10～16 MB）會跟著一直留在記憶體裡。模型、動畫、貼圖都已經建好，放掉不影響
+//   ③ V0.3.16 一般貼圖（JPG／PNG／WebP）上傳到顯示卡之後，把解碼後的 ImageBitmap 放掉（下面「解碼副本」段落）
 let KTXL = null;
 function gltfPatch(GLTFLoader, k) {
   if (k) KTXL = k;
@@ -154,10 +182,101 @@ function gltfPatch(GLTFLoader, k) {
   const orig = P.parse;
   P.parse = function (data, path, onLoad, onError) {
     if (KTXL && !this.ktx2Loader) this.setKTX2Loader(KTXL);
+    if (IMG_ON && !this.__runeImg) { this.__runeImg = true; this.register(imgPlugin); }
     return orig.call(this, data, path, g => { try { const ps = g && g.parser; if (ps) { ps.cache && ps.cache.removeAll(); const b = ps.extensions && ps.extensions.KHR_binary_glTF; if (b) b.body = null; } } catch (e) {} onLoad(g); }, onError);
   };
 }
-import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m => gltfPatch(m.GLTFLoader, null)).catch(() => {});
+const GLTFP = import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m => gltfPatch(m.GLTFLoader, null)).catch(() => {});
+
+// ---------- V0.3.16 解碼副本：貼圖上傳到顯示卡後放掉 ImageBitmap（MODEL_AUDIT_V0316.md 第 6 節 #2）----------
+// three r170 的 GLTFLoader 用 ImageBitmapLoader 解碼貼圖，texture.image（＝source.data）會一直留著解碼後的 ImageBitmap（W×H×4），three 不會自己 close
+//   → 電腦高約 715 MB、手機中約 96 MB、手機 KTX2 不能用時約 217 MB 白白留在記憶體。
+// 做法（不改 three、不改 chars.js／town.js／glbmon.js）：
+//   ① GLTFLoader 外掛：每張圖（bufferView 內嵌的）記下「壓縮的原檔 Blob」（JPG／PNG／WebP，約解碼後的 1/10～1/40）和解碼選項。
+//   ② 攔 WebGL2 的 texSubImage2D／texImage2D：看到我們管的 ImageBitmap 上傳完 → 2 秒後 close()，source.data 換成只有寬高的替身（three 只讀寬高）。
+//      2 秒：同一張圖被複製成不同取樣設定（GLTFLoader 的 texture.clone()，cacheKey 不同＝另一個 GL 貼圖）通常同一幀就上傳完，不用重解。
+//   ③ 之後真的又要上傳（WebGL 畫面遺失後恢復、同一張圖換了取樣參數、第二個 renderer）：three 會拿替身去 texStorage2D（寬高正確，配好空間），
+//      texSubImage2D 收到替身就先跳過，從 Blob 重新解碼 → 用到這個 Source 的每個 Texture 都 needsUpdate → 下一幀補上傳（中間 1～2 幀那張是黑的，不會出錯）。
+//      texture.dispose()（town.js 換場景會 dispose 模型貼圖）：馬上先重解，下次畫到時直接上傳原圖，不會黑。
+//      一直沒上傳的（材質沒用到、物件一直沒進畫面）30 秒後也放。
+//   ④ 同一個 Source 被多個材質／多個 Texture 共用：一份 Blob、一份狀態，不會重複放、不會放了又被別人用到原本的 ImageBitmap。
+//   ⑤ 保險：同一張圖 60 秒內被拿替身去上傳 4 次就不再放（不讓某種用法變成一直重解、一直閃）；解碼失敗就保留替身、console 留一筆。
+//   只管 ImageBitmap（Safari 16 以下、Firefox 97 以下 three 用 <img>，不動）；KTX2 照舊（上面 KTX2 段落自己放）。
+//   網址 ?imgfree=0 關掉（對照測試用）。統計：globalThis.__runeImg()（還留著的解碼副本 MB、已放掉的張數、重解次數）。
+const IMG_ON = typeof createImageBitmap === 'function' && typeof ImageBitmap !== 'undefined' && typeof WebGL2RenderingContext !== 'undefined' && typeof WeakRef === 'function';
+const IMG_FREE = IMG_ON && QS.get('imgfree') !== '0';   // ?imgfree=0：照樣統計（看得到舊行為留了多少），只是不放
+const IMG_BMP = new WeakMap();   // ImageBitmap → rec
+const IMG_ST = { live: 0, liveN: 0, freed: 0, freedMB: 0, rehyd: 0, fail: 0, all: 0 };
+const imgFin = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(b => { IMG_ST.live -= b; IMG_ST.liveN--; }) : null;
+function imgTrack(rec, bmp) { const b = bmp.width * bmp.height * 4; IMG_BMP.set(bmp, rec); rec.bytes = b; IMG_ST.live += b; IMG_ST.liveN++; if (imgFin) { rec.tok = {}; imgFin.register(bmp, b, rec.tok); }
+  imgLater(rec, IMG_IDLE); }
+// 什麼時候放：上傳完 2 秒；一直沒上傳（材質沒用到、物件一直沒進畫面）30 秒。之後真的要用 → 走替身＋重解（那張貼圖 1～2 幀是黑的）
+const IMG_AFTER = 2000, IMG_IDLE = 30000;
+function imgLater(rec, ms) { if (!IMG_FREE || rec.keep) return; if (rec.t) clearTimeout(rec.t); rec.t = setTimeout(imgClose, ms, rec); }
+const recOf = src => { const d = src && src.data; return d ? (d.__runeStub || IMG_BMP.get(d) || null) : null; };
+function imgUntrack(rec) { IMG_ST.live -= rec.bytes; IMG_ST.liveN--; if (imgFin && rec.tok) imgFin.unregister(rec.tok); rec.tok = null; }
+const IMG_RECS = [];   // 除錯用（WeakRef，不留住東西）：__runeImg(true) 列出還留著解碼副本的圖
+globalThis.__runeImg = (list) => ({ ...(list ? { live: IMG_RECS.map(w => w.deref()).filter(r => r && IMG_BMP.get(r.src.data) === r).map(r => r.name + ' ' + r.stub.width + 'x' + r.stub.height + (r.keep ? ' 不再放' : '') + ' 替身' + (r.hits ? r.hits.length : 0) + (r.up ? ' 已上傳' : ' 沒上傳過')) } : {}), on: IMG_FREE, liveMB: +(IMG_ST.live / 2 ** 20).toFixed(1), liveN: IMG_ST.liveN, freed: IMG_ST.freed, freedMB: +(IMG_ST.freedMB / 2 ** 20).toFixed(1), rehydrate: IMG_ST.rehyd, fail: IMG_ST.fail, all: IMG_ST.all });
+function imgClose(rec) {
+  rec.t = 0;
+  const bmp = rec.src.data;
+  if (rec.keep || rec.busy || !bmp || IMG_BMP.get(bmp) !== rec) return;
+  rec.src.data = rec.stub; imgUntrack(rec); IMG_ST.freed++; IMG_ST.freedMB += rec.bytes;
+  try { bmp.close(); } catch (e) {}
+}
+// 用到這個 Source 的所有 Texture（GLTFLoader 的原本那個＋所有 clone）：重解後要逐一 needsUpdate（three 看的是 texture.version，只動 source.version 不會重新上傳）
+const texOf = src => src.__runeTex || (src.__runeTex = []);
+// texture.dispose()（例如 town.js 換場景時把模型的貼圖 dispose）＝顯示卡那份刪了，下次用到要重新上傳：
+//   解碼副本已經放掉 → 先從 Blob 重解（不算「被拿去上傳」），等它下次被畫到時直接上傳原圖，不會黑；還留著 → 改成 30 秒沒用到才放
+function onTexDispose(e) { const rec = recOf(e.target && e.target.source); if (!rec || !IMG_FREE) return;
+  if (rec.src.data === rec.stub) imgRehydrate(rec, false); else { rec.up = false; imgLater(rec, IMG_IDLE); } }
+function texAdd(t) { const L = texOf(t.source); if (L.some(w => w.deref() === t)) return; L.push(new WeakRef(t)); t.addEventListener('dispose', onTexDispose); }
+function imgRehydrate(rec, hit = true) {
+  if (rec.busy) return; rec.busy = true; IMG_ST.rehyd++;
+  if (hit) {   // 替身被拿去上傳（會黑 1～2 幀）：60 秒內第 4 次就不再放這張（避免某種用法變成一直重解、一直閃）
+    const now = Date.now(); rec.hits = (rec.hits || []).filter(t => now - t < 60000); rec.hits.push(now); rec.n++;
+    if (rec.hits.length >= 4) rec.keep = true;
+  }
+  createImageBitmap(rec.blob, rec.opt).then(bmp => { rec.busy = false; imgTrack(rec, bmp); rec.src.data = bmp;
+    const L = texOf(rec.src); for (let i = L.length - 1; i >= 0; i--) { const t = L[i].deref(); if (!t || t.source !== rec.src) L.splice(i, 1); else t.needsUpdate = true; } },
+    e => { rec.busy = false; IMG_ST.fail++; console.warn('貼圖重新解碼失敗（這張會是黑的）', rec.name, e); });
+}
+function imgPlugin(parser) {
+  const orig = parser.loadImageSource;
+  parser.loadImageSource = function (si, loader) {
+    const fresh = this.sourceCache[si] === undefined, p = orig.call(this, si, loader), def = (this.json.images || [])[si];
+    if (!fresh || !loader || loader.isImageBitmapLoader !== true || !def || def.bufferView === undefined) return p;
+    const opt = Object.assign({}, loader.options, { colorSpaceConversion: 'none' });   // 跟 ImageBitmapLoader.load 一樣的解碼選項
+    return Promise.all([p, this.getDependency('bufferView', def.bufferView)]).then(([tex, bv]) => {
+      const bmp = tex && tex.source && tex.source.data;
+      if (!(bmp instanceof ImageBitmap)) return tex;
+      const rec = { src: tex.source, blob: new Blob([bv], { type: def.mimeType || 'image/png' }), opt, stub: { width: bmp.width, height: bmp.height, __runeStub: null }, name: def.name || tex.name || '', n: 0, t: 0, busy: false, keep: false, bytes: 0 };
+      rec.stub.__runeStub = rec; IMG_ST.all++; if (IMG_RECS.length < 4000) IMG_RECS.push(new WeakRef(rec));
+      texAdd(tex);
+      imgTrack(rec, bmp);
+      return tex;
+    }, () => p);
+  };
+  return { name: 'RUNE_img_free' };
+}
+// Texture.clone()／copy() 會共用 Source：記下來（GLTFLoader 同一張圖不同取樣設定、遊戲自己 clone 材質貼圖都會走這裡）
+const THREEP = IMG_ON ? import('three').then(T => { const TP = T.Texture.prototype; if (TP.__runeCopy) return; TP.__runeCopy = true; const oc = TP.copy;
+  TP.copy = function (src) { const r = oc.call(this, src); try { const d = this.source && this.source.data; if (d && (d instanceof ImageBitmap || d.__runeStub)) texAdd(this); } catch (e) {} return r; }; }).catch(() => {}) : Promise.resolve();
+if (IMG_ON) {
+  const GP = WebGL2RenderingContext.prototype;
+  for (const fn of ['texSubImage2D', 'texImage2D']) {
+    const o = GP[fn];
+    GP[fn] = function (...a) {
+      const s = a[a.length - 1];
+      if (s && typeof s === 'object') {
+        if (s.__runeStub) { imgRehydrate(s.__runeStub); return; }   // 替身：先跳過（空間已經用正確寬高配好），重新解碼後 needsUpdate 再補
+        const rec = s instanceof ImageBitmap ? IMG_BMP.get(s) : null;
+        if (rec) { const r = o.apply(this, a); rec.up = true; imgLater(rec, IMG_AFTER); return r; }
+      }
+      return o.apply(this, a);
+    };
+  }
+}
 let ktxP = null;
 export function ktxReady() {
   if (!ktxP) ktxP = (async () => {
@@ -183,13 +302,21 @@ export function ktxReady() {
   return ktxP.then(k => !!k);
 }
 
+// V0.3.16：手機高／極高 KTX2 不能用 → 退回原檔＋縮圖，console 留一行說明（只留一次）
+let ktxNoted = false;
+function ktxNote(key, lv) {
+  if (ktxNoted || !PHONE) return; ktxNoted = true;
+  const why = '[畫質] 手機「' + LEVEL_NAME[lv] + '」：KTX2 壓縮貼圖不能用，改用原檔＋縮小貼圖（主角 ' + texCap('chars/01-hero', lv) + '、街道 ' + texCap('street/street', lv) + '、其他人物 ' + texCap('chars/03-fiancee', lv) + '），上傳後放掉解碼副本，模型約 250 MB（以前 540～582 MB）';
+  console.warn(why); globalThis.__runeKtxFallback = why;
+}
+
 let capQ = Promise.resolve();   // 縮圖排隊：一次只處理一個模型（同時 7 個人物＋街道一起縮會把記憶體尖峰疊起來）
 const capOnce = (buf, cap) => { const p = capQ.then(() => capGlb(buf, cap)); capQ = p.catch(() => {}); return p; };
 
 // 遊戲載模型都走這裡：快取有就直接用；沒有就下載、順手存起來（低那一級第一次載入後也不用再下載）
 //   V0.3.14 手機的高／極高：先找縮好貼圖的版本（&tc=）；沒有就拿原檔縮一次、存起來
 export async function getGlb(key, lv = level()) {
-  await ready;
+  await ready; await GLTFP; await THREEP;   // GLTFLoader 的修補（KTX2、放掉解碼副本）先裝好再交給呼叫端 parse
   let f = pick(key, lv);
   if (f.k === 'hk' || f.k === 'uk') {   // KTX2 版：解碼器準備好才用；不行就退回原檔（＋手機縮圖）
     if (await ktxReady()) { const c = await cacheOpen(); if (c) try { const h = await c.match(f.url); if (h) return await h.arrayBuffer(); } catch (e) {}
@@ -197,6 +324,7 @@ export async function getGlb(key, lv = level()) {
     f = pick(key, lv, true);
   }
   const { url } = f, c = await cacheOpen(), cap = texCap(key, lv), curl = cap ? url + (url.includes('?') ? '&' : '?') + 'tc=' + cap : url;
+  if (cap && PHONE && !ktxWant() && QS.get('texcap') === null) ktxNote(key, lv);   // 只有真的走退回路徑（KTX2 壞了／?ktx=0）才說明；怪物沒有 KTX2 版，不算
   if (c && cap) try { const h = await c.match(curl); if (h) return await h.arrayBuffer(); } catch (e) {}
   let buf = null;
   if (c) try { const h = await c.match(url); if (h) buf = await h.arrayBuffer(); } catch (e) {}
@@ -248,7 +376,10 @@ export async function download(lv, onProg, signal) {
 export async function prune() {
   await ready;
   const c = await cacheOpen(); if (!c || !Object.keys(MAN).length) return;
-  const ok = new Set();
-  for (const ent of Object.values(MAN)) for (const k of Object.keys(ent)) ok.add(BASE + ent[k][0] + '?h=' + ent[k][2]);
-  try { for (const r of await c.keys()) if (!ok.has(r.url.replace(/&tc=\d+$/, '')) && !KTX_FILES.includes(r.url)) await c.delete(r); } catch (e) {}   // &tc＝手機縮好貼圖的版本，原檔還在清單上就留著
+  const ok = new Map();   // 網址 → key
+  for (const [key, ent] of Object.entries(MAN)) for (const k of Object.keys(ent)) ok.set(BASE + ent[k][0] + '?h=' + ent[k][2], key);
+  // &tc＝手機縮好貼圖的版本：原檔還在清單上、而且上限跟現在的 texCap 一樣才留（V0.3.16 人物上限 512 → 256，舊的那份刪掉）
+  try { for (const r of await c.keys()) { const m = /&tc=(\d+)$/.exec(r.url), base = r.url.replace(/&tc=\d+$/, '');
+    if (KTX_FILES.includes(r.url)) continue;
+    if (!ok.has(base) || (m && +m[1] !== texCap(ok.get(base), 'high'))) await c.delete(r); } } catch (e) {}
 }

@@ -1,0 +1,3116 @@
+{
+ "13-guard": {
+  "files": {
+   "h": {
+    "file": "assets/models/chars/13-guard.glb",
+    "size": 5950864,
+    "nJ": 77,
+    "nV": 27330,
+    "nPrim": 38,
+    "height": 2.0648,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.0943040251731873e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 156,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       84
+      ],
+      [
+       "spine_03",
+       72
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_sword/M_steel.001",
+       56
+      ],
+      [
+       "guard13_spear/M_steel.001",
+       48
+      ],
+      [
+       "guard13_sword/M_leather.001",
+       28
+      ],
+      [
+       "guard13_spear/M_wood.001",
+       24
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.031,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.626,
+      "min_r": 0.082,
+      "n_bad_e": 1,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "cloth_cloak_R_1",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.718,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.75,
+      "p999": 2.15,
+      "bad_worst": 3.138,
+      "bad_worst_edge": [
+       8360,
+       8934
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "cloth_cloak_R_1",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.011,
+       0.0035
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 5.939,
+      "min_r": 0.08,
+      "n_bad_e": 141,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        78
+       ],
+       [
+        "cloth_cloak_R_1",
+        23
+       ],
+       [
+        "cloth_cloak_R_2",
+        14
+       ],
+       [
+        "spine_02",
+        10
+       ],
+       [
+        "lowerarm_r",
+        9
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        66
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        60
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        44
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        32
+       ],
+       [
+        "guard13_breastplate/M_steel.001",
+        18
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 2.848,
+      "rigid_prim": "guard13_breastplate/M_steel.001",
+      "worst_t": 2.25,
+      "p999": 3.312,
+      "bad_worst": 12.577,
+      "bad_worst_edge": [
+       24832,
+       24835
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_pauldron_r/M_steel.001",
+      "bad_worst_len": [
+       0.0081,
+       0.0006
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.58,
+      "min_r": 0.082,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "lowerarm_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.716,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.0,
+      "p999": 2.156,
+      "bad_worst": 5.281,
+      "bad_worst_edge": [
+       10386,
+       10408
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_gambeson/M_gambeson.001",
+      "bad_worst_len": [
+       0.0237,
+       0.0045
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 7.143,
+      "min_r": 0.096,
+      "n_bad_e": 108,
+      "bad_bones": [
+       [
+        "calf_r",
+        31
+       ],
+       [
+        "calf_l",
+        22
+       ],
+       [
+        "thigh_l",
+        8
+       ],
+       [
+        "cloth_tunic_back_R_2",
+        8
+       ],
+       [
+        "cloth_tunic_back_L_2",
+        8
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        41
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        36
+       ],
+       [
+        "guard13_knee_r/M_leather.001",
+        20
+       ],
+       [
+        "guard13_trousers/M_trousers.001",
+        13
+       ],
+       [
+        "guard13_knee_l/M_leather.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 2.999,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.0,
+      "p999": 2.363,
+      "bad_worst": 10.43,
+      "bad_worst_edge": [
+       26802,
+       26936
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "guard13_trousers/M_trousers.001",
+      "bad_worst_len": [
+       0.0284,
+       0.0027
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 6.051,
+      "min_r": 0.082,
+      "n_bad_e": 78,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        70
+       ],
+       [
+        "cloth_cloak_R_1",
+        25
+       ],
+       [
+        "cloth_cloak_R_2",
+        14
+       ],
+       [
+        "lowerarm_r",
+        10
+       ],
+       [
+        "clavicle_r",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_pauldron_r/M_steel.001",
+        56
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        47
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        29
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 1.728,
+      "rigid_prim": "guard13_pauldron_r/M_steel.001",
+      "worst_t": 2.0,
+      "p999": 2.736,
+      "bad_worst": 7.46,
+      "bad_worst_edge": [
+       25180,
+       25182
+      ],
+      "bad_worst_t": 0.833,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_pauldron_r/M_steel.001",
+      "bad_worst_len": [
+       0.0103,
+       0.0014
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 20.3,
+    "level": "h"
+   },
+   "u": {
+    "file": "assets/models/chars/13-guard_u.glb",
+    "size": 9302288,
+    "nJ": 77,
+    "nV": 81589,
+    "nPrim": 38,
+    "height": 2.0652,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.3783574104309082e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 413,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       236
+      ],
+      [
+       "spine_03",
+       177
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_sword/M_steel.001",
+       150
+      ],
+      [
+       "guard13_spear/M_steel.001",
+       126
+      ],
+      [
+       "guard13_sword/M_leather.001",
+       86
+      ],
+      [
+       "guard13_spear/M_wood.001",
+       51
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0324,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.615,
+      "min_r": 0.072,
+      "n_bad_e": 13,
+      "bad_bones": [
+       [
+        "cloth_cloak_R_1",
+        17
+       ],
+       [
+        "upperarm_r",
+        5
+       ],
+       [
+        "cloth_cloak_L_1",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        26
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.018,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.798,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.75,
+      "p999": 2.131,
+      "bad_worst": 9.098,
+      "bad_worst_edge": [
+       29198,
+       31367
+      ],
+      "bad_worst_t": 2.0,
+      "bad_worst_bones": [
+       "cloth_cloak_R_1",
+       "cloth_cloak_R_1"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.0056,
+       0.0006
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 5.508,
+      "min_r": 0.045,
+      "n_bad_e": 660,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        317
+       ],
+       [
+        "cloth_cloak_R_1",
+        92
+       ],
+       [
+        "spine_03",
+        38
+       ],
+       [
+        "lowerarm_r",
+        35
+       ],
+       [
+        "spine_02",
+        29
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        363
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        182
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        93
+       ],
+       [
+        "guard13_breastplate/M_steel.001",
+        49
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        45
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 3.361,
+      "rigid_prim": "guard13_breastplate/M_steel.001",
+      "worst_t": 0.75,
+      "p999": 4.099,
+      "bad_worst": 22.174,
+      "bad_worst_edge": [
+       30687,
+       31155
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.0159,
+       0.0007
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.626,
+      "min_r": 0.072,
+      "n_bad_e": 14,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        7
+       ],
+       [
+        "cloth_cloak_R_1",
+        7
+       ],
+       [
+        "upperarm_r",
+        5
+       ],
+       [
+        "cloth_cloak_L_1",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        12
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        11
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.796,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.5,
+      "p999": 2.144,
+      "bad_worst": 4.205,
+      "bad_worst_edge": [
+       35710,
+       38650
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_gambeson/M_gambeson.001",
+      "bad_worst_len": [
+       0.0118,
+       0.0028
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 9.143,
+      "min_r": 0.087,
+      "n_bad_e": 347,
+      "bad_bones": [
+       [
+        "calf_l",
+        29
+       ],
+       [
+        "calf_r",
+        28
+       ],
+       [
+        "cloth_tunic_front_L_3",
+        28
+       ],
+       [
+        "cloth_cloak_R_1",
+        24
+       ],
+       [
+        "thigh_l",
+        24
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        112
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        106
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        43
+       ],
+       [
+        "guard13_knee_l/M_steel.001",
+        35
+       ],
+       [
+        "guard13_trousers/M_trousers.001",
+        35
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 3.271,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.0,
+      "p999": 2.505,
+      "bad_worst": 11.551,
+      "bad_worst_edge": [
+       80063,
+       80628
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "guard13_trousers/M_trousers.001",
+      "bad_worst_len": [
+       0.0136,
+       0.0012
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 5.447,
+      "min_r": 0.072,
+      "n_bad_e": 416,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        311
+       ],
+       [
+        "cloth_cloak_R_1",
+        91
+       ],
+       [
+        "lowerarm_r",
+        37
+       ],
+       [
+        "spine_03",
+        23
+       ],
+       [
+        "neck_01",
+        14
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        338
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        95
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        54
+       ],
+       [
+        "guard13_mail/M_mail.001",
+        8
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 1.694,
+      "rigid_prim": "guard13_pauldron_r/M_steel.001",
+      "worst_t": 2.0,
+      "p999": 3.698,
+      "bad_worst": 13.412,
+      "bad_worst_edge": [
+       28337,
+       32323
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.0159,
+       0.0012
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 63.2,
+    "level": "u"
+   },
+   "hk": {
+    "file": "assets/models/chars/13-guard_k.glb",
+    "size": 8761416,
+    "nJ": 77,
+    "nV": 27330,
+    "nPrim": 38,
+    "height": 2.0648,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.0943040251731873e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 156,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       84
+      ],
+      [
+       "spine_03",
+       72
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_sword/M_steel.001",
+       56
+      ],
+      [
+       "guard13_spear/M_steel.001",
+       48
+      ],
+      [
+       "guard13_sword/M_leather.001",
+       28
+      ],
+      [
+       "guard13_spear/M_wood.001",
+       24
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.031,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.626,
+      "min_r": 0.082,
+      "n_bad_e": 1,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "cloth_cloak_R_1",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.718,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.75,
+      "p999": 2.15,
+      "bad_worst": 3.138,
+      "bad_worst_edge": [
+       8360,
+       8934
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "cloth_cloak_R_1",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.011,
+       0.0035
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 5.939,
+      "min_r": 0.08,
+      "n_bad_e": 141,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        78
+       ],
+       [
+        "cloth_cloak_R_1",
+        23
+       ],
+       [
+        "cloth_cloak_R_2",
+        14
+       ],
+       [
+        "spine_02",
+        10
+       ],
+       [
+        "lowerarm_r",
+        9
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        66
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        60
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        44
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        32
+       ],
+       [
+        "guard13_breastplate/M_steel.001",
+        18
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 2.848,
+      "rigid_prim": "guard13_breastplate/M_steel.001",
+      "worst_t": 2.25,
+      "p999": 3.312,
+      "bad_worst": 12.577,
+      "bad_worst_edge": [
+       24832,
+       24835
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_pauldron_r/M_steel.001",
+      "bad_worst_len": [
+       0.0081,
+       0.0006
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.58,
+      "min_r": 0.082,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "lowerarm_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.716,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.0,
+      "p999": 2.156,
+      "bad_worst": 5.281,
+      "bad_worst_edge": [
+       10386,
+       10408
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_gambeson/M_gambeson.001",
+      "bad_worst_len": [
+       0.0237,
+       0.0045
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 7.143,
+      "min_r": 0.096,
+      "n_bad_e": 108,
+      "bad_bones": [
+       [
+        "calf_r",
+        31
+       ],
+       [
+        "calf_l",
+        22
+       ],
+       [
+        "thigh_l",
+        8
+       ],
+       [
+        "cloth_tunic_back_R_2",
+        8
+       ],
+       [
+        "cloth_tunic_back_L_2",
+        8
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        41
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        36
+       ],
+       [
+        "guard13_knee_r/M_leather.001",
+        20
+       ],
+       [
+        "guard13_trousers/M_trousers.001",
+        13
+       ],
+       [
+        "guard13_knee_l/M_leather.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 2.999,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.0,
+      "p999": 2.363,
+      "bad_worst": 10.43,
+      "bad_worst_edge": [
+       26802,
+       26936
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "guard13_trousers/M_trousers.001",
+      "bad_worst_len": [
+       0.0284,
+       0.0027
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 6.051,
+      "min_r": 0.082,
+      "n_bad_e": 78,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        70
+       ],
+       [
+        "cloth_cloak_R_1",
+        25
+       ],
+       [
+        "cloth_cloak_R_2",
+        14
+       ],
+       [
+        "lowerarm_r",
+        10
+       ],
+       [
+        "clavicle_r",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_pauldron_r/M_steel.001",
+        56
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        47
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        29
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 1.728,
+      "rigid_prim": "guard13_pauldron_r/M_steel.001",
+      "worst_t": 2.0,
+      "p999": 2.736,
+      "bad_worst": 7.46,
+      "bad_worst_edge": [
+       25180,
+       25182
+      ],
+      "bad_worst_t": 0.833,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_pauldron_r/M_steel.001",
+      "bad_worst_len": [
+       0.0103,
+       0.0014
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 20.9,
+    "level": "hk"
+   },
+   "uk": {
+    "file": "assets/models/chars/13-guard_uk.glb",
+    "size": 12112736,
+    "nJ": 77,
+    "nV": 81589,
+    "nPrim": 38,
+    "height": 2.0652,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.3783574104309082e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 413,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       236
+      ],
+      [
+       "spine_03",
+       177
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_sword/M_steel.001",
+       150
+      ],
+      [
+       "guard13_spear/M_steel.001",
+       126
+      ],
+      [
+       "guard13_sword/M_leather.001",
+       86
+      ],
+      [
+       "guard13_spear/M_wood.001",
+       51
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0324,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.615,
+      "min_r": 0.072,
+      "n_bad_e": 13,
+      "bad_bones": [
+       [
+        "cloth_cloak_R_1",
+        17
+       ],
+       [
+        "upperarm_r",
+        5
+       ],
+       [
+        "cloth_cloak_L_1",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        26
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.018,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.798,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.75,
+      "p999": 2.131,
+      "bad_worst": 9.098,
+      "bad_worst_edge": [
+       29198,
+       31367
+      ],
+      "bad_worst_t": 2.0,
+      "bad_worst_bones": [
+       "cloth_cloak_R_1",
+       "cloth_cloak_R_1"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.0056,
+       0.0006
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 5.508,
+      "min_r": 0.045,
+      "n_bad_e": 660,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        317
+       ],
+       [
+        "cloth_cloak_R_1",
+        92
+       ],
+       [
+        "spine_03",
+        38
+       ],
+       [
+        "lowerarm_r",
+        35
+       ],
+       [
+        "spine_02",
+        29
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        363
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        182
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        93
+       ],
+       [
+        "guard13_breastplate/M_steel.001",
+        49
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        45
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 3.361,
+      "rigid_prim": "guard13_breastplate/M_steel.001",
+      "worst_t": 0.75,
+      "p999": 4.099,
+      "bad_worst": 22.174,
+      "bad_worst_edge": [
+       30687,
+       31155
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.0159,
+       0.0007
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.626,
+      "min_r": 0.072,
+      "n_bad_e": 14,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        7
+       ],
+       [
+        "cloth_cloak_R_1",
+        7
+       ],
+       [
+        "upperarm_r",
+        5
+       ],
+       [
+        "cloth_cloak_L_1",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        12
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        11
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.796,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.5,
+      "p999": 2.144,
+      "bad_worst": 4.205,
+      "bad_worst_edge": [
+       35710,
+       38650
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_gambeson/M_gambeson.001",
+      "bad_worst_len": [
+       0.0118,
+       0.0028
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 9.143,
+      "min_r": 0.087,
+      "n_bad_e": 347,
+      "bad_bones": [
+       [
+        "calf_l",
+        29
+       ],
+       [
+        "calf_r",
+        28
+       ],
+       [
+        "cloth_tunic_front_L_3",
+        28
+       ],
+       [
+        "cloth_cloak_R_1",
+        24
+       ],
+       [
+        "thigh_l",
+        24
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        112
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        106
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        43
+       ],
+       [
+        "guard13_knee_l/M_steel.001",
+        35
+       ],
+       [
+        "guard13_trousers/M_trousers.001",
+        35
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 3.271,
+      "rigid_prim": "guard13_knee_l/M_steel.001",
+      "worst_t": 0.0,
+      "p999": 2.505,
+      "bad_worst": 11.551,
+      "bad_worst_edge": [
+       80063,
+       80628
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "guard13_trousers/M_trousers.001",
+      "bad_worst_len": [
+       0.0136,
+       0.0012
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 5.447,
+      "min_r": 0.072,
+      "n_bad_e": 416,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        311
+       ],
+       [
+        "cloth_cloak_R_1",
+        91
+       ],
+       [
+        "lowerarm_r",
+        37
+       ],
+       [
+        "spine_03",
+        23
+       ],
+       [
+        "neck_01",
+        14
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        338
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        95
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        54
+       ],
+       [
+        "guard13_mail/M_mail.001",
+        8
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 1.694,
+      "rigid_prim": "guard13_pauldron_r/M_steel.001",
+      "worst_t": 2.0,
+      "p999": 3.698,
+      "bad_worst": 13.412,
+      "bad_worst_edge": [
+       28337,
+       32323
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "guard13_cloak/M_cloak.001",
+      "bad_worst_len": [
+       0.0159,
+       0.0012
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 63.3,
+    "level": "uk"
+   },
+   "m": {
+    "file": "assets/models/chars/13-guard_toon_m.glb",
+    "size": 1219060,
+    "nJ": 77,
+    "nV": 15506,
+    "nPrim": 1,
+    "height": 2.0647,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 156,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       84
+      ],
+      [
+       "spine_03",
+       72
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_baldric/M_toon",
+       156
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0903,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.74,
+      "min_r": 0.487,
+      "n_bad_e": 1,
+      "bad_bones": [
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 1.744,
+      "bad_worst": 3.74,
+      "bad_worst_edge": [
+       12540,
+       12542
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0017,
+       0.0064
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 4.543,
+      "min_r": 0.143,
+      "n_bad_e": 56,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        47
+       ],
+       [
+        "cloth_cloak_R_1",
+        15
+       ],
+       [
+        "spine_03",
+        13
+       ],
+       [
+        "lowerarm_r",
+        5
+       ],
+       [
+        "neck_01",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        104
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.02,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 3.052,
+      "bad_worst": 4.543,
+      "bad_worst_edge": [
+       12540,
+       12542
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0017,
+       0.0078
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.72,
+      "min_r": 0.19,
+      "n_bad_e": 3,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "lowerarm_r",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.02,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.5,
+      "p999": 1.694,
+      "bad_worst": 5.252,
+      "bad_worst_edge": [
+       7248,
+       7270
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0237,
+       0.0045
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 9.676,
+      "min_r": 0.396,
+      "n_bad_e": 23,
+      "bad_bones": [
+       [
+        "thigh_r",
+        15
+       ],
+       [
+        "thigh_l",
+        6
+       ],
+       [
+        "spine_03",
+        4
+       ],
+       [
+        "calf_l",
+        4
+       ],
+       [
+        "upperarm_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        45
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.025,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.289,
+      "p999": 1.897,
+      "bad_worst": 9.676,
+      "bad_worst_edge": [
+       12540,
+       12542
+      ],
+      "bad_worst_t": 0.289,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0017,
+       0.0165
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 4.617,
+      "min_r": 0.202,
+      "n_bad_e": 46,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        39
+       ],
+       [
+        "cloth_cloak_R_1",
+        15
+       ],
+       [
+        "clavicle_r",
+        9
+       ],
+       [
+        "lowerarm_r",
+        7
+       ],
+       [
+        "spine_03",
+        6
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        84
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.028,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.333,
+      "p999": 2.749,
+      "bad_worst": 4.958,
+      "bad_worst_edge": [
+       13387,
+       13389
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "clavicle_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0234,
+       0.0047
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 12.1,
+    "level": "m"
+   },
+   "l": {
+    "file": "assets/models/chars/13-guard_toon_l.glb",
+    "size": 988780,
+    "nJ": 77,
+    "nV": 12503,
+    "nPrim": 1,
+    "height": 2.062,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 113,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       69
+      ],
+      [
+       "spine_03",
+       44
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_baldric/M_toon",
+       113
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 2,
+     "iso_bones": [
+      [
+       "cloth_tunic_front_R_2",
+       1
+      ],
+      [
+       "cloth_tunic_front_L_2",
+       1
+      ]
+     ],
+     "iso_prims": [
+      [
+       "guard13_baldric/M_toon",
+       2
+      ]
+     ]
+    },
+    "torso_r": 0.0907,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.318,
+      "min_r": 0.37,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "hand_l",
+        1
+       ],
+       [
+        "thumb_02_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 1.528,
+      "bad_worst": 2.706,
+      "bad_worst_edge": [
+       7118,
+       7188
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "hand_l",
+       "thumb_02_l"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0074,
+       0.0027
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.721,
+      "min_r": 0.163,
+      "n_bad_e": 30,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        35
+       ],
+       [
+        "cloth_cloak_R_1",
+        6
+       ],
+       [
+        "clavicle_r",
+        5
+       ],
+       [
+        "spine_03",
+        5
+       ],
+       [
+        "cloth_cloak_L_1",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        58
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.022,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 2.771,
+      "bad_worst": 3.431,
+      "bad_worst_edge": [
+       6300,
+       6301
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0215,
+       0.0063
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 2.308,
+      "min_r": 0.279,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        4
+       ],
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thumb_02_l",
+        1
+       ],
+       [
+        "hand_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        8
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.02,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.5,
+      "p999": 1.697,
+      "bad_worst": 3.583,
+      "bad_worst_edge": [
+       6326,
+       6329
+      ],
+      "bad_worst_t": 2.5,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0165,
+       0.0046
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 5.328,
+      "min_r": 0.368,
+      "n_bad_e": 15,
+      "bad_bones": [
+       [
+        "thigh_r",
+        11
+       ],
+       [
+        "thigh_l",
+        4
+       ],
+       [
+        "calf_l",
+        4
+       ],
+       [
+        "cloth_cloak_L_1",
+        2
+       ],
+       [
+        "calf_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        28
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.025,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.289,
+      "p999": 1.8,
+      "bad_worst": 5.328,
+      "bad_worst_edge": [
+       10357,
+       10359
+      ],
+      "bad_worst_t": 0.289,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0034,
+       0.0182
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 2.781,
+      "min_r": 0.203,
+      "n_bad_e": 30,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        32
+       ],
+       [
+        "clavicle_r",
+        9
+       ],
+       [
+        "cloth_cloak_R_1",
+        7
+       ],
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "lowerarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_baldric/M_toon",
+        54
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.029,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.333,
+      "p999": 2.765,
+      "bad_worst": 4.933,
+      "bad_worst_edge": [
+       10995,
+       11000
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "clavicle_r"
+      ],
+      "bad_worst_prim": "guard13_baldric/M_toon",
+      "bad_worst_len": [
+       0.0234,
+       0.0047
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 9.2,
+    "level": "l"
+   },
+   "fb_m": {
+    "file": "assets/models/chars/13-guard_m.glb",
+    "size": 3578736,
+    "nJ": 77,
+    "nV": 15272,
+    "nPrim": 38,
+    "height": 2.0647,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.0849907994270325e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 156,
+     "far_max": 0.302,
+     "far_bones": [
+      [
+       "pelvis",
+       84
+      ],
+      [
+       "spine_03",
+       72
+      ]
+     ],
+     "far_prims": [
+      [
+       "guard13_sword/M_steel.001",
+       56
+      ],
+      [
+       "guard13_spear/M_steel.001",
+       48
+      ],
+      [
+       "guard13_sword/M_leather.001",
+       28
+      ],
+      [
+       "guard13_spear/M_wood.001",
+       24
+      ]
+     ],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0314,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.759,
+      "min_r": 0.459,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "spine_03",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        2
+       ],
+       [
+        "guard13_knee_r/M_leather.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.014,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.579,
+      "rigid_prim": "guard13_pauldron_r/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 1.676,
+      "bad_worst": 3.759,
+      "bad_worst_edge": [
+       12337,
+       12339
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_knee_r/M_leather.001",
+      "bad_worst_len": [
+       0.0017,
+       0.0064
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 4.568,
+      "min_r": 0.135,
+      "n_bad_e": 67,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        52
+       ],
+       [
+        "cloth_cloak_R_1",
+        16
+       ],
+       [
+        "spine_03",
+        13
+       ],
+       [
+        "lowerarm_r",
+        5
+       ],
+       [
+        "cloth_tunic_back_R_3",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_pauldron_r/M_steel.001",
+        37
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        34
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        33
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        12
+       ],
+       [
+        "guard13_breastplate/M_steel.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 1.31,
+      "rigid_prim": "guard13_pauldron_l/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 2.757,
+      "bad_worst": 4.568,
+      "bad_worst_edge": [
+       12337,
+       12339
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_knee_r/M_leather.001",
+      "bad_worst_len": [
+       0.0017,
+       0.0078
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 231,
+      "max_r": 3.739,
+      "min_r": 0.189,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "spine_03",
+        2
+       ],
+       [
+        "lowerarm_r",
+        2
+       ],
+       [
+        "upperarm_r",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        4
+       ],
+       [
+        "guard13_cloak/M_cloak.001",
+        2
+       ],
+       [
+        "guard13_knee_r/M_leather.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.014,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.556,
+      "rigid_prim": "guard13_pauldron_l/M_brass.001",
+      "worst_t": 0.5,
+      "p999": 1.647,
+      "bad_worst": 5.281,
+      "bad_worst_edge": [
+       6453,
+       6475
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "guard13_gambeson/M_gambeson.001",
+      "bad_worst_len": [
+       0.0237,
+       0.0045
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.867,
+      "n_ch": 231,
+      "max_r": 9.745,
+      "min_r": 0.372,
+      "n_bad_e": 35,
+      "bad_bones": [
+       [
+        "thigh_r",
+        15
+       ],
+       [
+        "spine_03",
+        6
+       ],
+       [
+        "thigh_l",
+        6
+       ],
+       [
+        "cloth_tunic_front_L_3",
+        5
+       ],
+       [
+        "cloth_tunic_back_R_3",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_gambeson/M_gambeson.001",
+        20
+       ],
+       [
+        "guard13_gambeson/M_gambeson_in.001",
+        15
+       ],
+       [
+        "guard13_knee_r/M_steel.001",
+        9
+       ],
+       [
+        "guard13_knee_l/M_leather.001",
+        8
+       ],
+       [
+        "guard13_knee_r/M_leather.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 1.919,
+      "rigid_prim": "guard13_knee_r/M_steel.001",
+      "worst_t": 0.289,
+      "p999": 1.924,
+      "bad_worst": 9.745,
+      "bad_worst_edge": [
+       12337,
+       12339
+      ],
+      "bad_worst_t": 0.289,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_r"
+      ],
+      "bad_worst_prim": "guard13_knee_r/M_leather.001",
+      "bad_worst_len": [
+       0.0017,
+       0.0166
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 231,
+      "max_r": 4.158,
+      "min_r": 0.203,
+      "n_bad_e": 48,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        41
+       ],
+       [
+        "cloth_cloak_R_1",
+        16
+       ],
+       [
+        "clavicle_r",
+        9
+       ],
+       [
+        "spine_03",
+        9
+       ],
+       [
+        "lowerarm_r",
+        7
+       ]
+      ],
+      "bad_prims": [
+       [
+        "guard13_cloak/M_cloak.001",
+        32
+       ],
+       [
+        "guard13_pauldron_r/M_steel.001",
+        29
+       ],
+       [
+        "guard13_gambeson/M_gambeson.001",
+        27
+       ],
+       [
+        "guard13_knee_r/M_leather.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.025,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.804,
+      "rigid_prim": "guard13_pauldron_r/M_steel.001",
+      "worst_t": 0.333,
+      "p999": 2.555,
+      "bad_worst": 4.933,
+      "bad_worst_edge": [
+       13276,
+       13279
+      ],
+      "bad_worst_t": 0.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "clavicle_r"
+      ],
+      "bad_worst_prim": "guard13_pauldron_r/M_steel.001",
+      "bad_worst_len": [
+       0.0232,
+       0.0047
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 11.9,
+    "level": "fb_m"
+   }
+  },
+  "lod": {
+   "u": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9616,
+    "dom_agree": 0.9535,
+    "w_l1_mean": 0.0889,
+    "w_l1_p95": 0.412,
+    "dom_diff_top": [
+     [
+      "spine_01→pelvis",
+      194
+     ],
+     [
+      "pelvis→spine_01",
+      163
+     ],
+     [
+      "head→neck_01",
+      131
+     ],
+     [
+      "spine_02→spine_03",
+      61
+     ],
+     [
+      "spine_03→spine_02",
+      61
+     ],
+     [
+      "upperarm_l→spine_03",
+      51
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0445,
+      "disp_p99": 0.0072
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.1332,
+      "disp_p99": 0.0179
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0364,
+      "disp_p99": 0.007
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0503,
+      "disp_p99": 0.0086
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.1336,
+      "disp_p99": 0.013
+     }
+    ]
+   },
+   "hk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 1.0,
+    "dom_agree": 1.0,
+    "w_l1_mean": 0.0,
+    "w_l1_p95": 0.0,
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     }
+    ]
+   },
+   "uk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9616,
+    "dom_agree": 0.9535,
+    "w_l1_mean": 0.0889,
+    "w_l1_p95": 0.412,
+    "dom_diff_top": [
+     [
+      "spine_01→pelvis",
+      194
+     ],
+     [
+      "pelvis→spine_01",
+      163
+     ],
+     [
+      "head→neck_01",
+      131
+     ],
+     [
+      "spine_02→spine_03",
+      61
+     ],
+     [
+      "spine_03→spine_02",
+      61
+     ],
+     [
+      "upperarm_l→spine_03",
+      51
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0445,
+      "disp_p99": 0.0072
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.1332,
+      "disp_p99": 0.0179
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0364,
+      "disp_p99": 0.007
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0503,
+      "disp_p99": 0.0086
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.1336,
+      "disp_p99": 0.013
+     }
+    ]
+   },
+   "m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9963,
+    "dom_agree": 0.9707,
+    "w_l1_mean": 0.0668,
+    "w_l1_p95": 0.3815,
+    "dom_diff_top": [
+     [
+      "pelvis→spine_01",
+      44
+     ],
+     [
+      "calf_r→thigh_r",
+      43
+     ],
+     [
+      "calf_l→thigh_l",
+      38
+     ],
+     [
+      "spine_01→pelvis",
+      29
+     ],
+     [
+      "clavicle_l→spine_03",
+      29
+     ],
+     [
+      "thigh_l→calf_l",
+      11
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0202,
+      "disp_p99": 0.0053
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0777,
+      "disp_p99": 0.0099
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0203,
+      "disp_p99": 0.0051
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0393,
+      "disp_p99": 0.0101
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0469,
+      "disp_p99": 0.0082
+     }
+    ]
+   },
+   "l": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9942,
+    "dom_agree": 0.9385,
+    "w_l1_mean": 0.1158,
+    "w_l1_p95": 0.6246,
+    "dom_diff_top": [
+     [
+      "spine_02→spine_03",
+      98
+     ],
+     [
+      "pelvis→spine_01",
+      56
+     ],
+     [
+      "calf_r→thigh_r",
+      46
+     ],
+     [
+      "calf_l→thigh_l",
+      38
+     ],
+     [
+      "head→neck_01",
+      27
+     ],
+     [
+      "spine_01→pelvis",
+      26
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0204,
+      "disp_p99": 0.0069
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0642,
+      "disp_p99": 0.0173
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0202,
+      "disp_p99": 0.0066
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0381,
+      "disp_p99": 0.0131
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0418,
+      "disp_p99": 0.0142
+     }
+    ]
+   },
+   "fb_m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9965,
+    "dom_agree": 0.9702,
+    "w_l1_mean": 0.0586,
+    "w_l1_p95": 0.3765,
+    "dom_diff_top": [
+     [
+      "calf_r→thigh_r",
+      43
+     ],
+     [
+      "calf_l→thigh_l",
+      38
+     ],
+     [
+      "spine_01→pelvis",
+      25
+     ],
+     [
+      "spine_03→clavicle_l",
+      18
+     ],
+     [
+      "spine_03→clavicle_r",
+      14
+     ],
+     [
+      "thigh_l→calf_l",
+      11
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0218,
+      "disp_p99": 0.0057
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0787,
+      "disp_p99": 0.0125
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0209,
+      "disp_p99": 0.0055
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0393,
+      "disp_p99": 0.0108
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0377,
+      "disp_p99": 0.0101
+     }
+    ]
+   }
+  }
+ }
+}

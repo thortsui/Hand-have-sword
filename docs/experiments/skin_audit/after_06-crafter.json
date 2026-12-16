@@ -1,0 +1,2731 @@
+{
+ "06-crafter": {
+  "files": {
+   "h": {
+    "file": "assets/models/chars/06-crafter.glb",
+    "size": 6412324,
+    "nJ": 62,
+    "nV": 23731,
+    "nPrim": 27,
+    "height": 1.6815,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1106021702289581e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0363,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.902,
+      "min_r": 0.136,
+      "n_bad_e": 0,
+      "bad_bones": [],
+      "bad_prims": [],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 2.064,
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 3.474,
+      "min_r": 0.105,
+      "n_bad_e": 155,
+      "bad_bones": [
+       [
+        "spine_03",
+        65
+       ],
+       [
+        "spine_01",
+        49
+       ],
+       [
+        "spine_02",
+        42
+       ],
+       [
+        "lowerarm_r",
+        17
+       ],
+       [
+        "upperarm_r",
+        15
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_apron.001",
+        51
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        50
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        44
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        21
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        21
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.365,
+      "bad_worst": 9.536,
+      "bad_worst_edge": [
+       406,
+       424
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_03",
+       "spine_02"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron_in.001",
+      "bad_worst_len": [
+       0.0292,
+       0.0031
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.063,
+      "min_r": 0.136,
+      "n_bad_e": 7,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        7
+       ],
+       [
+        "lowerarm_r",
+        6
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        10
+       ],
+       [
+        "crafter06_body/M_skin",
+        3
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.0,
+      "p999": 2.134,
+      "bad_worst": 6.144,
+      "bad_worst_edge": [
+       21211,
+       21227
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0212,
+       0.0034
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.756,
+      "min_r": 0.136,
+      "n_bad_e": 29,
+      "bad_bones": [
+       [
+        "thigh_l",
+        10
+       ],
+       [
+        "thigh_r",
+        8
+       ],
+       [
+        "cloth_apron_front_C_3",
+        8
+       ],
+       [
+        "foot_r",
+        7
+       ],
+       [
+        "calf_r",
+        7
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_pants/M_pants.001",
+        25
+       ],
+       [
+        "crafter06_boots/M_boot.001",
+        22
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        4
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        2
+       ],
+       [
+        "crafter06_apron/M_apron.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.583,
+      "p999": 1.888,
+      "bad_worst": 7.355,
+      "bad_worst_edge": [
+       20486,
+       20500
+      ],
+      "bad_worst_t": 0.583,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "crafter06_pants/M_pants.001",
+      "bad_worst_len": [
+       0.011,
+       0.0015
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 3.759,
+      "min_r": 0.093,
+      "n_bad_e": 24,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        16
+       ],
+       [
+        "spine_03",
+        11
+       ],
+       [
+        "lowerarm_r",
+        11
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        23
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        6
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        5
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 1.167,
+      "p999": 2.069,
+      "bad_worst": 10.778,
+      "bad_worst_edge": [
+       21211,
+       21227
+      ],
+      "bad_worst_t": 1.167,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0212,
+       0.002
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 14.2,
+    "level": "h"
+   },
+   "u": {
+    "file": "assets/models/chars/06-crafter_u.glb",
+    "size": 9225400,
+    "nJ": 62,
+    "nV": 69006,
+    "nPrim": 27,
+    "height": 1.6817,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.341104507446289e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0365,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.968,
+      "min_r": 0.122,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        2
+       ],
+       [
+        "upperarm_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.007,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 2.13,
+      "bad_worst": 2.558,
+      "bad_worst_edge": [
+       59664,
+       59742
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0079,
+       0.0031
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 4.497,
+      "min_r": 0.095,
+      "n_bad_e": 555,
+      "bad_bones": [
+       [
+        "spine_02",
+        182
+       ],
+       [
+        "spine_03",
+        180
+       ],
+       [
+        "spine_01",
+        127
+       ],
+       [
+        "upperarm_r",
+        53
+       ],
+       [
+        "lowerarm_r",
+        51
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_apron.001",
+        165
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        164
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        138
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        87
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        83
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.472,
+      "bad_worst": 10.502,
+      "bad_worst_edge": [
+       303,
+       1173
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_02",
+       "spine_02"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron.001",
+      "bad_worst_len": [
+       0.0147,
+       0.0014
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.204,
+      "min_r": 0.095,
+      "n_bad_e": 26,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        24
+       ],
+       [
+        "upperarm_r",
+        18
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        35
+       ],
+       [
+        "crafter06_body/M_skin",
+        7
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 3.0,
+      "p999": 2.182,
+      "bad_worst": 10.485,
+      "bad_worst_edge": [
+       58468,
+       59401
+      ],
+      "bad_worst_t": 3.0,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0108,
+       0.001
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.859,
+      "min_r": 0.101,
+      "n_bad_e": 71,
+      "bad_bones": [
+       [
+        "cloth_apron_front_C_3",
+        27
+       ],
+       [
+        "pelvis",
+        17
+       ],
+       [
+        "thigh_r",
+        15
+       ],
+       [
+        "thigh_l",
+        14
+       ],
+       [
+        "foot_r",
+        8
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_pants/M_pants.001",
+        34
+       ],
+       [
+        "crafter06_boots/M_boot.001",
+        28
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        25
+       ],
+       [
+        "crafter06_apron/M_apron.001",
+        18
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.417,
+      "p999": 1.953,
+      "bad_worst": 9.888,
+      "bad_worst_edge": [
+       575,
+       672
+      ],
+      "bad_worst_t": 0.417,
+      "bad_worst_bones": [
+       "pelvis",
+       "pelvis"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron.001",
+      "bad_worst_len": [
+       0.0132,
+       0.0013
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 4.576,
+      "min_r": 0.101,
+      "n_bad_e": 100,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        54
+       ],
+       [
+        "lowerarm_r",
+        51
+       ],
+       [
+        "spine_03",
+        20
+       ],
+       [
+        "neck_01",
+        10
+       ],
+       [
+        "upperarm_l",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        89
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        27
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        21
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.667,
+      "p999": 2.16,
+      "bad_worst": 9.936,
+      "bad_worst_edge": [
+       59369,
+       59408
+      ],
+      "bad_worst_t": 0.667,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0106,
+       0.0011
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 43.7,
+    "level": "u"
+   },
+   "hk": {
+    "file": "assets/models/chars/06-crafter_k.glb",
+    "size": 12380172,
+    "nJ": 62,
+    "nV": 23731,
+    "nPrim": 27,
+    "height": 1.6815,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1106021702289581e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0363,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.902,
+      "min_r": 0.136,
+      "n_bad_e": 0,
+      "bad_bones": [],
+      "bad_prims": [],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 2.064,
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 3.474,
+      "min_r": 0.105,
+      "n_bad_e": 155,
+      "bad_bones": [
+       [
+        "spine_03",
+        65
+       ],
+       [
+        "spine_01",
+        49
+       ],
+       [
+        "spine_02",
+        42
+       ],
+       [
+        "lowerarm_r",
+        17
+       ],
+       [
+        "upperarm_r",
+        15
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_apron.001",
+        51
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        50
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        44
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        21
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        21
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.365,
+      "bad_worst": 9.536,
+      "bad_worst_edge": [
+       406,
+       424
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_03",
+       "spine_02"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron_in.001",
+      "bad_worst_len": [
+       0.0292,
+       0.0031
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.063,
+      "min_r": 0.136,
+      "n_bad_e": 7,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        7
+       ],
+       [
+        "lowerarm_r",
+        6
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        10
+       ],
+       [
+        "crafter06_body/M_skin",
+        3
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.0,
+      "p999": 2.134,
+      "bad_worst": 6.144,
+      "bad_worst_edge": [
+       21211,
+       21227
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0212,
+       0.0034
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.756,
+      "min_r": 0.136,
+      "n_bad_e": 29,
+      "bad_bones": [
+       [
+        "thigh_l",
+        10
+       ],
+       [
+        "thigh_r",
+        8
+       ],
+       [
+        "cloth_apron_front_C_3",
+        8
+       ],
+       [
+        "foot_r",
+        7
+       ],
+       [
+        "calf_r",
+        7
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_pants/M_pants.001",
+        25
+       ],
+       [
+        "crafter06_boots/M_boot.001",
+        22
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        4
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        2
+       ],
+       [
+        "crafter06_apron/M_apron.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.583,
+      "p999": 1.888,
+      "bad_worst": 7.355,
+      "bad_worst_edge": [
+       20486,
+       20500
+      ],
+      "bad_worst_t": 0.583,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "crafter06_pants/M_pants.001",
+      "bad_worst_len": [
+       0.011,
+       0.0015
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 3.759,
+      "min_r": 0.093,
+      "n_bad_e": 24,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        16
+       ],
+       [
+        "spine_03",
+        11
+       ],
+       [
+        "lowerarm_r",
+        11
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        23
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        6
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        5
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 1.167,
+      "p999": 2.069,
+      "bad_worst": 10.778,
+      "bad_worst_edge": [
+       21211,
+       21227
+      ],
+      "bad_worst_t": 1.167,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0212,
+       0.002
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 15.0,
+    "level": "hk"
+   },
+   "uk": {
+    "file": "assets/models/chars/06-crafter_uk.glb",
+    "size": 15193144,
+    "nJ": 62,
+    "nV": 69006,
+    "nPrim": 27,
+    "height": 1.6817,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.341104507446289e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0365,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.968,
+      "min_r": 0.122,
+      "n_bad_e": 2,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        2
+       ],
+       [
+        "upperarm_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.007,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.75,
+      "p999": 2.13,
+      "bad_worst": 2.558,
+      "bad_worst_edge": [
+       59664,
+       59742
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0079,
+       0.0031
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 4.497,
+      "min_r": 0.095,
+      "n_bad_e": 555,
+      "bad_bones": [
+       [
+        "spine_02",
+        182
+       ],
+       [
+        "spine_03",
+        180
+       ],
+       [
+        "spine_01",
+        127
+       ],
+       [
+        "upperarm_r",
+        53
+       ],
+       [
+        "lowerarm_r",
+        51
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_apron.001",
+        165
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        164
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        138
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        87
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        83
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.472,
+      "bad_worst": 10.502,
+      "bad_worst_edge": [
+       303,
+       1173
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_02",
+       "spine_02"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron.001",
+      "bad_worst_len": [
+       0.0147,
+       0.0014
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.204,
+      "min_r": 0.095,
+      "n_bad_e": 26,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        24
+       ],
+       [
+        "upperarm_r",
+        18
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        35
+       ],
+       [
+        "crafter06_body/M_skin",
+        7
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 3.0,
+      "p999": 2.182,
+      "bad_worst": 10.485,
+      "bad_worst_edge": [
+       58468,
+       59401
+      ],
+      "bad_worst_t": 3.0,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0108,
+       0.001
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.859,
+      "min_r": 0.101,
+      "n_bad_e": 71,
+      "bad_bones": [
+       [
+        "cloth_apron_front_C_3",
+        27
+       ],
+       [
+        "pelvis",
+        17
+       ],
+       [
+        "thigh_r",
+        15
+       ],
+       [
+        "thigh_l",
+        14
+       ],
+       [
+        "foot_r",
+        8
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_pants/M_pants.001",
+        34
+       ],
+       [
+        "crafter06_boots/M_boot.001",
+        28
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        25
+       ],
+       [
+        "crafter06_apron/M_apron.001",
+        18
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.017,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.417,
+      "p999": 1.953,
+      "bad_worst": 9.888,
+      "bad_worst_edge": [
+       575,
+       672
+      ],
+      "bad_worst_t": 0.417,
+      "bad_worst_bones": [
+       "pelvis",
+       "pelvis"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron.001",
+      "bad_worst_len": [
+       0.0132,
+       0.0013
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 4.576,
+      "min_r": 0.101,
+      "n_bad_e": 100,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        54
+       ],
+       [
+        "lowerarm_r",
+        51
+       ],
+       [
+        "spine_03",
+        20
+       ],
+       [
+        "neck_01",
+        10
+       ],
+       [
+        "upperarm_l",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        89
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        27
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        21
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.667,
+      "p999": 2.16,
+      "bad_worst": 9.936,
+      "bad_worst_edge": [
+       59369,
+       59408
+      ],
+      "bad_worst_t": 0.667,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0106,
+       0.0011
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 42.8,
+    "level": "uk"
+   },
+   "m": {
+    "file": "assets/models/chars/06-crafter_toon_m.glb",
+    "size": 1025704,
+    "nJ": 62,
+    "nV": 13430,
+    "nPrim": 1,
+    "height": 1.6708,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.1156,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.897,
+      "min_r": 0.443,
+      "n_bad_e": 0,
+      "bad_bones": [],
+      "bad_prims": [],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.0,
+      "p999": 1.603,
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 3.219,
+      "min_r": 0.109,
+      "n_bad_e": 85,
+      "bad_bones": [
+       [
+        "spine_03",
+        33
+       ],
+       [
+        "spine_01",
+        26
+       ],
+       [
+        "spine_02",
+        21
+       ],
+       [
+        "lowerarm_r",
+        15
+       ],
+       [
+        "upperarm_r",
+        13
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        115
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 2.25,
+      "p999": 3.574,
+      "bad_worst": 9.195,
+      "bad_worst_edge": [
+       83,
+       101
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_03",
+       "spine_02"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0296,
+       0.0032
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.894,
+      "min_r": 0.164,
+      "n_bad_e": 6,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        5
+       ],
+       [
+        "lowerarm_r",
+        5
+       ],
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "lowerarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.75,
+      "p999": 1.725,
+      "bad_worst": 6.114,
+      "bad_worst_edge": [
+       11346,
+       11362
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0213,
+       0.0035
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.756,
+      "min_r": 0.137,
+      "n_bad_e": 27,
+      "bad_bones": [
+       [
+        "thigh_l",
+        10
+       ],
+       [
+        "thigh_r",
+        8
+       ],
+       [
+        "foot_r",
+        7
+       ],
+       [
+        "calf_r",
+        7
+       ],
+       [
+        "foot_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        49
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.583,
+      "p999": 1.781,
+      "bad_worst": 7.322,
+      "bad_worst_edge": [
+       10625,
+       10639
+      ],
+      "bad_worst_t": 0.583,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0111,
+       0.0015
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 3.474,
+      "min_r": 0.093,
+      "n_bad_e": 22,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        14
+       ],
+       [
+        "lowerarm_r",
+        13
+       ],
+       [
+        "spine_03",
+        6
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        33
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.167,
+      "p999": 2.084,
+      "bad_worst": 10.804,
+      "bad_worst_edge": [
+       11346,
+       11362
+      ],
+      "bad_worst_t": 1.167,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0213,
+       0.002
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 8.3,
+    "level": "m"
+   },
+   "l": {
+    "file": "assets/models/chars/06-crafter_toon_l.glb",
+    "size": 813500,
+    "nJ": 62,
+    "nV": 11314,
+    "nPrim": 1,
+    "height": 1.6814,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.1108,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.476,
+      "min_r": 0.602,
+      "n_bad_e": 0,
+      "bad_bones": [],
+      "bad_prims": [],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.0,
+      "p999": 1.486,
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 3.219,
+      "min_r": 0.167,
+      "n_bad_e": 49,
+      "bad_bones": [
+       [
+        "spine_03",
+        28
+       ],
+       [
+        "spine_01",
+        21
+       ],
+       [
+        "spine_02",
+        8
+       ],
+       [
+        "upperarm_r",
+        7
+       ],
+       [
+        "lowerarm_r",
+        6
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        72
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 3.274,
+      "bad_worst": 5.997,
+      "bad_worst_edge": [
+       96,
+       111
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "spine_02",
+       "spine_01"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0307,
+       0.0051
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.682,
+      "min_r": 0.283,
+      "n_bad_e": 1,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "lowerarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.5,
+      "p999": 1.599,
+      "bad_worst": 3.532,
+      "bad_worst_edge": [
+       9652,
+       9674
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0316,
+       0.0089
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.024,
+      "min_r": 0.355,
+      "n_bad_e": 9,
+      "bad_bones": [
+       [
+        "thigh_l",
+        6
+       ],
+       [
+        "thigh_r",
+        4
+       ],
+       [
+        "foot_r",
+        3
+       ],
+       [
+        "calf_r",
+        3
+       ],
+       [
+        "cloth_apron_front_C_3",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        18
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.917,
+      "p999": 1.712,
+      "bad_worst": 3.024,
+      "bad_worst_edge": [
+       8919,
+       8983
+      ],
+      "bad_worst_t": 0.917,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0099,
+       0.03
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 3.474,
+      "min_r": 0.285,
+      "n_bad_e": 11,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        8
+       ],
+       [
+        "lowerarm_r",
+        6
+       ],
+       [
+        "spine_03",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_toon",
+        18
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.02,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.167,
+      "p999": 1.889,
+      "bad_worst": 3.514,
+      "bad_worst_edge": [
+       9630,
+       9631
+      ],
+      "bad_worst_t": 1.167,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_toon",
+      "bad_worst_len": [
+       0.0234,
+       0.0067
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 6.8,
+    "level": "l"
+   },
+   "fb_m": {
+    "file": "assets/models/chars/06-crafter_m.glb",
+    "size": 3758828,
+    "nJ": 62,
+    "nV": 14119,
+    "nPrim": 27,
+    "height": 1.6815,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     -0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.2293457984924316e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0364,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.902,
+      "min_r": 0.443,
+      "n_bad_e": 0,
+      "bad_bones": [],
+      "bad_prims": [],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.0,
+      "p999": 1.614,
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 3.474,
+      "min_r": 0.105,
+      "n_bad_e": 156,
+      "bad_bones": [
+       [
+        "spine_03",
+        67
+       ],
+       [
+        "spine_01",
+        49
+       ],
+       [
+        "spine_02",
+        40
+       ],
+       [
+        "upperarm_r",
+        17
+       ],
+       [
+        "lowerarm_r",
+        15
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_apron/M_apron.001",
+        51
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        50
+       ],
+       [
+        "crafter06_shirt/M_shirt.001",
+        41
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        21
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        21
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.016,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 2.25,
+      "p999": 3.782,
+      "bad_worst": 9.536,
+      "bad_worst_edge": [
+       406,
+       424
+      ],
+      "bad_worst_t": 2.25,
+      "bad_worst_bones": [
+       "spine_03",
+       "spine_02"
+      ],
+      "bad_worst_prim": "crafter06_apron/M_apron_in.001",
+      "bad_worst_len": [
+       0.0292,
+       0.0031
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.898,
+      "min_r": 0.163,
+      "n_bad_e": 6,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        5
+       ],
+       [
+        "lowerarm_r",
+        5
+       ],
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "lowerarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        12
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 1.75,
+      "p999": 1.677,
+      "bad_worst": 6.144,
+      "bad_worst_edge": [
+       11610,
+       11626
+      ],
+      "bad_worst_t": 1.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0212,
+       0.0034
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 1.0,
+      "n_ch": 186,
+      "max_r": 3.756,
+      "min_r": 0.136,
+      "n_bad_e": 31,
+      "bad_bones": [
+       [
+        "thigh_l",
+        10
+       ],
+       [
+        "thigh_r",
+        8
+       ],
+       [
+        "cloth_apron_front_C_3",
+        8
+       ],
+       [
+        "foot_r",
+        7
+       ],
+       [
+        "calf_r",
+        7
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_pants/M_pants.001",
+        25
+       ],
+       [
+        "crafter06_boots/M_boot.001",
+        22
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        4
+       ],
+       [
+        "crafter06_apron/M_apron_in.001",
+        2
+       ],
+       [
+        "crafter06_apron/M_apron.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 0.583,
+      "p999": 1.783,
+      "bad_worst": 7.355,
+      "bad_worst_edge": [
+       10889,
+       10903
+      ],
+      "bad_worst_t": 0.583,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "crafter06_pants/M_pants.001",
+      "bad_worst_len": [
+       0.011,
+       0.0015
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 3.759,
+      "min_r": 0.093,
+      "n_bad_e": 28,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        18
+       ],
+       [
+        "lowerarm_r",
+        13
+       ],
+       [
+        "spine_03",
+        11
+       ]
+      ],
+      "bad_prims": [
+       [
+        "crafter06_shirt/M_shirt.001",
+        23
+       ],
+       [
+        "crafter06_vest/M_vest.001",
+        6
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        5
+       ],
+       [
+        "crafter06_body/M_skin",
+        4
+       ],
+       [
+        "crafter06_vest/M_vest_in.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.021,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "crafter06_glasses/M_brass.001",
+      "worst_t": 1.167,
+      "p999": 2.041,
+      "bad_worst": 10.778,
+      "bad_worst_edge": [
+       11610,
+       11626
+      ],
+      "bad_worst_t": 1.167,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "crafter06_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0212,
+       0.002
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 8.7,
+    "level": "fb_m"
+   }
+  },
+  "lod": {
+   "u": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9171,
+    "dom_agree": 0.9799,
+    "w_l1_mean": 0.0401,
+    "w_l1_p95": 0.1908,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      215
+     ],
+     [
+      "spine_03→neck_01",
+      76
+     ],
+     [
+      "neck_01→spine_03",
+      66
+     ],
+     [
+      "neck_01→head",
+      36
+     ],
+     [
+      "pelvis→spine_01",
+      32
+     ],
+     [
+      "spine_03→spine_01",
+      25
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0389,
+      "disp_p99": 0.0056
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0901,
+      "disp_p99": 0.0108
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0389,
+      "disp_p99": 0.0061
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0395,
+      "disp_p99": 0.0058
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0397,
+      "disp_p99": 0.0081
+     }
+    ]
+   },
+   "hk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 1.0,
+    "dom_agree": 1.0,
+    "w_l1_mean": 0.0,
+    "w_l1_p95": 0.0,
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     }
+    ]
+   },
+   "uk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9171,
+    "dom_agree": 0.9799,
+    "w_l1_mean": 0.0401,
+    "w_l1_p95": 0.1908,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      215
+     ],
+     [
+      "spine_03→neck_01",
+      76
+     ],
+     [
+      "neck_01→spine_03",
+      66
+     ],
+     [
+      "neck_01→head",
+      36
+     ],
+     [
+      "pelvis→spine_01",
+      32
+     ],
+     [
+      "spine_03→spine_01",
+      25
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0389,
+      "disp_p99": 0.0056
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0901,
+      "disp_p99": 0.0108
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0389,
+      "disp_p99": 0.0061
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0395,
+      "disp_p99": 0.0058
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0397,
+      "disp_p99": 0.0081
+     }
+    ]
+   },
+   "m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9999,
+    "dom_agree": 0.9959,
+    "w_l1_mean": 0.0113,
+    "w_l1_p95": 0.0415,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      24
+     ],
+     [
+      "middle_02_r→middle_03_r",
+      4
+     ],
+     [
+      "middle_02_l→middle_03_l",
+      4
+     ],
+     [
+      "ring_02_r→ring_01_r",
+      3
+     ],
+     [
+      "ring_02_l→ring_01_l",
+      3
+     ],
+     [
+      "neck_01→spine_03",
+      2
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0118,
+      "disp_p99": 0.0017
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.027,
+      "disp_p99": 0.0026
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0117,
+      "disp_p99": 0.0016
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.012,
+      "disp_p99": 0.0014
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.012,
+      "disp_p99": 0.0022
+     }
+    ]
+   },
+   "l": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9732,
+    "dom_agree": 0.9827,
+    "w_l1_mean": 0.0298,
+    "w_l1_p95": 0.154,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      44
+     ],
+     [
+      "neck_01→spine_03",
+      20
+     ],
+     [
+      "spine_01→spine_02",
+      15
+     ],
+     [
+      "spine_02→spine_03",
+      12
+     ],
+     [
+      "neck_01→head",
+      9
+     ],
+     [
+      "spine_03→spine_02",
+      6
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0331,
+      "disp_p99": 0.0038
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0767,
+      "disp_p99": 0.0074
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0331,
+      "disp_p99": 0.0038
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0341,
+      "disp_p99": 0.0038
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0338,
+      "disp_p99": 0.0052
+     }
+    ]
+   },
+   "fb_m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9999,
+    "dom_agree": 0.996,
+    "w_l1_mean": 0.0103,
+    "w_l1_p95": 0.0312,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      24
+     ],
+     [
+      "middle_02_r→middle_03_r",
+      4
+     ],
+     [
+      "middle_02_l→middle_03_l",
+      4
+     ],
+     [
+      "ring_02_r→ring_01_r",
+      3
+     ],
+     [
+      "ring_02_l→ring_01_l",
+      3
+     ],
+     [
+      "neck_01→spine_03",
+      2
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0124,
+      "disp_p99": 0.0016
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0287,
+      "disp_p99": 0.0026
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0124,
+      "disp_p99": 0.0016
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0126,
+      "disp_p99": 0.0014
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0126,
+      "disp_p99": 0.0022
+     }
+    ]
+   }
+  }
+ }
+}

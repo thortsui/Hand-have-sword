@@ -1,0 +1,3059 @@
+{
+ "04-baker": {
+  "files": {
+   "h": {
+    "file": "assets/models/chars/04-baker.glb",
+    "size": 5912716,
+    "nJ": 62,
+    "nV": 22554,
+    "nPrim": 21,
+    "height": 1.7305,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1734664440155029e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0407,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.05,
+      "min_r": 0.144,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "lowerarm_l",
+        1
+       ],
+       [
+        "upperarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        4
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 2.25,
+      "p999": 2.075,
+      "bad_worst": 2.917,
+      "bad_worst_edge": [
+       20407,
+       20460
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "baker04_pants/M_pants.001",
+      "bad_worst_len": [
+       0.0064,
+       0.0022
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 4.643,
+      "min_r": 0.144,
+      "n_bad_e": 41,
+      "bad_bones": [
+       [
+        "spine_03",
+        21
+       ],
+       [
+        "upperarm_r",
+        19
+       ],
+       [
+        "lowerarm_r",
+        12
+       ],
+       [
+        "clavicle_r",
+        5
+       ],
+       [
+        "upperarm_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        25
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        11
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        11
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        10
+       ],
+       [
+        "baker04_body/M_face",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.228,
+      "bad_worst": 6.27,
+      "bad_worst_edge": [
+       22074,
+       22075
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "baker04_vest/M_vest.001",
+      "bad_worst_len": [
+       0.047,
+       0.0075
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.045,
+      "min_r": 0.144,
+      "n_bad_e": 8,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        6
+       ],
+       [
+        "upperarm_r",
+        3
+       ],
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        11
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 2.0,
+      "p999": 2.104,
+      "bad_worst": 3.788,
+      "bad_worst_edge": [
+       21147,
+       21163
+      ],
+      "bad_worst_t": 3.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0204,
+       0.0054
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 5.017,
+      "min_r": 0.187,
+      "n_bad_e": 38,
+      "bad_bones": [
+       [
+        "thigh_r",
+        12
+       ],
+       [
+        "cloth_apron_front_C_3",
+        12
+       ],
+       [
+        "thigh_l",
+        11
+       ],
+       [
+        "ball_r",
+        4
+       ],
+       [
+        "foot_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_pants/M_pants.001",
+        31
+       ],
+       [
+        "baker04_shoes/M_shoe.001",
+        16
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        8
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        8
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.013,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.525,
+      "p999": 1.909,
+      "bad_worst": 5.339,
+      "bad_worst_edge": [
+       21309,
+       21543
+      ],
+      "bad_worst_t": 0.525,
+      "bad_worst_bones": [
+       "foot_l",
+       "ball_l"
+      ],
+      "bad_worst_prim": "baker04_shoes/M_shoe.001",
+      "bad_worst_len": [
+       0.0097,
+       0.0018
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 4.62,
+      "min_r": 0.144,
+      "n_bad_e": 35,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        19
+       ],
+       [
+        "lowerarm_r",
+        19
+       ],
+       [
+        "spine_03",
+        13
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        33
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        7
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        7
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 1.833,
+      "p999": 2.089,
+      "bad_worst": 4.62,
+      "bad_worst_edge": [
+       22178,
+       22190
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "baker04_vest/M_vest_in.001",
+      "bad_worst_len": [
+       0.0203,
+       0.0939
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 13.5,
+    "level": "h"
+   },
+   "u": {
+    "file": "assets/models/chars/04-baker_u.glb",
+    "size": 8715216,
+    "nJ": 62,
+    "nV": 67771,
+    "nPrim": 21,
+    "height": 1.732,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.435982994735241e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0403,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.151,
+      "min_r": 0.15,
+      "n_bad_e": 10,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        5
+       ],
+       [
+        "lowerarm_r",
+        4
+       ],
+       [
+        "upperarm_r",
+        4
+       ],
+       [
+        "spine_03",
+        3
+       ],
+       [
+        "lowerarm_l",
+        3
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        13
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.105,
+      "bad_worst": 3.142,
+      "bad_worst_edge": [
+       61596,
+       62468
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_l",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0072,
+       0.0023
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 5.388,
+      "min_r": 0.101,
+      "n_bad_e": 181,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        76
+       ],
+       [
+        "lowerarm_r",
+        53
+       ],
+       [
+        "spine_01",
+        39
+       ],
+       [
+        "spine_03",
+        36
+       ],
+       [
+        "neck_01",
+        25
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        110
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        52
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        48
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        33
+       ],
+       [
+        "baker04_body/M_face",
+        14
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.462,
+      "bad_worst": 9.89,
+      "bad_worst_edge": [
+       61089,
+       62035
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0117,
+       0.0012
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.244,
+      "min_r": 0.148,
+      "n_bad_e": 33,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        25
+       ],
+       [
+        "upperarm_r",
+        15
+       ],
+       [
+        "upperarm_l",
+        6
+       ],
+       [
+        "lowerarm_l",
+        6
+       ],
+       [
+        "spine_03",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        46
+       ],
+       [
+        "baker04_body/M_skin",
+        5
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.5,
+      "p999": 2.152,
+      "bad_worst": 6.77,
+      "bad_worst_edge": [
+       61111,
+       62094
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0102,
+       0.0015
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 4.952,
+      "min_r": 0.076,
+      "n_bad_e": 91,
+      "bad_bones": [
+       [
+        "cloth_apron_front_C_3",
+        37
+       ],
+       [
+        "cloth_apron_front_R_1",
+        16
+       ],
+       [
+        "cloth_apron_front_L_1",
+        16
+       ],
+       [
+        "thigh_r",
+        16
+       ],
+       [
+        "thigh_l",
+        13
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_apron.001",
+        71
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        46
+       ],
+       [
+        "baker04_shoes/M_shoe.001",
+        12
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        8
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.15,
+      "p999": 1.969,
+      "bad_worst": 13.137,
+      "bad_worst_edge": [
+       54,
+       1297
+      ],
+      "bad_worst_t": 0.15,
+      "bad_worst_bones": [
+       "cloth_apron_front_L_1",
+       "cloth_apron_front_L_1"
+      ],
+      "bad_worst_prim": "baker04_apron/M_apron.001",
+      "bad_worst_len": [
+       0.0109,
+       0.0008
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 5.337,
+      "min_r": 0.027,
+      "n_bad_e": 124,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        79
+       ],
+       [
+        "lowerarm_r",
+        60
+       ],
+       [
+        "spine_03",
+        19
+       ],
+       [
+        "neck_01",
+        7
+       ],
+       [
+        "upperarm_l",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        112
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        33
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        21
+       ],
+       [
+        "baker04_body/M_face",
+        6
+       ],
+       [
+        "baker04_body/M_skin",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.833,
+      "p999": 2.214,
+      "bad_worst": 37.688,
+      "bad_worst_edge": [
+       61113,
+       62059
+      ],
+      "bad_worst_t": 0.833,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0117,
+       0.0003
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 43.1,
+    "level": "u"
+   },
+   "hk": {
+    "file": "assets/models/chars/04-baker_k.glb",
+    "size": 11722568,
+    "nJ": 62,
+    "nV": 22554,
+    "nPrim": 21,
+    "height": 1.7305,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1734664440155029e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0407,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.05,
+      "min_r": 0.144,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "lowerarm_l",
+        1
+       ],
+       [
+        "upperarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        4
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 2.25,
+      "p999": 2.075,
+      "bad_worst": 2.917,
+      "bad_worst_edge": [
+       20407,
+       20460
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "baker04_pants/M_pants.001",
+      "bad_worst_len": [
+       0.0064,
+       0.0022
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 4.643,
+      "min_r": 0.144,
+      "n_bad_e": 41,
+      "bad_bones": [
+       [
+        "spine_03",
+        21
+       ],
+       [
+        "upperarm_r",
+        19
+       ],
+       [
+        "lowerarm_r",
+        12
+       ],
+       [
+        "clavicle_r",
+        5
+       ],
+       [
+        "upperarm_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        25
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        11
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        11
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        10
+       ],
+       [
+        "baker04_body/M_face",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.228,
+      "bad_worst": 6.27,
+      "bad_worst_edge": [
+       22074,
+       22075
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "baker04_vest/M_vest.001",
+      "bad_worst_len": [
+       0.047,
+       0.0075
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.045,
+      "min_r": 0.144,
+      "n_bad_e": 8,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        6
+       ],
+       [
+        "upperarm_r",
+        3
+       ],
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        11
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 2.0,
+      "p999": 2.104,
+      "bad_worst": 3.788,
+      "bad_worst_edge": [
+       21147,
+       21163
+      ],
+      "bad_worst_t": 3.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0204,
+       0.0054
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 5.017,
+      "min_r": 0.187,
+      "n_bad_e": 38,
+      "bad_bones": [
+       [
+        "thigh_r",
+        12
+       ],
+       [
+        "cloth_apron_front_C_3",
+        12
+       ],
+       [
+        "thigh_l",
+        11
+       ],
+       [
+        "ball_r",
+        4
+       ],
+       [
+        "foot_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_pants/M_pants.001",
+        31
+       ],
+       [
+        "baker04_shoes/M_shoe.001",
+        16
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        8
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        8
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.013,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.525,
+      "p999": 1.909,
+      "bad_worst": 5.339,
+      "bad_worst_edge": [
+       21309,
+       21543
+      ],
+      "bad_worst_t": 0.525,
+      "bad_worst_bones": [
+       "foot_l",
+       "ball_l"
+      ],
+      "bad_worst_prim": "baker04_shoes/M_shoe.001",
+      "bad_worst_len": [
+       0.0097,
+       0.0018
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 4.62,
+      "min_r": 0.144,
+      "n_bad_e": 35,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        19
+       ],
+       [
+        "lowerarm_r",
+        19
+       ],
+       [
+        "spine_03",
+        13
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        33
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        7
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        7
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 1.833,
+      "p999": 2.089,
+      "bad_worst": 4.62,
+      "bad_worst_edge": [
+       22178,
+       22190
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "baker04_vest/M_vest_in.001",
+      "bad_worst_len": [
+       0.0203,
+       0.0939
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 14.2,
+    "level": "hk"
+   },
+   "uk": {
+    "file": "assets/models/chars/04-baker_uk.glb",
+    "size": 14524700,
+    "nJ": 62,
+    "nV": 67771,
+    "nPrim": 21,
+    "height": 1.732,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.435982994735241e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0403,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.151,
+      "min_r": 0.15,
+      "n_bad_e": 10,
+      "bad_bones": [
+       [
+        "upperarm_l",
+        5
+       ],
+       [
+        "lowerarm_r",
+        4
+       ],
+       [
+        "upperarm_r",
+        4
+       ],
+       [
+        "spine_03",
+        3
+       ],
+       [
+        "lowerarm_l",
+        3
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        13
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.105,
+      "bad_worst": 3.142,
+      "bad_worst_edge": [
+       61596,
+       62468
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_l",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0072,
+       0.0023
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 5.388,
+      "min_r": 0.101,
+      "n_bad_e": 181,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        76
+       ],
+       [
+        "lowerarm_r",
+        53
+       ],
+       [
+        "spine_01",
+        39
+       ],
+       [
+        "spine_03",
+        36
+       ],
+       [
+        "neck_01",
+        25
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        110
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        52
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        48
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        33
+       ],
+       [
+        "baker04_body/M_face",
+        14
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.462,
+      "bad_worst": 9.89,
+      "bad_worst_edge": [
+       61089,
+       62035
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0117,
+       0.0012
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.244,
+      "min_r": 0.148,
+      "n_bad_e": 33,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        25
+       ],
+       [
+        "upperarm_r",
+        15
+       ],
+       [
+        "upperarm_l",
+        6
+       ],
+       [
+        "lowerarm_l",
+        6
+       ],
+       [
+        "spine_03",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        46
+       ],
+       [
+        "baker04_body/M_skin",
+        5
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.006,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.5,
+      "p999": 2.152,
+      "bad_worst": 6.77,
+      "bad_worst_edge": [
+       61111,
+       62094
+      ],
+      "bad_worst_t": 0.5,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0102,
+       0.0015
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 4.952,
+      "min_r": 0.076,
+      "n_bad_e": 91,
+      "bad_bones": [
+       [
+        "cloth_apron_front_C_3",
+        37
+       ],
+       [
+        "cloth_apron_front_R_1",
+        16
+       ],
+       [
+        "cloth_apron_front_L_1",
+        16
+       ],
+       [
+        "thigh_r",
+        16
+       ],
+       [
+        "thigh_l",
+        13
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_apron.001",
+        71
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        46
+       ],
+       [
+        "baker04_shoes/M_shoe.001",
+        12
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        8
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.015,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.15,
+      "p999": 1.969,
+      "bad_worst": 13.137,
+      "bad_worst_edge": [
+       54,
+       1297
+      ],
+      "bad_worst_t": 0.15,
+      "bad_worst_bones": [
+       "cloth_apron_front_L_1",
+       "cloth_apron_front_L_1"
+      ],
+      "bad_worst_prim": "baker04_apron/M_apron.001",
+      "bad_worst_len": [
+       0.0109,
+       0.0008
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 5.337,
+      "min_r": 0.027,
+      "n_bad_e": 124,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        79
+       ],
+       [
+        "lowerarm_r",
+        60
+       ],
+       [
+        "spine_03",
+        19
+       ],
+       [
+        "neck_01",
+        7
+       ],
+       [
+        "upperarm_l",
+        5
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        112
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        33
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        21
+       ],
+       [
+        "baker04_body/M_face",
+        6
+       ],
+       [
+        "baker04_body/M_skin",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.833,
+      "p999": 2.214,
+      "bad_worst": 37.688,
+      "bad_worst_edge": [
+       61113,
+       62059
+      ],
+      "bad_worst_t": 0.833,
+      "bad_worst_bones": [
+       "lowerarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0117,
+       0.0003
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 42.7,
+    "level": "uk"
+   },
+   "m": {
+    "file": "assets/models/chars/04-baker_toon_m.glb",
+    "size": 1010340,
+    "nJ": 62,
+    "nV": 12726,
+    "nPrim": 1,
+    "height": 1.7305,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0701,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.048,
+      "min_r": 0.314,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "lowerarm_l",
+        1
+       ],
+       [
+        "upperarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        8
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 1.692,
+      "bad_worst": 2.915,
+      "bad_worst_edge": [
+       11018,
+       11071
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0064,
+       0.0022
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 4.248,
+      "min_r": 0.161,
+      "n_bad_e": 27,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        16
+       ],
+       [
+        "lowerarm_r",
+        15
+       ],
+       [
+        "spine_03",
+        9
+       ],
+       [
+        "pelvis",
+        2
+       ],
+       [
+        "spine_01",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        48
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 2.367,
+      "bad_worst": 6.228,
+      "bad_worst_edge": [
+       12685,
+       12686
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.047,
+       0.0076
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.044,
+      "min_r": 0.262,
+      "n_bad_e": 8,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        6
+       ],
+       [
+        "upperarm_r",
+        3
+       ],
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        15
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 3.0,
+      "p999": 1.752,
+      "bad_worst": 3.812,
+      "bad_worst_edge": [
+       11758,
+       11774
+      ],
+      "bad_worst_t": 3.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0204,
+       0.0054
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 5.015,
+      "min_r": 0.187,
+      "n_bad_e": 33,
+      "bad_bones": [
+       [
+        "thigh_r",
+        12
+       ],
+       [
+        "thigh_l",
+        11
+       ],
+       [
+        "cloth_apron_front_C_3",
+        8
+       ],
+       [
+        "ball_r",
+        4
+       ],
+       [
+        "foot_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        63
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.013,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.525,
+      "p999": 1.91,
+      "bad_worst": 5.358,
+      "bad_worst_edge": [
+       11920,
+       12154
+      ],
+      "bad_worst_t": 0.525,
+      "bad_worst_bones": [
+       "foot_l",
+       "ball_l"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0097,
+       0.0018
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 4.227,
+      "min_r": 0.227,
+      "n_bad_e": 29,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        23
+       ],
+       [
+        "upperarm_r",
+        15
+       ],
+       [
+        "spine_03",
+        6
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        50
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.333,
+      "p999": 2.196,
+      "bad_worst": 4.406,
+      "bad_worst_edge": [
+       11747,
+       11748
+      ],
+      "bad_worst_t": 1.333,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0202,
+       0.0046
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 8.0,
+    "level": "m"
+   },
+   "l": {
+    "file": "assets/models/chars/04-baker_toon_l.glb",
+    "size": 805244,
+    "nJ": 62,
+    "nV": 11091,
+    "nPrim": 1,
+    "height": 1.7305,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 2.220446049250313e-16,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0678,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.62,
+      "min_r": 0.504,
+      "n_bad_e": 0,
+      "bad_bones": [],
+      "bad_prims": [],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 1.42,
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 3.645,
+      "min_r": 0.22,
+      "n_bad_e": 15,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        10
+       ],
+       [
+        "lowerarm_r",
+        8
+       ],
+       [
+        "spine_03",
+        7
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        26
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.75,
+      "p999": 2.276,
+      "bad_worst": 4.554,
+      "bad_worst_edge": [
+       1581,
+       1592
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0126,
+       0.0028
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 1.615,
+      "min_r": 0.39,
+      "n_bad_e": 1,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "lowerarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        2
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.5,
+      "p999": 1.581,
+      "bad_worst": 2.563,
+      "bad_worst_edge": [
+       10183,
+       10218
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0346,
+       0.0135
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 2.29,
+      "min_r": 0.286,
+      "n_bad_e": 11,
+      "bad_bones": [
+       [
+        "cloth_apron_front_C_3",
+        8
+       ],
+       [
+        "cloth_apron_front_R_1",
+        3
+       ],
+       [
+        "pelvis",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        20
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.012,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 0.375,
+      "p999": 1.867,
+      "bad_worst": 3.495,
+      "bad_worst_edge": [
+       27,
+       66
+      ],
+      "bad_worst_t": 0.375,
+      "bad_worst_bones": [
+       "cloth_apron_front_R_1",
+       "cloth_apron_front_R_1"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0228,
+       0.0065
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 3.786,
+      "min_r": 0.315,
+      "n_bad_e": 8,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        8
+       ],
+       [
+        "spine_03",
+        5
+       ],
+       [
+        "lowerarm_r",
+        3
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_apron/M_toon",
+        16
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "",
+      "worst_t": 1.5,
+      "p999": 1.895,
+      "bad_worst": 3.786,
+      "bad_worst_edge": [
+       10935,
+       10945
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "spine_03"
+      ],
+      "bad_worst_prim": "baker04_apron/M_toon",
+      "bad_worst_len": [
+       0.0152,
+       0.0576
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 6.8,
+    "level": "l"
+   },
+   "fb_m": {
+    "file": "assets/models/chars/04-baker_m.glb",
+    "size": 3411760,
+    "nJ": 62,
+    "nV": 13061,
+    "nPrim": 21,
+    "height": 1.7305,
+    "lat_axis": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "A": {
+     "sum_bad": 0,
+     "sum_maxdev": 1.1734664440155029e-07,
+     "nan": 0,
+     "neg": 0,
+     "zero": 0,
+     "oor": 0,
+     "dup": 0,
+     "neutral": 0,
+     "max_infl": 4
+    },
+    "B": {
+     "far": 0,
+     "far_max": 0,
+     "far_bones": [],
+     "far_prims": [],
+     "side": 0,
+     "side_bones": [],
+     "side_prims": [],
+     "iso": 0,
+     "iso_bones": [],
+     "iso_prims": []
+    },
+    "torso_r": 0.0407,
+    "C": [
+     {
+      "name": "idle",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.05,
+      "min_r": 0.313,
+      "n_bad_e": 4,
+      "bad_bones": [
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "lowerarm_l",
+        1
+       ],
+       [
+        "upperarm_r",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        4
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 1.685,
+      "bad_worst": 2.917,
+      "bad_worst_edge": [
+       10914,
+       10967
+      ],
+      "bad_worst_t": 0.0,
+      "bad_worst_bones": [
+       "thigh_r",
+       "thigh_l"
+      ],
+      "bad_worst_prim": "baker04_pants/M_pants.001",
+      "bad_worst_len": [
+       0.0064,
+       0.0022
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "lean_out",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 4.643,
+      "min_r": 0.159,
+      "n_bad_e": 41,
+      "bad_bones": [
+       [
+        "upperarm_r",
+        22
+       ],
+       [
+        "spine_03",
+        21
+       ],
+       [
+        "lowerarm_r",
+        15
+       ],
+       [
+        "upperarm_l",
+        4
+       ],
+       [
+        "pelvis",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        25
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        11
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        11
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        10
+       ],
+       [
+        "baker04_body/M_skin",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.019,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.75,
+      "p999": 2.558,
+      "bad_worst": 6.27,
+      "bad_worst_edge": [
+       12581,
+       12582
+      ],
+      "bad_worst_t": 0.75,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_l"
+      ],
+      "bad_worst_prim": "baker04_vest/M_vest.001",
+      "bad_worst_len": [
+       0.047,
+       0.0075
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "talk",
+      "dur": 3.0,
+      "n_ch": 186,
+      "max_r": 2.045,
+      "min_r": 0.264,
+      "n_bad_e": 8,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        6
+       ],
+       [
+        "upperarm_r",
+        3
+       ],
+       [
+        "thigh_r",
+        2
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "upperarm_l",
+        1
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        11
+       ],
+       [
+        "baker04_pants/M_pants.001",
+        4
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.005,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 3.0,
+      "p999": 1.682,
+      "bad_worst": 3.788,
+      "bad_worst_edge": [
+       11654,
+       11670
+      ],
+      "bad_worst_t": 3.0,
+      "bad_worst_bones": [
+       "upperarm_r",
+       "lowerarm_r"
+      ],
+      "bad_worst_prim": "baker04_shirt/M_shirt.001",
+      "bad_worst_len": [
+       0.0204,
+       0.0054
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "walk",
+      "dur": 0.9,
+      "n_ch": 186,
+      "max_r": 5.017,
+      "min_r": 0.187,
+      "n_bad_e": 38,
+      "bad_bones": [
+       [
+        "thigh_r",
+        12
+       ],
+       [
+        "cloth_apron_front_C_3",
+        12
+       ],
+       [
+        "thigh_l",
+        11
+       ],
+       [
+        "ball_r",
+        4
+       ],
+       [
+        "foot_l",
+        4
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_pants/M_pants.001",
+        31
+       ],
+       [
+        "baker04_shoes/M_shoe.001",
+        16
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        8
+       ],
+       [
+        "baker04_apron/M_apron.001",
+        8
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.013,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 0.525,
+      "p999": 1.909,
+      "bad_worst": 5.339,
+      "bad_worst_edge": [
+       11816,
+       12050
+      ],
+      "bad_worst_t": 0.525,
+      "bad_worst_bones": [
+       "foot_l",
+       "ball_l"
+      ],
+      "bad_worst_prim": "baker04_shoes/M_shoe.001",
+      "bad_worst_len": [
+       0.0097,
+       0.0018
+      ],
+      "fly_prims": []
+     },
+     {
+      "name": "wave",
+      "dur": 2.0,
+      "n_ch": 186,
+      "max_r": 4.62,
+      "min_r": 0.229,
+      "n_bad_e": 38,
+      "bad_bones": [
+       [
+        "lowerarm_r",
+        23
+       ],
+       [
+        "upperarm_r",
+        21
+       ],
+       [
+        "spine_03",
+        13
+       ],
+       [
+        "thigh_l",
+        2
+       ],
+       [
+        "thigh_r",
+        2
+       ]
+      ],
+      "bad_prims": [
+       [
+        "baker04_shirt/M_shirt.001",
+        33
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        7
+       ],
+       [
+        "baker04_vest/M_vest.001",
+        7
+       ],
+       [
+        "baker04_body/M_skin",
+        6
+       ],
+       [
+        "baker04_vest/M_vest_in.001",
+        6
+       ]
+      ],
+      "fly": 0,
+      "fly_max": 0.023,
+      "fly_bones": [],
+      "torso": 0,
+      "torso_bones": [],
+      "rigid_max": 0.0,
+      "rigid_prim": "baker04_buttons/M_button.001",
+      "worst_t": 1.5,
+      "p999": 2.263,
+      "bad_worst": 4.62,
+      "bad_worst_edge": [
+       12685,
+       12697
+      ],
+      "bad_worst_t": 1.5,
+      "bad_worst_bones": [
+       "spine_03",
+       "upperarm_r"
+      ],
+      "bad_worst_prim": "baker04_vest/M_vest_in.001",
+      "bad_worst_len": [
+       0.0203,
+       0.0939
+      ],
+      "fly_prims": []
+     }
+    ],
+    "sec": 8.3,
+    "level": "fb_m"
+   }
+  },
+  "lod": {
+   "u": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.901,
+    "dom_agree": 0.9761,
+    "w_l1_mean": 0.0427,
+    "w_l1_p95": 0.1993,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      217
+     ],
+     [
+      "pelvis→spine_01",
+      187
+     ],
+     [
+      "spine_01→pelvis",
+      116
+     ],
+     [
+      "neck_01→spine_03",
+      46
+     ],
+     [
+      "neck_01→head",
+      45
+     ],
+     [
+      "spine_03→neck_01",
+      24
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0144,
+      "disp_p99": 0.005
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0787,
+      "disp_p99": 0.0107
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0157,
+      "disp_p99": 0.0054
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0181,
+      "disp_p99": 0.0053
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0318,
+      "disp_p99": 0.0073
+     }
+    ]
+   },
+   "hk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 1.0,
+    "dom_agree": 1.0,
+    "w_l1_mean": 0.0,
+    "w_l1_p95": 0.0,
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0,
+      "disp_p99": 0.0
+     }
+    ]
+   },
+   "uk": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.901,
+    "dom_agree": 0.9761,
+    "w_l1_mean": 0.0427,
+    "w_l1_p95": 0.1993,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      217
+     ],
+     [
+      "pelvis→spine_01",
+      187
+     ],
+     [
+      "spine_01→pelvis",
+      116
+     ],
+     [
+      "neck_01→spine_03",
+      46
+     ],
+     [
+      "neck_01→head",
+      45
+     ],
+     [
+      "spine_03→neck_01",
+      24
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0144,
+      "disp_p99": 0.005
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0787,
+      "disp_p99": 0.0107
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0157,
+      "disp_p99": 0.0054
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0181,
+      "disp_p99": 0.0053
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0318,
+      "disp_p99": 0.0073
+     }
+    ]
+   },
+   "m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 1.0,
+    "dom_agree": 0.995,
+    "w_l1_mean": 0.012,
+    "w_l1_p95": 0.0564,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      24
+     ],
+     [
+      "hand_l→lowerarm_l",
+      4
+     ],
+     [
+      "neck_01→head",
+      4
+     ],
+     [
+      "hand_r→lowerarm_r",
+      3
+     ],
+     [
+      "clavicle_r→neck_01",
+      3
+     ],
+     [
+      "middle_02_r→middle_03_r",
+      2
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0067,
+      "disp_p99": 0.0018
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0119,
+      "disp_p99": 0.0032
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0072,
+      "disp_p99": 0.0019
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0068,
+      "disp_p99": 0.0016
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0116,
+      "disp_p99": 0.0025
+     }
+    ]
+   },
+   "l": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 0.9805,
+    "dom_agree": 0.9846,
+    "w_l1_mean": 0.0285,
+    "w_l1_p95": 0.1505,
+    "dom_diff_top": [
+     [
+      "head→neck_01",
+      39
+     ],
+     [
+      "spine_03→spine_02",
+      8
+     ],
+     [
+      "upperarm_l→spine_03",
+      7
+     ],
+     [
+      "thigh_l→pelvis",
+      6
+     ],
+     [
+      "spine_01→pelvis",
+      5
+     ],
+     [
+      "ring_02_r→ring_01_r",
+      5
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.009,
+      "disp_p99": 0.0043
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0198,
+      "disp_p99": 0.0063
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0125,
+      "disp_p99": 0.0047
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0139,
+      "disp_p99": 0.0047
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0185,
+      "disp_p99": 0.0058
+     }
+    ]
+   },
+   "fb_m": {
+    "joint_names_same": true,
+    "ibm_maxdiff": 0.0,
+    "clips_same": true,
+    "nn_within_1pct": 1.0,
+    "dom_agree": 0.9972,
+    "w_l1_mean": 0.0081,
+    "w_l1_p95": 0.0417,
+    "dom_diff_top": [
+     [
+      "neck_01→head",
+      5
+     ],
+     [
+      "hand_l→lowerarm_l",
+      4
+     ],
+     [
+      "hand_r→lowerarm_r",
+      3
+     ],
+     [
+      "middle_02_r→middle_03_r",
+      2
+     ],
+     [
+      "pinky_03_r→pinky_02_r",
+      2
+     ],
+     [
+      "lowerarm_r→hand_r",
+      2
+     ]
+    ],
+    "clips": [
+     {
+      "clip": "idle",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0067,
+      "disp_p99": 0.0017
+     },
+     {
+      "clip": "lean_out",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0112,
+      "disp_p99": 0.0024
+     },
+     {
+      "clip": "talk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0072,
+      "disp_p99": 0.0018
+     },
+     {
+      "clip": "walk",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0068,
+      "disp_p99": 0.0015
+     },
+     {
+      "clip": "wave",
+      "dur_same": true,
+      "joint_maxdiff": 0.0,
+      "disp_max": 0.0116,
+      "disp_p99": 0.0023
+     }
+    ]
+   }
+  }
+ }
+}
