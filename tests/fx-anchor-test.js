@@ -113,8 +113,8 @@ const PROF = {
 function mpResult(hands) {   // hands: [{cx, cy, mir, rz, ry}]（cx, cy：影像 0～1）
   const S = 0.3 / 0.19, asp = 640 / 480, r = { landmarks: [], worldLandmarks: [], handedness: [] };
   for (const h of hands) { const P = handPts(h.mir, h.rz, h.ry);
-    r.landmarks.push(P.map(([x, y, z]) => ({ x: h.cx - x * S / asp, y: h.cy - y * S, z: z * S })));   // 前鏡頭：畫面左右鏡像（遊戲裡 0.5 − x）
-    r.worldLandmarks.push(P.map(([x, y, z]) => ({ x: x, y: -y, z: -z })));
+    r.landmarks.push(P.map(([x, y, z]) => ({ x: h.cx + x * S / asp, y: h.cy - y * S, z: z * S })));   // 前鏡頭：畫面左右鏡像（遊戲裡 0.5 − x）；V0.3.17 改 +x、世界 +z：拇指在原始畫面右邊、指尖往鏡頭彎＝手心朝鏡頭（以前寫成手背朝鏡頭，docs/experiments/HAND_MODEL_V0317.md 第一節）
+    r.worldLandmarks.push(P.map(([x, y, z]) => ({ x: x, y: -y, z: z })));
     r.handedness.push([{ categoryName: h.mir ? 'Left' : 'Right', score: 0.98 }]); }
   return r;
 }
@@ -147,13 +147,14 @@ async function runMode(pg, mode, lv) {
       };
       for (let n = 0; n < 14; n++) frame(PROF.still(0));   // 手先穩定出現（平滑、手勢、左右手）
       const hi = D(`lastHands.findIndex(h => h && h.visible)`); if (hi < 0) return { err: 'nohand' };
+      const palmBack = isMR ? null : D(`G.filter((g, i) => lastHands[i] && lastHands[i].visible).map(g => !!g.back)`);   // V0.3.17：假手要判成手心朝鏡頭（全部 false）
       const sp0 = D(`(() => { const i = ${hi}, sp = palmSpot(i), hs = G[i].scale || 1; ${fx.spawn.replace(/`/g, '')} ; return 1; })()`);
       for (let n = 0; n < 20; n++) frame(PROF.still(0));   // 特效出場動畫（例如大火球升到手上方）跑完再量
       const rows = []; let bb = null;
       for (let n = 0; n < N; n++) { frame(PROF[pn]((n + 1) * dt)); const m = D(`__FXA.measure(${JSON.stringify(fx.name)}, ${hi})`); if (m && m.d != null) rows.push(m); else if (n === N - 1 && !rows.length) return { err: (m && m.miss) || 'none' }; }
       if (pn === 'still') bb = D(`__FXA.bbox(${JSON.stringify(fx.name)}, ${hi})`);
       const L = rows.reduce((a, r) => a + r.L, 0) / rows.length, mx = Math.max(...rows.map(r => r.d)), sk = rows.filter(r => r.skel != null).map(r => r.skel);
-      const last = rows[rows.length - 1]; return { dbg: dbgx ? D(dbgx) : undefined, pt: last.pt, ref: last.ref, hand: last.hand, n: rows.length, L: +L.toFixed(1), px: +mx.toFixed(1), hl: +(mx / L).toFixed(3), skel: sk.length ? +Math.max(...sk).toFixed(1) : null, bbox: bb != null ? +(bb / L).toFixed(3) : null };
+      const last = rows[rows.length - 1]; return { dbg: dbgx ? D(dbgx) : undefined, palmBack, pt: last.pt, ref: last.ref, hand: last.hand, n: rows.length, L: +L.toFixed(1), px: +mx.toFixed(1), hl: +(mx / L).toFixed(3), skel: sk.length ? +Math.max(...sk).toFixed(1) : null, bbox: bb != null ? +(bb / L).toFixed(3) : null };
     }, { dbgx: process.env.DBGX || '', fx, pn, isMR, dt, N, mode, PROFsrc: '{' + Object.entries(PROF).map(([k, f]) => k + ':' + f.toString()).join(',') + '}', TPL, MP_NAMES, PCsrc: PC,
       fns: { handPts: handPts.toString().replace('TPL.map', JSON.stringify(TPL) + '.map').replace(/PC\[/g, `${JSON.stringify(PC)}[`), mpResult: mpResult.toString(), mrJoints: mrJoints.toString().replace('MP_NAMES.forEach', JSON.stringify(MP_NAMES) + '.forEach') } });
     const ok = r.err ? null : r.hl <= LIM[pn] + 1e-9;
@@ -252,6 +253,7 @@ srv.listen(0, async () => {
   await b.close(); srv.close();
   const bad = all.filter(r => r.ok === false), skip = all.filter(r => r.ok == null);
   console.log(`\n合計 ${all.length} 項：通過 ${all.filter(r => r.ok).length}、超標 ${bad.length}、略過 ${skip.length}`);
+  const pb = all.filter(r => Array.isArray(r.palmBack)); console.log(`V0.3.17 假手手心朝鏡頭：${pb.filter(r => r.palmBack.length && r.palmBack.every(v => !v)).length}／${pb.length} 項判成手心朝鏡頭（G.back 全 false）`);
   for (const r of bad) console.log(r.mode === 'cam' ? `  ✗ ${r.lv} cam ${r.fx} ${r.prof}：${JSON.stringify(r)}` : `  ✗ ${r.lv} ${r.mode} ${r.fx} ${r.prof}：${r.px}px（${r.hl} 手長，標準 ${LIM[r.prof]}）`);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify({ date: new Date().toISOString(), LIM, rows: all, errs: errsAll }, null, 1));
   process.exit(bad.length ? 1 : 0);

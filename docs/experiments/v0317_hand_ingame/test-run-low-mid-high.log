@@ -1,0 +1,63 @@
+time="2026-12-16T16:13:15+08:00" level=warning msg="No services to build"
+time="2026-12-16T16:13:15+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-586cd0cc34c3 Creating 
+ Container hand-variants-test-test-run-586cd0cc34c3 Created 
+✓ [low] ① 載入新模型 hand_anime.glb（VRH.neo、材質 hand_anime_skin） {"neo":true,"st":2,"mats":["hand_anime_skin","hand_anime_skin"]}
+✓ [low] ① 網路只抓 hand_anime.glb、沒有抓 generic-hand ["assets/models/hand/hand_anime.glb?h=aba2ccc18f"]
+✓ [low] ② 三角形 2294（沒降面） [2294,2294]
+✓ [low] ② 材質白色、有貼圖、不是平面著色、每隻手各一份材質 [{"mat":"hand_anime_skin","tri":2294,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false},{"mat":"hand_anime_skin","tri":2294,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false}]
+✓ [low] ② VRH_LONG＝1、VRH_LONG_T＝1；推出手掌資料有建好 [1,1]
+✓ [low] ③ 左右手同時：兩隻都畫、右手 scale.x > 0、左手 < 0 [{"i":0,"back":false,"ps":"open","fist":false,"right":1,"vis":true,"dot":-0.906},{"i":1,"back":false,"ps":"open","fist":false,"right":-1,"vis":true,"dot":-0.898}]
+✓ [low] ④ 手心朝鏡頭：判成手心朝鏡頭（G.back＝false）、兩隻手都看到手背（點積 < 0） [{"back":false,"dot":-0.906},{"back":false,"dot":-0.898}]
+✓ [low] ④ 手背朝鏡頭：G.back＝true、看到手心（點積 > 0） [{"i":0,"back":true,"ps":"open","fist":false,"right":1,"vis":true,"dot":0.918}]
+✓ [low] ⑤ 握拳：指尖有推出手掌（clN > 0）、推完再檢查＝0 {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+✓ [low] ⑤ 推出手掌不影響手勢判定用的點（lastHands 不變） {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+截圖 low {"palm":[{"back":false,"ps":"open","dot":-0.944}],"back":[{"back":true,"ps":"open","dot":0.933}],"fist":[{"back":false,"ps":"fist","dot":-0.932}],"sword":[{"back":false,"ps":"sword","dot":-0.93}]}
+✓ [low] ⑥ console 錯誤 0 []
+✓ [low] ⑥ HTTP 失敗 0 []
+✓ [mid] ① 載入新模型 hand_anime.glb（VRH.neo、材質 hand_anime_skin） {"neo":true,"st":2,"mats":["hand_anime_skin","hand_anime_skin"]}
+✓ [mid] ① 網路只抓 hand_anime.glb、沒有抓 generic-hand ["assets/models/hand/hand_anime.glb?h=aba2ccc18f"]
+✓ [mid] ② 三角形 2294（沒降面） [2294,2294]
+✓ [mid] ② 材質白色、有貼圖、不是平面著色、每隻手各一份材質 [{"mat":"hand_anime_skin","tri":2294,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false},{"mat":"hand_anime_skin","tri":2294,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false}]
+✓ [mid] ② VRH_LONG＝1、VRH_LONG_T＝1；推出手掌資料有建好 [1,1]
+✓ [mid] ③ 左右手同時：兩隻都畫、右手 scale.x > 0、左手 < 0 [{"i":0,"back":false,"ps":"open","fist":false,"right":1,"vis":true,"dot":-0.906},{"i":1,"back":false,"ps":"open","fist":false,"right":-1,"vis":true,"dot":-0.898}]
+✓ [mid] ④ 手心朝鏡頭：判成手心朝鏡頭（G.back＝false）、兩隻手都看到手背（點積 < 0） [{"back":false,"dot":-0.906},{"back":false,"dot":-0.898}]
+✓ [mid] ④ 手背朝鏡頭：G.back＝true、看到手心（點積 > 0） [{"i":0,"back":true,"ps":"open","fist":false,"right":1,"vis":true,"dot":0.918}]
+✓ [mid] ⑤ 握拳：指尖有推出手掌（clN > 0）、推完再檢查＝0 {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+✓ [mid] ⑤ 推出手掌不影響手勢判定用的點（lastHands 不變） {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+✓ [mid] ⑥ console 錯誤 0 []
+✓ [mid] ⑥ HTTP 失敗 0 []
+✓ [high] ① 載入新模型 hand_real.glb（VRH.neo、材質 hand_real_skin） {"neo":true,"st":2,"mats":["hand_real_skin","hand_real_skin"]}
+✓ [high] ① 網路只抓 hand_real.glb、沒有抓 generic-hand ["assets/models/hand/hand_real.glb?h=8d1ea54933"]
+✓ [high] ② 三角形 5900（沒降面） [5900,5900]
+✓ [high] ② 材質白色、有貼圖、不是平面著色、每隻手各一份材質 [{"mat":"hand_real_skin","tri":5900,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false},{"mat":"hand_real_skin","tri":5900,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false}]
+✓ [high] ② VRH_LONG＝1、VRH_LONG_T＝1；推出手掌資料有建好 [1,1]
+✓ [high] ③ 左右手同時：兩隻都畫、右手 scale.x > 0、左手 < 0 [{"i":0,"back":false,"ps":"open","fist":false,"right":1,"vis":true,"dot":-0.906},{"i":1,"back":false,"ps":"open","fist":false,"right":-1,"vis":true,"dot":-0.898}]
+✓ [high] ④ 手心朝鏡頭：判成手心朝鏡頭（G.back＝false）、兩隻手都看到手背（點積 < 0） [{"back":false,"dot":-0.906},{"back":false,"dot":-0.898}]
+✓ [high] ④ 手背朝鏡頭：G.back＝true、看到手心（點積 > 0） [{"i":0,"back":true,"ps":"open","fist":false,"right":1,"vis":true,"dot":0.918}]
+✓ [high] ⑤ 握拳：指尖有推出手掌（clN > 0）、推完再檢查＝0 {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+✓ [high] ⑤ 推出手掌不影響手勢判定用的點（lastHands 不變） {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+截圖 high {"palm":[{"back":false,"ps":"open","dot":-0.944}],"back":[{"back":true,"ps":"open","dot":0.933}],"fist":[{"back":false,"ps":"fist","dot":-0.932}],"sword":[{"back":false,"ps":"sword","dot":-0.93}]}
+✓ [high] ⑥ console 錯誤 0 []
+✓ [high] ⑥ HTTP 失敗 0 []
+✓ [ultra] ① 載入新模型 hand_real.glb（VRH.neo、材質 hand_real_skin） {"neo":true,"st":2,"mats":["hand_real_skin","hand_real_skin"]}
+✓ [ultra] ① 網路只抓 hand_real.glb、沒有抓 generic-hand ["assets/models/hand/hand_real.glb?h=8d1ea54933"]
+✓ [ultra] ② 三角形 5900（沒降面） [5900,5900]
+✓ [ultra] ② 材質白色、有貼圖、不是平面著色、每隻手各一份材質 [{"mat":"hand_real_skin","tri":5900,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false},{"mat":"hand_real_skin","tri":5900,"same":true,"col":[1,1,1],"map":true,"flat":false,"vc":false,"cl":true,"lp":false}]
+✓ [ultra] ② VRH_LONG＝1、VRH_LONG_T＝1；推出手掌資料有建好 [1,1]
+✓ [ultra] ③ 左右手同時：兩隻都畫、右手 scale.x > 0、左手 < 0 [{"i":0,"back":false,"ps":"open","fist":false,"right":1,"vis":true,"dot":-0.906},{"i":1,"back":false,"ps":"open","fist":false,"right":-1,"vis":true,"dot":-0.898}]
+✓ [ultra] ④ 手心朝鏡頭：判成手心朝鏡頭（G.back＝false）、兩隻手都看到手背（點積 < 0） [{"back":false,"dot":-0.906},{"back":false,"dot":-0.898}]
+✓ [ultra] ④ 手背朝鏡頭：G.back＝true、看到手心（點積 > 0） [{"i":0,"back":true,"ps":"open","fist":false,"right":1,"vis":true,"dot":0.918}]
+✓ [ultra] ⑤ 握拳：指尖有推出手掌（clN > 0）、推完再檢查＝0 {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+✓ [ultra] ⑤ 推出手掌不影響手勢判定用的點（lastHands 不變） {"i":0,"n1":4,"n2":4,"again":0,"same":true,"fist":true,"ps":"fist","back":false,"dot":-0.918}
+page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+    at /game/tests/hand-model-v0317-test.js:115:17 {
+  name: 'TimeoutError'
+}
+
+EXIT=2

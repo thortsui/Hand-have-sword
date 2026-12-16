@@ -14,14 +14,14 @@ const SPEC = { low: { w: 480, q: 60, kb: 40 }, mid: { w: 520, q: 66, kb: 60 }, h
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(RAW, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.bin': 'application/octet-stream' };
 const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html'); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
-// 程式產生的右手（手心朝鏡頭、手指朝上；公尺）：MediaPipe 21 點順序（同 fx-anchor-test.js）
+// 程式產生的右手（手心朝鏡頭、手指朝上；公尺）：MediaPipe 21 點順序（同 fx-anchor-test.js）。V0.3.17：mpResult 改 +x、世界 +z（以前其實是手背朝鏡頭，HAND_MODEL_V0317.md 第一節）
 const TPL = [[0, 0, 0], [0.025, 0.02, -0.005], [0.045, 0.045, -0.01], [0.06, 0.07, -0.015], [0.07, 0.09, -0.02],
   [0.025, 0.09, 0], [0.03, 0.13, -0.005], [0.033, 0.155, -0.008], [0.035, 0.175, -0.01],
   [0.003, 0.095, 0], [0.003, 0.14, -0.005], [0.003, 0.168, -0.008], [0.003, 0.19, -0.01],
   [-0.017, 0.09, 0], [-0.02, 0.13, -0.005], [-0.022, 0.155, -0.008], [-0.024, 0.175, -0.01],
   [-0.035, 0.08, 0], [-0.042, 0.11, -0.005], [-0.046, 0.128, -0.008], [-0.05, 0.145, -0.01]];
 function mpResult(cx, cy) { const S = 0.6 * 0.3 / 0.19, asp = 640 / 480;   // 0.6：手比 fx-anchor-test 小一點（離鏡頭遠一點，看得到街）
-  return { landmarks: [TPL.map(([x, y, z]) => ({ x: cx - x * S / asp, y: cy - (y - 0.07) * S, z: z * S }))], worldLandmarks: [TPL.map(([x, y, z]) => ({ x, y: -y, z: -z }))], handedness: [[{ categoryName: 'Right', score: 0.98 }]] }; }
+  return { landmarks: [TPL.map(([x, y, z]) => ({ x: cx + x * S / asp, y: cy - (y - 0.07) * S, z: z * S }))], worldLandmarks: [TPL.map(([x, y, z]) => ({ x, y: -y, z }))], handedness: [[{ categoryName: 'Right', score: 0.98 }]] }; }
 async function webp(png, spec) {
   let sharp = null; try { sharp = require('sharp'); } catch (e) { try { sharp = require(path.join(process.env.APPDATA || '', 'npm/node_modules/sharp')); } catch (e2) {} }
   if (!sharp) return null;
@@ -45,14 +45,14 @@ srv.listen(0, async () => {
     for (let k = 0; k < 60; k++) { if (await S(`(() => { let n = 0; STORY.town.root.traverse(o => { if (o.isMesh) n++; }); return n > 50; })()`)) break; await pg.waitForTimeout(500); }
     await pg.waitForTimeout(2500);
     // 手＋火球
-    const frame = () => pg.evaluate(r => { __sim.mpFrame(r, 640 / 480, 1 / 30, true); __sim.dbg('space.scale.setScalar(1 / (k || 1)); vrTick(1 / 30); 0'); }, mpResult(0.3, 0.8));   // 前鏡頭鏡像：0.3＝畫面右邊；火球在手的左邊（畫面中間）
+    const frame = () => pg.evaluate(r => { __sim.mpFrame(r, 640 / 480, 1 / 30, true); __sim.dbg('space.scale.setScalar(1 / (k || 1)); vrTick(1 / 30); 0'); }, mpResult(0.42, 0.8));   // 前鏡頭鏡像：0.42＝畫面中間偏右；V0.3.17 手心朝鏡頭後火球在手的右邊（以前 0.3：手背朝鏡頭、火球在手的左邊）
     await S('tether = () => null; 0');   // 丟球前的範圍圈不要入鏡
     for (let n = 0; n < 14; n++) await frame();
     await S(`(() => { const i = lastHands.findIndex(h => h && h.visible); if (i < 0) return -1; const sp = palmSpot(i); C[i].st = 'ball'; C[i].el = 0; C[i].mix = false; C[i].el2 = null; C[i].age = 1; C[i].multi = 1; C[i].pos.copy(sp); C[i].tgt.copy(sp); return i; })()`);
     for (let n = 0; n < 24; n++) await frame();
     await pg.evaluate(() => { for (const e of document.body.children) if (e.id !== 'c' && e.tagName !== 'SCRIPT') e.style.visibility = 'hidden'; });
     await pg.waitForTimeout(400);
-    const png = await pg.screenshot({ type: 'png' }); fs.writeFileSync(path.join(RAW, lv + '.png'), png);
+    const png = await pg.screenshot({ type: 'png', timeout: 240000 }); fs.writeFileSync(path.join(RAW, lv + '.png'), png);   // timeout：極高＋swiftshader 一張要 30 秒以上
     const st = await S(`({ QUAL, FXQ_ON, card: !!globalThis.__fxqCard, step: STORY.i, calls: renderer.info.render.calls })`);
     const w = await webp(png, SPEC[lv]);
     if (w) { fs.writeFileSync(path.join(OUT, lv + '.webp'), w.buf); info[lv] = { ...st, kb: +(w.buf.length / 1024).toFixed(1), webpQ: w.q, errs: errs.slice(0, 5) }; }

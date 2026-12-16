@@ -834,6 +834,11 @@ def level_files(all_chars=False):
             if os.path.exists(pk):
                 row[lv] = pk
         res.append((key, cat, row))
+    # V0.3.17 手部模型（assets/models/hand/，src/build_hand.py 產生，不經過這裡減面）：低／中＝動漫平塗 hand_anime、高／極高＝寫實 hand_real；
+    #   遊戲 vrhLoad 用 getGlb('hand/hand') 載 → 選畫質下載會一起存、離線可用；App 版（app/build.mjs）也照 l／m 內建動漫版
+    hd = os.path.join(MODELS, "hand")
+    if os.path.exists(os.path.join(hd, "hand_real.glb")) and os.path.exists(os.path.join(hd, "hand_anime.glb")):
+        res.append(("hand/hand", "hand", {lv: os.path.join(hd, "hand_anime.glb" if lv in "lm" else "hand_real.glb") for lv in "lmhu"}))
     return res
 
 

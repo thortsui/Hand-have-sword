@@ -92,7 +92,7 @@ export function texCap(key, lv = level()) {
   const q = QS.get('texcap');
   if (q !== null) { const n = +q; return n > 0 ? n : 0; }
   if (!PHONE || (lv !== 'high' && lv !== 'ultra')) return 0;
-  return key === 'chars/01-hero' ? 1024 : key.startsWith('street/') ? 512 : 256;
+  return key === 'chars/01-hero' || key.startsWith('hand/') ? 1024 : key.startsWith('street/') ? 512 : 256;   // V0.3.17 手部模型（第一人稱、貼圖 1024²）跟主角一樣 1024＝不縮
 }
 function imgInfo(d, mime) {   // 從檔頭讀寬高（不用解碼）；alpha＝PNG 有透明通道
   try {
