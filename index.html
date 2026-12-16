@@ -151,45 +151,58 @@ body.vr #flipBtn{display:none}
 .qual .qBar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 .qual .qBtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .qual .qBtns button{min-height:36px;padding:4px 12px;font-size:14px;flex:1}
-/* ---------- V0.3.14 開遊戲就跳的「選畫質下載」畫面（#qPick）：幾乎全螢幕；直拿一欄、橫拿／桌機兩欄；按鈕 ≥48px；不水平捲動 ---------- */
+/* ---------- V0.3.14 開遊戲就跳的「選畫質下載」畫面（#qPick）：幾乎全螢幕；按鈕 ≥44px；不水平捲動（可以垂直捲動） ---------- */
+/* V0.3.15 拆成上下兩區：上＝建模畫質（比較圖＋四個按鈕＋示意圖）、下＝特效畫質（三個按鈕＋說明）；最下面一個「下載」（建模＋特效合計） */
 #qPick{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.72);padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));box-sizing:border-box}
-#qPick .qpBox{width:100%;max-width:1120px;height:100%;max-height:100%;align-content:center;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;background:rgba(16,13,10,.97);border:1px solid rgba(200,168,96,.55);border-radius:4px;padding:16px 16px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#qPick .qpBox{width:100%;max-width:1120px;height:100%;max-height:100%;align-content:start;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:rgba(16,13,10,.97);border:1px solid rgba(200,168,96,.55);border-radius:4px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #qPick h2{margin:0;font-family:var(--ft-title);font-weight:700;color:var(--gold);font-size:24px;letter-spacing:.24em;text-indent:.24em;text-align:center;text-shadow:0 1px 2px #000}
 #qPick .qpLead{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink2);text-align:center}
-#qPick .qpCmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#qPick .qpSec{min-width:0;border-top:1px solid rgba(200,168,96,.38);padding-top:10px;display:flex;flex-direction:column;gap:10px}
+#qPick h3{margin:0;font-family:var(--ft-title);font-weight:700;color:var(--gold);font-size:17px;letter-spacing:.12em;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+#qPick h3 small{font-family:inherit;font-weight:400;font-size:12px;letter-spacing:0;color:var(--ink2)}
+#qPick .qpModIn{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#qPick .qpCmp{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #qPick figure{margin:0;position:relative;min-width:0}
 #qPick img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:2px;background:#221b13}
 #qPick figcaption{position:absolute;left:6px;top:6px;padding:2px 8px;font-size:13px;font-weight:700;background:rgba(14,12,10,.82);color:var(--ink);border:1px solid rgba(200,168,96,.55);border-radius:2px}
 #qPick .qpCmp figure:last-child figcaption{background:var(--gold);color:#1A140C;border-color:var(--gold)}
 #qPick .qpSide{display:flex;flex-direction:column;gap:10px;min-width:0}
-#qPick .qpLv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#qPick .qpLv button{min-height:52px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;font-weight:700}
-#qPick .qpLv button small{font-size:11.5px;font-weight:400;color:var(--ink2);white-space:nowrap}
-#qPick .qpLv button[aria-checked="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);background:rgba(200,168,96,.16)}
+#qPick .qpLv,#qPick .qpFx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#qPick .qpFx{grid-template-columns:repeat(3,minmax(0,1fr))}
+#qPick .qpLv button,#qPick .qpFx button{min-height:52px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;font-weight:700}
+#qPick .qpLv button small,#qPick .qpFx button small{font-size:11.5px;font-weight:400;color:var(--ink2);white-space:nowrap}
+#qPick .qpLv button[aria-checked="true"],#qPick .qpFx button[aria-checked="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);background:rgba(200,168,96,.16)}
 #qPick .qpPrev{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:10px;align-items:center}
 #qPick .qpPrev b{font-size:16px;color:var(--ink)}
 #qPick .qpPrev p{margin:3px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)}
-#qPick .qpPrev .qpWarn{color:var(--warn);font-weight:700}
-#qPick .qpPrev .qpRec{color:var(--gold);font-weight:700}
+#qPick #qpFxNote{margin:0;font-size:13px;line-height:1.5;color:var(--ink2)}
+#qPick #qpFxNote b{font-size:15px;color:var(--ink)}
+#qPick #qpFxNote small{display:block;font-size:12px;color:var(--ink2);opacity:.85}
+#qPick .qpWarn{color:var(--warn);font-weight:700}
+#qPick .qpRec{color:var(--gold);font-weight:700}
+#qPick .qpFoot{min-width:0;display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(200,168,96,.38);padding-top:12px}
 #qPick .qpProg .qBar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 #qPick .qpProg .qBar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 #qPick .qpProg div:last-child{margin-top:5px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
 #qPick #qpMsg{font-size:13.5px;line-height:1.5;color:var(--ink)}
 #qPick #qpMsg:empty{display:none}
 #qPick #qpMsg.err{color:var(--warn)}
-#qPick #qpGo{min-height:52px;font-size:17px;width:100%}
+#qPick #qpGo{min-height:52px;font-size:17px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 8px}
+#qPick #qpGo small{font-size:12.5px;font-weight:400;opacity:.85}
 #qPick #qpSkip{min-height:46px;width:100%;background:transparent;border:1px solid rgba(200,168,96,.55);color:var(--ink2);font-weight:500}
-@media (min-width:900px) and (min-height:600px){ #qPick .qpBox{height:auto;min-height:min(92%,760px);grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important} }
 @media (min-aspect-ratio:6/5) and (min-width:560px){
-  #qPick .qpBox{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;column-gap:18px}
+  #qPick .qpModIn{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;column-gap:16px}
   #qPick .qpPrev{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+  #qPick .qpFxS{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:16px;align-items:center}
+  #qPick .qpFxS h3{grid-column:1/-1}
 }
+@media (min-width:900px) and (min-height:600px){ #qPick .qpBox{height:auto;padding:18px 22px} }
 @media (min-aspect-ratio:6/5) and (max-height:460px){
   #qPick .qpBox{padding:10px 12px;gap:8px}
   #qPick h2{font-size:20px}
   #qPick .qpLead{font-size:12.5px;line-height:1.4}
-  #qPick .qpCmp{margin-top:6px}
-  #qPick .qpLv button{min-height:46px}
+  #qPick .qpSec{padding-top:8px;gap:8px}
+  #qPick .qpLv button,#qPick .qpFx button{min-height:46px}
   #qPick #qpGo{min-height:48px}
   #qPick #qpSkip{min-height:44px}
 }
@@ -297,7 +310,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.15","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.15","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.15","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.15","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.15","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.15","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.15","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.15","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.15","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.15","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.15","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.15","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.15","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.15","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.15","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.15","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.15","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.15","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.15","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.15","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.15","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.15","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.15","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.15","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.15","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.15","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.15","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.15","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.15","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.15","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.15","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.15","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.15","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.15","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.15","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.15","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.15","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.15","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.15","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.15","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.15","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.15","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.15"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.16","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.16","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.16","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.16","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.16","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.16","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.16","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.16","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.16","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.16","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.16","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.16","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.16","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.16","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.16","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.16","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.16","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.16","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.16","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.16","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.16","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.16","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.16","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.16","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.16","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.16","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.16","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.16","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.16","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.16","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.16","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.16","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.16","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.16","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.16","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.16","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.16","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.16","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.16","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.16","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.16","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.16","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.16"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -306,7 +319,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.15 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.16 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>符文劍</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -327,14 +340,26 @@ body.monster.ar #ver:not(.new){display:none}
 <div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tCam">鏡頭模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
 <div id="qPick" hidden role="dialog" aria-modal="true" aria-labelledby="qpH">
   <div class="qpBox">
-    <div class="qpMain">
+    <div class="qpHead">
       <h2 id="qpH">選擇畫質</h2>
-      <p class="qpLead">先下載一個建模畫質（人物、怪物、街道的模型與貼圖）存到這台裝置，之後沒有網路也能玩；特效畫質會換成對應的等級一起下載。兩個都可以在「設定」裡分開改。</p>
-      <div class="qpCmp"><figure><img src="assets/ui/quality/low.webp" width="480" height="360" alt="低畫質的遊戲畫面：商店街、手上的火球（動漫平塗）"><figcaption>低</figcaption></figure><figure><img src="assets/ui/quality/high.webp" width="600" height="450" alt="高畫質的遊戲畫面：同一條商店街、手上的火球（寫實）"><figcaption>高</figcaption></figure></div>
+      <p class="qpLead">建模和特效分開選，一起下載存到這台裝置，之後沒有網路也能玩。兩個都可以在「設定」裡再改。</p>
     </div>
-    <div class="qpSide">
-      <div class="qpLv" role="radiogroup" aria-label="畫質"><button type="button" role="radio" data-lv="low">低<small></small></button><button type="button" role="radio" data-lv="mid">中<small></small></button><button type="button" role="radio" data-lv="high">高<small></small></button><button type="button" role="radio" data-lv="ultra">極高<small></small></button></div>
-      <div class="qpPrev"><img id="qpImg" width="600" height="450" alt=""><div><b id="qpName"></b><p id="qpNote"></p></div></div>
+    <section class="qpSec qpMod" aria-labelledby="qpHm">
+      <h3 id="qpHm">建模畫質<small>人物、怪物、街道的模型與貼圖</small></h3>
+      <div class="qpModIn">
+        <div class="qpCmp"><figure><img src="assets/ui/quality/low.webp" width="480" height="360" alt="低畫質的遊戲畫面：商店街、手上的火球（動漫平塗）"><figcaption>低</figcaption></figure><figure><img src="assets/ui/quality/high.webp" width="600" height="450" alt="高畫質的遊戲畫面：同一條商店街、手上的火球（寫實）"><figcaption>高</figcaption></figure></div>
+        <div class="qpSide">
+          <div class="qpLv" role="radiogroup" aria-label="建模畫質"><button type="button" role="radio" data-lv="low">低<small></small></button><button type="button" role="radio" data-lv="mid">中<small></small></button><button type="button" role="radio" data-lv="high">高<small></small></button><button type="button" role="radio" data-lv="ultra">極高<small></small></button></div>
+          <div class="qpPrev"><img id="qpImg" width="600" height="450" alt=""><div><b id="qpName"></b><p id="qpNote"></p></div></div>
+        </div>
+      </div>
+    </section>
+    <section class="qpSec qpFxS" aria-labelledby="qpHf">
+      <h3 id="qpHf">特效畫質<small>招式特效（火球、法陣、爆炸）</small></h3>
+      <div class="qpFx" role="radiogroup" aria-label="特效畫質"><button type="button" role="radio" data-fq="low">低<small>快速・交叉球</small></button><button type="button" role="radio" data-fq="mid">中<small>快速版</small></button><button type="button" role="radio" data-fq="high">高<small>精美版</small></button></div>
+      <p id="qpFxNote"></p>
+    </section>
+    <div class="qpFoot">
       <div class="qpProg" hidden><div class="qBar"><i></i></div><div id="qpPT"></div></div>
       <div id="qpMsg" role="status" aria-live="polite"></div>
       <button type="button" id="qpGo" class="primary">下載</button>
@@ -470,7 +495,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.15';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.16';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -9807,15 +9832,23 @@ fxQualUI($('setFxQual'));
 // 略過＝維持目前畫質（預設低），記住 runeQPick＝skip，之後不再自動跳；設定 →「開啟『選畫質下載』畫面」可以再打開。
 // 不自動跳：已經是高／極高、或高的模型已經全部在快取裡（下載過高清）、記過選擇、網址有 ?q=（測試）、?sim（測試）。?qpick=1 強制跳（測試用）
 const QP_KEY = 'runeQPick';
-const QP_NOTE = {   // V0.3.14：這個畫面選的是「建模畫質」；特效畫質跟著換成對應等級（qpFxFor；玩家在設定裡自己混搭過就不動）
-  low: ['<span class="qpWarn">不建議，但效能比較高</span>', '建模：動漫平塗、面數最少。特效跟著用「低」（快速版，球狀物是三片交叉的圖），舊手機或想要最順時再選。'],
-  mid: ['動漫平塗＋較多細節', '建模：人物、街道的面數多一點。特效跟著用「中」（快速版）。'],
-  high: ['<span class="qpRec">建議</span>：寫實材質、精美特效', '建模：人物、街道換成寫實模型與貼圖。特效跟著用「高」（精美版，火球有光暈、粒子）。'],
-  ultra: ['最精細，比較吃效能', '建模：面數最多的模型與貼圖。特效跟著用「高」（精美版），建議新手機或電腦再選。'],
+// V0.3.15 面板拆成上下兩區（使用者：「上面是建模下是特效」）：上區只講建模；下區單獨選特效畫質。
+//   特效預設跟著建模（qpFxFor）；玩家在下區點過 → QP.fx＝他選的，之後換建模也不動。下載＝建模 lv 的模型＋特效 fl 的模組（合計大小），存 SETTINGS.quality／fxQual 分開存
+const QP_NOTE = {   // 建模畫質的說明（只講建模）
+  low: ['<span class="qpWarn">不建議，但效能比較高</span>', '動漫平塗、面數最少，舊手機或想要最順時再選。'],
+  mid: ['動漫平塗＋較多細節', '人物、街道的面數多一點。'],
+  high: ['<span class="qpRec">建議</span>：寫實材質', '人物、街道換成寫實模型與貼圖。'],
+  ultra: ['最精細，比較吃效能', '面數最多的模型與貼圖，建議新手機或電腦再選。'],
+};
+const QP_FXNOTE = {   // 特效畫質的說明（用語同設定分頁「特效畫質」）
+  low: '快速版，球狀物是三片交叉的圖（最省效能）。',
+  mid: '快速版（動漫平塗、粒子少），比較省效能。',
+  high: '精美版：火球有光暈、粒子，最吃效能。',
 };
 // 選了建模 lv 之後的特效畫質：特效還是「跟著建模」的預設對應 → 換成 lv 的對應；玩家自己混搭過（例如建模低＋特效高）→ 不動
 const qpFxFor = lv => (SETTINGS.fxQual === FXQ_DEF[QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'] ? FXQ_DEF[lv] : SETTINGS.fxQual);
-const QP = { el: $('qPick'), lv: 'high', ac: null, from: 'start', need: {} };
+const QP = { el: $('qPick'), lv: 'high', fx: null, ac: null, from: 'start', mNeed: {}, fNeed: {} };   // fx＝null：特效跟著建模
+const qpFxEff = () => QP.fx || qpFxFor(QP.lv);   // 目前要下載／套用的特效畫質
 function qpFxUrls(fl, lv) {   // 特效畫質 fl（low／mid＝快速版、high＝精美版）會用到的特效模組＋建模 lv 要的動漫平塗模組（跟 importmap 同一個帶 ?v= 的網址，sw.js 才會存）
   if (FX_BASE) return [];   // 舊版原樣（old/V0.1.26）不帶版本號，不預先下載
   const u = p => new URL(p + '?v=' + APP_VER, location.href).href, EL5 = ['fire', 'ice', 'thunder', 'wind', 'earth'];
@@ -9828,11 +9861,11 @@ async function qpFxNeed(fl, lv) {   // 還沒存在手機裡的特效模組（ca
   await Promise.all(files.map(f => fetch(f.url, { method: 'HEAD', cache: 'no-store' }).then(r => { const n = +r.headers.get('content-length'); if (r.ok && n > 0) f.bytes = n; }).catch(() => {})));
   return { files, bytes: files.reduce((s, f) => s + f.bytes, 0) };
 }
-async function qpNeed(lv) { const L = await LODP; const m = L ? await L.need(lv) : { files: [], bytes: 0 }, f = await qpFxNeed(qpFxFor(lv), lv); return { m, f, bytes: m.bytes + f.bytes }; }
-async function qpDownload(lv, onProg, signal) {
+async function qpNeed(lv, fl = qpFxFor(lv)) { const L = await LODP; const m = L ? await L.need(lv) : { files: [], bytes: 0 }, f = await qpFxNeed(fl, lv); return { m, f, bytes: m.bytes + f.bytes }; }
+async function qpDownload(lv, fl, onProg, signal) {
   const L = await LODP; if (!L) throw new Error('畫質元件載入失敗');
   swReg();   // Service Worker 先註冊（第一次開的玩家：特效模組、網頁、three.js 才會存進手機）
-  const n = await qpNeed(lv), total = Math.max(1, n.bytes); let mD = 0, fD = 0; const prog = () => onProg(Math.min(mD + fD, total), total);
+  const n = await qpNeed(lv, fl), total = Math.max(1, n.bytes); let mD = 0, fD = 0; const prog = () => onProg(Math.min(mD + fD, total), total);
   prog();
   if (n.m.bytes) await L.download(lv, d => { mD = d; prog(); }, signal);
   for (const f of n.f.files) {
@@ -9842,42 +9875,58 @@ async function qpDownload(lv, onProg, signal) {
   }
   // Service Worker 還沒接手這一頁（第一次開）：剛抓的模組不會經過它 → 把網址交給它補存（多半直接從瀏覽器快取拿）
   try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(ok => setTimeout(() => ok(null), 8000))]);
-    const urls = [...new Set([...qpFxUrls(qpFxFor(lv), lv), ...performance.getEntriesByType('resource').map(x => x.name).filter(x => x.startsWith(location.origin) && /[?&]v=/.test(x))])];
+    const urls = [...new Set([...qpFxUrls(fl, lv), ...performance.getEntriesByType('resource').map(x => x.name).filter(x => x.startsWith(location.origin) && /[?&]v=/.test(x))])];
     if (reg && reg.active) reg.active.postMessage({ t: 'keep', urls }); } catch (e) {}
   onProg(total, total);
 }
 const qpMB = b => (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' MB';
-function qpPick(lv) {
-  QP.lv = lv;
-  for (const b of QP.el.querySelectorAll('.qpLv button')) b.setAttribute('aria-checked', String(b.dataset.lv === lv));
-  $('qpImg').src = `assets/ui/quality/${lv}.webp?v=${APP_VER}`; $('qpImg').alt = `「${QUAL_NAME[lv]}」畫質的遊戲畫面示意圖`;
-  $('qpName').textContent = `「${QUAL_NAME[lv]}」`; $('qpNote').innerHTML = QP_NOTE[lv][0] + '<br>' + QP_NOTE[lv][1];
-  const n = QP.need[lv]; if (!QP.ac) $('qpGo').textContent = n == null ? `下載「${QUAL_NAME[lv]}」` : n.bytes ? `下載「${QUAL_NAME[lv]}」・${qpMB(n.bytes)}` : `套用「${QUAL_NAME[lv]}」（已下載）`;
+const qpPair = (lv, fl) => `建模「${QUAL_NAME[lv]}」＋特效「${FXQ_NAME[fl]}」`;
+function qpFxNeedC(fl, lv) {   // 特效模組要下載多少（同一組 fl＋lv 只算一次；算好了更新畫面）
+  const k = fl + '|' + lv; if (QP.fNeed[k] !== undefined) return QP.fNeed[k];
+  QP.fNeed[k] = null; qpFxNeed(fl, lv).then(n => { QP.fNeed[k] = n; if (!QP.ac && QP.lv === lv && qpFxEff() === fl) qpRender(); }).catch(e => { delete QP.fNeed[k]; console.warn('qpFxNeed', e); });
+  return null;
 }
+function qpRender() {   // 依 QP.lv（建模）＋ qpFxEff()（特效）更新兩區的選取、說明和下載按鈕
+  const lv = QP.lv, fl = qpFxEff();
+  for (const b of QP.el.querySelectorAll('.qpLv button')) b.setAttribute('aria-checked', String(b.dataset.lv === lv));
+  for (const b of QP.el.querySelectorAll('.qpFx button')) b.setAttribute('aria-checked', String(b.dataset.fq === fl));
+  $('qpImg').src = `assets/ui/quality/${lv}.webp?v=${APP_VER}`; $('qpImg').alt = `「${QUAL_NAME[lv]}」建模畫質的遊戲畫面示意圖`;
+  $('qpName').textContent = `「${QUAL_NAME[lv]}」`; $('qpNote').innerHTML = QP_NOTE[lv][0] + '<br>' + QP_NOTE[lv][1];
+  $('qpFxNote').innerHTML = `<b>「${FXQ_NAME[fl]}」</b>${QP_FXNOTE[fl]}<small>${QP.fx ? '已單獨選擇（換建模畫質也不會變）。' : `目前跟著建模畫質「${QUAL_NAME[lv]}」；點上面可以單獨選。`}</small>`;
+  if (QP.ac) return;
+  const m = QP.mNeed[lv], f = qpFxNeedC(fl, lv), pair = qpPair(lv, fl), go = $('qpGo');
+  if (QP.retry) go.innerHTML = `<span>重試</span><small>下載${pair}</small>`;   // 下載失敗後：特效大小重算完也不要把「重試」蓋回「下載」（換選擇才清掉）
+  else if (m == null || f == null) go.innerHTML = `<span>下載</span><small>${pair}</small>`;
+  else if (m.bytes + f.bytes) go.innerHTML = `<span>下載・${qpMB(m.bytes + f.bytes)}</span><small>${pair}</small>`;
+  else go.innerHTML = `<span>套用（已下載）</span><small>${pair}</small>`;
+}
+function qpPick(lv) { QP.lv = lv; QP.retry = false; qpRender(); }
+function qpPickFx(fl) { QP.fx = fl; QP.retry = false; qpRender(); }
 function qpMsg(t, err) { const m = $('qpMsg'); m.textContent = t || ''; m.classList.toggle('err', !!err); }
-function qpBusy(on) { QP.el.querySelector('.qpProg').hidden = !on; for (const b of QP.el.querySelectorAll('.qpLv button')) b.disabled = on; $('qpGo').disabled = on; $('qpSkip').textContent = on ? '取消下載' : QP.from === 'start' ? '略過（先用低畫質）' : '關閉'; }
+function qpBusy(on) { QP.el.querySelector('.qpProg').hidden = !on; for (const b of QP.el.querySelectorAll('.qpLv button, .qpFx button')) b.disabled = on; $('qpGo').disabled = on; $('qpSkip').textContent = on ? '取消下載' : QP.from === 'start' ? '略過（先用低畫質）' : '關閉'; }
 async function qpOpen(from = 'start') {
-  QP.from = from; QP.el.hidden = false; qpMsg(''); qpBusy(false);
+  QP.from = from; QP.el.hidden = false; QP.fx = null; QP.fNeed = {}; QP.retry = false; qpMsg(''); qpBusy(false);
   qpPick(QP.lv = from === 'start' ? 'high' : (QUAL === 'low' ? 'high' : QUAL));
   for (const lv of QUAL_LV) { const sm = QP.el.querySelector(`.qpLv button[data-lv="${lv}"] small`); sm.textContent = lv === QUAL ? '目前' : '…'; }
   setTimeout(() => $('qpGo').focus({ preventScroll: true }), 0);
-  for (const lv of QUAL_LV) qpNeed(lv).then(n => { QP.need[lv] = n; const sm = QP.el.querySelector(`.qpLv button[data-lv="${lv}"] small`); sm.textContent = lv === QUAL ? '目前' : n.bytes ? qpMB(n.bytes) : '已下載'; if (QP.lv === lv) qpPick(lv); }).catch(e => console.warn('qpNeed', e));
+  const L = await LODP;   // 建模按鈕下面的數字＝那一級模型要下載多少（特效另外算，合計寫在「下載」按鈕上）
+  for (const lv of QUAL_LV) (L ? L.need(lv) : Promise.resolve({ files: [], bytes: 0 })).then(n => { QP.mNeed[lv] = n; const sm = QP.el.querySelector(`.qpLv button[data-lv="${lv}"] small`); sm.textContent = lv === QUAL ? '目前' : n.bytes ? qpMB(n.bytes) : '已下載'; if (QP.lv === lv) qpRender(); }).catch(e => console.warn('qpNeed', e));
 }
 function qpClose() { QP.el.hidden = true; if (QP.from === 'set') { const s = $('qpOpenBtn'); if (s) s.focus(); } }
 function qpRemember(v) { try { localStorage.setItem(QP_KEY, v); } catch (e) {} }
 $('qpGo').onclick = async () => {
-  if (QP.ac) return; const lv = QP.lv;
-  QP.ac = new AbortController(); qpBusy(true); qpMsg(''); const barI = QP.el.querySelector('.qpProg .qBar i');
+  if (QP.ac) return; const lv = QP.lv, fl = qpFxEff(), pair = qpPair(lv, fl);
+  QP.ac = new AbortController(); QP.retry = false; qpBusy(true); qpMsg(''); const barI = QP.el.querySelector('.qpProg .qBar i');
   try {
-    await qpDownload(lv, (d, t) => { barI.style.width = (d / t * 100).toFixed(1) + '%'; $('qpPT').textContent = `下載「${QUAL_NAME[lv]}」：${(d / 1e6).toFixed(1)} / ${(t / 1e6).toFixed(1)} MB`; }, QP.ac.signal);
-    QP.ac = null; SETTINGS.fxQual = qpFxFor(lv); SETTINGS.quality = lv; settingsSave(); qpRemember('done:' + lv);   // 特效要先算（qpFxFor 看的是換之前的建模畫質）
+    await qpDownload(lv, fl, (d, t) => { barI.style.width = (d / t * 100).toFixed(1) + '%'; $('qpPT').textContent = `下載${pair}：${(d / 1e6).toFixed(1)} / ${(t / 1e6).toFixed(1)} MB`; }, QP.ac.signal);
+    QP.ac = null; SETTINGS.fxQual = fl; SETTINGS.quality = lv; settingsSave(); qpRemember('done:' + lv);   // 建模、特效分開存（fl 要在改 quality 之前算好：qpFxFor 看的是換之前的建模畫質）
+    QP.mNeed = {}; QP.fNeed = {};
     qpBusy(false); $('qpGo').disabled = true; $('qpSkip').hidden = true;
-    if (QP.from === 'start' || (TITLE && TITLE.on)) { qpMsg(`「${QUAL_NAME[lv]}」已存在這台裝置，重新載入中…`); setTimeout(qualReload, 400); }
-    else { qpMsg(`「${QUAL_NAME[lv]}」已下載，重新整理後生效。`); $('qpGo').disabled = false; $('qpGo').textContent = '立即重新整理'; $('qpGo').onclick = qualReload; $('qpSkip').hidden = false; $('qpSkip').textContent = '稍後'; }
+    if (QP.from === 'start' || (TITLE && TITLE.on)) { qpMsg(`${pair}已存在這台裝置，重新載入中…`); setTimeout(qualReload, 400); }
+    else { qpMsg(`${pair}已下載，重新整理後生效。`); $('qpGo').disabled = false; $('qpGo').textContent = '立即重新整理'; $('qpGo').onclick = qualReload; $('qpSkip').hidden = false; $('qpSkip').textContent = '稍後'; }
   } catch (e) {
-    const ab = e && e.name === 'AbortError'; QP.ac = null; qpBusy(false); qpPick(lv); console.warn('畫質下載', e);
-    qpMsg(ab ? '已取消下載。已經下載的檔案會留著，下次只抓剩下的。' : `下載失敗${navigator.onLine === false ? '（沒有網路）' : ''}：${(e && e.message) || e}。已經下載的檔案會留著，按「重試」只抓剩下的。`, !ab);
-    if (!ab) $('qpGo').textContent = `重試（下載「${QUAL_NAME[lv]}」）`;
+    const ab = e && e.name === 'AbortError'; QP.ac = null; QP.retry = !ab; qpBusy(false); QP.fNeed = {}; qpRender(); console.warn('畫質下載', e);
+    qpMsg(ab ? '已取消下載。已經下載的檔案會留著，下次只抓剩下的。' : `${navigator.onLine === false ? '下載失敗（沒有網路）。' : '下載失敗，可能是網路不穩。'}已經下載的檔案會留著，按「重試」只抓剩下的。`, !ab);   // V0.3.16 白話：不給玩家看原始網址／錯誤（原始錯誤只在上面 console.warn）
   }
 };
 $('qpSkip').onclick = () => {
@@ -9886,6 +9935,7 @@ $('qpSkip').onclick = () => {
   qpClose();
 };
 for (const b of QP.el.querySelectorAll('.qpLv button')) b.onclick = () => { if (!QP.ac) qpPick(b.dataset.lv); };
+for (const b of QP.el.querySelectorAll('.qpFx button')) b.onclick = () => { if (!QP.ac) qpPickFx(b.dataset.fq); };   // V0.3.15 下區：單獨選特效
 QP.el.addEventListener('keydown', e => { if (e.key === 'Escape' && !QP.ac) $('qpSkip').click(); });
 for (const ev of ['pointerdown', 'click', 'touchstart']) QP.el.addEventListener(ev, e => e.stopPropagation());   // 開場：點這個畫面不要算成點背景
 $('qpOpenBtn').onclick = () => qpOpen('set');

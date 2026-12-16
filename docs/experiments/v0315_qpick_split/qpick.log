@@ -1,0 +1,77 @@
+time="2026-12-16T12:42:23+08:00" level=warning msg="No services to build"
+time="2026-12-16T12:42:23+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-23fd77203f83 Creating 
+ Container hand-variants-test-test-run-23fd77203f83 Created 
+✓ portrait：新玩家會跳出選畫質畫面 
+✓ portrait：不能水平捲動 {"hScroll":false,"vScroll":false,"cover":0.94,"go":52,"skip":46,"lv":[52,52,52,52],"imgs":[{"w":167,"ok":true},{"w":167,"ok":true},{"w":156,"ok":true}],"goTxt":"下載・95 MB建模「高」＋特效「高」","sizes":["目前","12 MB","94 MB","116 MB"],"goSolid":"rgb(200, 168, 96)","skipBg":"rgba(0, 0, 0, 0)","goAbove":true,"fxH":[52,52,52],"order":{"modBottom":476,"fxTop":488,"fxBottom":637,"goTop":662},"h3":["建模畫質","特效畫質"],"goTxt2":"下載・95 MB 建模「高」＋特效「高」","inView":true}
+✓ portrait：按鈕夠大（下載 ≥48、略過 ≥44、畫質 ≥44） 
+✓ portrait：幾乎全螢幕（手機 ≥ 0.85、桌機 ≥ 0.6） 0.94
+✓ portrait：比較圖＋示意圖都載到 [{"w":167,"ok":true},{"w":167,"ok":true},{"w":156,"ok":true}]
+✓ portrait：上面實心「下載」、下面空心「略過」 {"go":"rgb(200, 168, 96)","skip":"rgba(0, 0, 0, 0)"}
+✓ portrait：V0.3.15 兩區上下排（上建模、下特效、再下面下載）＋小標題 {"order":{"modBottom":476,"fxTop":488,"fxBottom":637,"goTop":662},"h3":["建模畫質","特效畫質"]}
+✓ portrait：V0.3.15 特效按鈕 3 個、≥44px；下載按鈕寫出兩個等級＋合計 MB {"fxH":[52,52,52],"go":"下載・95 MB 建模「高」＋特效「高」"}
+✓ portrait：選低 → 示意圖換成低、寫「不建議，但效能比較高」 {"note":"不建議，但效能比較高動漫平塗、面數最少，舊手機或想要最順時再選。","img":"http://127.0.0.1:8975/assets/ui/quality/low.webp?v=V0.3.16"}
+✓ portrait：console 錯誤 0 []
+✓ landscape：新玩家會跳出選畫質畫面 
+✓ landscape：不能水平捲動 {"hScroll":false,"vScroll":true,"cover":0.94,"go":49,"skip":44,"lv":[47,47,47,47],"imgs":[{"w":203,"ok":true},{"w":203,"ok":true},{"w":157,"ok":true}],"goTxt":"下載・95 MB建模「高」＋特效「高」","sizes":["目前","12 MB","94 MB","116 MB"],"goSolid":"rgb(200, 168, 96)","skipBg":"rgba(0, 0, 0, 0)","goAbove":true,"fxH":[47,47,47],"order":{"modBottom":294,"fxTop":302,"fxBottom":391,"goTop":412},"h3":["建模畫質","特效畫質"],"goTxt2":"下載・95 MB 建模「高」＋特效「高」","inView":true}
+✓ landscape：按鈕夠大（下載 ≥48、略過 ≥44、畫質 ≥44） 
+✓ landscape：幾乎全螢幕（手機 ≥ 0.85、桌機 ≥ 0.6） 0.94
+✓ landscape：比較圖＋示意圖都載到 [{"w":203,"ok":true},{"w":203,"ok":true},{"w":157,"ok":true}]
+✓ landscape：上面實心「下載」、下面空心「略過」 {"go":"rgb(200, 168, 96)","skip":"rgba(0, 0, 0, 0)"}
+✓ landscape：V0.3.15 兩區上下排（上建模、下特效、再下面下載）＋小標題 {"order":{"modBottom":294,"fxTop":302,"fxBottom":391,"goTop":412},"h3":["建模畫質","特效畫質"]}
+✓ landscape：V0.3.15 特效按鈕 3 個、≥44px；下載按鈕寫出兩個等級＋合計 MB {"fxH":[47,47,47],"go":"下載・95 MB 建模「高」＋特效「高」"}
+✓ landscape：選低 → 示意圖換成低、寫「不建議，但效能比較高」 {"note":"不建議，但效能比較高動漫平塗、面數最少，舊手機或想要最順時再選。","img":"http://127.0.0.1:8975/assets/ui/quality/low.webp?v=V0.3.16"}
+✓ landscape：console 錯誤 0 []
+✓ small：新玩家會跳出選畫質畫面 
+✓ small：不能水平捲動 {"hScroll":false,"vScroll":true,"cover":0.93,"go":52,"skip":46,"lv":[52,52,52,52],"imgs":[{"w":152,"ok":true},{"w":152,"ok":true},{"w":143,"ok":true}],"goTxt":"下載・95 MB建模「高」＋特效「高」","sizes":["目前","12 MB","94 MB","116 MB"],"goSolid":"rgb(200, 168, 96)","skipBg":"rgba(0, 0, 0, 0)","goAbove":true,"fxH":[52,52,52],"order":{"modBottom":455,"fxTop":467,"fxBottom":615,"goTop":640},"h3":["建模畫質","特效畫質"],"goTxt2":"下載・95 MB 建模「高」＋特效「高」","inView":true}
+✓ small：按鈕夠大（下載 ≥48、略過 ≥44、畫質 ≥44） 
+✓ small：幾乎全螢幕（手機 ≥ 0.85、桌機 ≥ 0.6） 0.93
+✓ small：比較圖＋示意圖都載到 [{"w":152,"ok":true},{"w":152,"ok":true},{"w":143,"ok":true}]
+✓ small：上面實心「下載」、下面空心「略過」 {"go":"rgb(200, 168, 96)","skip":"rgba(0, 0, 0, 0)"}
+✓ small：V0.3.15 兩區上下排（上建模、下特效、再下面下載）＋小標題 {"order":{"modBottom":455,"fxTop":467,"fxBottom":615,"goTop":640},"h3":["建模畫質","特效畫質"]}
+✓ small：V0.3.15 特效按鈕 3 個、≥44px；下載按鈕寫出兩個等級＋合計 MB {"fxH":[52,52,52],"go":"下載・95 MB 建模「高」＋特效「高」"}
+✓ small：選低 → 示意圖換成低、寫「不建議，但效能比較高」 {"note":"不建議，但效能比較高動漫平塗、面數最少，舊手機或想要最順時再選。","img":"http://127.0.0.1:8975/assets/ui/quality/low.webp?v=V0.3.16"}
+✓ small：console 錯誤 0 []
+✓ desktop：新玩家會跳出選畫質畫面 
+✓ desktop：不能水平捲動 {"hScroll":false,"vScroll":false,"cover":0.68,"go":52,"skip":46,"lv":[52,52,52,52],"imgs":[{"w":274,"ok":true},{"w":274,"ok":true},{"w":212,"ok":true}],"goTxt":"下載・56 MB建模「高」＋特效「高」","sizes":["目前","12 MB","55 MB","77 MB"],"goSolid":"rgb(200, 168, 96)","skipBg":"rgba(0, 0, 0, 0)","goAbove":true,"fxH":[52,52,52],"order":{"modBottom":448,"fxTop":460,"fxBottom":558,"goTop":583},"h3":["建模畫質","特效畫質"],"goTxt2":"下載・56 MB 建模「高」＋特效「高」","inView":true}
+✓ desktop：按鈕夠大（下載 ≥48、略過 ≥44、畫質 ≥44） 
+✓ desktop：幾乎全螢幕（手機 ≥ 0.85、桌機 ≥ 0.6） 0.68
+✓ desktop：比較圖＋示意圖都載到 [{"w":274,"ok":true},{"w":274,"ok":true},{"w":212,"ok":true}]
+✓ desktop：上面實心「下載」、下面空心「略過」 {"go":"rgb(200, 168, 96)","skip":"rgba(0, 0, 0, 0)"}
+✓ desktop：V0.3.15 兩區上下排（上建模、下特效、再下面下載）＋小標題 {"order":{"modBottom":448,"fxTop":460,"fxBottom":558,"goTop":583},"h3":["建模畫質","特效畫質"]}
+✓ desktop：V0.3.15 特效按鈕 3 個、≥44px；下載按鈕寫出兩個等級＋合計 MB {"fxH":[52,52,52],"go":"下載・56 MB 建模「高」＋特效「高」"}
+✓ desktop：選低 → 示意圖換成低、寫「不建議，但效能比較高」 {"note":"不建議，但效能比較高動漫平塗、面數最少，舊手機或想要最順時再選。","img":"http://127.0.0.1:8975/assets/ui/quality/low.webp?v=V0.3.16"}
+✓ desktop：console 錯誤 0 []
+✓ 略過：畫面關掉、記住 skip、畫質還是低 
+✓ 略過後重新整理不再跳 
+✓ 略過後畫質維持低 "low"
+✓ 設定裡可以再打開 
+✓ 從設定打開的「關閉」 
+✓ 略過流程 console 錯誤 0 []
+✓ 特效預設跟著建模（高→高） {"lv":"high","fq":"high","go":"下載・95 MB 建模「高」＋特效「高」","note":"「高」精美版：火球有光暈、粒子，最吃效能。目前跟著建模畫質「高」；點上面可以單獨選。"}
+✓ 建模改低 → 特效跟著變低 {"lv":"low","fq":"low","go":"下載 建模「低」＋特效「低」","note":"「低」快速版，球狀物是三片交叉的圖（最省效能）。目前跟著建模畫質「低」；點上面可以單獨選。"}
+✓ 建模改中 → 特效跟著變中 {"lv":"mid","fq":"mid","go":"下載 建模「中」＋特效「中」","note":"「中」快速版（動漫平塗、粒子少），比較省效能。目前跟著建模畫質「中」；點上面可以單獨選。"}
+✓ 特效單獨選高（建模還是中） {"lv":"mid","fq":"high","go":"下載 建模「中」＋特效「高」","note":"「高」精美版：火球有光暈、粒子，最吃效能。已單獨選擇（換建模畫質也不會變）。"}
+✓ 點過特效後再換建模（低）→ 特效維持高、下載按鈕寫合計 {"lv":"low","fq":"high","go":"下載・4.7 MB 建模「低」＋特效「高」","note":"「高」精美版：火球有光暈、粒子，最吃效能。已單獨選擇（換建模畫質也不會變）。"}
+✓ 下載的特效模組＝選的「高」（精美版，沒有快速版 fxq） {"want":12,"got":["classic/fire.js","classic/ice.js","classic/thunder.js","classic/wind.js","classic/earth.js","classic/fusion.js","classic/storm.js","stance.js","seal.js","dome.js","fxpalette.js","animec.js"]}
+✓ 存進設定：建模低、特效高分開存、記住 done:low {"q":"low","fq":"high","ls":{"reduceFlash":false,"shake":true,"colorblind":false,"hintLite":false,"bookSpellFirst":false,"quality":"low","fxQual":"high"},"pick":"done:low","setQ":"low","setF":"high","card":false,"fx":["classic/fire.js"]}
+✓ 設定分頁顯示一致（建模畫質＝低、特效畫質＝高） {"setQ":"low","setF":"high"}
+✓ 重新載入後真的用精美版特效（建模低） ["classic/fire.js"]
+✓ 從設定再打開：特效顯示目前的「高」（混搭不被蓋掉） {"lv":"high","fq":"high","go":"下載 建模「高」＋特效「高」","note":"「高」精美版：火球有光暈、粒子，最吃效能。目前跟著建模畫質「高」；點上面可以單獨選。"}
+✓ 特效單獨選流程 console 錯誤 0 []
+✓ 高的下載大小（MB）有顯示 "94 MB"
+✓ 下載中：進度條＋MB、下面的按鈕變「取消下載」 {"prog":true,"txt":"下載建模「高」＋特效「高」：72.9 / 94.9 MB","skip":"取消下載"}
+✓ 取消：畫面還在、顯示已取消、沒有記住 {"vis":true,"msg":"已取消下載。已經下載的檔案會留著，下次只抓剩下的。","ls":null}
+✓ 失敗：清楚的錯誤訊息＋重試、畫質沒變 {"msg":"下載失敗，可能是網路不穩。已經下載的檔案會留著，按「重試」只抓剩下的。","go":"重試下載建模「高」＋特效「高」","q":"low"}
+✓ 失敗訊息是白話（不含 http／.glb 原始網址） "下載失敗，可能是網路不穩。已經下載的檔案會留著，按「重試」只抓剩下的。"
+✓ 失敗 2 秒後按鈕還是「重試」 "重試下載建模「高」＋特效「高」"
+✓ 重試成功 → 自動重新載入、套用高、記住 {"q":"high","fq":"high","card":false,"fx":["classic/fire.js"],"ls":"done:high"}
+✓ V0.3.14 特效畫質跟著換成高（精美版） {"q":"high","fq":"high","card":false,"fx":["classic/fire.js"],"ls":"done:high"}
+✓ 下載過高清：重新整理後不跳 
+✓ 沒有記錄但高的模型都在快取（下載過高清）：不跳 
+✓ Service Worker 啟用 
+✓ 線上這段 console 錯誤 0（故意回 500 的那幾筆除外） ["console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)","console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)","console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"]
+✓ 離線：頁面載入、畫質高、高的模型和特效模組從手機讀得到 {"ok":true,"q":"high","street":18058260,"hero":16519100,"fx":"function"}
+✓ 離線：沒有程式錯誤（pageerror） []
+
+通過 71、失敗 0
