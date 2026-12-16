@@ -13,6 +13,7 @@
 // 圖層：每層材質 transparent（排在遊戲特效圖層 renderOrder 30 以上，跟精美版一樣由主程式 fx3dOrder 搬過去）、照深度測試，不清畫面、不蓋色
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import * as PAL from '../fxpalette.js';
+import { dual2Plan } from '../dual2plan.js';   // V0.3.18 雙手雙屬性合成大招的編排（精美版 fx3d/dual2.js 共用）
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, SRGB = THREE.SRGBColorSpace;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -713,6 +714,35 @@ export function createAdjuncts(o = {}) {
     for (let i = 0; i < NA; i++) { place(i + 16, NA); const ln = (0.4 + 0.2 * R.T[i].a) * k; ar.put(pos.x, pos.y, pos.z, qAxis(YUP, st * 1.9 + i), (st + i) % 2 ? ln : -ln, ln, ln, i % 2 ? A.c1 : A.c2); }
     rk.end(); ic.end(); ar.end();
   });
+}
+// ================================================================ V0.3.18 雙手雙屬性合成大招（編排在 fx3d/dual2plan.js，精美版 fx3d/dual2.js 共用同一份）
+// 一招＝法陣 3 層＋細絲（六角筒）＋圓環＋閃電＋每種屬性一層碎片 → 3＋3＋N 個 draw call
+const D2_PIECE = [G.gem, G.crystal, G.gem, G.chip, G.rock];   // 火舌、冰晶、雷晶、風刃碎片、岩塊
+export function createDual2(opts = {}) {
+  const mob = !!opts.mobile, plan = dual2Plan(opts), els = plan.els, N = els.length;
+  const R = take('qd2' + els.join('') + mob, () => ({ L: [L(G.sealRing, 2, { ro: 0 }), L(G.ring, 1, { ro: 0 }), L(G.star, 1, { ro: 1 }),
+    L(G.tube, mob ? 96 : 140, { ro: 3 }), L(G.ringT, 24, { ro: 1 }), L(G.zig, 16, { ro: 4 }), ...els.map(e => L(D2_PIECE[e], mob ? 32 : 48, { ro: 2 }))] }));
+  const [sr, rg0, st, tb, rg, zg, ...pcs] = R.L, pc = {}; els.forEach((e, j) => { pc[e] = pcs[j]; });
+  const QF = new THREE.Quaternion().setFromAxisAngle(XAX, -Math.PI / 2), qy = new THREE.Quaternion(), dv = new V3();
+  const P = {
+    rune(a, spin, rv) { if (a < 0.02) return; const s = rv;
+      qy.setFromAxisAngle(YUP, spin).multiply(QF); sr.put(0, 0.01, 0, qy, s, s, s, STC[els[0]].c1);
+      qy.setFromAxisAngle(YUP, -spin * 1.6).multiply(QF); sr.put(0, 0.012, 0, qy, s * 0.62, s * 0.62, s * 0.62, STC[els[1 % N]].c1);
+      rg0.put(0, 0.008, 0, QI, s * 1.06, 1, s * 1.06, ELC[els[N - 1]].dk); qy.setFromAxisAngle(YUP, spin * 0.5).multiply(QF); st.put(0, 0.014, 0, qy, s * 0.6, s * 0.6, s * 0.6, STC[els[N > 2 ? 2 : 0]].c2);
+      for (const l of [sr, rg0, st]) l.alpha(a); },
+    piece(x, y, z, ax, ay, az, w, h, el, tone) { const l = pc[el]; if (!l || h < 0.004) return; dv.set(ax, ay, az); if (dv.lengthSq() < 1e-8) dv.set(0, 1, 0); dv.normalize(); qDir(dv);
+      const c = pal4(el)[tone | 0];
+      if (el === 1) l.put(x, y, z, _q, w, 2 * h, w, c);
+      else if (el === 4) { const s = h * 0.7 + w * 0.5; l.put(x + dv.x * h * 0.6, y + dv.y * h * 0.6, z + dv.z * h * 0.6, _q, s, s, s, c); }
+      else if (el === 3) l.put(x + dv.x * h, y + dv.y * h, z + dv.z * h, _q, w, h, w, c);
+      else l.put(x + dv.x * h, y + dv.y * h, z + dv.z * h, _q, w / 0.34, h, w / 0.34, c); },
+    beam(x, y, z, dx, dy, dz, len, w, el, tone, a = 1) { if (len < 1e-3 || a < 0.03 || w < 0.002) return; dv.set(dx, dy, dz).normalize(); qDir(dv); const r = w * 0.5 * Math.min(1, 0.4 + 0.6 * a);
+      tb.put(x, y, z, _q, r, len, r, tone === 2 ? STC[el].c2 : STC[el].c1); },
+    ring(x, y, z, r, w, el, a = 1) { if (a < 0.04 || r < 0.01) return; rg.put(x, y, z, QI, r, 1, r, STC[el].c1, 0.45 + 0.55 * a); },
+    zig(ax, ay, az, bx, by, bz, el, w, a = 1) { if (a < 0.04 || w < 0.003) return; dv.set(bx - ax, by - ay, bz - az); const ln = dv.length(); if (ln < 1e-3) return; dv.multiplyScalar(1 / ln); qDir(dv);
+      const sx = Math.max(w / 0.07, ln * 0.35), flip = (zg.n + Math.floor(ax * 37 + bz * 11)) % 2 ? -1 : 1; zg.put(ax, ay, az, _q, sx * flip, ln, sx, zg.n % 2 ? STC[el].c2 : STC[el].c1); },
+  };
+  return handle(R, opts, (t) => { for (const l of R.L) l.begin(); const ok = plan.frame(t, P); for (const l of R.L) l.end(); return ok; });
 }
 export function countTris(obj) { let n = 0; obj.traverse(x => { if (x.isMesh && x.geometry) n += x.geometry.attributes.position.count / 3 * (x.isInstancedMesh ? x.count : 1); }); return Math.round(n); }
 
