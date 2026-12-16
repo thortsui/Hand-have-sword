@@ -377,17 +377,17 @@ parts = ['''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>符文劍 實驗紀錄總表</title>
+<title>手出法隨 實驗紀錄總表</title>
 <link rel="icon" href="icon-192.png">
 <!-- 實驗與訓練紀錄總表：由實驗紀錄整理，數字照原文，每列附紀錄檔連結（GitHub）。 -->
 <style>''' + CSS + '''</style>
 </head>
 <body>
 <div class="wrap">
-<h1>《符文劍》實驗與訓練紀錄總表</h1>
+<h1>《手出法隨》實驗與訓練紀錄總表</h1>
 <p class="sub">最後更新：2026-12-16　｜　<a href="./">開啟遊戲</a>　｜　<a href="models.html">建模總覽</a>　｜　<a href="https://github.com/thortsui/Hand-have-sword">GitHub 原始碼</a></p>
 <div class="intro">
-<p>這頁整理《符文劍》開發過程做過的<b>手部辨識測試、AI 小模型訓練、訓練資料集、建模與效能實驗、遊戲自動測試</b>。每一列的數字都照原始實驗紀錄抄錄，最右欄可以點進 GitHub 看完整紀錄；紀錄裡沒寫的寫「紀錄沒寫」。</p>
+<p>這頁整理《手出法隨》（原名《符文劍》）開發過程做過的<b>手部辨識測試、AI 小模型訓練、訓練資料集、建模與效能實驗、遊戲自動測試</b>。每一列的數字都照原始實驗紀錄抄錄，最右欄可以點進 GitHub 看完整紀錄；紀錄裡沒寫的寫「紀錄沒寫」。</p>
 <p>手部資料全部由 <b>3D 測試手</b>（程式擺出的虛擬手，最多 8 種手形，加上各種角度、距離）畫成畫面，再交給遊戲實際使用的 MediaPipe 辨識；標準答案來自 3D 手本身，<b>沒有真人照片、沒有個人資料</b>。</p>
 <p>沒有效果、最後沒採用的實驗也一起列出（標<span class="tag no">沒採用</span>或<span class="tag rs">研究</span>），並寫原因。</p>
 </div>

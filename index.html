@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>符文劍</title>
+<title>手出法隨</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#140d06"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="符文劍">
+<meta name="theme-color" content="#140d06"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="手出法隨">
 <style>
 /* V0.1.27 PU 改（舊版做法見 old/V0.1.26/index.html）：魂系 UI——兩種字體角色（標題襯線、內文黑體）、羊皮紙字＋舊金強調、暗底面板、視覺圓角 ≤4px、無發光字、觸控目標 ≥44px */
 :root{--ink:#E8DCC0;--ink2:#BDB096;--gold:#C8A860;--line:#6B5A3A;--warn:#E0806A;--panel:rgba(14,12,10,.86);--blood:#8A1A14;--bg:#100d0a;
@@ -121,7 +121,7 @@ body.vr #flipBtn{display:none}
 /* V0.3.0 開場：慶典街上的主角＋飄出來的三個按鈕（開始遊戲／連線模式／測試場） */
 #title{position:fixed;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(40px + env(safe-area-inset-top)) 20px calc(34px + env(safe-area-inset-bottom));box-sizing:border-box}
 #title[hidden]{display:none}
-#title h1{margin:0;font-family:var(--ft-title);font-weight:700;color:#fff6e0;font-size:46px;letter-spacing:.32em;text-indent:.32em;text-shadow:0 2px 6px rgba(60,30,0,.8),0 0 24px rgba(255,190,90,.55);opacity:0;transform:translateY(-12px);transition:opacity 1.2s,transform 1.2s}
+#title h1{margin:0;white-space:nowrap;font-family:var(--ft-title);font-weight:700;color:#fff6e0;font-size:46px;letter-spacing:.32em;text-indent:.32em;text-shadow:0 2px 6px rgba(60,30,0,.8),0 0 24px rgba(255,190,90,.55);opacity:0;transform:translateY(-12px);transition:opacity 1.2s,transform 1.2s}
 #title.show h1{opacity:1;transform:none}
 #tBtns{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(78vw,320px);pointer-events:auto}
 #tBtns button{width:100%;min-height:54px;font-size:19px;letter-spacing:.12em;opacity:0;transform:translateY(40px) scale(.96);transition:opacity .7s,transform .9s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 18px rgba(0,0,0,.35)}
@@ -213,7 +213,7 @@ canvas.anime{filter:saturate(1.3) brightness(1.03) contrast(1.06)}   /* 開場�
 /* ---------- 選單面板 ---------- */
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:2;max-height:100%;overflow-y:auto;box-sizing:border-box;padding:56px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(16,13,10,.97) 62%,rgba(16,13,10,0));text-align:center}
 .sheet h1{margin:0 0 4px;font-family:var(--ft-title);font-weight:700;color:var(--gold);font-size:30px;letter-spacing:.32em;text-indent:.32em;text-shadow:0 1px 2px #000}
-#panel h1{font-size:38px}
+#panel h1{font-size:38px;white-space:nowrap}
 .lead{margin:0 auto 14px;max-width:420px;font-size:14px;color:var(--ink2);line-height:1.6;text-shadow:0 1px 3px #000,0 0 8px #000}
 .btns{display:flex;flex-direction:column;gap:8px;max-width:360px;margin:0 auto}
 .modes{max-width:440px}
@@ -310,7 +310,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.18","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.18","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.18","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.18","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.18","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.18","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.18","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.18","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.18","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.18","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.18","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.18","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.18","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.18","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.18","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.18","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.18","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.18","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.18","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.18","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.18","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.18","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.18","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.18","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.18","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.18","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.18","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.18","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.18","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.18","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.18","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.18","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.18","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.18","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.18","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.18","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.18","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.18","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.18","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.18","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.18","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.18","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.18","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.18","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.18","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.18"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.19","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.19","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.19","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.19","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.19","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.19","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.19","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.19","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.19","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.19","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.19","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.19","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.19","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.19","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.19","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.19","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.19","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.19","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.19","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.19","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.19","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.19","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.19","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.19","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.19","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.19","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.19","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.19","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.19","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.19","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.19","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.19","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.19","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.19","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.19","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.19","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.19","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.19","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.19","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.19","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.19","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.19","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.19","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.19","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.19","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.19"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -319,9 +319,9 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.18 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.19 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
-  <h1>符文劍</h1>
+  <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
   <div class="btns modes">
     <button id="xrBtn" disabled hidden>檢查裝置中…</button>
@@ -337,7 +337,7 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>符文劍</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tCam">鏡頭模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tCam">鏡頭模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
 <div id="qPick" hidden role="dialog" aria-modal="true" aria-labelledby="qpH">
   <div class="qpBox">
     <div class="qpHead">
@@ -496,7 +496,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.18';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.19';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------

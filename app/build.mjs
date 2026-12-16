@@ -1,4 +1,4 @@
-// 符文劍 App 版建置：從 repo 根目錄複製遊戲檔 → app/www（iPhone 的 Capacitor 和電腦版的 Electron 共用這一份）
+// 手出法隨 App 版建置：從 repo 根目錄複製遊戲檔 → app/www（iPhone 的 Capacitor 和電腦版的 Electron 共用這一份）
 // 用法（在 app/ 底下）：node build.mjs            → 建 www/
 // 原則：
 //   - 網頁版本身（根目錄的 index.html、fx3d/…）一個字都不改；App 需要的差異全部在這裡「複製時改寫」

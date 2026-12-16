@@ -1,4 +1,4 @@
-// 符文劍 電腦版：讓遊戲頁知道自己在電腦版 App 裡（app-shim.js 讀 window.RUNE_ELECTRON → window.RUNE_APP = 'desktop'）
+// 手出法隨 電腦版：讓遊戲頁知道自己在電腦版 App 裡（app-shim.js 讀 window.RUNE_ELECTRON → window.RUNE_APP = 'desktop'）
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 const st = (op, n, k, d) => ipcRenderer.invoke('rune-store', op, n, k, d);

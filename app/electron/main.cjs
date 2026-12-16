@@ -1,4 +1,4 @@
-// 符文劍 電腦版（Electron）主程式
+// 手出法隨（原名符文劍）電腦版（Electron）主程式
 // - 遊戲檔放在 App 裡（www/，打包後在 app.asar 裡），用自訂網址 app://game/ 提供：
 //   註冊成「安全、標準」網址 → 跟 https 一樣能用相機（getUserMedia）、Cache Storage、ES 模組、Worker、WebAssembly
 //   （file:// 不行：模組和 fetch 會被擋、也不是安全網址）
@@ -22,6 +22,9 @@ const MIME = {
 };
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
+
+// 改名（符文劍 → 手出法隨）：productName 變了，userData 預設會換到新資料夾，舊的設定、存檔、下載的模型就讀不到 → 固定用舊名稱的資料夾（要在單一視窗鎖之前設）
+app.setPath('userData', path.join(app.getPath('appData'), '符文劍'));
 
 // 只允許單一視窗（重複開啟 → 把原本的視窗叫到前面）
 if (!app.requestSingleInstanceLock()) { app.quit(); }
@@ -53,7 +56,7 @@ else {
 
   function createWindow() {
     win = new BrowserWindow({
-      width: 1280, height: 800, minWidth: 640, minHeight: 400, show: false, backgroundColor: '#100d0a', title: '符文劍', autoHideMenuBar: true,
+      width: 1280, height: 800, minWidth: 640, minHeight: 400, show: false, backgroundColor: '#100d0a', title: '手出法隨', autoHideMenuBar: true,
       icon: path.join(__dirname, '..', 'build-res', 'icon.png'),
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false },
     });

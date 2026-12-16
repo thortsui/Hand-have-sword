@@ -1,4 +1,4 @@
-// 符文劍 App 版的「轉接層」（app/build.mjs 會把它放進 www/app-shim.js，並插在 index.html 最前面，比遊戲任何程式都早跑）
+// 手出法隨 App 版的「轉接層」（app/build.mjs 會把它放進 www/app-shim.js，並插在 index.html 最前面，比遊戲任何程式都早跑）
 // 網頁版不會載入這個檔，所以網頁版行為完全不變。
 // 做的事：
 //   1. App 旗標：window.RUNE_APP＝'ios'｜'desktop'｜'web'（用瀏覽器直接開 www/ 測試時），<html data-app="…">

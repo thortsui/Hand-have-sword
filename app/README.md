@@ -1,4 +1,4 @@
-# 符文劍 App 版（iPhone＋電腦版）
+# 手出法隨 App 版（iPhone＋電腦版，原名符文劍）
 
 ## 🎮 立即遊玩
 
@@ -94,7 +94,7 @@ npx cap open ios            # （Mac）用 Xcode 打開，接 iPhone 實機測�
 1. **Apple Developer Program**：US$99／年（個人或公司；公司要 D-U-N-S 編號）。<https://developer.apple.com/programs/>
 2. **Mac**：不一定要有。簽章和上傳可以全部交給 GitHub Actions（下面的 Secrets）。但第一次建議用 Mac＋Xcode 實機測一次。
 3. **App ID／Bundle ID**：建議 `io.github.thortsui.runesword`（已經寫在 `capacitor.config.json` 和 Xcode 專案；要改的話兩邊一起改）。在 developer.apple.com → Identifiers 建立（自動簽章時 Xcode 也會自己建）。
-4. **App Store Connect 建 App**：<https://appstoreconnect.apple.com> → 我的 App → ＋ 新增 App：平台 iOS、名稱「符文劍」（名稱全世界不能重複，被用掉就換，例如「符文劍：手勢魔法」）、主要語言 繁體中文、Bundle ID 選上面那個、SKU 隨便填（例如 runesword）。
+4. **App Store Connect 建 App**：<https://appstoreconnect.apple.com> → 我的 App → ＋ 新增 App：平台 iOS、名稱「手出法隨」（名稱全世界不能重複，被用掉就換，例如「手出法隨：手勢魔法」）、主要語言 繁體中文、Bundle ID 選上面那個、SKU 隨便填（例如 runesword）。
 5. **隱私權政策網址**（必填）：`https://thortsui.github.io/Hand-have-sword/privacy.html`（已經做好，推上 main 後就能開）。
 6. **App 隱私（營養標籤）**：選「不收集資料」（相機影像只在裝置上辨識、不上傳；沒有帳號、廣告、分析）。
 7. **截圖**（必填）：

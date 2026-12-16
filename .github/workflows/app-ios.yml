@@ -1,4 +1,4 @@
-# 符文劍 iPhone App（Capacitor）自動建置
+# 手出法隨 iPhone App（Capacitor）自動建置
 # - 每次推送 app/ 相關的改動、打 app-v* 標籤、或手動執行（Actions 頁面 → Run workflow）都會跑
 # - 第 1 段（一定跑）：不簽章的「模擬器」建置，確認 Xcode 專案編譯得過；產物（App.app 壓縮檔）放在 Actions 的 Artifacts
 # - 第 2 段（有設定 Secrets 才跑）：簽章 → 封存 → 上傳到 App Store Connect（TestFlight）。沒有設定就整段跳過，不會失敗

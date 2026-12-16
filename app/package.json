@@ -1,9 +1,9 @@
 {
   "name": "rune-sword-app",
-  "productName": "符文劍",
+  "productName": "手出法隨",
   "version": "0.3.14",
   "private": true,
-  "description": "符文劍 App 版（iPhone：Capacitor；電腦版：Electron）。遊戲程式和網頁版共用，建置時從 repo 根目錄複製。",
+  "description": "手出法隨（原名符文劍）App 版（iPhone：Capacitor；電腦版：Electron）。遊戲程式和網頁版共用，建置時從 repo 根目錄複製。",
   "main": "electron/main.cjs",
   "author": "thortsui",
   "license": "UNLICENSED",
@@ -57,8 +57,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "符文劍",
-      "uninstallDisplayName": "符文劍",
+      "shortcutName": "手出法隨",
+      "uninstallDisplayName": "手出法隨",
       "installerLanguages": [
         "zh_TW"
       ],
@@ -80,12 +80,12 @@
       "entitlements": "build-res/entitlements.mac.plist",
       "entitlementsInherit": "build-res/entitlements.mac.plist",
       "extendInfo": {
-        "NSCameraUsageDescription": "符文劍用相機辨識你的手勢來施法。影像只在這台電腦上即時辨識，不會錄影或上傳。",
-        "CFBundleDisplayName": "符文劍"
+        "NSCameraUsageDescription": "手出法隨用相機辨識你的手勢來施法。影像只在這台電腦上即時辨識，不會錄影或上傳。",
+        "CFBundleDisplayName": "手出法隨"
       }
     },
     "dmg": {
-      "title": "符文劍 ${version}"
+      "title": "手出法隨 ${version}"
     },
     "publish": [
       {

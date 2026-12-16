@@ -1,10 +1,12 @@
-# 符文劍（Hand-have-sword）
+# 手出法隨（Hand-have-sword）
 
 ## 🎮 立即遊玩
 
 ### 👉 **[https://thortsui.github.io/Hand-have-sword/](https://thortsui.github.io/Hand-have-sword/)** 👈
 
 用 MR 眼鏡、手機或電腦（有網路攝影機）的瀏覽器直接開這個網址，不用下載。
+
+遊戲名稱「手出法隨」和「口出法隨」雙關：不用念咒，用手結印就能施法（原名《符文劍》；GitHub 倉庫名稱與網址不變）。
 
 ### 🧊 建模總覽（所有人物、怪物、場景，可以自由轉動、放大縮小）：**[https://thortsui.github.io/Hand-have-sword/models.html](https://thortsui.github.io/Hand-have-sword/models.html)**
 
@@ -20,11 +22,11 @@
 - **VR 森林模式**：按「VR 森林模式」並允許相機 → 站在 3D 森林裡（鏡頭只用來偵測手），左下角搖桿移動。
 - **選劍・技能表**：主選單最下面的按鈕。同一個畫面裡有五個分頁：選劍（原本的萬劍閣）、單手技、雙手技、劍＋魔法、說明。
 - **預覽**：其他瀏覽器會看到劍自動擺動、反覆成形。
-- **加入主畫面（建議）**：手機開網址後，iPhone 按 Safari 的「分享 → 加入主畫面」、Android 按 Chrome 選單的「加到主畫面／安裝應用程式」。之後從主畫面的符文劍圖示打開：全螢幕、程式和辨識模型都存在手機裡，不用重新下載，沒網路也能開。
+- **加入主畫面（建議）**：手機開網址後，iPhone 按 Safari 的「分享 → 加入主畫面」、Android 按 Chrome 選單的「加到主畫面／安裝應用程式」。之後從主畫面的手出法隨圖示打開：全螢幕、程式和辨識模型都存在手機裡，不用重新下載，沒網路也能開。
 
 主程式是單一檔案 `index.html`，沒有建置步驟；`sw.js`、`manifest.webmanifest`、圖示是加入主畫面用的。必須用 https 網址開啟，鏡頭與 MR 才能使用。網址加 `?sim` 會開啟測試介面 `window.__sim`。
 
-完整規格見 [符文劍 MR／手機 規格書](https://claude.ai/artifact/VTDnrztyzmB7JcZ2tvABnn)。
+完整規格見 [手出法隨（原名符文劍）MR／手機 規格書](https://claude.ai/artifact/VTDnrztyzmB7JcZ2tvABnn)。
 
 ## 修改紀錄（由 Claude 協助修改）
 
@@ -1636,6 +1638,14 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-16 版本 V0.3.19：遊戲改名「手出法隨」（和「口出法隨」雙關），原名《符文劍》；GitHub 倉庫名稱與網址不變（Hand-have-sword）。
+  - 遊戲：`index.html` 的 `<title>`、加入主畫面名稱、開場標題、主選單標題改成「手出法隨」；四個字比三個字寬，兩個標題加 `white-space:nowrap`。劇情裡的「符文劍」是那把劍的名字（劇情台詞、魔法書「符文劍技篇」、拔劍提示），使用者決定保留。
+  - 網站：`manifest.webmanifest`（name、short_name）、`privacy.html`、`models.html`、`experiments.html`（改 `tools/gen_experiments_page.py` 後重產）、README 標題與介紹、`docs/VERSIONS.md`／`docs/REQUESTS.md` 標題。`sw.js` 只有註解提到舊名，沒動（快取名稱不變，玩家快取不會失效）。
+  - App：`app/capacitor.config.json` appName、`app/package.json`（productName、捷徑、解除安裝名稱、mac 顯示名稱與相機說明、dmg 標題）、iPhone `Info.plist`、Electron 視窗標題、`app/README.md`、GitHub Actions 發行標題。appId `io.github.thortsui.runesword` 和英文檔名 `RuneSword-*` 保留（改了會變成另一個 App）。電腦版 productName 改了之後，資料夾固定沿用舊的 `符文劍`（`app.setPath('userData', …)`），舊的設定和下載的模型不會不見。`app/www`、`app/ios/App/App/public` 用 `node build.mjs`＋`npx cap copy ios` 重新產生。
+  - 研究文件：`datasets/hand/README.md`、`assets/models/bench/README.md`、`docs/experiments/MODELING_EXPERIMENTS.md` 改成新名稱，並註明原名。
+  - 測試（DGX）：qpick 71／0、model-load 四級全部通過、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、新的開場標題檢查 `title-rename.js` 40／0（手機直拿 390×844、360×640、橫拿 844×390、電腦 1280×800，開場和主選單標題都是一行、沒有超出畫面、程式錯誤 0）、dual-twohand 123／0（新招不受影響）。截圖在 `docs/experiments/v0319_rename/`。
+    - qpick 偶爾 70／1：「線上這段」或「略過流程」console 多了「GLTFLoader: Couldn't load texture blob」（重新整理時還在載入的模型貼圖被中斷，時序問題）。V0.3.19 跑 8 次 5 次 71／0；對照組 V0.3.18 原版跑 7 次也有 1 次一樣的錯，是本來就有的不穩定，跟改名無關（之後再修）。
+  - 上版：版本號改 V0.3.19（APP_VER、#ver、importmap 全部 `?v=`）。App 的 `app/package.json` version 和 iPhone 的 MARKETING_VERSION 維持原值。
 
 ## 技能列表
 

@@ -1,6 +1,6 @@
-# 手部訓練資料集（符文劍）
+# 手部訓練資料集（手出法隨，原名符文劍）
 
-《符文劍》手勢辨識研究用的訓練／測試資料。**全部是 3D 測試手（`tests/hand-rig.html`）產生的**：3D 手擺好姿勢 → 畫成畫面 → 真的 MediaPipe（遊戲同一版 GestureRecognizer，簡稱 gr）→ 遊戲算特徵。標準答案來自 3D 手自己的關節角度／骨頭方向，不是 MediaPipe。沒有真人照片、沒有個人資料。
+《手出法隨》手勢辨識研究用的訓練／測試資料。**全部是 3D 測試手（`tests/hand-rig.html`）產生的**：3D 手擺好姿勢 → 畫成畫面 → 真的 MediaPipe（遊戲同一版 GestureRecognizer，簡稱 gr）→ 遊戲算特徵。標準答案來自 3D 手自己的關節角度／骨頭方向，不是 MediaPipe。沒有真人照片、沒有個人資料。
 
 整理日期：2026-12-15。資料檔都是 gzip 壓縮的 JSON Lines（一行一筆），用 `gzip -dc 檔名 | head` 或 Python `gzip.open(f, 'rt', encoding='utf-8')` 讀。
 

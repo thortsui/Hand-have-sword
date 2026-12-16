@@ -1,4 +1,4 @@
-# 符文劍 電腦版（Electron）自動打包：Windows 安裝檔（.exe，NSIS）＋ macOS（.dmg，Intel／Apple 晶片通用）
+# 手出法隨 電腦版（Electron）自動打包：Windows 安裝檔（.exe，NSIS）＋ macOS（.dmg，Intel／Apple 晶片通用）
 # - 推送 app/ 相關的改動、或手動執行：打包後放在 Actions 的 Artifacts（保留 14 天）
 # - 打 app-v* 標籤（例如 git tag app-v0.3.13 && git push origin app-v0.3.13）：另外發佈到 GitHub Releases，玩家可以直接下載
 # - 簽章（有設定 Secrets 才做，沒有就打包「未簽章」版本）：
@@ -105,11 +105,11 @@ jobs:
         run: |
           ls -la out
           TAG="${GITHUB_REF_NAME}"
-          NOTES="符文劍 電腦版 ${TAG#app-v}
+          NOTES="手出法隨 電腦版 ${TAG#app-v}
 
           - Windows：下載 RuneSword-*-win-x64.exe 安裝（未簽章時 Windows 會跳「已保護您的電腦」→ 其他資訊 → 仍要執行）
           - macOS：下載 RuneSword-*-mac-universal.dmg（未簽章時第一次要在「系統設定 → 隱私權與安全性」按「強制打開」）
           - 第一次開會詢問相機權限：相機只用來在本機辨識手勢，不會上傳（隱私權政策 https://thortsui.github.io/Hand-have-sword/privacy.html）
           - 網頁版：https://thortsui.github.io/Hand-have-sword/"
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "符文劍 電腦版 ${TAG#app-v}" --notes "$NOTES"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "手出法隨 電腦版 ${TAG#app-v}" --notes "$NOTES"
           gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber
