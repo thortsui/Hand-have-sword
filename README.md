@@ -1646,6 +1646,7 @@
   - 測試（DGX）：qpick 71／0、model-load 四級全部通過、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、新的開場標題檢查 `title-rename.js` 40／0（手機直拿 390×844、360×640、橫拿 844×390、電腦 1280×800，開場和主選單標題都是一行、沒有超出畫面、程式錯誤 0）、dual-twohand 123／0（新招不受影響）。截圖在 `docs/experiments/v0319_rename/`。
     - qpick 偶爾 70／1：「線上這段」或「略過流程」console 多了「GLTFLoader: Couldn't load texture blob」（重新整理時還在載入的模型貼圖被中斷，時序問題）。V0.3.19 跑 8 次 5 次 71／0；對照組 V0.3.18 原版跑 7 次也有 1 次一樣的錯，是本來就有的不穩定，跟改名無關（之後再修）。
   - 上版：版本號改 V0.3.19（APP_VER、#ver、importmap 全部 `?v=`）。App 的 `app/package.json` version 和 iPhone 的 MARKETING_VERSION 維持原值。
+  - 連結確認：上版 commit aa61cd6，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 的 <title> 是「手出法隨」、APP_VER＝V0.3.19，manifest.webmanifest 的 name／short_name 是「手出法隨」，privacy.html、models.html、experiments.html 都是 HTTP 200、標題是新名稱。GitHub Actions：App（電腦版）、App（iPhone）建置都成功（推到 main 只建置、沒有發行）。
 
 ## 技能列表
 

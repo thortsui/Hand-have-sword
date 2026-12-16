@@ -108,11 +108,12 @@
 
 ---
 
-## V0.3.19（2026-12-16，上線）
+## V0.3.19（2026-12-16，aa61cd6，上線）
 - 遊戲改名「手出法隨」（和「口出法隨」雙關），原名《符文劍》。GitHub 倉庫名稱與網址（Hand-have-sword）不變。
 - 遊戲：網頁標題、加入主畫面名稱、開場與主選單標題（加 `white-space:nowrap`，四個字不換行）。劇情裡的劍名「符文劍」保留。
 - 網站：manifest、隱私權政策、建模總覽、實驗紀錄總表、README。
 - App：顯示名稱、安裝捷徑、相機說明、dmg 標題、Actions 發行標題；appId `io.github.thortsui.runesword` 不變；電腦版資料夾沿用舊的 `符文劍`（舊設定、下載的模型不會不見）。
+- 線上確認：title「手出法隨」、APP_VER＝V0.3.19、manifest 名稱正確、privacy／models／experiments 三頁 200；Pages 部署成功，App（電腦版）、App（iPhone）建置成功。
 - 細節見 README 修改紀錄 2026-12-16「版本 V0.3.19」。
 
 ## V0.3.18（2026-12-16，51597ab，上線）
