@@ -1635,6 +1635,7 @@
   - 上版：版本號改 V0.3.18（APP_VER、#ver、importmap 全部 `?v=`）。新模組 `dual2.js`、`dual2plan.js`、`fxq/dual2.js` 都加進 importmap 帶版本號，`dual2`、`dual2plan` 也加進選畫質下載清單 qpFxUrls，離線也能用。
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
+  - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
 
 ## 技能列表
 
