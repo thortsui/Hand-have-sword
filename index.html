@@ -136,6 +136,19 @@ body.vr #flipBtn{display:none}
 #skMini[hidden]{display:none}#skMini h4{margin:0 0 3px;font-size:12px;color:var(--gold);font-weight:700}#skMini div{margin:0 0 4px}#skMini b{color:#fff2d0;font-weight:600}
 .gestRow{display:flex;align-items:center;gap:8px;margin:4px 0;text-align:left}.gestRow span{flex:1;font-size:14px}.gestRow select{font:inherit;font-size:14px;min-height:34px;max-width:52%;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px}
 #gestMsg .e{color:#ff9a8a}#gestMsg .w{color:#ffd88a}#gestMsg{font-size:13px;text-align:left;margin:6px 0}
+/* V0.3.20 練習場「森林模式（練習版）」：右邊一排快速鍵（怪物選單、移動、無敵、生成位置、清除）＋左邊可捲動的怪物選單；按鈕 ≥44px；開技能表（z-index 6 全螢幕）時被蓋住 */
+#sbBar{position:fixed;right:calc(6px + env(safe-area-inset-right));top:50%;transform:translateY(-62%);z-index:3;display:flex;flex-direction:column;gap:6px;width:96px}
+#sbBar[hidden],#sbList[hidden]{display:none}
+#sbBar button{min-height:44px;height:auto;padding:3px 6px;font-size:13px;line-height:1.2;background:rgba(14,12,10,.72);word-break:keep-all}
+#sbBar button.on{border-color:var(--gold);color:#fff2d0}
+#sbList{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(86px + env(safe-area-inset-top));bottom:calc(128px + env(safe-area-inset-bottom));z-index:3;width:min(46vw,200px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:rgba(14,12,10,.8);border:1px solid var(--line);border-radius:3px;padding:6px;display:flex;flex-direction:column;gap:5px}
+#sbList h4{margin:0 2px 2px;font-size:12px;color:var(--gold);font-weight:700}
+#sbList button{min-height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:2px 8px;font-size:14px;text-align:left}
+#sbList button i{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+@media (max-height:520px) and (orientation:landscape){#sbBar{transform:translateY(-58%);gap:4px;width:92px}#sbBar button{min-height:44px;font-size:12px}#sbList{top:calc(70px + env(safe-area-inset-top));bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media (max-width:420px) and (orientation:portrait){#sbList{bottom:calc(150px + env(safe-area-inset-bottom))}}
+body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset-bottom))}   /* 手機：左下有搖桿（底 84＋高 116），選單停在搖桿上面 */
+@media (max-height:520px) and (orientation:landscape){body:has(#vrStick:not([hidden])) #sbList{left:calc(146px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom))}}   /* 橫拿太矮：改放在搖桿右邊 */
 @keyframes tFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #title.go #tBtns{visibility:hidden}
 /* V0.3.10 畫質（模型面數）：開始畫面左下角＋設定分頁，同一套元件（qualUI） */
@@ -310,7 +323,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.19","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.19","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.19","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.19","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.19","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.19","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.19","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.19","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.19","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.19","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.19","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.19","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.19","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.19","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.19","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.19","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.19","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.19","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.19","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.19","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.19","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.19","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.19","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.19","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.19","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.19","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.19","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.19","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.19","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.19","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.19","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.19","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.19","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.19","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.19","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.19","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.19","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.19","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.19","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.19","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.19","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.19","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.19","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.19","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.19","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.19"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.20","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.20","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.20","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.20","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.20","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.20","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.20","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.20","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.20","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.20","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.20","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.20","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.20","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.20","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.20","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.20","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.20","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.20","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.20","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.20","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.20","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.20","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.20","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.20","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.20","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.20","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.20","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.20","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.20","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.20","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.20","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.20","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.20","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.20","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.20","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.20","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.20","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.20","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.20","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.20","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.20","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.20","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.20","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.20","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.20","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.20"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -319,7 +332,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.19 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.20 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -370,11 +383,13 @@ body.monster.ar #ver:not(.new){display:none}
 <div id="prPick" class="sheet" hidden>
   <h1>練習場</h1>
   <p class="hint">在森林裡練習手勢和招式（鏡頭模式在開場選單）。</p>
-  <div class="btns modes"><button id="prForest" class="mode primary"><b>森林模式</b><small>黃昏森林裡打怪；裡面可以切換成 AR（鏡頭實景＋怪物）</small></button></div>
+  <div class="btns modes"><button id="prForest" class="mode primary"><b>森林模式</b><small>黃昏森林裡打怪；裡面可以切換成 AR（鏡頭實景＋怪物）</small></button><button id="prSandbox" class="mode"><b>森林模式（練習版）</b><small>不自動出怪；從怪物選單手動召喚，可設定移動、無敵、生成位置</small></button></div>
   <div class="links"><button id="prMore" class="sub">其他模式</button><button id="prBack" class="sub">返回</button></div>
   <div id="prMsg" class="hint"></div>
 </div>
 <div id="skMini" hidden></div>
+<div id="sbBar" hidden><button id="sbMenu" type="button">怪物選單</button><button id="sbMove" type="button">怪物移動：開</button><button id="sbInv" type="button">怪物無敵：關</button><button id="sbPos" type="button">位置：腳下</button><button id="sbClear" type="button">清除全部</button></div>
+<div id="sbList" hidden></div>
 <div id="tFade"></div>
 <div id="phoneHud" hidden></div>
 <div id="toast" hidden></div>
@@ -496,7 +511,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.19';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.20';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -510,7 +525,7 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false, quality: 'low', camSkel: true };   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false, quality: 'low', camSkel: true, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell');
@@ -6135,6 +6150,12 @@ const MZ = 0.72, MON_CLIP = 0.18;   // 偵測範圍＝鏡頭整張（佔畫面 7
 const MON = { on: false, ar: false, vr: false, yj: false, list: [], hp: 10, maxHp: 10, score: 0, kills: 0, wave: 0, queue: [], spawnT: 0, breakT: 0, over: false, hurtT: 0, best: 0, hudTx: '' };
 try { MON.best = +localStorage.getItem('runeMonBest') || 0; } catch (e) {}
 // r：半徑（U 倍）、hp、sp：速度（U／秒）、dmg：碰到玩家扣幾格血、pts：分數
+// V0.3.20（使用者：「怪物都太遠但是移動得太快，移動速度減半，距離要是目前的 0.75 倍」）：全遊戲一般怪物的移動速度 ×0.5、生成距離 ×0.75（改這兩個數字就好）
+//   用在：vrMon／平面模式的移動、寶箱怪逃跑、治療精靈跟隨、模型走路動畫的速度；森林／AR（VR 視角）／劇情防守／連機守牆的生成距離、對外模式（平面 AR）地平線距離、火焰蜥蜴停下吐火的距離
+const MON_SPD_K = 0.5, MON_DIST_K = 0.75;
+// V0.3.20 練習場「森林模式（練習版）」：不自動出怪、怪物選單手動召喚；設定（SETTINGS.sbMove／sbInv／sbPos）記在 localStorage
+const SANDBOX = { on: false, q: [], open: false, n: 0 };
+const sbLock = () => SANDBOX.on && !SETTINGS.sbMove;   // 練習版「怪物移動：關」：原地不動（會轉向、會受擊反應）
 const SL_OR = 0xff7210;   // V0.1.27 PM：橘史萊姆（舊 0xff8a1e 受黃昏光後變 #834D27 棕）
 const MT = {
   slime: { name: '史萊姆', r: 1, hp: 3, sp: 0.8, dmg: 1, pts: 10, col: 0x5fd84a },
@@ -6841,10 +6862,10 @@ function monSpawn(type, x, y) {
   const inn = type === 'eboss' ? (MON.ebForce ?? Math.floor(Math.random() * 5)) : 0, m = makeMon(type, inn), T = m.T, U = monU(), w = MON.wave;
   if (type === 'eboss') { m.inn = inn; m.name = EB_NAME[inn]; }
   m.r = m.rBase = U * T.r; m.maxHp = m.hp = T.hp * (1 + 0.15 * Math.max(0, w - 1)); m.sp = T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, w - 1)) * (w <= 5 ? 0.75 : 1); if (w <= 5 && type === 'boss') m.maxHp = m.hp = m.hp * 0.6;   // 前 5 波：走慢 25%、第 5 波的史萊姆王血少 40%
-  if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = VR_SPAWN_D + Math.random() * 10; m.w = COOP.on && COOP.inForest ? { x: (Math.random() * 2 - 1) * (WALL_W / 2 - 4), z: WALL_Z - d } : { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   /* V0.1.23 使用者：離玩家遠一點，來得及反應（24～34 → 45～55 公尺） */   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
+  if (MON.vr) { const aM = clamp(Math.atan(VR_TAN * innerWidth / innerHeight) * 0.8, 0.2, 0.75), a = (Math.random() * 2 - 1) * aM, d = (VR_SPAWN_D + Math.random() * 10) * MON_DIST_K;   /* V0.3.20：×0.75（45～55 → 33.75～41.25 公尺） */ m.w = COOP.on && COOP.inForest ? { x: (Math.random() * 2 - 1) * (WALL_W / 2 - 4), z: WALL_Z - d } : { x: VR.px * 0.5 + Math.sin(a) * d, z: VR.pz - Math.cos(a) * d };   /* V0.1.23 使用者：離玩家遠一點，來得及反應（24～34 → 45～55 公尺） */   // 只從路的前方出現，左右散開的角度不超過畫面看得到的範圍（直拿手機比較窄）；玩家走偏了，怪物還是偏向路這邊
     x = 9e3; y = 9e3;
     VR.scene.add(m.g); m.g.position.set(m.w.x, -50, m.w.z); m.wr = T.r * VR_MON; m.wy = m.wr * (VR_FOOT[type] || 1);   /* V0.1.28 PM：一生出來就有大小（以前要等第一格 vrMon 才有，時間停止中生的怪是 undefined → NaN） */ m.sh =new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.sh.visible = false; VR.scene.add(m.sh); if (SHADOW.on) monShadow(m); }   // VR：怪物本體放進森林場景（會被樹擋住、腳下有影子）；從前方（森林小路那一頭）±43° 的範圍、24～34 公尺外走過來
-  if (x === undefined && MON.ar) { x = (Math.random() * 2 - 1) * ortho.right * 0.85; y = ortho.bottom + (ortho.top - ortho.bottom) * 0.62; }   // 對外模式：從地平線（畫面中上）出現
+  if (x === undefined && MON.ar) { const yT = ortho.bottom - 0.2; x = (Math.random() * 2 - 1) * ortho.right * 0.85 * MON_DIST_K; y = yT + (ortho.bottom + (ortho.top - ortho.bottom) * 0.62 - yT) * MON_DIST_K; }   /* V0.3.20：離目標（畫面下緣）的距離 ×0.75 */   // 對外模式：從地平線（畫面中上）出現
   if (x === undefined) {   // 統一成前方 180 度（V0.1.6）：只從畫面上半部的邊緣（左、上、右）外面一點點進場，不會從下半部兩側冒出來
     const a = (Math.random() * 180) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), hw = ortho.right + m.r, yT = ortho.top + m.r, yB = ortho.bottom - m.r;
     let t = 1e9; if (Math.abs(dx) > 1e-6) t = Math.min(t, (dx > 0 ? hw : -hw) / dx); if (dy > 1e-6) t = Math.min(t, yT / dy); else if (dy < -1e-6) t = Math.min(t, yB / dy);
@@ -6853,7 +6874,7 @@ function monSpawn(type, x, y) {
   if (MON.ar) m.r = m.rBase * 0.35;   // 對外模式：一出現就是遠處的大小
   Object.assign(m, { x, y, kx: 0, ky: 0, age: 0, ph: Math.random() * 6.28, flashT: 0, st: null, rcd: 0, kcd: 0, wcd: 0, zcd: 0, zapT: 0, stun: 0, lastEl: 0, pd: 0 });
   if (m.inn != null) { m.st = { el: m.inn, t: 1e9 }; monBanner(`${m.name}　弱點：${EL_NAME[EB_WEAK[m.inn]]}`);   /* V0.1.27 PU：橫幅 ≤12 字；弱點同時固定顯示在 Boss 血條 */ }
-  if (type === 'mole' && MON.vr) m.under = true;   // 殭屍鼴鼠：鑽在地下出發
+  if (type === 'mole' && MON.vr && !(SANDBOX.on && (SETTINGS.sbPos !== 'orig' || !SETTINGS.sbMove))) m.under = true;   // V0.3.20 練習版：只有「原位＋會移動」才從地下出發   // 殭屍鼴鼠：鑽在地下出發
   MON.list.push(m);
   // V0.1.23（使用者：怪物數量 3 倍，但總共要丟的招差不多）：森林裡小怪一次出一群 3 隻（擠在 1.6～2.8 公尺內，範圍招一次打到好幾隻），每隻血、分數、撞到玩家扣的血都是 1/3
   if (COOP.on && !COOP.remoteSpawn) { m.nid = COOP.nid++; COOP.byNid.set(m.nid, m); }
@@ -7023,7 +7044,8 @@ function monHurt(m, dmg, el, hit, noChain) {
   if (m.T.weak2 && m.T.weak2.includes(el)) dmg *= 2;   // V0.1.28 PM：怕的元素傷害 ×2（中式殭屍：火、雷）
   if (m.type === 'jiangshi' && m.fu) { if (hit) m.jhits++; m.jdmg += dmg; if (m.jhits >= 3 || m.jdmg > m.maxHp * 0.4) monJsRage(m); }   // 殭屍：被打 3 下或累計受傷 > 40% → 符被打掉、暴走
   m.hp -= dmg; if (hit) { m.flashT = 0.12; try { monHitFx(m, el); } catch (e) {} } else if (el >= 0) m.dotT = 0.1;   /* 燃燒的持續扣血（el -1）不泛紅 */ if (el >= 0) m.lastEl = el;   // 一次性的打擊才閃白光；持續傷害只微微泛紅
-  if (m.hp <= 0) { monKill(m, true); return; }
+  if (SANDBOX.on && !WARM.on) { m.sbDmg = (m.sbDmg || 0) + dmg; m.sbTot = (m.sbTot || 0) + dmg; }   // V0.3.20 練習版：累計傷害（每 0.35 秒在頭上浮一次數字）
+  if (m.hp <= 0) { if (SANDBOX.on && SETTINGS.sbInv && !WARM.on) m.hp = m.maxHp; else { monKill(m, true); return; } }   // 練習版「怪物無敵」：扣到 0 就回滿
   if (el < 0) return;
   if (el === 4 && (hit || !(m.kcd > 0))) { const d = Math.hypot(m.x, m.y) || 1, U = monU(), K = (hit ? 16 : 8) * (m.T.heavy ? 0.25 : 1); m.kx += m.x / d * U * K; m.ky += m.y / d * U * K; m.kcd = 0.6; m.stun = Math.max(m.stun, hit ? 0.3 : 0.1); }   // 土：擊退（往後被打飛、愣一下）
   if (el === 3 && (hit || !(m.wcd > 0))) monGather(m);   // 風：把旁邊的怪物吸到這隻身邊
@@ -7031,7 +7053,7 @@ function monHurt(m, dmg, el, hit, noChain) {
   monSt(m, el);
   if (el === 2 && !noChain && (hit || !(m.zcd > 0))) monChainHit(m, dmg);
 }
-const monSpd = m => (m.stun > 0 || m.atk || m.icW || m.entT > 0 || (m.st && m.st.el === 1 && m.inn == null) ? 0 : 1);   // 凍結、麻痺：停住；V0.1.27 PM：攻擊前搖／收招、刺蝟預兆、Boss 出場時也站住
+const monSpd = m => (sbLock() || (SANDBOX.on && m.sbNear) || m.stun > 0 || m.atk || m.icW || m.entT > 0 || (m.st && m.st.el === 1 && m.inn == null) ? 0 : 1);   // 凍結、麻痺：停住；V0.1.27 PM：攻擊前搖／收招、刺蝟預兆、Boss 出場時也站住
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function monFxUpd(m, dt) {   // 身上屬性的外觀
   const s = m.st, el = s ? s.el : -1, fd = s ? Math.min(1, s.t / 0.25) : 0;
@@ -7392,7 +7414,7 @@ function monWaveStart() {
 }
 function monBanner(t) { if (WARM.on) return; const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 // V0.1.27 PU：開場一句話依模式換（≤12 字、不用驚嘆號）
-function monStartLine() { return COOP.on ? '守住身後的城牆' : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
+function monStartLine() { return SANDBOX.on ? '從怪物選單召喚怪物' : COOP.on ? '守住身後的城牆' : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
 // V0.1.27 PU 改（舊版做法見 old/V0.1.26/index.html）：戰鬥 HUD 不用 emoji、改成血條——左上：暗紅血條＋白色殘影條（魂系）＋數字、波數／分數、本波強化圖示；
 //   Boss（史萊姆王、元素魔像）：畫面固定位置的大血條＋名字＋弱點元素圖示；連機：城牆血條＋自己的擋怪條。森林／AR 沒有鏡頭框 → 受傷時畫面四周暗紅暈影。
 const HUD_SVG = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#C8A860" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -7782,7 +7804,8 @@ const MON_WEAVE = { skeleton: 0.3, jiangshi: 0.6, lizard: 0.55, icehog: 0.5, cro
 function vrMon(m, dt, U) {
   const CT = COOP.on && COOP.inForest ? coopTarget(m, dt) : null;
   const dx = (CT ? CT.x : VR.px) - m.w.x, dz = (CT ? CT.z : VR.pz) - m.w.z, dd = Math.hypot(dx, dz) || 1, ux = dx / dd, uz = dz / dd;
-  let sp = m.sp * 2.2 * monSpd(m), hopS = 0;
+  if (SANDBOX.on) m.sbNear = dd < Math.max(2.2, m.T.r * VR_MON + 1.4);   // 練習版：怪物不攻擊，走到面前就站住（不會鑽進鏡頭）
+  let sp = m.sp * 2.2 * MON_SPD_K * monSpd(m), hopS = 0;   // V0.3.20：×0.5
   if (m.type === 'slime' || m.type === 'boss') { hopS = Math.max(0, Math.sin(m.age * 5 + m.ph)); sp *= 0.3 + 1.9 * hopS; if (monSpd(m) === 0) hopS = 0; }   // 史萊姆：跳起來的時候才往前，落地就停
   const kb = Math.min(12, Math.hypot(m.kx, m.ky) / Math.max(1e-4, U) * 0.8), lat = m.type === 'bat' ? Math.sin(m.age * 3.5 + m.ph) * sp * 0.9 : 0;   // 被打到：往後退
   if (CT && CT.client) { const a = Math.min(1, dt * 8); m.w.x += (CT.x - m.w.x) * a; m.w.z += (CT.z - m.w.z) * a; }   // 連機的玩家：照房主的位置平滑跟過去
@@ -7790,7 +7813,7 @@ function vrMon(m, dt, U) {
     let mx = ux, mz = uz; if (MON_WEAVE[m.type] && dd > 4) { const a = MON_WEAVE[m.type] * (0.75 + 0.25 * Math.sin(m.age * 0.9 + m.ph)) * Math.sign(Math.sin(m.age * 0.22 + m.ph) || 1), c = Math.cos(a), s2 = Math.sin(a); mx = ux * c - uz * s2; mz = uz * c + ux * s2; }   // V0.1.27 PM：斜著接近（蛇行／盤旋），側面剪影露出來
     m.w.x += (mx * sp - ux * kb - uz * lat) * dt; m.w.z += (mz * sp - uz * kb + ux * lat) * dt; if (sp > 0.05) { m.mvx = mx; m.mvz = mz; } else if (m.type !== 'jiangshi' || m.atk) m.mvx = null; }   // 殭屍：跳與跳之間站定時維持斜向（常看到 3/4 側面的平舉手），前搖才轉正
   if (WARDS.length) wardBlockVR(m);   // 魔法結界擋住
-  if (!CT && m.w.z > VR.pz - 0.5) m.w.z = VR.pz - 0.5;   // 怪物永遠在玩家「路的前方」那 180 度：玩家往前走也不會把怪物甩到背後（不用回頭找）
+  if (!CT && !SANDBOX.on && m.w.z > VR.pz - 0.5) m.w.z = VR.pz - 0.5;   // 怪物永遠在玩家「路的前方」那 180 度：玩家往前走也不會把怪物甩到背後（不用回頭找）
   let reach = CT ? !!(CT.wall && m.w.z > WALL_Z - 0.2 - (m.wr || 0.5)) : dd < 1.4;   // 連機：走到牆才算
   const aR = Math.max(2.2, m.T.r * VR_MON + 1.4); m.atkIn = !CT && dd < aR;   // V0.1.27 PM：近戰在 2.2 公尺（大隻的再遠一點）就停下前搖：整隻在畫面裡看得到（舊版 1.4 公尺時小怪在視線下方、Boss 會把鏡頭包住）
   m.near2 = CT ? !!(CT.wall && m.w.z > WALL_Z - 1.2 - (m.wr || 0.5)) : dd < aR + 0.7;   // 前搖結束時還在這個距離內才算打到（被擊退出去＝揮空）
@@ -8629,9 +8652,10 @@ function storyTick(dt) {
 }
 $('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStart(); stLoad().catch(() => {}); /* 載入加速：劇情場景的程式一按下去就先抓（以前等鏡頭、辨識器都好了才開始抓） */ STORY.want = true; try { await startCamMode(true, true, true); } finally { STORY.want = false; } if (MON.on && MON.vr) storyStart(); };
 function monSetup(on) {
+  if (on && PRACTICE.kind !== 'sandbox') SANDBOX.on = false;   // V0.3.20：只有練習版才是練習版（保險）
   if (!on) storyStop();
   MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
-  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim')) newbieStart(); } else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
+  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim') && !SANDBOX.on) newbieStart(); }   /* V0.3.20 練習版不跑新手教學 */ else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
 }
 function monOver() {
   if (STORY.on) { storyDie(); return; }   // 劇情模式：倒下＝時間回溯
@@ -8666,6 +8690,7 @@ function monSane(m) {
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）：nd＝攻擊從哪個方向來（畫面座標 [x, y, 在背後?]），給方向性受傷暈影用
 function monHitTarget(t, dmg, nd) {   // 怪物的遠程攻擊打到目標
+  if (SANDBOX.on) return;   // V0.3.20 練習版：玩家不扣血
   if (t.p) { t.p.block = Math.max(0, t.p.block - dmg * 2); return; }
   MON.hp = Math.max(0, MON.hp - dmg); MON.hurtT = 0.45; shake(0.5); sfx('boom'); if (!COOP.on) $('monFrame').classList.add('hurt'); monHurtDir(nd); if (MON.hp <= 0) monOver();
 }
@@ -8732,6 +8757,7 @@ function monShieldBounce(m) {   // 光之盾：把怪物彈開（森林／平面
   const U = monU(), d2 = Math.hypot(m.x, m.y) || 1; m.x += m.x / d2 * U * 0.8; m.y += m.y / d2 * U * 0.8; m.kx += m.x / d2 * U * 10; m.ky += m.y / d2 * U * 10; flash(monLocal(m), m.r * monKd() * 3, 0.15, 0xffd86a); monHurt(m, 1, -1, true);
 }
 function monStrike(m) {   // 判定那一下：扣血（跟舊版碰到就扣的數字一樣）
+  if (SANDBOX.on) return;
   MON.hp = Math.max(0, MON.hp - m.T.dmg * (m.pk || 1) * (m.rage ? 1.5 : 1)); MON.hurtT = 0.45; shake(0.7); sfx('boom'); fireLog.push('mon-hit');   // 暴走的殭屍：傷害 1.5 倍
   $('monFrame').classList.add('hurt'); monHurtDir(monNdc(m)); if (MON.hp <= 0) monOver();
 }
@@ -8846,7 +8872,7 @@ function monSpecial(m, dt) {
   m.atkT = Math.max(0, (m.atkT || 0) - dt);
   if (m.type === 'lizard') {   // 火焰蜥蜴：離目標 18 公尺內停下來，每 3 秒吐一顆火球
     const WU = monAtkXR() ? 0.75 : 0.55;   // V0.1.27 PM：前搖（張嘴、嘴裡亮、暗紅細環往嘴收、目標腳下警示圈）≥ 0.5 秒，MR／御劍 0.75
-    m.stopT = d < 18 ? 1 : 0; if (m.stopT) { m.sp = 0; const f0 = m.fcd ?? 1; m.fcd = f0 - dt; if (f0 > WU && m.fcd <= WU) monSpitWarn(m, t); if (m.spit) m.spit.h.p = 1 - Math.max(0, m.fcd) / WU;
+    m.stopT = d < 18 * MON_DIST_K ? 1 : 0;   /* V0.3.20：跟著生成距離 ×0.75（13.5 公尺） */ if (m.stopT) { m.sp = 0; const f0 = m.fcd ?? 1; m.fcd = f0 - dt; if (f0 > WU && m.fcd <= WU) monSpitWarn(m, t); if (m.spit) m.spit.h.p = 1 - Math.max(0, m.fcd) / WU;
       if (m.fcd <= 0) { m.fcd = 3; m.atkT = 0.5; const sp = m.spit; m.spit = null; if (sp) sp.h.end = true; monFireball(m, sp ? sp.t : t, sp && sp.g); } m.spc = m.fcd < WU || m.fcd > 2.7 ? Math.min(1, (m.spc || 0) + dt * 5) : Math.max(0, (m.spc || 0) - dt * 3); } else { if (m.spit) { m.spit.h.end = m.spit.g.end = true; m.spit = null; } m.spc = Math.max(0, (m.spc || 0) - dt * 3); m.sp = m.T.sp * Math.min(1.8, 1 + 0.06 * Math.max(0, MON.wave - 1)); }   // V0.1.27：吐火球前後 0.3 秒張嘴噴火（m.spc）
   } else if (m.type === 'mole') {   // 殭屍鼴鼠：在地下快速前進，離目標 10 公尺才冒出來
     if (m.under) { m.sp = m.T.sp * 1.6; if (d < 10) { m.under = false; m.spc = 1; m.sp = m.T.sp; monLabel(m, '破土而出', 0xd8c0ff); sfx('rumble'); shake(0.3); } } else m.spc = Math.max(0, (m.spc || 0) - dt * 1.6);
@@ -8854,7 +8880,7 @@ function monSpecial(m, dt) {
     m.shT = ((m.shT ?? Math.random() * 6) + dt) % 6; const up = m.shT > 3.5; m.spc = (m.spc || 0) + ((up ? 1 : 0) - (m.spc || 0)) * Math.min(1, dt * 6);
   } else if (m.type === 'fairy') {   // 治療精靈：躲在別的怪物後面（離目標再遠 3 公尺），每 3 秒幫 5 公尺內的怪物補血
     let near = null, nd = 1e9; for (const o of MON.list) { if (o === m || o.hp <= 0 || !o.w || o.type === 'fairy') continue; const dd = Math.hypot(o.w.x - m.w.x, o.w.z - m.w.z); if (dd < nd) { nd = dd; near = o; } }
-    if (near) { const ox = near.w.x - t.x, oz = near.w.z - t.z, L = Math.hypot(ox, oz) || 1; m.fx2 = near.w.x + ox / L * 3; m.fz2 = near.w.z + oz / L * 3; m.w.x += (m.fx2 - m.w.x) * Math.min(1, dt * 0.8); m.w.z += (m.fz2 - m.w.z) * Math.min(1, dt * 0.8); m.sp = 0.15; }
+    if (near) { const ox = near.w.x - t.x, oz = near.w.z - t.z, L = Math.hypot(ox, oz) || 1; m.fx2 = near.w.x + ox / L * 3; m.fz2 = near.w.z + oz / L * 3; m.w.x += (m.fx2 - m.w.x) * Math.min(1, dt * 0.8 * MON_SPD_K); m.w.z += (m.fz2 - m.w.z) * Math.min(1, dt * 0.8 * MON_SPD_K); m.sp = 0.15; }
     m.hcd = (m.hcd ?? 2) - dt; m.spc = Math.max(0, (m.spc || 0) - dt * 2);
     if (m.hcd <= 0) { m.hcd = 3; m.spc = 1; let n2 = 0; for (const o of MON.list) { if (o === m || o.hp <= 0 || !o.w) continue; if (Math.hypot(o.w.x - m.w.x, o.w.z - m.w.z) < 5 && o.hp < o.maxHp) { o.hp = Math.min(o.maxHp, o.hp + Math.max(0.6, o.maxHp * 0.12)); monLabel(o, '+', 0x9cffb6); try { monHealFx(m, o); } catch (e) {} n2++; } } if (n2) sfx('arm'); }
   } else if (m.type === 'jiangshi') {   // V0.1.28 PM 中式殭屍：一跳一跳——跳 0.35 秒（離地 0.35 m、往前 0.9 m）→ 站定（額頭有符 0.7 秒、符掉了暴走 0.2 秒）→ 再跳
@@ -8863,7 +8889,7 @@ function monSpecial(m, dt) {
     else { m.sp = 0; m.jph = 0; m.jy = 0; if (m.jt >= REST && !still) { m.jhop = true; m.jt = 0; } }
     if (still && !m.jhop) m.jy = 0;
   } else if (m.type === 'mimic') {   // 寶箱怪：不攻擊，往旁邊逃
-    m.sp = 0.15; if (m.side == null) m.side = Math.random() < 0.5 ? -1 : 1; m.w.x += m.side * m.T.sp * 1.4 * dt; m.w.z -= m.T.sp * 0.4 * dt * (d < 15 ? 1 : 0);
+    m.sp = 0.15; if (m.side == null) m.side = Math.random() < 0.5 ? -1 : 1; m.w.x += m.side * m.T.sp * 1.4 * MON_SPD_K * dt; m.w.z -= m.T.sp * 0.4 * MON_SPD_K * dt * (d < 15 ? 1 : 0);
     if (Math.abs(m.w.x - VR.px) > 18) m.side = -m.side; m.spc = 0.5 + 0.5 * Math.sin(m.age * 6);
   }
 }
@@ -8949,6 +8975,7 @@ function tickMon(dt) {
   newbieTick(dt);
   // 2026-12-11（使用者：「前面的教學中不要有怪物的生成」，所有開局教學）：新手教學（各模式）進行中、劇情模式還沒到森林防守（第一幕起的教學、對話）時，
   //   波次完全不前進（不倒數、不出場）。以前只靠 MON.breakT=1e9 擋，但預熱收尾、連機房主進森林（breakT=3）都會把它改掉 → 教學框還在就出怪
+  if (SANDBOX.on) sbTick(dt); else   // V0.3.20 練習版：不自動出怪（不倒數、不出波次），只出手動召喚的
   if (coopIsClient() || tutNoMon()) {} else
   if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
   else if (MON.queue.length) { if (GLB_WAIT || glbHold(MON.queue[0])) MON.spawnT = Math.max(MON.spawnT, 0.3); if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8) * (MON.wave <= 5 ? 1.4 : 1); } }
@@ -8979,19 +9006,20 @@ function tickMon(dt) {
     m.stun -= dt; if (!(m.st && m.st.el === 1)) m.age += dt;   // 凍結：動作也停住
     // 往中間走：史萊姆一跳一跳、蝙蝠左右飄、石像慢慢走
     // 對外模式：往玩家（畫面下方中間）走，越近越大、看起來越快（假的透視）
-    const vrS = MON.vr ? vrMon(m, dt, U) : null; if (m.hp <= 0) continue;   /* 這隻怪剛在 vrMon 裡被光之盾彈死（已經收掉）：這一格後面的出場、攻擊、血條、特效都不要再跑 */ if (MON.vr && MT[m.type] && MON2_TYPES.includes(m.type) && !coopIsClient()) monSpecial(m, dt);
+    const sbL = sbLock() && !!m.w; if (sbL) { if (m.sbX == null) { m.sbX = m.w.x; m.sbZ = m.w.z; } m.w.x = m.sbX; m.w.z = m.sbZ; m.kx = m.ky = 0; } else if (m.sbX != null) m.sbX = m.sbZ = null;   // V0.3.20 練習版移動關：位置鎖住（擊退、風吸、特殊移動都不動）
+    const vrS = MON.vr ? vrMon(m, dt, U) : null; if (m.hp <= 0) continue;   /* 這隻怪剛在 vrMon 裡被光之盾彈死（已經收掉）：這一格後面的出場、攻擊、血條、特效都不要再跑 */ if (MON.vr && MT[m.type] && MON2_TYPES.includes(m.type) && !coopIsClient()) monSpecial(m, dt); if (sbL) { m.w.x = m.sbX; m.w.z = m.sbZ; m.mvx = null; }
     if (!coopIsClient()) { if (monBig(m) && !m.entD) { m.entD = 1; monBossEnter(m); } monBossTick(m, dt); if (m.type === 'icehog') monIcehogTick(m, dt); }   // V0.1.27 PM：Boss 出場前搖、刺蝟預兆
     if (m.type === 'knight') monShieldInd(m);   // V0.1.27 PM：舉盾提示
     let arP = 1; if (MON.ar && !MON.vr) { if (m.ar0 === undefined) m.ar0 = m.y; arP = clamp((m.ar0 - m.y) / Math.max(0.01, m.ar0 - ortho.bottom), 0, 1); m.r = m.rBase * (0.35 + 1.4 * arP); }
     const tx = MON.ar ? -m.x : -m.x, ty = MON.ar ? ortho.bottom - 0.2 - m.y : -m.y;
     const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
-    let sp = m.sp * U * monSpd(m) * (MON.ar ? 0.5 + arP : 1), hop = 0;
+    let sp = m.sp * U * MON_SPD_K * monSpd(m) * (MON.ar ? 0.5 + arP : 1), hop = 0;   // V0.3.20：×0.5
     if (m.type === 'slime' || m.type === 'boss') { const s = monSpd(m) ? Math.max(0, Math.sin(m.age * 5 + m.ph)) : 0; sp *= 0.3 + 1.9 * s; hop = s * m.r * 0.35; }   // V0.1.27 PM：前搖中不跳
     let vx = ux * sp, vy = uy * sp;
     if (m.type === 'bat') { const wv = Math.sin(m.age * 3.5 + m.ph) * sp * 1.1; vx += -uy * wv; vy += ux * wv; }
     if (!MON.vr) { m.x += (vx + m.kx) * dt; m.y += (vy + m.ky) * dt; if (WARDS.length) wardBlock2D(m); } const kdmp = Math.exp(-dt / 0.15); m.kx *= kdmp; m.ky *= kdmp;
     // 碰到玩家畫面 → V0.1.27 PM 改（舊版：碰到就扣血、怪物消失，見 old/V0.1.26/index.html）：先停下前搖、到點才判定，收招硬直後退場
-    if (coopIsClient()) {} else {
+    if (coopIsClient() || SANDBOX.on) {} else {   // V0.3.20 練習版：怪物不出手（近戰不前搖、不會撞到就退場）
       const inR = MON.vr ? vrS.reach || !!m.atkIn : (Math.abs(m.x) < R.x + m.r * 0.55 && m.y < R.yt + m.r * 0.55 && m.y > R.yb - m.r);
       if (m.atk) { const near = MON.vr ? vrS.reach || !!m.near2 : (Math.abs(m.x) < R.x + m.r * 1.2 && m.y < R.yt + m.r * 1.2 && m.y > R.yb - m.r * 1.6), r2 = monAtkTick(m, dt, near); if (r2 === 2) break; if (r2 === 1) continue; }
       else if (inR) {
@@ -9011,7 +9039,7 @@ function tickMon(dt) {
     if (m.m1) { try { const wd = m.atk && m.atk.ph === 'wind'; m.m1.update(frz ? 0 : dt, { moving: monSpd(m) > 0, hop: (m.type === 'slime' || m.type === 'boss') && monSpd(m) ? Math.max(0, Math.sin(m.age * 5 + m.ph)) : 0, flap: wd ? Math.PI / 2 : m.age * 14 + m.ph, attack: monAtkPose(m), hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); } catch (e) {} }   /* 蝙蝠前搖：翅膀張到最大停住；元素魔像：attack 舉臂 */
     else if (m.type === 'eboss') { m.P.orb.rotation.y += dt * 1.4; m.P.body.position.y = 0.06 * Math.sin(m.age * 2 + m.ph); const s = Math.sin(m.age * 2.5 + m.ph) * 0.1; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s;
       if (m.inn > 0) rate(m, 'ia', LOWFX ? 8 : 16, dt, () => { const p = monLocal(m), R = monR(m), e = m.inn; emit(p.clone().add(rv3(R * 1.1)), e === 1 ? new V3(rnd(R * 0.3), -R * 0.4, 0) : e === 3 ? new V3(-R * 2.5, R * 0.3, 0).applyAxisAngle(WUP, rf() * 6.28) : new V3(rnd(R * 0.6), R * (e === 4 ? -0.5 : 0.8), 0), 0.5 + rf() * 0.4, R * (e === 2 ? 0.08 : 0.12), e === 1 ? 'snow' : e === 4 ? 'sand' : 'spark', 1, e, { nd: true }); }); }   // 身邊飄著自己元素的粒子（冰：雪花、雷：電火花、風：風痕、岩：砂）
-    else if (m.mod) { try { m.mod.update(dt, { moving: !m.stopT && monSpd(m) > 0, speed: m.sp, attack: monAtkPose(m), rage: !!m.rage, hop: m.jph || 0, special: m.under ? 1 : (m.spc || 0), hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); m.mod.setFlash(clamp((m.flashT || 0) / 0.12, 0, 1) * 0.38);   /* 閃白依剩餘時間衰減、只混 38% */ if (m.type === 'mirror' && m.mod.setTint) m.mod.setTint(m.mel ?? -1); } catch (e) {} }
+    else if (m.mod) { try { m.mod.update(dt, { moving: !m.stopT && monSpd(m) > 0, speed: m.sp * MON_SPD_K, attack: monAtkPose(m), rage: !!m.rage, hop: m.jph || 0, special: m.under ? 1 : (m.spc || 0), hurt: clamp((m.flashT || 0) / 0.12, 0, 1) }); m.mod.setFlash(clamp((m.flashT || 0) / 0.12, 0, 1) * 0.38);   /* 閃白依剩餘時間衰減、只混 38% */ if (m.type === 'mirror' && m.mod.setTint) m.mod.setTint(m.mel ?? -1); } catch (e) {} }
     else if (m.P.body && m.type !== 'golem') { const sq = 1 + 0.12 * Math.sin(m.age * 10 + m.ph); m.P.body.scale.y = (m.type === 'bat' ? 0.72 : 0.8) * sq; }
     if (m.type === 'bat' && !m.m1) { const f = 0.35 + 0.75 * Math.abs(Math.sin(m.age * 14 + m.ph)); m.P.wl.scale.x = -1.1 * f; m.P.wr.scale.x = 1.1 * f; }
     if (m.type === 'golem' && !m.m1) { const s = Math.sin(m.age * 4 + m.ph) * 0.08; m.P.al.position.y = 0.05 + s; m.P.ar.position.y = 0.05 - s; g.rotation.z = s * 0.4; }
@@ -10087,22 +10115,27 @@ $('skMiniBtn').onclick = () => skMiniSet(!SKMINI_ON);
 var PRACTICE = { pick: false, kind: null, switching: false, camOnly: false };   // V0.3.14 camOnly：從開場「鏡頭模式」按鈕進來（結束回開場，不回練習場選單）
 function prShow(m) { $('panel').hidden = true; $('prPick').hidden = false; $('prMsg').textContent = m || ''; }
 function prAfter() {   // 模式開好（或失敗）之後
+  if (PRACTICE.kind === 'sandbox' && !(mode === 'phone' && MON.on && MON.vr)) { SANDBOX.on = false; sbUI(); }   // V0.3.20：練習版沒開成功 → 關掉（不要帶到下一個模式）
   if (PRACTICE.pick && mode !== 'phone') { prShow($('msg').textContent || ''); return; }
   skMiniShow();
-  const forest = PRACTICE.kind === 'forest' && mode === 'phone' && MON.on && MON.vr; $('arTglBtn').hidden = !forest; $('arTglBtn').textContent = 'AR：' + (VR.arPass ? '開' : '關');
+  const forest = (PRACTICE.kind === 'forest' || PRACTICE.kind === 'sandbox') && mode === 'phone' && MON.on && MON.vr; $('arTglBtn').hidden = !forest;
+  sbUI(); $('arTglBtn').textContent = 'AR：' + (VR.arPass ? '開' : '關');
 }
 function prLeave() {
   $('skMini').hidden = $('skMiniBtn').hidden = $('arTglBtn').hidden = true;
+  if (!PRACTICE.switching) { SANDBOX.on = false; SANDBOX.q.length = 0; } sbUI();   // V0.3.20：離開練習版（AR 切換中照舊保留）
   if (PRACTICE.camOnly && !PRACTICE.switching) { PRACTICE.camOnly = PRACTICE.pick = false; PRACTICE.kind = null; $('panel').hidden = true; titleShow(); return; }   // V0.3.14：開場「鏡頭模式」結束 → 回開場
   if (PRACTICE.pick && TITLE && TITLE.test) { $('panel').hidden = true; if (!PRACTICE.switching) { PRACTICE.kind = null; prShow(); } }
 }
 async function prStart(kind) {
   if (camStarting) return; PRACTICE.kind = kind; $('prPick').hidden = true; $('prMsg').textContent = '';
+  SANDBOX.on = kind === 'sandbox'; SANDBOX.q.length = 0; SANDBOX.open = false;   // V0.3.20：練習版在開模式之前就要標好（monSetup 不跑新手教學、tickMon 不跑波次）
   if (kind === 'cam') await startCamMode(false);
   else { VR.arPass = false; if (GYRO.want) gyroStart(); await startCamMode(true, true, true); }
   prAfter();
 }
 $('prForest').onclick = () => prStart('forest');
+$('prSandbox').onclick = () => prStart('sandbox');   // V0.3.20 森林模式（練習版）
 $('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
 $('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
 $('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 用後鏡頭當背景），所以結束再用另一種方式開；怪物波數會重來
@@ -10114,6 +10147,45 @@ $('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 
   try { await startCamMode(true, true, true); } finally { PRACTICE.switching = false; }
   prAfter(); if (mode === 'phone') toast(want ? '已切換成 AR：鏡頭實景＋怪物' : '已切換回森林', 2500);
 };
+// ---------- V0.3.20 練習場「森林模式（練習版）」（使用者：「在練習場中增加可以按生成怪物的模式，所有的怪物有一個選單，按下去後就可以手動進行召喚。
+//   底下的快速鍵也額外增加：怪物是否移動、怪物是否無敵，以及怪物的位置（預設生成在玩家腳下），但是也可以去按讓他生成在原位或者近、中、遠的距離」）----------
+//   不自動刷怪（tickMon 的波次換成 sbTick）、沒有新手教學；怪物不出手、玩家不扣血（練招用）；打到的傷害每 0.35 秒在頭上浮一次數字
+//   生成位置（玩家面向的方向，距離＝怪物中心到玩家）：腳下＝半徑＋1.2 公尺（至少 1.6，不會卡進鏡頭）／近 4／中 10／遠 20 公尺／原位＝森林模式本來的生成方式（33.75～41.25 公尺、左右散開）
+const SB_POS = ['feet', 'near', 'mid', 'far', 'orig'], SB_POS_NAME = { feet: '腳下', near: '近', mid: '中', far: '遠', orig: '原位' }, SB_POS_D = { near: 4, mid: 10, far: 20 }, SB_MAX = 40;
+const SB_LIST = Object.keys(MT).filter(t => t !== 'eboss').map(t => ({ t, name: MT[t].name, col: MT[t].col })).concat(EB_NAME.map((n, i) => ({ t: 'eboss', inn: i, name: n, col: EB_COL[i] })));   // 全部怪物（元素魔像分五種屬性）
+const sbDist = (t, pos) => pos === 'feet' ? Math.max(1.6, MT[t].r * VR_MON + 1.2) : SB_POS_D[pos];
+function sbUI() {
+  const on = SANDBOX.on && mode === 'phone' && MON.on && MON.vr;
+  $('sbBar').hidden = !on; $('sbList').hidden = !(on && SANDBOX.open); if (!on) return;
+  if (!SB_POS.includes(SETTINGS.sbPos)) SETTINGS.sbPos = 'feet';
+  $('sbMenu').classList.toggle('on', SANDBOX.open); $('sbMove').textContent = '怪物移動：' + (SETTINGS.sbMove ? '開' : '關'); $('sbMove').classList.toggle('on', !SETTINGS.sbMove);
+  $('sbInv').textContent = '怪物無敵：' + (SETTINGS.sbInv ? '開' : '關'); $('sbInv').classList.toggle('on', !!SETTINGS.sbInv); $('sbPos').textContent = '位置：' + SB_POS_NAME[SETTINGS.sbPos];
+  const L = $('sbList'); if (!L.childElementCount) { L.innerHTML = '<h4>點一下召喚一隻</h4>' + SB_LIST.map((o, i) => `<button type="button" data-i="${i}"><i style="background:#${o.col.toString(16).padStart(6, '0')}"></i>${o.name}</button>`).join(''); }
+}
+function sbSummon(t, inn) {   // 排進佇列（模型還在下載的那種等載好再出），回傳 true＝已排入
+  if (!(SANDBOX.on && MON.on && MON.vr && MT[t])) return false;
+  if (MON.list.length + SANDBOX.q.length >= SB_MAX) { toast(`場上最多 ${SB_MAX} 隻，先清除一些`, 2000); return false; }
+  SANDBOX.q.push({ t, inn: inn ?? null }); return true;
+}
+function sbSpawnNow(o) {
+  const ef = MON.ebForce, pk = MON.packing; if (o.inn != null) MON.ebForce = o.inn; MON.packing = true;   // 一次一隻（不成群）
+  let m; try { m = monSpawn(o.t); } finally { MON.ebForce = ef; MON.packing = pk; }
+  if (!m || !m.w) return m; const pos = SETTINGS.sbPos;
+  if (pos !== 'orig') { const d = sbDist(o.t, pos), a = pos === 'feet' ? 0 : (Math.random() * 2 - 1) * 0.2, yw = VR.yaw + a; m.w.x = VR.px - Math.sin(yw) * d; m.w.z = VR.pz - Math.cos(yw) * d; }
+  m.sbPos = pos; m.sbD0 = Math.hypot(m.w.x - VR.px, m.w.z - VR.pz); m.yaw = Math.atan2(VR.px - m.w.x, VR.pz - m.w.z);   // 一出來就面向玩家
+  SANDBOX.n++; fireLog.push('sb-spawn:' + o.t); return m;
+}
+function sbTick(dt) {
+  if (SANDBOX.q.length && !(GLB_WAIT || glbHold(SANDBOX.q[0].t))) sbSpawnNow(SANDBOX.q.shift());
+  if (renderer.xr && renderer.xr.isPresenting) return;
+  for (const m of MON.list) { m.sbT = (m.sbT || 0) - dt; if (m.sbDmg > 0.05 && m.sbT <= 0) { monLabel(m, m.sbDmg >= 10 ? String(Math.round(m.sbDmg)) : m.sbDmg.toFixed(1), 0xffe6a8); m.sbDmg = 0; m.sbT = 0.35; } }
+}
+$('sbMenu').onclick = () => { SANDBOX.open = !SANDBOX.open; sbUI(); };
+$('sbList').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const o = SB_LIST[+b.dataset.i]; if (sbSummon(o.t, o.inn)) toast('召喚：' + o.name + '（' + SB_POS_NAME[SETTINGS.sbPos] + '）', 1200); };
+$('sbMove').onclick = () => { SETTINGS.sbMove = !SETTINGS.sbMove; settingsSave(); sbUI(); };
+$('sbInv').onclick = () => { SETTINGS.sbInv = !SETTINGS.sbInv; settingsSave(); sbUI(); };
+$('sbPos').onclick = () => { SETTINGS.sbPos = SB_POS[(SB_POS.indexOf(SETTINGS.sbPos) + 1) % SB_POS.length]; settingsSave(); sbUI(); };
+$('sbClear').onclick = () => { SANDBOX.q.length = 0; monClear(); $('bossBar').hidden = true; toast('已清除全部怪物', 1200); };
 LODP.then(L => { if (L) setTimeout(() => L.prune().catch(() => {}), 30000); });   // 快取裡換版前的舊模型檔：開頁 30 秒後清掉（不搶載入）
 
 // ---------- 版本號：右上角，點一下就重新整理（強制抓最新版，不用瀏覽器快取）；線上有新版本時會亮起來提示 ----------

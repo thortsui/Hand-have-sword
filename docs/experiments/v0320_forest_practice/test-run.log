@@ -1,0 +1,54 @@
+time="2026-12-17T01:38:40+08:00" level=warning msg="No services to build"
+time="2026-12-17T01:38:40+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-d715842a360c Creating 
+ Container hand-variants-test-test-run-d715842a360c Created 
+✓ 預設：移動開、無敵關、位置腳下 
+✓ ① 一般森林：不是練習版、沒有練習版快速鍵 
+✓ ① 常數 MON_SPD_K＝0.5、MON_DIST_K＝0.75 
+✓ ① 生成距離 33.75～41.25 公尺（改前 45～55 的 0.75 倍；平均約 37.5） {"min":33.75381133559547,"max":41.24101437664185,"avg":37.40299895455067}
+✓ ① 移動速度＝改前的 0.5 倍（石像、騎士、骷髏 vrMon 一步的位移） {"golem":{"mv":0.3712,"old":0.7425,"ratio":0.5,"sp":0.3375,"Tsp":0.45},"knight":{"mv":0.4125,"old":0.825,"ratio":0.5,"sp":0.375,"Tsp":0.5},"skeleton":{"mv":0.924,"old":1.848,"ratio":0.5,"sp":0.8400000000000001,"Tsp":1.12}}
+✓ ① 怪物本身速度值沒動（m.sp＝T.sp×0.75 前 5 波） {"golem":{"mv":0.3712,"old":0.7425,"ratio":0.5,"sp":0.3375,"Tsp":0.45},"knight":{"mv":0.4125,"old":0.825,"ratio":0.5,"sp":0.375,"Tsp":0.5},"skeleton":{"mv":0.924,"old":1.848,"ratio":0.5,"sp":0.8400000000000001,"Tsp":1.12}}
+✓ ① 火焰蜥蜴停下吐火距離 18 → 13.5 公尺（14 公尺還在走、13 公尺停下） [0,1]
+✓ ① 一般森林照常自動出怪 {"wave":1,"n":2}
+✓ ② 練習場選單有「森林模式（練習版）」（同樣的模式卡片、≥44px） {"txt":"森林模式（練習版）","cls":"mode","sameStyle":true,"h":70.296875}
+✓ ② 進去不自動刷怪（8 秒後 0 隻、沒有波次、沒有教學） {"sb":true,"n":0,"q":0,"wave":0,"nb":false,"kind":"sandbox"}
+✓ ② 快速鍵出現、選單預設收起、AR 切換鈕也在 
+✓ ② 快速鍵文字 ["怪物選單","怪物移動：開","怪物無敵：關","位置：腳下","清除全部"]
+✓ ③ 選單列出全部怪物（19 項：MT 全部＋元素魔像五屬性） {"menu":["史萊姆","蝙蝠","石像","史萊姆王","冰晶刺蝟","骷髏烏鴉","暗影騎士","治療精靈","火焰蜥蜴","殭屍鼴鼠","鏡面魔像","寶箱怪","骷髏士兵","中式殭屍","炎之魔像","冰之魔像","雷之魔像","風之魔像","岩之魔像"]}
+✓ ③ 每一隻都召喚得出來（19／19），召喚過程 0 錯誤 {"badS":[],"errs":[]}
+✓ ④ 腳下：玩家正前方、半徑＋1.2 公尺（石像 2.14）、鏡頭看得到 {"d":2.143,"fwd":1,"onScr":true}
+✓ ④ 近／中／遠：4／10／20 公尺、在前方 {"feet":{"d":2.143,"fwd":1,"onScr":true},"near":{"d":4,"fwd":1,"onScr":true},"mid":{"d":10,"fwd":0.985,"onScr":true},"far":{"d":20,"fwd":0.98,"onScr":true},"orig":{"d":37.828,"fwd":0.989,"onScr":true}}
+✓ ④ 原位：森林模式本來的生成方式（33.75～41.25 公尺） {"d":37.828,"fwd":0.989,"onScr":true}
+✓ ④ 腳下不卡進身體／鏡頭（史萊姆 ≥1.6、史萊姆王＝半徑＋1.2；都畫得出來） [{"t":"slime","d":1.85,"wr":0.65,"zc":true},{"t":"boss","d":2.825,"wr":1.625,"zc":true}]
+✓ ④ 轉向後腳下仍在玩家面前（不會被夾回路的前方） {"t":"golem","inn":null,"name":"石像","d":2.1425,"fwd":0.9999999999999998,"x":-1.9968937416847823,"z":-0.7763514889662733,"hp":9,"max":9,"n":1,"under":false,"mod":true}
+✓ ④ 轉向後 1.5 秒還在原處 {"d":2.1425,"fwd":0.9999999999999998}
+✓ ⑤ 移動關：3 秒後位置完全不變 {"a0":[0.21259667219013284,-3.994346336382673],"a1":{"x":0.21259667219013284,"z":-3.994346336382673,"yaw":-0.05317422283971562}}
+✓ ⑤ 移動關：被土擊退也不動（受擊反應照有） {"x":0.21259667219013284,"z":-3.994346336382673,"flash":-0.27999999999999997}
+✓ ⑤ 移動關：玩家走開會轉向玩家、位置不變 {"yaw":0.5719681955361777,"want":0.6092729226054524,"x":0.21259667219013284,"z":-3.994346336382673}
+✓ ⑤ 移動開：會走過來（5 秒內距離變近） {"d0":19.962874999999993,"d1":19.31318749999995}
+✓ ⑤ 移動開：走到面前停住（≥2.2 公尺、不出手、還在、玩家不扣血） {"d":2.1393073081973966,"atk":false,"n":1,"hp":10,"max":10}
+✓ ⑥ 無敵開：打 5×50 也打不死、血回滿、累計傷害有記 {"n":1,"hp":9,"max":9,"tot":250}
+✓ ⑥ 無敵開：頭上浮傷害數字 {"lb0":0,"lb1":1}
+✓ ⑥ 無敵關：打得死 0
+✓ ⑥ 清除全部 {"c0":3,"c1":0}
+✓ ⑦ 存進 localStorage（runeSettings） [false,true,"mid"]
+✓ ⑧ 390x844 選單收起：5 個快速鍵都在畫面內、≥44px、不擋底部按鈕／左上血條／搖桿、畫面中間淨空、沒有水平捲動 {"W":390,"H":844,"nBar":5,"barIn":true,"barMinH":43.999969482421875,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":false,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":0,"listScroll":false,"hScroll":false}
+✓ ⑧ 390x844 選單打開：在畫面內、可捲動、項目 ≥44px、不擋底部按鈕／快速鍵／血條／搖桿 {"W":390,"H":844,"nBar":5,"barIn":true,"barMinH":43.999969482421875,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":true,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":44,"listScroll":true,"hScroll":false}
+✓ ⑧ 390x844 開技能表時快速鍵被技能表蓋住（不擋技能表） 
+✓ ⑧ 360x640 選單收起：5 個快速鍵都在畫面內、≥44px、不擋底部按鈕／左上血條／搖桿、畫面中間淨空、沒有水平捲動 {"W":360,"H":640,"nBar":5,"barIn":true,"barMinH":44,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":false,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":0,"listScroll":false,"hScroll":false}
+✓ ⑧ 360x640 選單打開：在畫面內、可捲動、項目 ≥44px、不擋底部按鈕／快速鍵／血條／搖桿 {"W":360,"H":640,"nBar":5,"barIn":true,"barMinH":44,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":true,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":44,"listScroll":true,"hScroll":false}
+✓ ⑧ 360x640 開技能表時快速鍵被技能表蓋住（不擋技能表） 
+✓ ⑧ 844x390 選單收起：5 個快速鍵都在畫面內、≥44px、不擋底部按鈕／左上血條／搖桿、畫面中間淨空、沒有水平捲動 {"W":844,"H":390,"nBar":5,"barIn":true,"barMinH":44,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":false,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":0,"listScroll":false,"hScroll":false}
+✓ ⑧ 844x390 選單打開：在畫面內、可捲動、項目 ≥44px、不擋底部按鈕／快速鍵／血條／搖桿 {"W":844,"H":390,"nBar":5,"barIn":true,"barMinH":44,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":true,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":44,"listScroll":true,"hScroll":false}
+✓ ⑧ 844x390 開技能表時快速鍵被技能表蓋住（不擋技能表） 
+✓ 結束回練習場選單、快速鍵收起、練習版關掉 
+✓ ⑦ 重新整理後保留（移動關、無敵開、位置中） 
+✓ ⑦ 再進練習版：快速鍵顯示保留的設定 ["怪物選單","怪物移動：關","怪物無敵：開","位置：中","清除全部"]
+✓ 練習版之後進一般森林：沒有練習版（SANDBOX 關、沒有快速鍵） 
+✓ ⑧ 1280x800 選單收起：5 個快速鍵都在畫面內、≥44px、不擋底部按鈕／左上血條／搖桿、畫面中間淨空、沒有水平捲動 {"W":1280,"H":800,"nBar":5,"barIn":true,"barMinH":44,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":false,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":0,"listScroll":false,"hScroll":false}
+✓ ⑧ 1280x800 選單打開：在畫面內、可捲動、項目 ≥44px、不擋底部按鈕／快速鍵／血條／搖桿 {"W":1280,"H":800,"nBar":5,"barIn":true,"barMinH":44,"barOvCtl":false,"barOvHud":false,"barOvCenter":false,"barOvStick":false,"list":true,"listIn":true,"listOvCtl":false,"listOvBar":false,"listOvHud":false,"listOvStick":false,"itemMinH":44,"listScroll":true,"hScroll":false}
+✓ ⑧ 1280x800 開技能表時快速鍵被技能表蓋住（不擋技能表） 
+✓ console 錯誤 0 []
+
+通過 47／失敗 0
+EXIT=0
