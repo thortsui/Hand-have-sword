@@ -2,7 +2,7 @@
 // - 遊戲頁：每次先抓新版（3 秒抓不到、或沒網路，就用手機裡存的那份）→ 更新照樣會進來
 // - 版本檢查（網址帶 ?check=）：完全不攔、不存。遊戲頁只讀到版本號就中斷下載；以前這裡會在背景把整頁（約 360 KB）抓完存起來，開頁 5 秒一次、之後每 2 分鐘一次
 // - three.js、MediaPipe 辨識程式（cdn.jsdelivr.net，網址有版本號、內容不會變）：存一次之後直接從手機讀
-// - 網址帶版本號（?v=版本）的自家檔案——特效模組（含 fx3d/classic/）、怪物模型 GLB、方向模型 JSON、連機模組：存一次之後直接從手機讀，不再每次問伺服器；
+// - 網址帶版本號（?v=版本）的自家檔案——特效模組（含 fx3d/classic/）、怪物模型 GLB、方向模型 JSON、連機模組、技能表手勢動畫 WebP：存一次之後直接從手機讀，不再每次問伺服器；
 //   換版＝新網址，自然抓新檔，同一個檔案的舊版本順手刪掉。保險：存進來滿 15 分鐘後的下一次使用，會在背景跟伺服器再確認一次（只做這一次），
 //   避免「剛上版那幾分鐘 CDN 還在給舊檔」的內容被當成新版一直留著
 // - 沒帶版本號的特效模組（舊版特效 old/…、模組互相引用）：有網路抓新版，沒網路用存的
@@ -74,7 +74,7 @@ async function netFirst(req) {
   if (hit) return hit;
   try { return await net; } catch (e) { return Response.error(); }
 }
-const isVer = url => url.origin === location.origin && url.searchParams.has('v') && /\.(js|json|glb)$/.test(url.pathname);
+const isVer = url => url.origin === location.origin && url.searchParams.has('v') && /\.(js|json|glb|webp)$/.test(url.pathname);   // V0.3.24：加 webp（技能表的 3D 手勢動畫 assets/ui/gesture_anim/）
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);

@@ -274,6 +274,11 @@ body.monster.ar #ver:not(.new){display:none}
 #skills{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
 #skills h1{margin:2px 0 6px;font-family:var(--ft-title);color:var(--gold);font-size:22px;letter-spacing:.24em;text-indent:.24em;text-shadow:0 1px 2px #000}
 #skDemo{width:min(92vw,420px);height:min(56vw,250px);flex:none;border:1px solid var(--line);border-radius:3px;background:radial-gradient(#221a10,#100d0a)}
+/* V0.3.24（skgif）技能表示範的手換成真 3D 手的手勢動畫：#skHands 疊在畫布底下（位置、大小每格對齊畫布），畫布改透明，特效畫在手上面 */
+#skDemo.g3{position:relative;z-index:1;background:transparent}
+#skHands{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none;border-radius:3px;background:radial-gradient(#221a10,#100d0a);z-index:0}#skHands[hidden]{display:none}
+#skHands img{position:absolute;left:0;top:0;transform-origin:0 0;transition:opacity .16s linear;max-width:none}
+#skCap .stp{font-size:12px;color:var(--ink2);margin-left:6px;font-family:var(--ft-body)}
 #skCap{min-height:3.2em;max-width:440px;font-size:14px;line-height:1.6;margin:6px 0;text-align:center}
 #skCap .chips{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:2px 0;vertical-align:middle}
 #skCap .chip{display:inline-block;padding:0 7px;margin:1px 2px;border-radius:2px;border:1px solid rgba(200,168,96,.5);color:var(--ink2);white-space:nowrap}
@@ -329,7 +334,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.25","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.25","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.25","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.25","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.25","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.25","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.25","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.25","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.25","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.25","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.25","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.25","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.25","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.25","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.25","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.25","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.25","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.25","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.25","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.25","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.25","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.25","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.25","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.25","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.25","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.25","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.25","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.25","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.25","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.25","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.25","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.25","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.25","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.25","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.25","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.25","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.25","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.25","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.25","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.25","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.25","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.25","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.25","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.25","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.25","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.25"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.26","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.26","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.26","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.26","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.26","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.26","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.26","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.26","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.26","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.26","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.26","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.26","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.26","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.26","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.26","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.26","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.26","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.26","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.26","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.26","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.26","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.26","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.26","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.26","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.26","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.26","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.26","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.26","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.26","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.26","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.26","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.26","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.26","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.26","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.26","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.26","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.26","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.26","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.26","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.26","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.26","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.26","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.26","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.26","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.26","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.26"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -338,7 +343,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.25 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.26 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -441,6 +446,7 @@ body.monster.ar #ver:not(.new){display:none}
 <div id="skills" hidden>
   <h1>選劍・技能表</h1>
   <div id="skTabs"><button data-t="pick">選劍</button><button data-t="one" class="on">單手技</button><button data-t="duo">雙手技</button><button data-t="sword">劍＋魔法</button><button data-t="help">說明</button><button data-t="set">設定</button></div>
+  <div id="skHands" hidden aria-hidden="true"></div>
   <canvas id="skDemo"></canvas>
   <div id="skCap"></div>
   <div id="skList"></div>
@@ -518,7 +524,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.25';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.26';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -9486,27 +9492,76 @@ const ELC = () => EL.map(e => e.glow);
 const STEP_T = 1.0, TR_T = 0.3;   // 每個手勢停 1 秒，前 0.3 秒是換手勢的過渡
 // 示範內容：steps＝[{ label, L, R }]（L/R＝左右手的姿勢名與位置），fx＝最後的效果
 const demo = { item: null, t: 0, last: 0, raf: 0 };
-function poseAt(steps, side, t) {
-  const n = Math.min(steps.length - 1, Math.floor(t / STEP_T)), u = Math.min(1, (t - n * STEP_T) / TR_T), e = u * u * (3 - 2 * u);
+function poseAt(steps, side, t, ST = STEP_T, TR = TR_T) {   // V0.3.24：ST／TR＝每步秒數、過渡秒數（技能表 3D 手示範比較慢）
+  const n = Math.min(steps.length - 1, Math.floor(t / ST)), u = Math.min(1, (t - n * ST) / TR), e = u * u * (3 - 2 * u);
   const cur = steps[n][side], prev = steps[Math.max(0, n - 1)][side];
   if (!cur) return null;
   const a = prev || cur, P = lerpP(HP[a.p], HP[cur.p], n === 0 ? 1 : e);
   return { P, x: a.x + (cur.x - a.x) * (n === 0 ? 1 : e), y: a.y + (cur.y - a.y) * (n === 0 ? 1 : e), n, ball: cur.ball };
 }
+// ---- V0.3.24（skgif）技能表的手改成真 3D 手的手勢動畫（使用者：「技能列表中的所有的魔法的手改成真正的 3D 那隻手剪輯出來的 GIF 動畫去施展法術，速度要慢讓玩家看得清楚」）----
+//   每個實際手勢一段 animated WebP（assets/ui/gesture_anim/<手勢>.webp；tools/gesture_anim/ 用 hand_real.glb 在 DGX 渲染：放鬆 → 慢慢變成手勢 → 停住，約 1.45 秒、只播一次）。
+//   招式照 seq 一步一段接著播（每步 SKG_T 秒）；角色（火訣、數字、手槍…）先經過換手勢對應（GMAP）換成實際手勢 → 玩家換了手勢就播換上去的那個。
+//   懶載入：選到哪一招才抓那幾段（抓過的留在記憶體，最多 17 段）；每一步用新的 blob 網址，動畫才會從第一格播。圖還沒到／載不到 → 那隻手照舊畫 2D 手。
+//   畫法：圖片放在示範畫布底下（#skHands），手心對準原本 2D 手的手心；特效、元素球、劍照樣畫在畫布上（蓋在手上面）。左手＝鏡像。
+//   離線：網址帶 ?v=版本號（sw.js 存一次就從手機讀），也在「選畫質下載」的清單裡（qpFxUrls）。
+const SKG_A = {open:{palm:[0.463,0.616],tip:[0.418,0.117],thumbTip:[0.171,0.512],web:[0.309,0.531],mid:[0.49,0.066]},fist:{palm:[0.463,0.616],tip:[0.337,0.559],thumbTip:[0.405,0.394],web:[0.336,0.514],mid:[0.404,0.563]},sword:{palm:[0.463,0.616],tip:[0.351,0.115],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.484,0.065]},mr:{palm:[0.463,0.616],tip:[0.337,0.559],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.484,0.065]},rock:{palm:[0.463,0.616],tip:[0.408,0.116],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.404,0.563]},thumb:{palm:[0.465,0.613],tip:[0.404,0.495],thumbTip:[0.279,0.239],web:[0.405,0.427],mid:[0.445,0.546]},call:{palm:[0.463,0.616],tip:[0.337,0.559],thumbTip:[0.171,0.512],web:[0.309,0.531],mid:[0.404,0.563]},point:{palm:[0.463,0.616],tip:[0.363,0.115],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.404,0.563]},three:{palm:[0.463,0.616],tip:[0.397,0.115],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.473,0.065]},four:{palm:[0.463,0.616],tip:[0.397,0.115],thumbTip:[0.524,0.454],web:[0.357,0.517],mid:[0.484,0.065]},gun:{palm:[0.463,0.616],tip:[0.363,0.115],thumbTip:[0.171,0.512],web:[0.309,0.531],mid:[0.404,0.563]},ok:{palm:[0.463,0.616],tip:[0.296,0.371],thumbTip:[0.273,0.367],web:[0.323,0.514],mid:[0.484,0.065]},pinky:{palm:[0.463,0.616],tip:[0.337,0.559],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.404,0.563]},thumbdown:{palm:[0.465,0.537],tip:[0.46,0.634],thumbTip:[0.602,0.956],web:[0.487,0.726],mid:[0.429,0.58]},v:{palm:[0.463,0.616],tip:[0.462,0.127],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.377,0.081]},ring:{palm:[0.463,0.616],tip:[0.337,0.559],thumbTip:[0.463,0.413],web:[0.344,0.512],mid:[0.404,0.563]},tri:{palm:[0.465,0.617],tip:[0.123,0.252],thumbTip:[0.152,0.706],web:[0.286,0.629],mid:[0.208,0.33]}};   // 手勢完成時：手心、食指尖、拇指尖、虎口、中指尖在圖上的位置（0～1，左上原點；tools/gesture_anim/build_webp.py 產生）
+const SKG_T = 1.5;   // 3D 手示範：每一步 1.5 秒（動畫 1.45 秒＋一點停頓），慢到看得清楚
+const SKG = { blob: {}, load: {}, L: {}, cyc: 0, item: null };
+const skgUrl = g => new URL('assets/ui/gesture_anim/' + g + '.webp?v=' + APP_VER, location.href).href;
+// 招式裡的手勢（角色）→ 要播的實際手勢：握劍＝握拳；有換手勢就用換上去的；沒有動畫的回傳 null（畫 2D 手）
+function skgPhys(p) { if (p === 'grip') return 'fist'; const q = GEST_ROLES.includes(p) && GMAP[p] && GMAP[p] !== p ? GMAP[p] : p; return SKG_A[q] ? q : null; }
+function skgGet(g) {
+  if (SKG.blob[g] || SKG.load[g]) return;
+  SKG.load[g] = fetch(skgUrl(g)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => { SKG.blob[g] = b; })
+    .catch(e => { console.warn('手勢動畫載入失敗', g, e); setTimeout(() => { delete SKG.load[g]; }, 5000); });   // 5 秒後可以再試
+}
+function skgLayer(side) {
+  let L = SKG.L[side]; if (L) return L;
+  const mk = () => { const im = new Image(); im.alt = ''; im.draggable = false; im.style.opacity = '0'; $('skHands').appendChild(im); return im; };
+  return (SKG.L[side] = { im: [mk(), mk()], url: [null, null], cur: 0, key: '', g: null, ok: false });
+}
+// 換一段：新的 blob 網址放在後面那張，載好再淡入、前面那張淡出（0.16 秒）
+function skgPlay(L, g, key) {
+  if (L.key === key) return;
+  const b = SKG.blob[g]; if (!b) { skgGet(g); return; }   // 還沒載到：這一格先維持原樣，下一格再試
+  L.key = key; const k = 1 - L.cur, im = L.im[k];
+  if (L.url[k]) URL.revokeObjectURL(L.url[k]); const url = L.url[k] = URL.createObjectURL(b);
+  im.onload = () => { if (L.url[k] !== url || L.key !== key) return; im.style.opacity = '1'; im.dataset.g = g; if (L.cur !== k) L.im[L.cur].style.opacity = '0'; L.cur = k; L.g = g; L.ok = true; };
+  im.src = url;
+}
+function skgHide(L) { if (!L.key && !L.ok) return; L.key = ''; L.ok = false; L.g = null; for (const im of L.im) im.style.opacity = '0'; }
+// 擺位置：palm＝畫布上手心的位置、D＝圖的邊長、mx＝1 右手／-1 左手（鏡像）、rot＝整隻手旋轉（握劍的手揮劍）
+function skgGeo(H) { const O = SKG_A.open, D = 96 * H.s / Math.max(0.1, O.palm[1] - O.mid[1]); return { O, D, px: H.x, py: H.y + 2 * H.s }; }
+function skgPlace(L, H, rot) {
+  const { O, D, px, py } = skgGeo(H), tf = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) rotate(${(rot || 0).toFixed(3)}rad) scaleX(${H.mx}) translate(${(-O.palm[0] * D).toFixed(1)}px,${(-O.palm[1] * D).toFixed(1)}px)`;
+  for (const im of L.im) { if (im.style.transform !== tf) im.style.transform = tf; const w = D.toFixed(1) + 'px'; if (im.style.width !== w) { im.style.width = w; im.style.height = w; } }
+  // 特效要的手上各點（照這段手勢完成時的位置）
+  const A = SKG_A[L.g] || O, c = Math.cos(rot || 0), s2 = Math.sin(rot || 0), P = q => { const x = (q[0] - O.palm[0]) * D * H.mx, y = (q[1] - O.palm[1]) * D; return [px + x * c - y * s2, py + x * s2 + y * c]; };
+  return { tip: P(A.tip), thumbTip: P(A.thumbTip), palm: P(A.palm), web: P(A.web) };
+}
+// 技能表示範畫布的位置、大小 → #skHands 跟著（畫布在 #skills 裡，直接用 offset）
+function skgBox(cv) {
+  const b = $('skHands'), st = b.style, l = cv.offsetLeft + cv.clientLeft + 'px', t = cv.offsetTop + cv.clientTop + 'px', w = cv.clientWidth + 'px', h = cv.clientHeight + 'px';
+  if (st.left !== l) st.left = l; if (st.top !== t) st.top = t; if (st.width !== w) st.width = w; if (st.height !== h) st.height = h;
+  if (b.hidden) b.hidden = false; if (!cv.classList.contains('g3')) cv.classList.add('g3');
+}
 function drawDemo(now) {
   const cv = $('skDemo'), x2 = cv.getContext('2d'), it = demo.item;
+  if (cv.hidden) { if (!$('skHands').hidden) $('skHands').hidden = true; return; }   // V0.3.24：選劍／說明／設定分頁不畫
   const dpr = Math.min(2, devicePixelRatio || 1), Wc = cv.clientWidth, Hc = cv.clientHeight;
   if (cv.width !== Math.round(Wc * dpr)) { cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr); }
   x2.setTransform(dpr, 0, 0, dpr, 0, 0); x2.clearRect(0, 0, Wc, Hc);
   if (!it) return;
   const dt = clamp((now - demo.last) / 1000 || 0, 0, 0.05); demo.last = now; demo.t = Math.max(0, demo.t + dt);   // 瀏覽器給的時間戳可能比 now 早一點，不能讓時間倒退
-  const nS = it.steps.length, fxT = it.fxT || 1.8, total = nS * STEP_T + fxT + 0.5;
-  if (demo.t > total) demo.t = 0;
+  skgBox(cv); if (SKG.item !== it) { SKG.item = it; SKG.cyc++; for (const L of Object.values(SKG.L)) skgHide(L); for (const s2 of it.steps) for (const sd of ['R', 'L']) { const g = s2[sd] && skgPhys(s2[sd].p); if (g) skgGet(g); } }   // V0.3.24 3D 手：換招 → 每隻手的動畫重新開始
+  const ST = SKG_T, nS = it.steps.length, fxT = it.fxT || 1.8, total = nS * ST + fxT + 0.5;
+  if (demo.t > total) { demo.t = 0; SKG.cyc++; }
   const t = demo.t, S = Math.min(Wc / 420, Hc / 250) * 1.05, cx = Wc / 2, cy = Hc * 0.6;
-  const n = Math.min(nS - 1, Math.floor(t / STEP_T)), fxU = (t - nS * STEP_T) / fxT;   // fxU：效果的進度（0～1，之前是負的）
-  const st = { x2, S, cx, cy, t, fxU, it, Wc, Hc, hands: {} };
+  const n = Math.min(nS - 1, Math.floor(t / ST)), fxU = (t - nS * ST) / fxT;   // fxU：效果的進度（0～1，之前是負的）
+  const st = { x2, S, cx, cy, t, fxU, it, Wc, Hc, hands: {} }, want3 = new Set();
   for (const side of ['R', 'L']) {
-    const p = poseAt(it.steps, side, Math.min(t, nS * STEP_T - 0.001)); if (!p) continue;
+    const p = poseAt(it.steps, side, Math.min(t, nS * ST - 0.001), ST, 0.6); if (!p) continue;
     const off = it.move ? it.move(side, fxU) : [0, 0];
     const H = { P: p.P, x: cx + (p.x + off[0]) * S, y: cy + (p.y + off[1]) * S, s: S * 1.1, mx: side === 'L' ? -1 : 1, rot: side === 'L' ? -p.P.rot * 2 : 0 };
     if (side === 'L' && it.sword) { const sw = it.swing ? it.swing(fxU) : 0; H.rot = sw; }
@@ -9517,9 +9572,14 @@ function drawDemo(now) {
       x2.strokeStyle = '#a07830'; x2.lineWidth = 6 * S; x2.beginPath(); const gx = Math.cos(a) * 26 * S, gy = Math.sin(a) * 26 * S; x2.moveTo(c0[0] - gx, c0[1] - gy); x2.lineTo(c0[0] + gx, c0[1] + gy); x2.stroke();
       st.blade = [c0, [c0[0] + Math.sin(a) * L, c0[1] - Math.cos(a) * L], a];
     }
-    st.hands[side] = drawHand(x2, H);
+    // V0.3.24 3D 手：這一步的實際手勢動畫（跟上一步同一個手勢就不重播）；還沒載到／沒有動畫 → 畫 2D 手
+    const g3 = skgPhys(it.steps[p.n][side].p), L3 = g3 ? skgLayer(side) : null;
+    if (L3) { want3.add(side); let m = p.n; while (m > 0 && it.steps[m - 1][side] && skgPhys(it.steps[m - 1][side].p) === g3) m--; skgPlay(L3, g3, SKG.cyc + ':' + m + ':' + g3); }
+    if (L3 && L3.ok) { st.hands[side] = skgPlace(L3, H, side === 'L' && it.sword ? H.rot : 0); }
+    else st.hands[side] = drawHand(x2, H);
     if (p.ball !== undefined && !(it.hideBall && it.hideBall(side, t, fxU))) { const pm = st.hands[side].palm, r = 14 * S * (1 + 0.08 * Math.sin(t * 8)); glowBall(x2, pm[0], pm[1] + 4 * S, r, ELC()[p.ball]); }
   }
+  for (const [sd, L] of Object.entries(SKG.L)) if (!want3.has(sd)) skgHide(L);
   if (it.tri && n >= it.tri && fxU < 0 && st.hands.L && st.hands.R) {   // 三角形：標出拇指、食指圍出來的形狀
     const a = st.hands.L, b = st.hands.R; x2.strokeStyle = 'rgba(255,240,180,.85)'; x2.setLineDash([6, 5]); x2.lineWidth = 2;
     x2.beginPath(); x2.moveTo((a.tip[0] + b.tip[0]) / 2, (a.tip[1] + b.tip[1]) / 2); x2.lineTo(a.web[0], a.web[1]); x2.lineTo(b.web[0], b.web[1]); x2.closePath(); x2.stroke(); x2.setLineDash([]);
@@ -9529,7 +9589,7 @@ function drawDemo(now) {
   // 說明列：目前做到哪一步
   // V0.1.27 PU：手勢晶片整組換行、說明 ≤40 字（晶片已經畫出手勢順序，說明不再重複）
   const chips = it.steps.map((s2, i) => `<span class="chip${i === n && fxU < 0 ? ' on' : ''}">${s2.label}</span>`).join('') + `<span class="chip${fxU >= 0 ? ' on' : ''}">${(it.fxLabel || '發動').replace(/！/g, '')}</span>`;
-  const html = `<b>${it.name}</b><br><span class="chips">${chips}</span><span class="ds">${skShort(it.desc)}</span>`;
+  const html = `<b>${it.name}</b><span class="stp">${fxU < 0 ? `第 ${n + 1}／${nS} 步：${it.steps[n].label}` : (it.fxLabel || '發動').replace(/！/g, '')}</span><br><span class="chips">${chips}</span><span class="ds">${skShort(it.desc)}</span>`;
   if ($('skCap').innerHTML !== html) $('skCap').innerHTML = html;
 }
 // ---- 每一招的示範 ----
@@ -10110,10 +10170,11 @@ const qpFxFor = lv => (SETTINGS.fxQual === FXQ_DEF[QUAL_LV.includes(SETTINGS.qua
 const QP = { el: $('qPick'), lv: 'high', fx: null, ac: null, from: 'start', mNeed: {}, fNeed: {} };   // fx＝null：特效跟著建模
 const qpFxEff = () => QP.fx || qpFxFor(QP.lv);   // 目前要下載／套用的特效畫質
 function qpFxUrls(fl, lv) {   // 特效畫質 fl（low／mid＝快速版、high＝精美版）會用到的特效模組＋建模 lv 要的動漫平塗模組（跟 importmap 同一個帶 ?v= 的網址，sw.js 才會存）
-  if (FX_BASE) return [];   // 舊版原樣（old/V0.1.26）不帶版本號，不預先下載
+  const gs = Object.keys(SKG_A).map(skgUrl);   // V0.3.24 技能表的 3D 手勢動畫（17 段，共約 1 MB 內）：跟特效一起下載、離線也能看
+  if (FX_BASE) return gs;   // 舊版原樣（old/V0.1.26）不帶版本號，不預先下載
   const u = p => new URL(p + '?v=' + APP_VER, location.href).href, EL5 = ['fire', 'ice', 'thunder', 'wind', 'earth'];
   const fx = fl === 'high' ? [...[...EL5, 'fusion', 'storm'].map(n => u(FX_DIR ? `fx3d/${FX_DIR}/${n}.js` : `fx3d/${n}.js`)), ...['stance', 'seal', 'dome', 'dual2'].map(n => u(`fx3d/${n}.js`))] : [...FXQ_MODS.map(n => u(`fx3d/fxq/${n}.js`)), u('fx3d/fxq/core.js')];
-  return [...fx, u('fx3d/fxpalette.js'), u('fx3d/dual2plan.js') /* V0.3.18 雙手雙屬性合成的編排（精美版、快速版都會 import） */, ...(lv === 'low' || lv === 'mid' ? [u('fx3d/animec.js')] : [])];
+  return [...gs, ...fx, u('fx3d/fxpalette.js'), u('fx3d/dual2plan.js') /* V0.3.18 雙手雙屬性合成的編排（精美版、快速版都會 import） */, ...(lv === 'low' || lv === 'mid' ? [u('fx3d/animec.js')] : [])];
 }
 async function qpFxNeed(fl, lv) {   // 還沒存在手機裡的特效模組（caches.match 找全部的快取）；大小用 HEAD 的 content-length（拿不到就估 60 KB）
   const files = [];

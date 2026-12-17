@@ -1,0 +1,65 @@
+[
+ {
+  "kind": "desktop",
+  "ok": [
+   "打開技能表（設定）：openSkills",
+   "設定分頁：手勢動畫層藏起來",
+   "開技能表之前沒抓任何手勢動畫（懶載入） []",
+   "單手技：右手 3D 動畫出現（blob、載好） {\"g\":\"sword\",\"blob\":true,\"w\":256,\"tf\":\"translate(336px, 194.3px) rotate(0rad) scaleX(1) translate(-93.3px, -124.2px)\",\"ok\":true}",
+   "#skHands 顯示、跟畫布對齊",
+   "懶載入：只抓終極大招用到的手勢（≤6 個、不是 17 個） [\"sword\",\"mr\",\"rock\",\"thumb\",\"call\",\"open\"]",
+   "換手勢對應：skgPhys 跟預期一樣 {\"phys\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"],\"want\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"]}",
+   "奧義：播放順序照招式（換手勢後） {\"got\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"],\"want\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"]}",
+   "說明列「第 n／N 步」照順序 [1,2,3,4,5,6,7]",
+   "雙手技：左右手都有 3D 動畫 {\"fL\":{\"g\":\"tri\",\"blob\":true,\"w\":256,\"tf\":\"translate(133.3px, 157.6px) rotate(0rad) scaleX(-1) translate(-93.3px, -124.2px)\",\"ok\":true},\"fR\":{\"g\":\"tri\",\"blob\":true,\"w\":256,\"tf\":\"translate(286.6px, 157.6px) rotate(0rad) scaleX(1) translate(-93.3px, -124.2px)\",\"ok\":true}}",
+   "雙手技：左手鏡像（scaleX(-1)） \"translate(133.3px, 157.6px) rotate(0rad) scaleX(-1) translate(-93.3px, -124.2px)\"",
+   "劍＋魔法：握劍的手是握拳動畫 {\"g\":\"fist\",\"blob\":true,\"w\":256,\"tf\":\"translate(115.5px, 194.3px) rotate(0rad) scaleX(-1) translate(-93.3px, -124.2px)\",\"ok\":true}",
+   "選畫質下載清單有 17 段手勢動畫（帶 ?v=） 17",
+   "說明分頁：手勢動畫層藏起來",
+   "console 錯誤 0 []"
+  ],
+  "bad": []
+ },
+ {
+  "kind": "phone",
+  "ok": [
+   "打開技能表（設定）：openSkills",
+   "設定分頁：手勢動畫層藏起來",
+   "開技能表之前沒抓任何手勢動畫（懶載入） []",
+   "單手技：右手 3D 動畫出現（blob、載好） {\"g\":\"sword\",\"blob\":true,\"w\":256,\"tf\":\"translate(287.2px, 168.7px) rotate(0rad) scaleX(1) translate(-79.8px, -106.1px)\",\"ok\":true}",
+   "#skHands 顯示、跟畫布對齊",
+   "懶載入：只抓終極大招用到的手勢（≤6 個、不是 17 個） [\"sword\",\"mr\",\"rock\",\"thumb\",\"call\",\"open\"]",
+   "換手勢對應：skgPhys 跟預期一樣 {\"phys\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"],\"want\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"]}",
+   "奧義：播放順序照招式（換手勢後） {\"got\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"],\"want\":[\"sword\",\"fist\",\"three\",\"fist\",\"four\",\"point\",\"open\"]}",
+   "說明列「第 n／N 步」照順序 [1,2,3,4,5,6,7]",
+   "雙手技：左右手都有 3D 動畫 {\"fL\":{\"g\":\"tri\",\"blob\":true,\"w\":256,\"tf\":\"translate(114px, 137.3px) rotate(0rad) scaleX(-1) translate(-79.8px, -106.1px)\",\"ok\":true},\"fR\":{\"g\":\"tri\",\"blob\":true,\"w\":256,\"tf\":\"translate(245px, 137.3px) rotate(0rad) scaleX(1) translate(-79.8px, -106.1px)\",\"ok\":true}}",
+   "雙手技：左手鏡像（scaleX(-1)） \"translate(114px, 137.3px) rotate(0rad) scaleX(-1) translate(-79.8px, -106.1px)\"",
+   "劍＋魔法：握劍的手是握拳動畫 {\"g\":\"fist\",\"blob\":true,\"w\":256,\"tf\":\"translate(98.7px, 168.7px) rotate(0rad) scaleX(-1) translate(-79.8px, -106.1px)\",\"ok\":true}",
+   "選畫質下載清單有 17 段手勢動畫（帶 ?v=） 17",
+   "說明分頁：手勢動畫層藏起來",
+   "console 錯誤 0 []"
+  ],
+  "bad": []
+ },
+ {
+  "kind": "phone（換手勢）",
+  "ok": [
+   "打開技能表（設定）：openSkills",
+   "設定分頁：手勢動畫層藏起來",
+   "開技能表之前沒抓任何手勢動畫（懶載入） []",
+   "單手技：右手 3D 動畫出現（blob、載好） {\"g\":\"ok\",\"blob\":true,\"w\":256,\"tf\":\"translate(287.2px, 168.7px) rotate(0rad) scaleX(1) translate(-79.8px, -106.1px)\",\"ok\":true}",
+   "#skHands 顯示、跟畫布對齊",
+   "懶載入：只抓終極大招用到的手勢（≤6 個、不是 17 個） [\"ok\",\"mr\",\"rock\",\"thumb\",\"call\",\"open\"]",
+   "換手勢對應：skgPhys 跟預期一樣 {\"phys\":[\"ok\",\"fist\",\"pinky\",\"fist\",\"four\",\"point\",\"open\"],\"want\":[\"ok\",\"fist\",\"pinky\",\"fist\",\"four\",\"point\",\"open\"]}",
+   "奧義：播放順序照招式（換手勢後） {\"got\":[\"ok\",\"fist\",\"pinky\",\"fist\",\"four\",\"point\",\"open\"],\"want\":[\"ok\",\"fist\",\"pinky\",\"fist\",\"four\",\"point\",\"open\"]}",
+   "說明列「第 n／N 步」照順序 [1,2,3,4,5,6,7]",
+   "雙手技：左右手都有 3D 動畫 {\"fL\":{\"g\":\"tri\",\"blob\":true,\"w\":256,\"tf\":\"translate(114px, 137.3px) rotate(0rad) scaleX(-1) translate(-79.8px, -106.1px)\",\"ok\":true},\"fR\":{\"g\":\"tri\",\"blob\":true,\"w\":256,\"tf\":\"translate(245px, 137.3px) rotate(0rad) scaleX(1) translate(-79.8px, -106.1px)\",\"ok\":true}}",
+   "雙手技：左手鏡像（scaleX(-1)） \"translate(114px, 137.3px) rotate(0rad) scaleX(-1) translate(-79.8px, -106.1px)\"",
+   "劍＋魔法：握劍的手是握拳動畫 {\"g\":\"fist\",\"blob\":true,\"w\":256,\"tf\":\"translate(98.7px, 168.7px) rotate(0rad) scaleX(-1) translate(-79.8px, -106.1px)\",\"ok\":true}",
+   "選畫質下載清單有 17 段手勢動畫（帶 ?v=） 17",
+   "說明分頁：手勢動畫層藏起來",
+   "console 錯誤 0 []"
+  ],
+  "bad": []
+ }
+]
