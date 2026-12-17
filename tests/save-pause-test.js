@@ -36,7 +36,8 @@ async function run(kind) {
     await p.waitForTimeout(2000);   // 按鈕浮上來的轉場跑完
   };
   const inGame = () => p.waitForFunction(() => window.__pause.get().mode === 'phone' && !document.getElementById('phoneCtl').hidden, null, { timeout: 180000 });
-  const storyOn = () => p.waitForFunction(() => window.__save.story().on, null, { timeout: 180000 });
+  const storyOn = async () => { await p.waitForFunction(() => window.__save.story().on, null, { timeout: 180000 }); await warmDone(); };
+  const warmDone = () => p.waitForFunction(() => { const w = document.getElementById('warmBox'); return !w || w.hidden || getComputedStyle(w).display === 'none'; }, null, { timeout: 240000, polling: 500 }).catch(() => {});   // 「準備法術特效」遮罩收掉（它蓋住全畫面，期間按不到劇情按鈕）
   // 暫停鈕和右上角其他看得到的東西不重疊
   const overlap = () => p.evaluate(() => {
     const a = document.getElementById('pauseBtn').getBoundingClientRect(), out = [];
@@ -62,7 +63,7 @@ async function run(kind) {
     ok(`${name}：暫停 1.5 秒遊戲時間不走`, a2.gt === a1.gt, [a1.gt, a2.gt]);
     ok(`${name}：暫停時手部辨識停掉`, a2.det === true);
     if (m2.n === 0) ok(`${name}：（這個模式沒有怪物可比）`, true);
-    ok(`${name}：暫停時怪物不動`, JSON.stringify(m1.pos) === JSON.stringify(m2.pos) && m1.breakT === m2.breakT, { n: m2.n, breakT: [m1.breakT, m2.breakT] });
+    ok(`${name}：暫停時怪物不動`, JSON.stringify(m1.pos) === JSON.stringify(m2.pos) && m1.breakT === m2.breakT, { n: m2.n, breakT: [m1.breakT, m2.breakT], n1: m1.n, p1: m1.pos.slice(0, 3), p2: m2.pos.slice(0, 3), gt: [a1.gt, a2.gt] });
     if (s1.on) ok(`${name}：暫停時劇情不推進`, s1.i === s2.i && s1.t === s2.t && s1.bt === s2.bt, [s1.t, s2.t, s1.bt, s2.bt]);
     if (extra) await extra();
     await shot(`pause-${name}`);

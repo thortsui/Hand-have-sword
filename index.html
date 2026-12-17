@@ -164,12 +164,12 @@ body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset
 #title.early #tRestart{display:none}#title.late #tRestart{animation:tLate .8s ease-out,tFloat 3.2s ease-in-out infinite}
 #tBtns #tRestart[hidden]{display:none}
 @media (max-height:520px){#tBtns #tRestart{grid-column:1/3;width:40%;margin-top:0}}
-/* 暫停：右上角「｜｜」（遊戲中都有；連機時按下只提示連線中無法暫停）＋畫面中間「遊戲已經暫停」＋繼續 */
-#pauseBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:21;width:44px;min-height:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(14,12,10,.72)}
+/* 暫停：右上角「｜｜」（遊戲中都有；連機時按下只提示連線中無法暫停）＋畫面中間「遊戲已經暫停」＋繼續 （z-index 25／26：要蓋過「準備法術特效」遮罩 #warmBox 的 20，不然暫停框被它蓋住、繼續按不到） */
+#pauseBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:26;width:44px;min-height:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(14,12,10,.72)}
 #pauseBtn[hidden]{display:none}
 #pauseBtn,#pauseBox{touch-action:manipulation}   /* 手機連點兩下不會被當成放大手勢（第二下才不會被吃掉） */
 #pauseBtn svg{width:20px;height:20px}
-#pauseBox{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.55);animation:pzIn .18s ease-out}
+#pauseBox{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.55);animation:pzIn .18s ease-out}
 #pauseBox[hidden]{display:none}
 #pauseBox .pzIn{display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 28px;background:rgba(16,13,10,.92);border:1px solid rgba(200,168,96,.6);border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #pauseBox h2{margin:0;font-family:var(--ft-title);font-weight:700;color:var(--gold);font-size:26px;letter-spacing:.24em;text-indent:.24em;text-shadow:0 1px 2px #000}
@@ -8121,7 +8121,7 @@ function fxWarmStart(force) {
   fxWarmShow(WARM.sync); if (!WARM.sync) setTimeout(fxWarmPump, 0);
 }
 // 預演不綁在主迴圈的每一格上（鏡頭辨識忙的時候一格要一百多毫秒，每格只做一小段會拖很久）：自己用計時器一段接一段跑，每段最多 WARM.slice 毫秒（130：實測每段之間主迴圈自己那一格要 80 毫秒左右，段太短的話大半時間都在等）就把執行緒讓出來
-function fxWarmPump() { if (!WARM.on || WARM.sync) return; fxWarmTick(WARM.slice); if (WARM.on) setTimeout(fxWarmPump, WARM.idle ? 12 : 0); }
+function fxWarmPump() { if (!WARM.on || WARM.sync) return; if (PAUSE.on) { setTimeout(fxWarmPump, 150); return; }   /* 暫停：預熱（會生預演怪物、收尾時還原怪物狀態）也停 */ fxWarmTick(WARM.slice); if (WARM.on) setTimeout(fxWarmPump, WARM.idle ? 12 : 0); }
 // 掃場景：新出現的物件（或材質被改過要重編的）排進待編清單。平常只看這一步剛被 add 的；每隔幾步才整個場景掃一次（抓材質後來才被改的）
 const MAT_OBC0 = THREE.Material.prototype.onBeforeCompile;
 function fxWarmScan(full) {
