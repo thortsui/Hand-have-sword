@@ -2517,7 +2517,7 @@ function fxLit(tgt, k, o = {}) {
   return m;   // （o.dim 外圈加暗：不再畫，理由同上）
 }
 // 光的最大半徑＝丟出去的法陣飛到最後的大小（使用者：最大不能超過丟出去的圈圈）
-function litMax() { let hs = 0; for (const g of G) if (g.pose) hs = Math.max(hs, (g.scale || 1) * (g.vs || 1)); return TETHER_R * (hs || 1); }   // ＝丟球那個圈的半徑
+function litMax() { let hs = 0; for (const g of G) if (g.pose) hs = Math.max(hs, (g.scale || 1) * (g.vs || 1)); return TETHER_R0 * (hs || 1); }   // ＝丟球那個圈的半徑（V0.3.24 圈縮小了，光照舊用原本的大小）
 const litC = new THREE.Color(), litP = new THREE.Vector3(); let litE = 0, litW = 0; const litList = [];   // litList：這一格每個技能光（森林座標、顏色、強度）→ 真實光影的點光源
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function tickLits(dt) {
@@ -2803,14 +2803,20 @@ function handPt(i, h) {
 // 丟出去（新）：手的周圍有一個半透明的範圍（手機是圈；MR 是立體的球），中心慢慢跟上手（時間常數 TETHER_TAU）。
 // 平常慢慢移動，圈會跟上、不會丟；手一下子衝出圈外＝丟出去，方向＝圈中心 → 手。
 // 用手掌在畫面上的位置（palmSpot），手機不受每隻手各自估的深度雜訊影響
-const TETHER_R = 0.12 * 1.3, TETHER_TAU = 0.3;   // 使用者：丟出去的圈再放大 1.3 倍
+// V0.3.24 改（使用者：「丟球的原框更慢跟上手，讓玩家可以用比較慢的動作把球丟出去」）：
+//   框（手機的圈／MR 的球）半徑 0.156 → 0.109（× 0.7）、框中心跟上手的時間常數 0.3 → 0.5 秒（跟得更慢、落後手更多）
+//   等速移動時框落後手的距離 ≈ 速度 × TAU → 丟得出去的最低速度 ≈ R ÷ TAU：舊 0.52 → 新 0.22 m/s；揮 20 公分實測：舊要 1.1 m/s（0.63 丟不出去）、新 0.31 m/s 就丟得出去
+//   防誤丟：手要離框中心超過 10.9 公分才算，手抖（1～3 公分）、換手勢時掌心位移、慢慢挪手（≈ 0.2 m/s）都不會出框（實測見 docs/experiments/throw_ease/RESULT.md）
+//   雙手融合球（× 1.4）、結界（× 1.6）一樣用這個框，倍數不變；畫面上的圈大小跟著 tR 自動變小
+let TETHER_R = 0.12 * 1.3 * 0.7, TETHER_TAU = 0.5;   // let：測試（tests/throw-ease-test.js）用 __sim.dbg 換回舊值比較
+const TETHER_R0 = 0.12 * 1.3, TETHER_TAU0 = 0.3;   // 舊值：光的最大半徑（litMax）、丟出去的球速照舊（只改「丟不丟得出去」，不改飛行）
 const GROW_K = 1.3, GROW_T = 0.35;   // 遠近判斷：手在 0.35 秒內變大 1.3 倍（往鏡頭推）＝往前丟   // 範圍半徑 16 → 12 公分（縮小到 0.75 倍）；範圍的中心跟上手的延遲 0.3 秒；範圍半徑跟著手的大小（手越大／越近，範圍越大）
 function tether(o, p, hs, dt, kk = 1) {
   o.tR = TETHER_R * hs * kk;
   if (!o.anc) { o.anc = p.clone(); o.tU = 0; return null; }
   const d = p.clone().sub(o.anc); if (phoneLike()) d.z = 0;
   const L = d.length(); o.tU = L / o.tR;
-  if (L > o.tR) { o.anc = null; o.tU = 0; return { dir: d.normalize(), dist: L, vNow: L / TETHER_TAU }; }
+  if (L > o.tR) { o.anc = null; o.tU = 0; return { dir: d.normalize(), dist: L, vNow: L * (TETHER_R0 / TETHER_R) / TETHER_TAU0 }; }   // 球速：出框那一刻換算回舊框的比例（跟改之前同一個揮法一樣快）
   o.anc.lerp(p, 1 - Math.exp(-dt / TETHER_TAU)); return null;
 }
 function pushVec(c, hs, kk = 1) {
