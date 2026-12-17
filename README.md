@@ -1713,6 +1713,16 @@
     - qpick 偶爾 70／1：「線上這段」或「略過流程」console 多了「GLTFLoader: Couldn't load texture blob」（重新整理時還在載入的模型貼圖被中斷，時序問題）。V0.3.19 跑 8 次 5 次 71／0；對照組 V0.3.18 原版跑 7 次也有 1 次一樣的錯，是本來就有的不穩定，跟改名無關（之後再修）。
   - 上版：版本號改 V0.3.19（APP_VER、#ver、importmap 全部 `?v=`）。App 的 `app/package.json` version 和 iPhone 的 MARKETING_VERSION 維持原值。
   - 連結確認：上版 commit aa61cd6，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 的 <title> 是「手出法隨」、APP_VER＝V0.3.19，manifest.webmanifest 的 name／short_name 是「手出法隨」，privacy.html、models.html、experiments.html 都是 HTTP 200、標題是新名稱。GitHub Actions：App（電腦版）、App（iPhone）建置都成功（推到 main 只建置、沒有發行）。
+- 2026-12-18 **手部辨識減量研究＋設定「手部辨識」（品質優先／平衡／省電）**（任務 handperf，沒改版本號、還沒上版）。
+  - 使用者：「去研究一下是否有辦法壓縮目前手部判斷的模型，因為目前效能消耗有點過重，想辦法降低效能消耗；沒有辦法就是沒辦法，就品質優先，但是設定一樣可以進行調整」。
+  - 結論：模型本身壓不了（官方只有 float16 一種，沒有 lite／int8；舊版 lite 準確度 388/512）。浪費在「怎麼用」：numHands 8～10 讓 MediaPipe 每一張都重跑「找手掌」（約佔一半時間）、每張鏡頭畫面都辨識、多開一個「遠方的手」辨識器（每個約 120～130 MB）。
+  - 設定 → 「手部辨識」（`SETTINGS.handPerf`，預設品質優先＝跟以前完全一樣；馬上生效；網址 `?hp=` 測試用）：
+    - 平衡：最多 2 隻手；辨識時間佔超過一半就自動隔一張（最多降到每秒 15 次）；2 秒沒有手 → 每秒 10 次。
+    - 省電：最多 2 隻手；固定每秒最多 15 次；沒有手 → 每秒 5 次；不建「遠方的手」辨識器（記憶體約少一半）。
+  - DGX 量測（SwiftShader CPU 模擬，只能比相對大小；512 題基準 474）：numHands 2＝473；每 2 張辨識一次＝475（次數 −50%）；numHands 1（代表兩隻手都追到時不跑找手掌）＝477、每次 256 → 117 ms（−54%）；兩個一起＝475。沒收：單手時輪流用 numHands 1 的辨識器（464，−10 題）、輸入再縮小／ROI 裁切（量不到時間差）、換 Hand Landmarker（一樣慢）、delegate CPU（DGX 假象）。
+  - 順便修：Worker 建完第二個辨識器的瞬間，排在後面的那張畫面可能被誤判成「卡住」而整場換回主執行緒（`roiok` 時重新計時）。
+  - 報告：`docs/experiments/hand_perf/RESULT.md`。新測試 `tests/hand-perf-test.js`（設定存檔、三個選項的手勢、假鏡頭切換、Worker 優先）53／0；回歸 `tests/cam-orb-test.js`（FULL=0）99／0、`tests/ui-v0324-test.js` 42／0。量測工具 `tests/hand-perf-bench.js`；`tests/run-hand-variants.js` 多了環境變數 NH／SKIP／DUAL。
+  - 沒驗的：實機沒測；平衡／省電不支援同一個鏡頭 3 隻手以上（多人同鏡頭要用品質優先）；省電遠方很小的手比較容易跟丟。
 
 ## 技能列表
 

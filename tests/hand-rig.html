@@ -107,15 +107,26 @@ const GMODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recogniz
 //   tf-full  TensorFlow.js hand-pose-detection（tfjs runtime, full）  tf-lite  同上 lite
 // detectA()：非同步版本（每個模型都可以用）；detect()：只有 gr、hl 能同步用。window.detMs＝每次偵測平均花幾毫秒
 const MODEL = NOMP ? 'none' : new URLSearchParams(location.search).get('model') || 'gr'; window.MODEL = MODEL;
+// handperf 量測：?nh=N＝numHands（預設 2）；window.__mp 給 tests/hand-perf-bench.js 自己另外建辨識器用
+const NH = Math.max(1, +(new URLSearchParams(location.search).get('nh') || 2) || 2); window.NH = NH; window.__mp = { vision, fs, GMODEL };
 let rec = null, ts = 0, detN = 0, detT = 0; const tic = () => performance.now();
 const mk = async (fn) => { for (const d of ['GPU', 'CPU']) { try { const r = await fn(d); window.delegate = d; return r; } catch (e) { window.mpErr = String(e); } } };
 const fromTasks = r => ({ landmarks: r.landmarks || [], worldLandmarks: r.worldLandmarks || [], handedness: r.handedness || r.handednesses || [], gestures: r.gestures || [] });
-if (MODEL === 'gr') rec = await mk(d => vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }));
-if (MODEL === 'hl') rec = await mk(d => vision.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 }));
+if (MODEL === 'gr') rec = await mk(d => vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: d }, runningMode: 'VIDEO', numHands: NH, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }));
+if (MODEL === 'hl') rec = await mk(d => vision.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: NH, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 }));
 // V0.3.14 量測：送進 MediaPipe 的畫面縮小（?detsc=0.85，或 ?game=detsc=0.85 —— run-hand-variants.js 的第 4 個參數會變成 game=…）；縮圖不算在 detMs 裡
 const DETSC = (() => { const q = new URLSearchParams(location.search), v = +(q.get('detsc') || new URLSearchParams(q.get('game') || '').get('detsc') || 1); return v > 0 && v < 1 ? v : 1; })(); window.DETSC = DETSC;
 let dCv = null; const detIn = () => { if (DETSC >= 1) return rig.canvas; if (!dCv) { dCv = document.createElement('canvas'); dCv.width = Math.round(640 * DETSC); dCv.height = Math.round(480 * DETSC); } const x = dCv.getContext('2d'); x.drawImage(rig.canvas, 0, 0, dCv.width, dCv.height); return dCv; };
-const syncDetect = () => { ts += 33; const src = detIn(); const t0 = tic(); const r = MODEL === 'gr' ? rec.recognizeForVideo(src, ts) : rec.detectForVideo(src, ts); detT += tic() - t0; detN++; window.detMs = detT / detN; return fromTasks(r); };
+// handperf 量測：?dual=6＝遊戲「省電」的 detRun（index.html）同一套做法——只有一隻手時改用 numHands 1 的辨識器，每 6 張用完整的看一次。window.dualUse＝用了幾次 det1
+const DUAL = MODEL === 'gr' ? +(new URLSearchParams(location.search).get('dual') || 0) : 0; window.DUAL = DUAL; window.dualUse = 0;
+const rec1 = DUAL ? await vision.GestureRecognizer.createFromOptions(fs, { baseOptions: { modelAssetPath: GMODEL, delegate: window.delegate }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } }) : null;
+const D1 = { on: false, n: 0, one: 0 };
+const dualRun = (src, t) => {
+  if (rec1 && D1.on && ++D1.n % DUAL !== 0) { const r = rec1.recognizeForVideo(src, t); if ((r.landmarks || []).length === 1) { window.dualUse++; return r; } D1.on = false; D1.one = 0; }
+  const r = rec.recognizeForVideo(src, t), n = (r.landmarks || []).length;
+  if (n === 1) { if (++D1.one >= 3) D1.on = true; } else { D1.one = 0; D1.on = false; }
+  return r; };
+const syncDetect = () => { ts += 33; const src = detIn(); const t0 = tic(); const r = MODEL === 'gr' ? dualRun(src, ts) : rec.detectForVideo(src, ts); detT += tic() - t0; detN++; window.detMs = detT / detN; return fromTasks(r); };
 let asyncDetect = null;
 if (MODEL.startsWith('mp-')) {   // 舊版 MediaPipe Hands（UMD 腳本）
   await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
