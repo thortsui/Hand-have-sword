@@ -1639,6 +1639,12 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18 版本 V0.3.26：技能表改成真 3D 手的慢速手勢動畫；丟球更容易（慢動作也丟得出去）。
+  - 使用者：「技能列表中的所有的魔法的手改成真正的 3D 那隻手剪輯出來的 GIF 動畫去施展法術，速度要慢讓玩家看得清楚」（選：每個手勢一段、招式照順序串起來播）；「減小玩家丟火球需要的動作…調小丟出去的判斷框以及讓他更慢的跟上手」。
+  - 手勢動畫：`assets/ui/gesture_anim/` 17 段 animated WebP（`hand_real.glb` 在 DGX 渲染，放鬆→手勢→停住，約 1.45 秒，共約 1.26 MB）；技能表每步 1.5 秒（原 1 秒）、說明列多「第 n／N 步：手勢名」；讀招式當下的 seq 再經 GMAP 換成實際手勢（自訂手勢後跟著變）；懶載入、加進選畫質下載清單與 sw.js 離線快取；工具 `tools/gesture_anim/`，紀錄 `docs/experiments/SKILL_GIF.md`。OK、YA 這個角度不太好認；右上角小技能表、魔法書沒加動畫。
+  - 丟球：`TETHER_R` 0.156→0.109（×0.7）、`TETHER_TAU` 0.3→0.5 秒，最低丟出速度約 0.52→0.22 m/s；球飛行速度、光的大小不變。實測（`docs/experiments/throw_ease/RESULT.md`）：≥0.3 m/s 的揮動丟出 4/10→10/10；原地晃動、換手勢誤丟 0。MR 真機（3D 框）沒測。
+  - 測試（DGX）：合併後 skill-gif 15／0×3、head-scale 14／0、ui-v0324 42／0；throw 分支 cam-orb 403／0、fx-anchor 1340 通過／0 超標。實機沒測。
+  - 上版：版本號改 V0.3.26。
 - 2026-12-18 版本 V0.3.25：用頭的大小推算手的距離（森林模式手臂伸直程度更準）。
   - 使用者：「偵測玩家頭的大小…用標準的人類的頭的大小…用他的頭跟他的手的比例大小來確定手離他頭的距離」（選：依畫質等級與效能自動適配）。
   - 做法：MediaPipe FaceDetector（BlazeFace，約 230 KB，CPU）量兩眼距離＋成人瞳距 63 mm → 頭離鏡頭距離；森林模式 `vrExt` 改用「頭距離 − 手距離」。低畫質／幀率不夠＝開局約 2 秒校正一次後關掉；中＝每 1 秒；高以上＝每 0.5 秒；偵測拖慢畫面自動關掉。沒看到臉、後鏡頭、模型載不到 → 退回原本做法；`?nohead` 可關。模型存進 `rune-mp-v1` 離線可用。
