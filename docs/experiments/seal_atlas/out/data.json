@@ -1,0 +1,4519 @@
+{
+ "seals": [
+  {
+   "id": "hi_palm",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.2258,
+     "url": "img/hi_palm__L0.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 1,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1199,
+     "url": "img/hi_palm__L1.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 2,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0701,
+     "url": "img/hi_palm__L2.webp",
+     "bands": [
+      {
+       "name": "內環（小符文環＋8 小符字）",
+       "kind": "inner",
+       "r0": 0.1,
+       "r1": 0.19,
+       "url": "img/hi_palm__L2_b0.webp",
+       "cov": 0.0478
+      },
+      {
+       "name": "中心元素篆字",
+       "kind": "center",
+       "r0": 0,
+       "r1": 0.1,
+       "url": "img/hi_palm__L2_b1.webp",
+       "cov": 0.0143
+      }
+     ]
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 4,
+     "inst": 9,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 3,
+     "tex": [],
+     "fsLen": 284,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 36,
+     "cov": 0.0008,
+     "url": "img/hi_palm__L3.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 2,
+     "inst": 16,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 4,
+     "tex": [],
+     "fsLen": 1140,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 4,
+     "calls": 1,
+     "tris": 32,
+     "cov": 0.0038,
+     "url": "img/hi_palm__L4.webp"
+    }
+   ],
+   "strip": [
+    {
+     "el": 1,
+     "url": "img/hi_palm__el1.webp",
+     "calls": 5,
+     "tris": 74,
+     "build1": 1.6,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.5
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.5
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.5
+      }
+     ]
+    },
+    {
+     "el": 2,
+     "url": "img/hi_palm__el2.webp",
+     "calls": 5,
+     "tris": 74,
+     "build1": 1.5,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.6
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.4
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.4
+      }
+     ]
+    },
+    {
+     "el": 3,
+     "url": "img/hi_palm__el3.webp",
+     "calls": 5,
+     "tris": 74,
+     "build1": 1.9,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.7
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.4
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.8
+      }
+     ]
+    },
+    {
+     "el": 4,
+     "url": "img/hi_palm__el4.webp",
+     "calls": 5,
+     "tris": 74,
+     "build1": 1.6,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.7
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.4
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.5
+      }
+     ]
+    },
+    {
+     "el": 5,
+     "url": "img/hi_palm__el5.webp",
+     "calls": 5,
+     "tris": 74,
+     "build1": 1.5,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.5
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.4
+      },
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.5
+      }
+     ]
+    },
+    {
+     "el": [
+      0,
+      1
+     ],
+     "url": "img/hi_palm__el01.webp",
+     "calls": 5,
+     "tris": 74,
+     "build1": 0.2,
+     "canv": []
+    }
+   ],
+   "extra": [],
+   "err": null,
+   "build1": 5.9,
+   "canv": [
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 2.9,
+     "png": 136860,
+     "webp": 41142,
+     "thumb": "img/hi_palm__tex0.webp",
+     "dec": 3.3,
+     "upW": 11,
+     "upC": 3
+    },
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 1.1,
+     "png": 54910,
+     "webp": 15918,
+     "thumb": "img/hi_palm__tex1.webp",
+     "dec": 1.6,
+     "upW": 1.8,
+     "upC": 2.3
+    },
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 1.4,
+     "png": 55479,
+     "webp": 16882,
+     "thumb": "img/hi_palm__tex2.webp",
+     "dec": 2.3,
+     "upW": 1.4,
+     "upC": 1.7
+    }
+   ],
+   "gpu": {
+    "upload": 6.4,
+    "compile": 5.4,
+    "render1": 256.2,
+    "render2": 7.6,
+    "nTex": 3
+   },
+   "comp": {
+    "calls": 5,
+    "tris": 74,
+    "cov": 0.372,
+    "url": "img/hi_palm__comp.webp"
+   },
+   "build2": 0.2,
+   "canv2": 0,
+   "mob": {
+    "build1": 4.4,
+    "canv": [
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 0.3
+     },
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 0.2
+     },
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 3.8
+     }
+    ],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 1,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 2,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 4,
+      "inst": 5,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 3,
+      "tex": [],
+      "fsLen": 284,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 2,
+      "inst": 8,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 4,
+      "tex": [],
+      "fsLen": 1140,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 5,
+    "tris": 42
+   }
+  },
+  {
+   "id": "hi_ward",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 33,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1239,
+     "url": "img/hi_ward__L0.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 36,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0702,
+     "url": "img/hi_ward__L1.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 37,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.034,
+     "url": "img/hi_ward__L2.webp",
+     "bands": [
+      {
+       "name": "內環刻度圈（36 刻度）",
+       "kind": "inner",
+       "r0": 0.155,
+       "r1": 0.195,
+       "url": "img/hi_ward__L2_b0.webp",
+       "cov": 0.02
+      },
+      {
+       "name": "元素圖樣（火苗 ×6）",
+       "kind": "pattern",
+       "r0": 0.07,
+       "r1": 0.155,
+       "url": "img/hi_ward__L2_b1.webp",
+       "cov": 0.0128
+      },
+      {
+       "name": "中心元素篆字",
+       "kind": "center",
+       "r0": 0,
+       "r1": 0.07,
+       "url": "img/hi_ward__L2_b2.webp",
+       "cov": 0.0036
+      }
+     ]
+    },
+    {
+     "obj": "Mesh",
+     "geo": "BufferGeometry",
+     "triPer": 768,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 35,
+     "tex": [],
+     "fsLen": 1014,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 768,
+     "cov": 0.0454,
+     "url": "img/hi_ward__L3.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 4,
+     "inst": 9,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 39,
+     "tex": [],
+     "fsLen": 284,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 4,
+     "calls": 1,
+     "tris": 36,
+     "cov": 0.0001,
+     "url": "img/hi_ward__L4.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 2,
+     "inst": 28,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 40,
+     "tex": [],
+     "fsLen": 1140,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 5,
+     "calls": 1,
+     "tris": 56,
+     "cov": 0.0009,
+     "url": "img/hi_ward__L5.webp"
+    }
+   ],
+   "strip": [
+    {
+     "el": 1,
+     "url": "img/hi_ward__el1.webp",
+     "calls": 6,
+     "tris": 338,
+     "build1": 5.3,
+     "canv": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.7
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.2
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 2.4
+      }
+     ]
+    },
+    {
+     "el": 2,
+     "url": "img/hi_ward__el2.webp",
+     "calls": 6,
+     "tris": 490,
+     "build1": 11,
+     "canv": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 5.7
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 3.4
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.8
+      }
+     ]
+    },
+    {
+     "el": 3,
+     "url": "img/hi_ward__el3.webp",
+     "calls": 8,
+     "tris": 866,
+     "build1": 4.4,
+     "canv": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.6
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.2
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.6
+      }
+     ]
+    },
+    {
+     "el": 4,
+     "url": "img/hi_ward__el4.webp",
+     "calls": 6,
+     "tris": 458,
+     "build1": 5.2,
+     "canv": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.9
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.5
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.8
+      }
+     ]
+    },
+    {
+     "el": 5,
+     "url": "img/hi_ward__el5.webp",
+     "calls": 5,
+     "tris": 134,
+     "build1": 5.7,
+     "canv": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.9
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 2
+      },
+      {
+       "w": 1024,
+       "h": 1024,
+       "ms": 1.6
+      }
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "name": "遊戲中 0.6 秒後的樣子（符紋淡到 15%，金色光之盾除外）",
+     "url": "img/hi_ward__x0.webp",
+     "calls": 6,
+     "tris": 866
+    }
+   ],
+   "err": null,
+   "build1": 5.8,
+   "canv": [
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 2,
+     "png": 611420,
+     "webp": 137338,
+     "thumb": "img/hi_ward__tex0.webp",
+     "dec": 12.1,
+     "upW": 10.2,
+     "upC": 12.7
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 1.2,
+     "png": 290518,
+     "webp": 49248,
+     "thumb": "img/hi_ward__tex1.webp",
+     "dec": 7.1,
+     "upW": 11.1,
+     "upC": 13.4
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 2.1,
+     "png": 225144,
+     "webp": 45794,
+     "thumb": "img/hi_ward__tex2.webp",
+     "dec": 4.3,
+     "upW": 9.8,
+     "upC": 10.8
+    }
+   ],
+   "gpu": {
+    "upload": 43.8,
+    "compile": 2.6,
+    "render1": 95.7,
+    "render2": 5.7,
+    "nTex": 3
+   },
+   "comp": {
+    "calls": 6,
+    "tris": 866,
+    "cov": 0.2634,
+    "url": "img/hi_ward__comp.webp"
+   },
+   "build2": 0.1,
+   "canv2": 0,
+   "mob": {
+    "build1": 2.1,
+    "canv": [
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 1
+     },
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 0.5
+     },
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 0.6
+     }
+    ],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 33,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 36,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 37,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "BufferGeometry",
+      "triPer": 432,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 35,
+      "tex": [],
+      "fsLen": 1014,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 4,
+      "inst": 5,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 39,
+      "tex": [],
+      "fsLen": 284,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 2,
+      "inst": 14,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 40,
+      "tex": [],
+      "fsLen": 1140,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 6,
+    "tris": 486
+   }
+  },
+  {
+   "id": "hi_ward_ground",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 33,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0684,
+     "url": "img/hi_ward_ground__L0.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 36,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0376,
+     "url": "img/hi_ward_ground__L1.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 37,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0177,
+     "url": "img/hi_ward_ground__L2.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "BufferGeometry",
+     "triPer": 480,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 36,
+     "tex": [],
+     "fsLen": 1014,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 480,
+     "cov": 0.0365,
+     "url": "img/hi_ward_ground__L3.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "IcosahedronGeometry",
+     "triPer": 20,
+     "inst": 16,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": true,
+     "side": "單面",
+     "ro": 35,
+     "tex": [],
+     "fsLen": 880,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 4,
+     "calls": 1,
+     "tris": 320,
+     "cov": 0.0064,
+     "url": "img/hi_ward_ground__L4.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 4,
+     "inst": 9,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 39,
+     "tex": [],
+     "fsLen": 284,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": false,
+     "i": 5,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 2,
+     "inst": 28,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 40,
+     "tex": [],
+     "fsLen": 1140,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": false,
+     "i": 6,
+     "url": null
+    }
+   ],
+   "strip": [
+    {
+     "el": 1,
+     "url": "img/hi_ward_ground__el1.webp",
+     "calls": 4,
+     "tris": 182,
+     "build1": 0.3,
+     "canv": []
+    },
+    {
+     "el": 2,
+     "url": "img/hi_ward_ground__el2.webp",
+     "calls": 6,
+     "tris": 942,
+     "build1": 0.9,
+     "canv": []
+    },
+    {
+     "el": 3,
+     "url": "img/hi_ward_ground__el3.webp",
+     "calls": 8,
+     "tris": 1094,
+     "build1": 0.8,
+     "canv": []
+    },
+    {
+     "el": 4,
+     "url": "img/hi_ward_ground__el4.webp",
+     "calls": 4,
+     "tris": 286,
+     "build1": 0.7,
+     "canv": []
+    }
+   ],
+   "extra": [],
+   "err": null,
+   "build1": 0.6,
+   "canv": [],
+   "gpu": {
+    "upload": 0.8,
+    "compile": 0.9,
+    "render1": 65.8,
+    "render2": 5.4,
+    "nTex": 3
+   },
+   "comp": {
+    "calls": 5,
+    "tris": 806,
+    "cov": 0.1666,
+    "url": "img/hi_ward_ground__comp.webp"
+   },
+   "build2": 0.1,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.4,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 33,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 36,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 37,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "BufferGeometry",
+      "triPer": 288,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 36,
+      "tex": [],
+      "fsLen": 1014,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "IcosahedronGeometry",
+      "triPer": 20,
+      "inst": 10,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": true,
+      "side": "單面",
+      "ro": 35,
+      "tex": [],
+      "fsLen": 880,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 4,
+      "inst": 5,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 39,
+      "tex": [],
+      "fsLen": 284,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": false
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 2,
+      "inst": 14,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 40,
+      "tex": [],
+      "fsLen": 1140,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": false
+     }
+    ],
+    "calls": 5,
+    "tris": 494
+   }
+  },
+  {
+   "id": "hi_stack",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 24,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0284,
+     "url": "img/hi_stack__L0.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 25,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0387,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 24,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0531,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 25,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0608,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 24,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 4,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0816,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 25,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 5,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1079,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 24,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 6,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1633,
+     "url": null
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 25,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 980,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 7,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1979,
+     "url": "img/hi_stack__L7.webp"
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 0.8,
+   "canv": [
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 0.7,
+     "png": 146986,
+     "webp": 37756,
+     "thumb": "img/hi_stack__tex0.webp",
+     "dec": 3.9,
+     "upW": 2.2,
+     "upC": 2.1
+    }
+   ],
+   "gpu": {
+    "upload": 3,
+    "compile": 1,
+    "render1": 78,
+    "render2": 7.2,
+    "nTex": 1
+   },
+   "comp": {
+    "calls": 8,
+    "tris": 16,
+    "cov": 0.5589,
+    "url": "img/hi_stack__comp.webp"
+   },
+   "build2": 0.1,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.4,
+    "canv": [
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 0.4
+     }
+    ],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 24,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 25,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 24,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 25,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 24,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 25,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 24,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 25,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 980,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 8,
+    "tris": 16
+   }
+  },
+  {
+   "id": "hi_fancy",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 41,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 1242,
+     "fbm": false,
+     "loops": 1,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0597,
+     "url": "img/hi_fancy__L0.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 42,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 1242,
+     "fbm": false,
+     "loops": 1,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0584,
+     "url": "img/hi_fancy__L1.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 43,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 1242,
+     "fbm": false,
+     "loops": 1,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0315,
+     "url": "img/hi_fancy__L2.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 44,
+     "tex": [
+      {
+       "k": "map",
+       "w": 1024,
+       "h": 1024,
+       "canvas": true
+      }
+     ],
+     "fsLen": 1242,
+     "fbm": false,
+     "loops": 1,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0235,
+     "url": "img/hi_fancy__L3.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 45,
+     "tex": [
+      {
+       "k": "map",
+       "w": 512,
+       "h": 512,
+       "canvas": true
+      }
+     ],
+     "fsLen": 1242,
+     "fbm": false,
+     "loops": 1,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 4,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0166,
+     "url": "img/hi_fancy__L4.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "RingGeometry",
+     "triPer": 256,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 40,
+     "tex": [],
+     "fsLen": 4381,
+     "fbm": true,
+     "loops": 2,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 5,
+     "calls": 1,
+     "tris": 256,
+     "cov": 0.0985,
+     "url": "img/hi_fancy__L5.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 2,
+     "inst": 44,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 49,
+     "tex": [],
+     "fsLen": 1140,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 6,
+     "calls": 1,
+     "tris": 88,
+     "cov": 0.0017,
+     "url": "img/hi_fancy__L6.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 2,
+     "inst": 22,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 48,
+     "tex": [],
+     "fsLen": 1140,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 7,
+     "calls": 1,
+     "tris": 44,
+     "cov": 0.0005,
+     "url": "img/hi_fancy__L7.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "InstancedBufferGeometry",
+     "triPer": 4,
+     "inst": 18,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 48,
+     "tex": [],
+     "fsLen": 282,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": false,
+     "visible": true,
+     "i": 8,
+     "calls": 1,
+     "tris": 72,
+     "cov": 0,
+     "url": "img/hi_fancy__L8.webp"
+    }
+   ],
+   "strip": [
+    {
+     "el": 1,
+     "url": "img/hi_fancy__el1.webp",
+     "calls": 9,
+     "tris": 434,
+     "build1": 1.6,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 1.6
+      }
+     ]
+    },
+    {
+     "el": 2,
+     "url": "img/hi_fancy__el2.webp",
+     "calls": 10,
+     "tris": 762,
+     "build1": 1.6,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 1.4
+      }
+     ]
+    },
+    {
+     "el": 3,
+     "url": "img/hi_fancy__el3.webp",
+     "calls": 12,
+     "tris": 1218,
+     "build1": 1.8,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 1.6
+      }
+     ]
+    },
+    {
+     "el": 4,
+     "url": "img/hi_fancy__el4.webp",
+     "calls": 9,
+     "tris": 462,
+     "build1": 0.9,
+     "canv": [
+      {
+       "w": 512,
+       "h": 512,
+       "ms": 0.7
+      }
+     ]
+    }
+   ],
+   "extra": [],
+   "err": null,
+   "build1": 17.1,
+   "canv": [
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 6.1,
+     "png": 500420,
+     "webp": 102712,
+     "thumb": "img/hi_fancy__tex0.webp",
+     "dec": 10.1,
+     "upW": 9.4,
+     "upC": 11.9
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 5.4,
+     "png": 635275,
+     "webp": 121572,
+     "thumb": "img/hi_fancy__tex1.webp",
+     "dec": 11.9,
+     "upW": 9.8,
+     "upC": 10.8
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 1.4,
+     "png": 356462,
+     "webp": 68454,
+     "thumb": "img/hi_fancy__tex2.webp",
+     "dec": 8,
+     "upW": 9.5,
+     "upC": 12.4
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "ms": 1.5,
+     "png": 267484,
+     "webp": 46962,
+     "thumb": "img/hi_fancy__tex3.webp",
+     "dec": 4.9,
+     "upW": 9.3,
+     "upC": 12.3
+    },
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 2.2,
+     "png": 185475,
+     "webp": 33782,
+     "thumb": "img/hi_fancy__tex4.webp",
+     "dec": 2.4,
+     "upW": 2.5,
+     "upC": 3.4
+    }
+   ],
+   "gpu": {
+    "upload": 46,
+    "compile": 4.9,
+    "render1": 325.5,
+    "render2": 9.1,
+    "nTex": 5
+   },
+   "comp": {
+    "calls": 9,
+    "tris": 470,
+    "cov": 0.2208,
+    "url": "img/hi_fancy__comp.webp"
+   },
+   "build2": 0.3,
+   "canv2": 0,
+   "mob": {
+    "build1": 6.7,
+    "canv": [
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 2.9
+     },
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 1.5
+     },
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 0.4
+     },
+     {
+      "w": 512,
+      "h": 512,
+      "ms": 0.3
+     },
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 1.5
+     }
+    ],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 41,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 1242,
+      "fbm": false,
+      "loops": 1,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 42,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 1242,
+      "fbm": false,
+      "loops": 1,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 43,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 1242,
+      "fbm": false,
+      "loops": 1,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 44,
+      "tex": [
+       {
+        "k": "map",
+        "w": 512,
+        "h": 512,
+        "canvas": true
+       }
+      ],
+      "fsLen": 1242,
+      "fbm": false,
+      "loops": 1,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 45,
+      "tex": [
+       {
+        "k": "map",
+        "w": 256,
+        "h": 256,
+        "canvas": true
+       }
+      ],
+      "fsLen": 1242,
+      "fbm": false,
+      "loops": 1,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "RingGeometry",
+      "triPer": 128,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 40,
+      "tex": [],
+      "fsLen": 4381,
+      "fbm": true,
+      "loops": 2,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 2,
+      "inst": 22,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 49,
+      "tex": [],
+      "fsLen": 1140,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 2,
+      "inst": 10,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 48,
+      "tex": [],
+      "fsLen": 1140,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "InstancedBufferGeometry",
+      "triPer": 4,
+      "inst": 8,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 48,
+      "tex": [],
+      "fsLen": 282,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 9,
+    "tris": 234
+   }
+  },
+  {
+   "id": "hi_dual2",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 1161,
+     "fbm": false,
+     "loops": 0,
+     "discard": true,
+     "fwidth": true,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1597,
+     "url": "img/hi_dual2__L0.webp",
+     "bands": [
+      {
+       "name": "外環（雙圈＋48 刻度）",
+       "kind": "outer",
+       "r0": 0.91,
+       "r1": 1.03,
+       "url": "img/hi_dual2__L0_b0.webp",
+       "cov": 0.0783
+      },
+      {
+       "name": "符紋帶（反轉）",
+       "kind": "mid",
+       "r0": 0.69,
+       "r1": 0.87,
+       "url": "img/hi_dual2__L0_b1.webp",
+       "cov": 0.0641
+      },
+      {
+       "name": "扇區輻條＋內圈",
+       "kind": "inner",
+       "r0": 0.27,
+       "r1": 0.64,
+       "url": "img/hi_dual2__L0_b2.webp",
+       "cov": 0.0347
+      }
+     ]
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 5.2,
+   "canv": [],
+   "gpu": {
+    "upload": 0.8,
+    "compile": 6.9,
+    "render1": 312.7,
+    "render2": 5,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 1,
+    "tris": 2,
+    "cov": 0.1597,
+    "url": "img/hi_dual2__comp.webp"
+   },
+   "build2": 0.8,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.4,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 1161,
+      "fbm": false,
+      "loops": 0,
+      "discard": true,
+      "fwidth": true,
+      "visible": true
+     }
+    ],
+    "calls": 1,
+    "tris": 2
+   }
+  },
+  {
+   "id": "avatar_ring",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 3,
+     "tex": [],
+     "fsLen": 1583,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": true,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0,
+     "url": "img/avatar_ring__L0.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "加法（additive）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 4,
+     "tex": [],
+     "fsLen": 1720,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": true,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.036,
+     "url": "img/avatar_ring__L1.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "CylinderGeometry",
+     "triPer": 768,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 3,
+     "tex": [],
+     "fsLen": 852,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": true,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 768,
+     "cov": 0,
+     "url": "img/avatar_ring__L2.webp"
+    },
+    {
+     "obj": "Mesh",
+     "geo": "CylinderGeometry",
+     "triPer": 768,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "加法（additive）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 4,
+     "tex": [],
+     "fsLen": 897,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": true,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 768,
+     "cov": 0.0206,
+     "url": "img/avatar_ring__L3.webp"
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 169.3,
+   "canv": [
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 57.2,
+     "png": 329758,
+     "webp": 50642,
+     "thumb": "img/avatar_ring__tex0.webp",
+     "dec": 3.4,
+     "upW": 2.4,
+     "upC": 2.1
+    },
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 36.4,
+     "png": 191329,
+     "webp": 38846,
+     "thumb": "img/avatar_ring__tex1.webp",
+     "dec": 3.8,
+     "upW": 1.7,
+     "upC": 3.3
+    },
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 41.9,
+     "png": 458900,
+     "webp": 35082,
+     "thumb": "img/avatar_ring__tex2.webp",
+     "dec": 3.9,
+     "upW": 2.6,
+     "upC": 3.1
+    },
+    {
+     "w": 512,
+     "h": 512,
+     "ms": 26.3,
+     "png": 464162,
+     "webp": 62134,
+     "thumb": "img/avatar_ring__tex3.webp",
+     "dec": 5.5,
+     "upW": 2.3,
+     "upC": 3.1
+    },
+    {
+     "w": 256,
+     "h": 92,
+     "ms": 2.9,
+     "png": 3845,
+     "webp": 2800,
+     "thumb": "img/avatar_ring__tex4.webp",
+     "dec": 0.8,
+     "upW": 0.9,
+     "upC": 1
+    }
+   ],
+   "gpu": {
+    "upload": 0.3,
+    "compile": 6.5,
+    "render1": 266.1,
+    "render2": 9.4,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 4,
+    "tris": 1540,
+    "cov": 0.0562,
+    "url": "img/avatar_ring__comp.webp"
+   },
+   "build2": 5.7,
+   "canv2": 1,
+   "mob": {
+    "build1": 72.9,
+    "canv": [
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 25.3
+     },
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 9.4
+     },
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 27.5
+     },
+     {
+      "w": 256,
+      "h": 256,
+      "ms": 8.2
+     },
+     {
+      "w": 192,
+      "h": 69,
+      "ms": 1.3
+     }
+    ],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 3,
+      "tex": [],
+      "fsLen": 1583,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": true,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "加法（additive）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 4,
+      "tex": [],
+      "fsLen": 1720,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": true,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "CylinderGeometry",
+      "triPer": 216,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 3,
+      "tex": [],
+      "fsLen": 852,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": true,
+      "visible": true
+     },
+     {
+      "obj": "Mesh",
+      "geo": "CylinderGeometry",
+      "triPer": 216,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "加法（additive）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 4,
+      "tex": [],
+      "fsLen": 897,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": true,
+      "visible": true
+     }
+    ],
+    "calls": 4,
+    "tris": 436
+   }
+  },
+  {
+   "id": "vr_ring",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "BufferGeometry",
+     "triPer": 336,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 336,
+     "cov": 0.6503,
+     "url": "img/vr_ring__L0.webp",
+     "bands": [
+      {
+       "name": "外環（0.955～1）",
+       "kind": "outer",
+       "r0": 0.95,
+       "r1": 1.02,
+       "url": "img/vr_ring__L0_b0.webp",
+       "cov": 0.0703
+      },
+      {
+       "name": "內環（0.80～0.82）",
+       "kind": "inner",
+       "r0": 0.78,
+       "r1": 0.84,
+       "url": "img/vr_ring__L0_b1.webp",
+       "cov": 0.0639
+      },
+      {
+       "name": "淡淡的圓面",
+       "kind": "fill",
+       "r0": 0,
+       "r1": 0.78,
+       "url": "img/vr_ring__L0_b2.webp",
+       "cov": 0.396
+      }
+     ]
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 0.9,
+   "canv": [],
+   "gpu": {
+    "upload": 0.6,
+    "compile": 4,
+    "render1": 66.6,
+    "render2": 3.2,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 1,
+    "tris": 336,
+    "cov": 0.6503,
+    "url": "img/vr_ring__comp.webp"
+   },
+   "build2": 0.2,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.2,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "BufferGeometry",
+      "triPer": 336,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 1,
+    "tris": 336
+   }
+  },
+  {
+   "id": "fx1_ult",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "CircleGeometry",
+     "triPer": 72,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 4492,
+     "fbm": true,
+     "loops": 4,
+     "discard": true,
+     "fwidth": true,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 72,
+     "cov": 0.212,
+     "url": "img/fx1_ult__L0.webp",
+     "bands": [
+      {
+       "name": "外環（雙圈＋120 刻度＋64 格符文帶）",
+       "kind": "outer",
+       "r0": 0.77,
+       "r1": 1.03,
+       "url": "img/fx1_ult__L0_b0.webp",
+       "cov": 0.1235
+      },
+      {
+       "name": "五芒星頂點印記＋0.66 圈",
+       "kind": "mid",
+       "r0": 0.53,
+       "r1": 0.77,
+       "url": "img/fx1_ult__L0_b1.webp",
+       "cov": 0.0465
+      },
+      {
+       "name": "內環符文帶（36 格）",
+       "kind": "inner",
+       "r0": 0.37,
+       "r1": 0.53,
+       "url": "img/fx1_ult__L0_b2.webp",
+       "cov": 0.0357
+      },
+      {
+       "name": "中心六芒星",
+       "kind": "center",
+       "r0": 0,
+       "r1": 0.17,
+       "url": "img/fx1_ult__L0_b3.webp",
+       "cov": 0.0091
+      }
+     ]
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 2,
+   "canv": [],
+   "gpu": {
+    "upload": 0.4,
+    "compile": 3.9,
+    "render1": 146.2,
+    "render2": 6.3,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 1,
+    "tris": 72,
+    "cov": 0.212,
+    "url": "img/fx1_ult__comp.webp"
+   },
+   "build2": 0.5,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.9,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "CircleGeometry",
+      "triPer": 72,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 4492,
+      "fbm": true,
+      "loops": 4,
+      "discard": true,
+      "fwidth": true,
+      "visible": true
+     }
+    ],
+    "calls": 1,
+    "tris": 72
+   }
+  },
+  {
+   "id": "fx2_storm_rune",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 2034,
+     "fbm": false,
+     "loops": 1,
+     "discard": true,
+     "fwidth": true,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.0713,
+     "url": "img/fx2_storm_rune__L0.webp",
+     "bands": [
+      {
+       "name": "外環（雙圈＋28 格符文字）",
+       "kind": "outer",
+       "r0": 0.86,
+       "r1": 1.01,
+       "url": "img/fx2_storm_rune__L0_b0.webp",
+       "cov": 0.0248
+      },
+      {
+       "name": "刻度環（48 刻度，反轉）",
+       "kind": "mid",
+       "r0": 0.56,
+       "r1": 0.66,
+       "url": "img/fx2_storm_rune__L0_b1.webp",
+       "cov": 0.0109
+      },
+      {
+       "name": "內環（雙圈）",
+       "kind": "inner",
+       "r0": 0.22,
+       "r1": 0.32,
+       "url": "img/fx2_storm_rune__L0_b2.webp",
+       "cov": 0.0055
+      }
+     ]
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 2.7,
+   "canv": [],
+   "gpu": {
+    "upload": 0.4,
+    "compile": 3.4,
+    "render1": 107.5,
+    "render2": 5.8,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 1,
+    "tris": 2,
+    "cov": 0.0713,
+    "url": "img/fx2_storm_rune__comp.webp"
+   },
+   "build2": 0.3,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.3,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 2034,
+      "fbm": false,
+      "loops": 1,
+      "discard": true,
+      "fwidth": true,
+      "visible": true
+     }
+    ],
+    "calls": 1,
+    "tris": 2
+   }
+  },
+  {
+   "id": "fx2_fire_rune",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "PlaneGeometry",
+     "triPer": 2,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 5075,
+     "fbm": true,
+     "loops": 5,
+     "discard": true,
+     "fwidth": true,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 2,
+     "cov": 0.1434,
+     "url": "img/fx2_fire_rune__L0.webp",
+     "bands": [
+      {
+       "name": "外環（雙圈＋34 格符文字）",
+       "kind": "outer",
+       "r0": 0.67,
+       "r1": 0.81,
+       "url": "img/fx2_fire_rune__L0_b0.webp",
+       "cov": 0.0788
+      },
+      {
+       "name": "七芒星",
+       "kind": "mid",
+       "r0": 0.35,
+       "r1": 0.67,
+       "url": "img/fx2_fire_rune__L0_b1.webp",
+       "cov": 0.0303
+      },
+      {
+       "name": "內環（雙圈＋42 刻度）",
+       "kind": "inner",
+       "r0": 0.25,
+       "r1": 0.35,
+       "url": "img/fx2_fire_rune__L0_b2.webp",
+       "cov": 0.0363
+      }
+     ]
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 1.3,
+   "canv": [],
+   "gpu": {
+    "upload": 0.6,
+    "compile": 3.6,
+    "render1": 184.2,
+    "render2": 8.9,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 1,
+    "tris": 2,
+    "cov": 0.1434,
+    "url": "img/fx2_fire_rune__comp.webp"
+   },
+   "build2": 0.3,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.3,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "PlaneGeometry",
+      "triPer": 2,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 5075,
+      "fbm": true,
+      "loops": 5,
+      "discard": true,
+      "fwidth": true,
+      "visible": true
+     }
+    ],
+    "calls": 1,
+    "tris": 2
+   }
+  },
+  {
+   "id": "fx2_ice_rune",
+   "layers": [
+    {
+     "obj": "Mesh",
+     "geo": "CircleGeometry",
+     "triPer": 128,
+     "inst": 1,
+     "mat": "ShaderMaterial",
+     "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+     "depthTest": false,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 3155,
+     "fbm": true,
+     "loops": 0,
+     "discard": true,
+     "fwidth": true,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 128,
+     "cov": 0.1555,
+     "url": "img/fx2_ice_rune__L0.webp",
+     "bands": [
+      {
+       "name": "外環（雙圈＋28 格符文字＋雙圈）",
+       "kind": "outer",
+       "r0": 0.64,
+       "r1": 1.03,
+       "url": "img/fx2_ice_rune__L0_b0.webp",
+       "cov": 0.1113
+      },
+      {
+       "name": "八芒星（兩個正方形）＋16 條放射線",
+       "kind": "mid",
+       "r0": 0.25,
+       "r1": 0.64,
+       "url": "img/fx2_ice_rune__L0_b1.webp",
+       "cov": 0.0445
+      },
+      {
+       "name": "內環（兩個小圈）",
+       "kind": "inner",
+       "r0": 0,
+       "r1": 0.25,
+       "url": "img/fx2_ice_rune__L0_b2.webp",
+       "cov": 0.0136
+      }
+     ]
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 2.7,
+   "canv": [],
+   "gpu": {
+    "upload": 0.7,
+    "compile": 3.4,
+    "render1": 108.9,
+    "render2": 5.1,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 1,
+    "tris": 128,
+    "cov": 0.1555,
+    "url": "img/fx2_ice_rune__comp.webp"
+   },
+   "build2": 1,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.9,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "Mesh",
+      "geo": "CircleGeometry",
+      "triPer": 64,
+      "inst": 1,
+      "mat": "ShaderMaterial",
+      "blend": "預乘（one, 1−srcA）≈ 暗處加法",
+      "depthTest": false,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 3155,
+      "fbm": true,
+      "loops": 0,
+      "discard": true,
+      "fwidth": true,
+      "visible": true
+     }
+    ],
+    "calls": 1,
+    "tris": 64
+   }
+  },
+  {
+   "id": "q_palm",
+   "layers": [
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.1341,
+     "url": "img/q_palm__L0.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 16,
+     "inst": 2,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 1,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 32,
+     "cov": 0.0935,
+     "url": "img/q_palm__L1.webp",
+     "bands": [
+      {
+       "name": "中環（八角，r 0.36）",
+       "kind": "mid",
+       "r0": 0.3,
+       "r1": 0.37,
+       "url": "img/q_palm__L1_b0.webp",
+       "cov": 0.0712
+      },
+      {
+       "name": "內環（八角，r 0.2）",
+       "kind": "inner",
+       "r0": 0.165,
+       "r1": 0.21,
+       "url": "img/q_palm__L1_b1.webp",
+       "cov": 0.0246
+      }
+     ]
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 10,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 2,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 10,
+     "cov": 0.052,
+     "url": "img/q_palm__L2.webp"
+    }
+   ],
+   "strip": [
+    {
+     "el": 1,
+     "url": "img/q_palm__el1.webp",
+     "calls": 3,
+     "tris": 138,
+     "build1": 0.2,
+     "canv": []
+    },
+    {
+     "el": 2,
+     "url": "img/q_palm__el2.webp",
+     "calls": 3,
+     "tris": 138,
+     "build1": 0.2,
+     "canv": []
+    },
+    {
+     "el": 3,
+     "url": "img/q_palm__el3.webp",
+     "calls": 3,
+     "tris": 138,
+     "build1": 0.1,
+     "canv": []
+    },
+    {
+     "el": 4,
+     "url": "img/q_palm__el4.webp",
+     "calls": 3,
+     "tris": 138,
+     "build1": 0.1,
+     "canv": []
+    },
+    {
+     "el": 5,
+     "url": "img/q_palm__el5.webp",
+     "calls": 3,
+     "tris": 138,
+     "build1": 0.1,
+     "canv": []
+    }
+   ],
+   "extra": [],
+   "err": null,
+   "build1": 0.6,
+   "canv": [],
+   "gpu": {
+    "upload": 0.4,
+    "compile": 4.4,
+    "render1": 79.5,
+    "render2": 2.6,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 3,
+    "tris": 138,
+    "cov": 0.27,
+    "url": "img/q_palm__comp.webp"
+   },
+   "build2": 0,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.1,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 16,
+      "inst": 2,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 1,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 10,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 2,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 3,
+    "tris": 138
+   }
+  },
+  {
+   "id": "q_ward",
+   "layers": [
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.134,
+     "url": "img/q_ward__L0.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 10,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 1,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 10,
+     "cov": 0.083,
+     "url": "img/q_ward__L1.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 16,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 2,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 16,
+     "cov": 0.0272,
+     "url": "img/q_ward__L2.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 24,
+     "inst": 0,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 3,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": false,
+     "i": 3,
+     "url": null
+    }
+   ],
+   "strip": [
+    {
+     "el": 1,
+     "url": "img/q_ward__el1.webp",
+     "calls": 3,
+     "tris": 122,
+     "build1": 0.3,
+     "canv": []
+    },
+    {
+     "el": 2,
+     "url": "img/q_ward__el2.webp",
+     "calls": 3,
+     "tris": 122,
+     "build1": 0.2,
+     "canv": []
+    },
+    {
+     "el": 3,
+     "url": "img/q_ward__el3.webp",
+     "calls": 3,
+     "tris": 122,
+     "build1": 0.3,
+     "canv": []
+    },
+    {
+     "el": 4,
+     "url": "img/q_ward__el4.webp",
+     "calls": 3,
+     "tris": 122,
+     "build1": 0.2,
+     "canv": []
+    },
+    {
+     "el": 5,
+     "url": "img/q_ward__el5.webp",
+     "calls": 3,
+     "tris": 122,
+     "build1": 0.1,
+     "canv": []
+    }
+   ],
+   "extra": [
+    {
+     "name": "森林地面矮牆版（arc）",
+     "url": "img/q_ward__x0.webp",
+     "calls": 2,
+     "tris": 120
+    }
+   ],
+   "err": null,
+   "build1": 0.4,
+   "canv": [],
+   "gpu": {
+    "upload": 0.5,
+    "compile": 0.8,
+    "render1": 2.3,
+    "render2": 3.4,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 3,
+    "tris": 122,
+    "cov": 0.2358,
+    "url": "img/q_ward__comp.webp"
+   },
+   "build2": 0,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.1,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 10,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 1,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 16,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 2,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 24,
+      "inst": 0,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 3,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": false
+     }
+    ],
+    "calls": 3,
+    "tris": 122
+   }
+  },
+  {
+   "id": "q_stack",
+   "layers": [
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.0178,
+     "url": "img/q_stack__L0.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.0245,
+     "url": null
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.0332,
+     "url": null
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 3,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.0455,
+     "url": null
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 4,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.0624,
+     "url": null
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 5,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.0853,
+     "url": null
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 6,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.1172,
+     "url": null
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": false,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 7,
+     "calls": 1,
+     "tris": 96,
+     "cov": 0.161,
+     "url": "img/q_stack__L7.webp"
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 0.4,
+   "canv": [],
+   "gpu": {
+    "upload": 0.4,
+    "compile": 0.6,
+    "render1": 3,
+    "render2": 2.9,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 8,
+    "tris": 768,
+    "cov": 0.5138,
+    "url": "img/q_stack__comp.webp"
+   },
+   "build2": 0.1,
+   "canv2": 0,
+   "mob": {
+    "build1": 0,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": false,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 8,
+    "tris": 768
+   }
+  },
+  {
+   "id": "q_dual2",
+   "layers": [
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 96,
+     "inst": 2,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": true,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 0,
+     "calls": 1,
+     "tris": 192,
+     "cov": 0.1573,
+     "url": "img/q_dual2__L0.webp",
+     "bands": [
+      {
+       "name": "外環（細環＋8 菱形刻度）",
+       "kind": "outer",
+       "r0": 0.88,
+       "r1": 1.02,
+       "url": "img/q_dual2__L0_b0.webp",
+       "cov": 0.111
+      },
+      {
+       "name": "第二圈（×0.62）",
+       "kind": "mid",
+       "r0": 0.45,
+       "r1": 0.63,
+       "url": "img/q_dual2__L0_b1.webp",
+       "cov": 0.0487
+      }
+     ]
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 24,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": true,
+     "side": "雙面",
+     "ro": 0,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 1,
+     "calls": 1,
+     "tris": 24,
+     "cov": 0,
+     "url": "img/q_dual2__L1.webp"
+    },
+    {
+     "obj": "InstancedMesh",
+     "geo": "BufferGeometry",
+     "triPer": 10,
+     "inst": 1,
+     "mat": "MeshBasicMaterial",
+     "blend": "一般（normal alpha）",
+     "depthTest": true,
+     "depthWrite": true,
+     "side": "雙面",
+     "ro": 1,
+     "tex": [],
+     "fsLen": 0,
+     "fbm": false,
+     "loops": 0,
+     "discard": false,
+     "fwidth": false,
+     "visible": true,
+     "i": 2,
+     "calls": 1,
+     "tris": 10,
+     "cov": 0.0366,
+     "url": "img/q_dual2__L2.webp"
+    }
+   ],
+   "strip": [],
+   "extra": [],
+   "err": null,
+   "build1": 0.8,
+   "canv": [],
+   "gpu": {
+    "upload": 0.6,
+    "compile": 0.3,
+    "render1": 58.6,
+    "render2": 2.5,
+    "nTex": 0
+   },
+   "comp": {
+    "calls": 3,
+    "tris": 226,
+    "cov": 0.191,
+    "url": "img/q_dual2__comp.webp"
+   },
+   "build2": 1.4,
+   "canv2": 0,
+   "mob": {
+    "build1": 0.3,
+    "canv": [],
+    "layers": [
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 96,
+      "inst": 2,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": true,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 24,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": true,
+      "side": "雙面",
+      "ro": 0,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     },
+     {
+      "obj": "InstancedMesh",
+      "geo": "BufferGeometry",
+      "triPer": 10,
+      "inst": 1,
+      "mat": "MeshBasicMaterial",
+      "blend": "一般（normal alpha）",
+      "depthTest": true,
+      "depthWrite": true,
+      "side": "雙面",
+      "ro": 1,
+      "tex": [],
+      "fsLen": 0,
+      "fbm": false,
+      "loops": 0,
+      "discard": false,
+      "fwidth": false,
+      "visible": true
+     }
+    ],
+    "calls": 3,
+    "tris": 226
+   }
+  }
+ ],
+ "errs": [],
+ "env": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.0 Safari/537.36",
+  "gl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "overview": "img/overview.png",
+ "done": true,
+ "pageErrs": [
+  "[.WebGL-0x4400117000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x4400117000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x4400117000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x4400117000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}
