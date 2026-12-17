@@ -1639,6 +1639,13 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18（未上版，任務 skgif）：技能表裡每一招的手，改成真 3D 手（`hand_real.glb`）的手勢動畫，慢慢施展。
+  - 使用者：「技能列表中的所有的魔法的手改成真正的 3D 那隻手剪輯出來的 GIF 動畫去施展法術，速度要慢讓玩家看得清楚」。
+  - 17 個手勢各做一段 animated WebP（`assets/ui/gesture_anim/`，透明背景、256 px、從放鬆慢慢變成手勢再停住，1.45 秒）。一共約 1.26 MB，多數 58～78 KB；比讚、倒讚、三角形 90～104 KB。在 DGX 用 headless Chromium 渲染，Pillow 合成，做法記在 `tools/gesture_anim/` 和 `docs/experiments/SKILL_GIF.md`。
+  - 技能表：點哪一招，就照招式順序一步一段播放，每步 1.5 秒（原本 1 秒）。說明列多一行「第 n／N 步：手勢名」。雙手技兩隻手都換成 3D（左手是鏡像），劍＋魔法握劍的手播握拳。特效、元素球、劍照舊畫在手上面。
+  - 換手勢：播放時讀招式的 seq，經過手勢對應（GMAP）換成實際手勢再播。玩家換了手勢，動畫跟著換。
+  - 懶載入：選到哪一招才抓那幾段。檔案網址帶版本號，`sw.js` 會存起來，離線也能看；也加進了「選畫質下載」的清單。圖還沒載到時，先畫原本的 2D 手。
+  - 測試（DGX）：`tests/skill-gif-test.js`（電腦、手機、換手勢，截圖存 `docs/experiments/skill_gif/`）；回歸測試 `tests/ui-v0322-test.js`。
 - 2026-12-17 版本 V0.3.23：鏡頭模式手上的元素球改成真 3D，放在骨骼掌心，照骨架用方形遮擋。
   - 使用者：「鏡頭模式的法術球要用 3D，直接在骨骼手心，不要貼圖；照骨架遮擋，遮擋用方形」。
   - 球：鏡頭模式（手機畫面、非 VR／AR）手上的球一律用 3D 網格（低畫質也不用三片交叉卡片，`fx3d/fxq/core.js` 的 `opts.solid`）；球心＝骨骼掌心（手腕＋四個指根中點）沿手心法線浮起一點。

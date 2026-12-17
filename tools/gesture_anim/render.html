@@ -1,0 +1,87 @@
+<!doctype html><meta charset="utf-8">
+<!-- 技能表手勢動畫（skgif）的渲染頁：真 3D 手（assets/models/hand/hand_real.glb）照 tests/hand-rig.html 的手勢定義擺姿勢，逐格輸出透明背景 PNG。
+     由 tools/gesture_anim/render-frames.js（DGX 上的 headless Chromium）呼叫：window.frameAt(手勢, u) → dataURL；window.anchors(手勢) → 手心、食指尖、拇指尖在畫面上的位置（0～1）。 -->
+<style>body{margin:0;background:#1a140c}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const SZ = +(new URLSearchParams(location.search).get('sz') || 480);   // 渲染尺寸（之後縮小，邊緣比較平滑）
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(SZ, SZ); R.setPixelRatio(1); R.setClearColor(0x000000, 0); document.body.appendChild(R.domElement);
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10); cam.position.set(0, 0.012, 0.62);
+// 燈光：暖色主光（右上前）＋冷色補光（左）＋背後金色輪廓光（深色技能表背景上看得出手的外形）
+scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3a2c20, 1.3));
+const key = new THREE.DirectionalLight(0xfff0dc, 2.4); key.position.set(0.5, 0.7, 1); scene.add(key);
+const fill = new THREE.DirectionalLight(0xc8d8ff, 0.55); fill.position.set(-0.8, -0.1, 0.5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffcf80, 1.6); rim.position.set(-0.3, 0.6, -1); scene.add(rim);
+const g = await new GLTFLoader().loadAsync('../../assets/models/hand/hand_real.glb');
+const arm = g.scene; const pivot = new THREE.Group(), holder = new THREE.Group(); holder.add(arm); pivot.add(holder); scene.add(pivot);
+// 把手轉成：手指朝上、掌心朝鏡頭（跟 tests/hand-rig.html 一樣；hand_real 的骨頭名稱、rest 跟 generic-hand 相同）
+holder.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)));
+const bones = {}; arm.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; if (o.material) o.material.color && o.material.color.setRGB(1, 1, 1); } });
+holder.updateMatrixWorld(true);
+{ const c = new THREE.Vector3(); for (const n of ['wrist', 'middle-finger-phalanx-proximal']) c.add(bones[n].getWorldPosition(new THREE.Vector3()).multiplyScalar(0.5)); holder.position.sub(c); }
+const REST = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, { p: b.position.clone(), q: b.quaternion.clone() }]));
+const FN = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'], SEG = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
+const TS = ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
+const D2R = Math.PI / 180, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+function bendChain(names, k, axisLocal, ang) {
+  if (!ang) return;
+  const P = bones[names[k]].position.clone(), ax = axisLocal.clone().applyQuaternion(bones[names[k]].quaternion).normalize();
+  const q = new THREE.Quaternion().setFromAxisAngle(ax, ang);
+  for (let j = k; j < names.length; j++) { const b = bones[names[j]]; if (j > k) b.position.sub(P).applyQuaternion(q).add(P); b.quaternion.premultiply(q); }
+}
+function setPose(f, t) {
+  for (const [n, r] of Object.entries(REST)) { bones[n].position.copy(r.p); bones[n].quaternion.copy(r.q); }
+  FN.forEach((fn, i) => { const names = SEG.map(s => fn + '-' + s), a = f[i];
+    bendChain(names, 1, Y, (a[3] || 0) * D2R);
+    for (let k = 1; k <= 3; k++) bendChain(names, k, X, -a[k - 1] * D2R); });
+  bendChain(TS, 0, Y, (t.abd || 0) * D2R); bendChain(TS, 0, X, -(t.cmc || 0) * D2R); bendChain(TS, 0, Z, (t.twist || 0) * D2R);
+  bendChain(TS, 1, X, -(t.mcp || 0) * D2R); bendChain(TS, 2, X, -(t.ip || 0) * D2R);
+}
+// 手勢庫：照 tests/hand-rig.html 的 POSES（遊戲辨識實測過的姿勢），另外加放鬆（每段的起點）、三角形（雙手技一隻手的樣子）
+const E = [0, 0, 0, 0], C = [85, 100, 55, 0];
+const TH = { side: { abd: -35, cmc: -5, mcp: 0, ip: 0 }, tuck: { abd: 10, cmc: 45, mcp: 35, ip: 30 }, wrap: { abd: 15, cmc: 40, mcp: 30, ip: 25 }, up: { abd: -10, cmc: -10, twist: 0, mcp: 0, ip: 0 }, rest: { abd: -15, cmc: 10, mcp: 10, ip: 10 } };
+const POSES = window.POSES = {
+  relax: { f: [[20, 25, 10, -4], [22, 28, 12, 0], [25, 30, 12, 3], [28, 32, 14, 7]], t: TH.rest },
+  open: { f: [[0, 0, 0, -10], [0, 0, 0, -3], [0, 0, 0, 3], [0, 0, 0, 10]], t: TH.side },
+  fist: { f: [C, C, C, C], t: TH.wrap },
+  sword: { f: [[0, 0, 0, 2], [0, 0, 0, -2], C, C], t: TH.tuck },
+  point: { f: [E, C, C, C], t: TH.tuck },
+  v: { f: [[0, 0, 0, -18], [0, 0, 0, 16], C, C], t: TH.tuck },
+  thumb: { f: [C, C, C, C], t: TH.up, rz: 48 },
+  rock: { f: [[0, 0, 0, -8], C, C, [0, 0, 0, 10]], t: TH.tuck },
+  thumbdown: { f: [C, C, C, C], t: TH.up, rz: 180 + 55 },
+  gun: { f: [E, C, C, C], t: TH.side },
+  three: { f: [[0, 0, 0, -6], E, [0, 0, 0, 6], C], t: TH.tuck },
+  four: { f: [[0, 0, 0, -6], [0, 0, 0, -2], [0, 0, 0, 2], [0, 0, 0, 6]], t: { abd: 20, cmc: 55, mcp: 40, ip: 30 } },
+  call: { f: [C, C, C, [0, 0, 0, 12]], t: TH.side },
+  ok: { f: [[40, 70, 30, 0], [0, 0, 0, -2], [0, 0, 0, 4], [0, 0, 0, 10]], t: { abd: 10, cmc: 30, mcp: 15, ip: 15 } },
+  ring: { f: [C, C, [0, 0, 0, -2], [0, 0, 0, 6]], t: TH.tuck },
+  pinky: { f: [C, C, C, [0, 0, 0, 8]], t: TH.tuck },
+  mr: { f: [C, [0, 0, 0, -2], [0, 0, 0, 2], [40, 45, 25, 6]], t: TH.tuck },
+  tri: { f: [E, [40, 50, 25, 0], [45, 55, 25, 0], [50, 60, 28, 0]], t: TH.side, rz: -32 },   // 右手：食指往中間斜（圖之後左右翻，見 build_webp.py）
+};
+// 固定角度：手心朝鏡頭、稍微斜（往右轉一點、往後倒一點）
+const BASE = { rx: -8, ry: 14, rz: -4 };
+const lerpA = (a, b, u) => a.map((v, i) => Array.isArray(v) ? lerpA(v, b[i], u) : v + (b[i] - v) * u);
+const lerpT = (a, b, u) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * u; return o; };
+const sm = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+// u：0＝放鬆，1＝手勢完成。手指照順序稍微錯開（食指先、小指後、拇指居中），比較像真的手在動
+function pose(name, u) {
+  const a = POSES.relax, b = POSES[name], off = [0, 0.06, 0.12, 0.18, 0.09];
+  const fu = off.map(d => sm((u - d) / (1 - 0.18)));
+  setPose(a.f.map((x, i) => lerpA(x, b.f[i], fu[i])), lerpT(a.t, b.t, fu[4]));
+  const ru = sm(u);
+  pivot.rotation.set(BASE.rx * D2R, BASE.ry * D2R, (BASE.rz + (b.rz || 0) * ru) * D2R, 'YXZ');
+  pivot.position.set(0, (name === 'thumbdown' ? 0.018 : 0) * ru, 0);
+}
+window.frameAt = (name, u) => { pose(name, u); R.render(scene, cam); return R.domElement.toDataURL('image/png'); };
+// 手勢完成時：手心、食指尖、拇指尖、虎口在畫面上的位置（0～1，左上原點）
+window.anchors = name => { pose(name, 1); pivot.updateMatrixWorld(true); const v = new THREE.Vector3(), pj = n => { bones[n].getWorldPosition(v); v.project(cam); return [+((v.x + 1) / 2).toFixed(3), +((1 - v.y) / 2).toFixed(3)]; };
+  const mid = (a, b) => [+((a[0] + b[0]) / 2).toFixed(3), +((a[1] + b[1]) / 2).toFixed(3)];
+  return { palm: mid(pj('wrist'), pj('middle-finger-phalanx-proximal')), tip: pj('index-finger-tip'), thumbTip: pj('thumb-tip'), mid: pj('middle-finger-tip'), web: mid(pj('thumb-phalanx-proximal'), pj('index-finger-phalanx-proximal')), wrist: pj('wrist') }; };
+window.ready = true;
+</script>
