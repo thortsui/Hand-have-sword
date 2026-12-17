@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>法陣圖鑑</title>
+<style>
+:root{--bg:#0b0d11;--fg:#e8e2d2;--mut:#9aa4b2;--card:#14171d;--line:#2a2f38}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:16px}
+h1{font-family:"Noto Serif TC",serif;font-size:28px;margin:8px 0}
+h2{font-family:"Noto Serif TC",serif;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:40px}
+h3{font-size:16px;color:#cfc6b0;margin:18px 0 8px}
+a{color:#8fd0ff}
+code{background:#1c2028;padding:1px 4px;border-radius:3px;font-size:13px}
+.meta,.note{color:#cfd6df}.note{background:#1a1f16;border-left:3px solid #7dff9a;padding:6px 10px}
+.small{color:var(--mut);font-size:13px}.err{color:#ff8080}
+.t{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}.t th,.t td{border:1px solid var(--line);padding:4px 6px;vertical-align:top}.t th{background:#1a1e26;position:sticky;top:0}
+.t td.o{color:#ffb27d}.t td.i{color:#8fe2ff}
+.wrap{overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+figure{margin:0}
+.comp{width:420px;max-width:100%}.comp img{width:100%;display:block;border:2px solid #e8e2d2;border-radius:4px}
+.comp figcaption{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ly{border:3px solid #888;border-radius:6px;padding:4px;background:var(--card)}.ly img{width:100%;display:block}
+.ly figcaption{font-size:12.5px;color:#cfd6df;line-height:1.45;margin-top:4px}
+.ly.band{border-style:dashed}.ly .ph{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--mut);background:#0d0f14}
+.tex .tx{background:var(--card);padding:4px;border-radius:6px}.tx img{width:192px;max-width:100%;display:block;image-rendering:auto}.tx figcaption{font-size:12px;color:var(--mut)}
+.strip{display:flex;flex-wrap:wrap;gap:8px}.strip figure{width:150px}.strip img{width:150px;display:block;border-radius:4px}.strip figcaption{font-size:12px;color:var(--mut)}
+.legend span{display:inline-block;margin-right:14px}.legend i{display:inline-block;width:14px;height:14px;border:3px solid;vertical-align:-3px;margin-right:4px}
+nav{background:var(--card);padding:8px 12px;border-radius:6px;font-size:14px}
+.obs li{margin:6px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:10px 0}
+@media (max-width:600px){main{padding:10px}.comp{width:100%}}
+</style></head><body><main>
+<h1>《手出法隨》法陣圖鑑：每一層是外環還是內環、要花多少</h1>
+<p class="small">2026-12-18 整理（只看程式＋在 DGX 用 headless Chromium 畫出來量，沒有改任何遊戲程式）。算圖環境：%%ENV%%。圖片是電腦版（mobile:false）、512×512、深色背景。</p>
+<p class="legend"><span><i style="border-color:#ff8a3d"></i>外環</span><span><i style="border-color:#3fd0ff"></i>內環</span><span><i style="border-color:#ffd24a"></i>中層（方印／五芒星）</span><span><i style="border-color:#c58bff"></i>中心字</span><span><i style="border-color:#7dff9a"></i>招式／元素圖樣</span><span><i style="border-color:#ff6fb0"></i>靈氣環</span><span><i style="border-color:#8892a0"></i>元素特效／底面</span><span><i style="border-color:#e8e2d2"></i>整張單一著色器</span>　虛線框＝從同一個 draw call 照半徑切出來看的部分</p>
+<nav>跳到：<a href="#sum">總表</a>・<a href="#obs">效能觀察</a>・<a href="#bake">改成預先做好的圖檔會省多少</a>・<a href="#lib">基礎圖層庫提案</a>・<a href="#ov">總覽圖</a></nav>
+
+<h2 id="sum">總表：每個法陣的外環／內環</h2>
+<p>畫質怎麼選法陣：特效畫質「高」用精美版（fx3d/seal.js、dual2.js），「低」「中」用快速版（fx3d/fxq/core.js）；1 號、2 號風格只換招式本體，手心法印／結界／疊陣還是同一個 seal.js（1 號、2 號的符文陣是招式本體裡的）。「舊版原樣（old）」風格另外載 old/V0.1.26 的檔案，沒列。</p>
+<div class="wrap">%%SUMMARY%%</div>
+<p class="small">沒畫出來、只列出來的：① 2 號風格融合招（蒸氣爆、電漿爆、熔岩爆、冰岩崩、磁暴岩、暴風雪）裡的 runeSeal——用光絲帶子（Ribbons）一筆筆畫的外圈＋符文字帶＋內圈＋多芒星＋中心小圈，跟招式其他光絲在同一套系統裡，抽不出來單獨畫；② 舊版風格（old）index.html makeSeal 的兩層貼圖法陣（只有選「舊版原樣」才會用）；③ 落地半球（dome）的地面圓環（快速版 G.ring ×2）——是半球的底，不算法陣。</p>
+
+%%SECTIONS%%
+
+<h2 id="obs">效能觀察（只寫觀察與可能做法，改不改由你決定）</h2>
+%%OBS%%
+
+<h2 id="bake">改成預先做好的圖檔（webp／ktx2）會省多少</h2>
+%%BAKENOTE%%
+<div class="wrap">%%BAKE%%</div>
+
+<h2 id="lib">基礎圖層庫提案（還沒開工，看完再決定）</h2>
+%%BASELIB%%
+
+<h2 id="ov">縮小總覽圖</h2>
+<p class="small">同一張圖另存在 docs/experiments/seal_atlas/seal_atlas_overview.png。</p>
+<img src="%%OVERVIEW%%" style="width:100%;max-width:1200px;display:block">
+</main></body></html>

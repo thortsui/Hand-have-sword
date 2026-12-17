@@ -40,7 +40,7 @@ async function run(kind) {
   // 暫停鈕和右上角其他看得到的東西不重疊
   const overlap = () => p.evaluate(() => {
     const a = document.getElementById('pauseBtn').getBoundingClientRect(), out = [];
-    for (const e of document.querySelectorAll('#ver, #phoneCtl button, #skMini, #stSkip, #tut, #monHud, #phoneHud, #sbBar button, #stTimer, #video.pip')) {
+    for (const e of document.querySelectorAll('#ver, #phoneCtl button, #skMini, #stSkip, #stSkipHalf, #tut, #monHud, #phoneHud, #sbBar button, #stTimer, #video.pip')) {
       if (e.closest('[hidden]') || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (!r.width) continue;
       if (r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top) out.push(e.id || e.textContent.slice(0, 8));
     }
@@ -67,15 +67,15 @@ async function run(kind) {
     if (extra) await extra();
     await shot(`pause-${name}`);
     // 暫停中點畫面（劇情對話）不推進
-    if (s1.on) { const c = phone ? [30, 790] : [40, 760]; /* 不要點到中間的「繼續」 */ if (phone) await p.touchscreen.tap(...c); else await p.mouse.click(...c); await p.waitForTimeout(200); ok(`${name}：暫停中點畫面不推進劇情`, (await st()).i === s1.i); }
+    if (s1.on) { const c = phone ? [30, 790] : [40, 760]; /* 不要點到中間的「繼續」 */ if (phone) await p.touchscreen.tap(...c); else await p.mouse.click(...c); await p.waitForTimeout(700); ok(`${name}：暫停中點畫面不推進劇情`, (await st()).i === s1.i); }
     await tap('#pauseGo'); await p.waitForTimeout(300);
     const a3o = await pz();
     try { await p.waitForFunction(g => window.__pause.get().gt > g, a2.gt, { timeout: 30000, polling: 200 }); } catch (e) {}   // 軟體繪圖（swiftshader）場景重時一格可能超過 1 秒
     const a3 = await pz();
     ok(`${name}：按繼續 → 恢復、時間又開始走`, !a3o.on && !a3o.box && a3.gt > a2.gt, { on: a3o.on, box: a3o.box, gt: [a2.gt, a3.gt] });
     // 再按一次｜｜ → 暫停；再按｜｜ → 恢復
-    await tap('#pauseBtn'); await p.waitForTimeout(300); const a4 = await pz();
-    await tap('#pauseBtn'); await p.waitForTimeout(300); const a5 = await pz();
+    await p.waitForTimeout(400); await tap('#pauseBtn'); await p.waitForTimeout(700); const a4 = await pz();
+    await tap('#pauseBtn'); await p.waitForTimeout(700); const a5 = await pz();
     ok(`${name}：｜｜ 可以切換暫停／恢復`, a4.on && !a5.on, { a4: a4.on, a5: a5.on, blk: await p.evaluate(() => window.__ui.block) });
     return { a0, m0, s0 };
   }
@@ -91,6 +91,18 @@ async function run(kind) {
   const steps = (await st()).steps, iWin = steps.indexOf('scene:window'), iBattle = steps.indexOf('battle');
   await p.waitForTimeout(1000); await shot('story-start');
   await pauseCheck('劇情對話');
+  // V0.3.24 跳過前半段 → 存檔點在第四幕（27 歲、回溯 0 次）；重新載入繼續 → 回到第四幕森林
+  if (await vis('#stSkipHalf')) {
+    const iHalf = steps.findIndex((x, j) => x === 'title' && steps[j + 1] === 'battle');
+    await tap('#stSkipHalf'); await p.waitForTimeout(800);
+    const svh = JSON.parse(await raw() || 'null');
+    ok('跳過前半段 → 存檔點在第四幕（27 歲）', svh && svh.i >= iHalf && svh.i <= iHalf + 1 && svh.age === 27 && svh.rew === 0, { svh: svh && { i: svh.i, age: svh.age }, iHalf });
+    await p.reload({ waitUntil: 'load' }); await title();
+    await tap('#tStart'); await storyOn(); await p.waitForTimeout(1500);
+    const sh = await st();
+    ok('跳過前半段後繼續遊戲 → 回到第四幕森林', sh.i >= iHalf && sh.i <= iHalf + 1 && sh.env === 'forest' && sh.age === 27, { i: sh.i, env: sh.env, age: sh.age });
+    await shot('story-continue-half');
+  } else ok('（找不到跳過前半段按鈕）', false);
   // 跳到第三幕（窗外告別）之後一句、回溯 0 次但年紀 27（第一次回溯後）
   await p.evaluate(i => { window.__save.set({ rew: 0, age: 27 }); window.__save.go(i); }, iWin + 1);
   await p.waitForTimeout(300);

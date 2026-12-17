@@ -1,3 +1,4 @@
+// V0.3.24 起：「連線模式」搬回開場（開始遊戲｜連線模式｜其他模式｜鏡頭模式｜設定），其他模式選單沒有連機；連線大廳返回回開場。
 // V0.3.22 介面測試：開場「連線模式」改名「其他模式」，按下去開完整模式選單（連機和所有模式都在裡面）；連機返回回這個選單、返回回開場；V0.3.22 練習場按鈕刪除（練習版搬到其他模式選單）。
 // 用法：node tests/ui-v0322-test.js [port] [phone|desktop|both]   截圖存 docs/experiments/ui_v0322/
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -24,21 +25,23 @@ async function run(kind) {
   if (!(await p.evaluate(() => document.getElementById('qPick').hidden))) { await click('#qpSkip'); await p.waitForTimeout(300); }
   await p.waitForTimeout(1500);
   const order = await p.evaluate(() => [...document.querySelectorAll('#tBtns button:not([hidden])')].map(x => x.id + ':' + x.textContent));
-  ok('開場按鈕順序與文字', order.join() === 'tStart:開始遊戲,tCoop:其他模式,tCam:鏡頭模式,tSet:設定', order);
+  ok('開場按鈕順序與文字', order.join() === 'tStart:開始遊戲,tNet:連線模式,tCoop:其他模式,tCam:鏡頭模式,tSet:設定', order);
   await shot('1-title');
   await p.locator('#tCoop').click({ force: true }); await p.waitForTimeout(1200);
   ok('按其他模式 → 開場收起', !(await vis('#tBtns')));
   ok('完整模式選單出現', await vis('#panel'));
-  const ids = ['camBtn', 'arBtn', 'vrBtn', 'sbBtn', 'storyBtn', 'yjBtn', 'coopBtn', 'panelBack'];
+  const ids = ['camBtn', 'arBtn', 'vrBtn', 'sbBtn', 'storyBtn', 'yjBtn', 'panelBack'];
   for (const i of ids) ok('選單裡有 ' + i, await vis('#' + i));
+  ok('其他模式選單裡沒有連機', !(await vis('#coopBtn')));
   ok('練習場選單沒跳出來', !(await vis('#prPick')));
   await shot('2-other');
-  await p.locator('#coopBtn').click({ force: true }); await p.waitForTimeout(800);
-  ok('連機大廳出現', await vis('#coopLobby')); await shot('3-coop');
-  await p.locator('#coopBack').click({ force: true }); await p.waitForTimeout(800);
-  ok('連機返回 → 回其他模式選單', await vis('#panel') && !(await vis('#coopLobby')));
   await p.locator('#panelBack').click({ force: true }); await p.waitForTimeout(1500);
   ok('返回 → 回開場', await vis('#tBtns') && !(await vis('#panel')));
+  await p.waitForTimeout(1500); await p.locator('#tNet').click({ force: true }); await p.waitForTimeout(800);
+  ok('開場連線模式 → 連機大廳出現', await vis('#coopLobby') && !(await vis('#tBtns'))); await shot('3-coop');
+  await p.locator('#coopBack').click({ force: true }); await p.waitForTimeout(1500);
+  ok('連機返回 → 回開場', await vis('#tBtns') && !(await vis('#coopLobby')) && !(await vis('#panel')));
+  await p.waitForTimeout(1500);
   ok('開場沒有練習場按鈕', !(await p.evaluate(() => !!document.getElementById('tTest'))));
   // 練習版：從其他模式選單開（假鏡頭），要進森林、練習版 UI 出現；結束回其他模式選單
   await p.locator('#tCoop').click({ force: true }); await p.waitForTimeout(1200);
