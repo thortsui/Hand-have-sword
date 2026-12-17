@@ -40,14 +40,14 @@ async function run(kind) {
   await p2.waitForFunction(() => document.getElementById('title').classList.contains('btns'), null, { timeout: 60000 });
   if (!(await p2.evaluate(() => document.getElementById('qPick').hidden))) { await p2.evaluate(() => document.getElementById('qpSkip').click()); await p2.waitForTimeout(300); }
   const tEarly = await p2.evaluate(() => Math.round(performance.now()));
-  ok('開場建模還沒好：只出鏡頭模式＋設定', (await vis2('#tCam')) && (await vis2('#tSet')) && !(await vis2('#tStart')) && !(await vis2('#tCoop')), { t: tEarly, cls: await p2.evaluate(() => window.__cls), ready: await p2.evaluate(() => globalThis.__fxReadyT) });
+  ok('開場建模還沒好：只出鏡頭模式＋設定', (await vis2('#tCam')) && (await vis2('#tSet')) && !(await vis2('#tStart')) && !(await vis2('#tNet')) && !(await vis2('#tCoop')), { t: tEarly, cls: await p2.evaluate(() => window.__cls), ready: await p2.evaluate(() => globalThis.__fxReadyT) });
   await p2.screenshot({ path: path.join(SHOT, `${kind}-5-early.png`) });
   await p2.waitForTimeout(1200); await p2.locator('#tCam').click({ force: true });
   try { await p2.waitForFunction(() => !document.getElementById('phoneCtl').hidden, null, { timeout: 120000 }); ok('建模還在載也能進鏡頭模式', true); } catch (e) { ok('建模還在載也能進鏡頭模式', false, await p2.evaluate(() => document.getElementById('tMsg').textContent + '|' + document.getElementById('msg').textContent)); }
   await p2.waitForTimeout(1500); await p2.screenshot({ path: path.join(SHOT, `${kind}-6-cam.png`) });
   await p2.evaluate(() => document.getElementById('endBtn').click());
   await p2.waitForFunction(() => !document.getElementById('title').hidden, null, { timeout: 20000 }).catch(() => {});
-  try { await p2.waitForFunction(() => { const e = document.getElementById('tStart'); return getComputedStyle(e).display !== 'none' && !document.getElementById('title').hidden; }, null, { timeout: 60000 }); ok('開場好了 → 開始遊戲、其他模式出現', await vis2('#tCoop')); } catch (e) { ok('開場好了 → 開始遊戲、其他模式出現', false); }
+  try { await p2.waitForFunction(() => { const e = document.getElementById('tStart'); return getComputedStyle(e).display !== 'none' && !document.getElementById('title').hidden; }, null, { timeout: 60000 }); ok('開場好了 → 開始遊戲、連線模式、其他模式出現', (await vis2('#tCoop')) && (await vis2('#tNet'))); } catch (e) { ok('開場好了 → 開始遊戲、其他模式出現', false); }
   await p2.waitForTimeout(1500); await p2.screenshot({ path: path.join(SHOT, `${kind}-7-late.png`) });
   ok('console 錯誤 0', errs.length === 0, errs.slice(0, 5));
   await b.close(); return res;
