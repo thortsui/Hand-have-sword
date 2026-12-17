@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// 頭的大小 → 手離鏡頭／離頭多遠（實驗頁，tests/head-scale-test.js 用）
+// 畫面：3D 人物（assets/models/chars/*_m.glb，寫實臉）＋ 3D 手（WebXR generic-hand），透視鏡頭（上下視角可調）放在原點朝 -z。
+// 每一張：真正的距離、瞳距（3D 模型量）都知道 → 丟給 MediaPipe 的 FaceDetector（BlazeFace short range）、FaceLandmarker（含虹膜）、HandLandmarker，
+// 回傳畫面上量到的大小（以畫面高度為 1），距離估計在 node 那邊算
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const W = 640, H = 480, Q = new URLSearchParams(location.search);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.setPixelRatio(1); document.body.appendChild(R.domElement);
+R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a8f96);
+const cam = new THREE.PerspectiveCamera(+(Q.get('vfov') || 60), W / H, 0.01, 20); cam.position.set(0, 0, 0); cam.lookAt(0, 0, -1);
+scene.add(new THREE.HemisphereLight(0xfff4ea, 0x3a3028, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.0); dl.position.set(0.3, 0.6, 1); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffe0c8, 0.5); dl2.position.set(-0.6, -0.2, 0.5); scene.add(dl2);
+const loader = new GLTFLoader();
+// ---------- 手 ----------
+const hg = await loader.loadAsync('https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/right.glb');
+const pivot = new THREE.Group(), shapeG = new THREE.Group(), holder = new THREE.Group(); holder.add(hg.scene); shapeG.add(holder); pivot.add(shapeG); scene.add(pivot);
+holder.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)));
+const bones = {}; hg.scene.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh || o.isSkinnedMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xd9a07a, roughness: 0.55 }); o.frustumCulled = false; } });
+holder.updateMatrixWorld(true);
+{ const c = new THREE.Vector3(); for (const n of ['wrist', 'middle-finger-phalanx-proximal']) c.add(bones[n].getWorldPosition(new THREE.Vector3()).multiplyScalar(0.5)); holder.position.sub(c); }
+// 手指稍微張開（跟 hand-rig 的 open 一樣是平的手，這裡不彎）
+const PALM_IDS = ['wrist', 'index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal'];
+// ---------- 人物 ----------
+const CHARS = {}; let cur = null;
+async function loadChar(id) {
+  if (CHARS[id]) return CHARS[id];
+  const g = await loader.loadAsync('../assets/models/chars/' + id + '.glb'); const root = new THREE.Group(); root.add(g.scene);
+  let eyes = null; g.scene.traverse(o => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; if ((o.isMesh || o.isSkinnedMesh) && /eyes$/i.test(o.name) && !/occ|lash/i.test(o.name)) eyes = o; });
+  CHARS[id] = { root, eyes }; return CHARS[id];
+}
+// 眼球網格的頂點（套骨架後）分左右兩群 → 兩個眼球中心（世界座標）
+function eyeCenters(ch) {
+  ch.root.updateMatrixWorld(true); const m = ch.eyes; if (m.skeleton) m.skeleton.update();
+  const pos = m.geometry.attributes.position, v = new THREE.Vector3(), all = [];
+  for (let i = 0; i < pos.count; i++) { m.getVertexPosition(i, v); all.push(v.clone().applyMatrix4(m.matrixWorld)); }
+  const c = all.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / all.length);
+  // 左右：在人物自己的座標（root 轉回去）看 x 正負
+  const inv = new THREE.Matrix4().copy(ch.root.matrixWorld).invert(), cl = c.clone().applyMatrix4(inv);
+  const L = new THREE.Vector3(), Rr = new THREE.Vector3(); let nl = 0, nr = 0;
+  for (const p of all) { if (p.clone().applyMatrix4(inv).x > cl.x) { L.add(p); nl++; } else { Rr.add(p); nr++; } }
+  return [L.multiplyScalar(1 / nl), Rr.multiplyScalar(1 / nr)];
+}
+const v3 = (a) => [a.x, a.y, a.z];
+// 一張：o = { ch, Dh 頭（雙眼中點）離鏡頭的深度, hx, hy 頭在畫面的位置（NDC）, yaw 頭左右轉（度）, hs 頭（整個人）放大倍率,
+//            Dk 手掌中心的深度, kx, ky 手在畫面的位置（NDC）, ks 手的大小倍率, kry 手左右轉（度）, noHand }
+window.shot = async (o) => {
+  const ch = await loadChar(o.ch); if (cur !== ch) { if (cur) scene.remove(cur.root); scene.add(ch.root); cur = ch; }
+  const r = ch.root; r.position.set(0, 0, 0); r.rotation.set(0, (180 + (o.yaw || 0)) * Math.PI / 180, 0)   /* 人物模型面向 -z：轉 180° 面向鏡頭 */; r.scale.setScalar(o.hs || 1);
+  let [eL, eR] = eyeCenters(ch); let mid = eL.clone().add(eR).multiplyScalar(0.5);
+  const tan = Math.tan(cam.fov * Math.PI / 360), tgt = new THREE.Vector3((o.hx || 0) * tan * cam.aspect * o.Dh, (o.hy || 0) * tan * o.Dh, -o.Dh);
+  r.position.add(tgt.clone().sub(mid)); [eL, eR] = eyeCenters(ch); mid = eL.clone().add(eR).multiplyScalar(0.5);
+  // 手
+  pivot.visible = !o.noHand; shapeG.scale.setScalar(o.ks || 1);
+  pivot.rotation.set((o.krx || 0) * Math.PI / 180, (o.kry || 0) * Math.PI / 180, 0, 'YXZ');
+  pivot.position.set(0, 0, 0); scene.updateMatrixWorld(true);
+  const pc0 = PALM_IDS.reduce((a, n) => a.add(bones[n].getWorldPosition(new THREE.Vector3())), new THREE.Vector3()).multiplyScalar(1 / 5);
+  const ktgt = new THREE.Vector3((o.kx || 0) * tan * cam.aspect * o.Dk, (o.ky || 0) * tan * o.Dk, -o.Dk);
+  pivot.position.copy(ktgt.clone().sub(pc0)); scene.updateMatrixWorld(true);
+  const bw = n => bones[n].getWorldPosition(new THREE.Vector3());
+  const pc = PALM_IDS.reduce((a, n) => a.add(bw(n)), new THREE.Vector3()).multiplyScalar(1 / 5);
+  const palm3 = bw('wrist').distanceTo(bw('middle-finger-phalanx-proximal')), palmW3 = bw('index-finger-phalanx-proximal').distanceTo(bw('pinky-finger-phalanx-proximal'));
+  R.render(scene, cam);
+  const gt = { eyeMidZ: -mid.z, eyeMid: v3(mid), ipd3: eL.distanceTo(eR), palmZ: -pc.z, palm3, palmW3 };
+  const det = window.detectAll ? await window.detectAll() : null;
+  return { gt, det };
+};
+// ---------- MediaPipe ----------
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const vision = await import(MP), fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
+const mk = async (fn) => { for (const d of ['GPU', 'CPU']) { try { const r = await fn(d); return [r, d]; } catch (e) { window.mpErr = String(e); } } return [null, null]; };
+const FD_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+const FL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const HL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const [fd, fdD] = await mk(d => vision.FaceDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: FD_URL, delegate: d }, runningMode: 'IMAGE', minDetectionConfidence: 0.5 }));
+const [fl, flD] = await mk(d => vision.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: FL_URL, delegate: d }, runningMode: 'IMAGE', numFaces: 1 }));
+const [hl, hlD] = await mk(d => vision.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: HL_URL, delegate: d }, runningMode: 'IMAGE', numHands: 1, minHandDetectionConfidence: 0.5 }));
+window.delegates = { fd: fdD, fl: flD, hl: hlD };
+const cv = R.domElement, tic = () => performance.now();
+const P = (p) => [p.x * W / H, p.y];   // 以畫面高度為 1 的座標（x 乘長寬比）
+window.detectAll = async () => {
+  const out = {};
+  let t0 = tic(); const a = fd ? fd.detect(cv) : null; out.fdMs = tic() - t0;
+  const f0 = a && a.detections && a.detections[0];
+  if (f0) { const b = f0.boundingBox, kp = f0.keypoints.map(P); out.fd = { score: f0.categories[0].score, box: [b.originX / H, b.originY / H, b.width / H, b.height / H], kp }; }
+  t0 = tic(); const b = fl ? fl.detect(cv) : null; out.flMs = tic() - t0;
+  const l0 = b && b.faceLandmarks && b.faceLandmarks[0];
+  if (l0 && l0.length >= 478) { const p = l0.map(P), d = (i, j) => Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]);
+    out.fl = { iris: [p[468], p[473]], irisD: [(d(469, 471) + d(470, 472)) / 2, (d(474, 476) + d(475, 477)) / 2], eyeOut: [p[33], p[263]], eyeIn: [p[133], p[362]], cheek: [p[234], p[454]] }; }
+  t0 = tic(); const c = hl ? hl.detect(cv) : null; out.hlMs = tic() - t0;
+  const h0 = c && c.landmarks && c.landmarks[0]; if (h0) out.hand = h0.map(P);
+  return out;
+};
+// 只量時間：每個模型連續做 n 次
+window.timeIt = (n = 20) => { const t = {}; for (const [k, m] of [['fd', fd], ['fl', fl], ['hl', hl]]) { if (!m) continue; m.detect(cv); const t0 = tic(); for (let i = 0; i < n; i++) m.detect(cv); t[k] = (tic() - t0) / n; } return t; };
+window.ready = true;
+</script>

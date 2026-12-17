@@ -5320,6 +5320,7 @@ async function ensureLandmarker() {
   // 第二個辨識器（單張影像模式）：專門辨識「裁切放大」後的小區域（遠方的手）。開始後才在背景建立，共用同一份模型資料；手機記憶體不夠也不會整個載不起來
   if (!roiStarted && mpLib) { roiStarted = true; const { vision, fs, buf } = mpLib;
     setTimeout(roiMake, MOBILE ? 4000 : 500); setTimeout(wkStart, MOBILE ? 2500 : 300); }
+  if (!HEAD_OFF) setTimeout(headPrefetch, MOBILE ? 8000 : 2000);   // V0.3.24：臉部偵測模型（約 230 KB）先存進手機（rune-mp-v1），離線也能用；真的建偵測器要等進森林模式
 }
 async function roiMake() { if (roiRec || WK.st === 'on' || WK.st === 'roi' || !mpLib) return; const { vision, fs, buf } = mpLib; try { const [a, b] = await createDetector(vision, fs, 'IMAGE', buf); a.setOptions({ numHands: 2 }); if (WK.st === 'on') a.close(); else { roiRec = a; roiIsRec = b; } } catch (e) { roiRec = null; } }
 // ---------- 多執行緒：手部辨識搬到另一條執行緒（Worker）----------
@@ -5542,6 +5543,60 @@ const VR_HANDK = 0.5;   // 使用者實機看過：手離鏡頭的距離要再�
 const VR_EXT0 = 0.35, VR_D0 = 0.45, VR_ARM = 0.4, HBASE = [];   // 跟基礎大小比的距離換算（V0.1.15）：剛出現＝手臂伸 35%、手機約 45 公分外、手臂伸直範圍 40 公分
 const VR_LMIN = 0.10, VR_LMAX = 0.45;   // 鏡頭裡手掌長度佔畫面高度的比例：0.45＝手貼到螢幕（＝手臂完全伸直）、0.10＝手收到最靠近身體
 const KH_C = 0.0817;   // 手心朝鏡頭時跟舊方法（3D 骨頭）的平均值對齊，距離、深度的數字維持原本的大小
+// ---------- 頭的大小 → 手離頭多遠（V0.3.24，使用者：「偵測玩家頭的大小，推算手離頭的距離」；實驗見 docs/experiments/head_scale/RESULT.md）----------
+// 前鏡頭看得到臉時：MediaPipe 臉部偵測（BlazeFace short range，約 230 KB）量兩眼距離 → 頭離鏡頭幾公尺（成人瞳距 63 mm）；
+//   手掌在畫面上的長度 → 手離鏡頭幾公尺（手掌 9.5 cm，VR_PALM）；兩個相減＝手離眼睛幾公尺 → 森林模式手的遠近（vrExt）。
+//   兩個距離用同一個鏡頭視角（VR_TAN）換算，視角猜錯時兩個一起等比例偏，相減後的誤差也只按同一比例放大。
+// 自動適配（使用者選：依畫質、效能）：低畫質或幀率不夠 → 開局約 2～3 秒取中位數後關掉臉部偵測（'once'）；中畫質每 1 秒、高畫質以上每 0.5 秒偵測一次（'cont'），
+//   跑起來幀率掉太多或每次偵測太久 → 自動改成 'once'（量好就關）。沒看到臉（後鏡頭、臉不在畫面、偵測失敗）→ 照舊用「跟手剛出現時的大小比」。網址 ?nohead 關閉
+const HEAD_IPD = 0.063 /* 成人瞳距平均（Dodgson 2004：63.4±3.8 mm） */, HEAD_KP = 1;   // HEAD_KP：臉部偵測「眼睛點」間距 ÷ 真的瞳距（實驗：用人物自己的瞳距換算，平均偏 −0.9%，不用修正）
+const HEAD_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+const HEADC = { st: 'off', det: null, mode: '', iv: 1, next: 0, s: [], Dh: 0, seen: 0, t0: 0, ms: 0, nDet: 0, slow: 0, why: '' };
+const HEAD_OFF = /[?&]nohead\b/.test(location.search);
+function headMode() { if (QLV <= 0 || perfEma > 16.7 * 1.3) return ['once', 0.15]; return QLV === 1 ? ['cont', 1] : ['cont', 0.5]; }   // [模式, 幾秒偵測一次]；'once' 在校正期間每 0.15 秒一次
+async function headLoad() {
+  if (HEADC.det || HEADC.st === 'load' || !mpLib) return; HEADC.st = 'load';
+  try {
+    let buf = null, cache = null; try { cache = await caches.open('rune-mp-v1'); const hit = await cache.match(HEAD_URL); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); if (b.length > 1e5) buf = b; } } catch (e) { cache = null; }
+    if (!buf) { const r = await fetch(HEAD_URL); if (!r.ok) throw new Error('http ' + r.status); buf = new Uint8Array(await r.arrayBuffer()); if (cache) cache.put(HEAD_URL, new Response(buf.slice(), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {}); }
+    // CPU 跑：模型很小（輸入 128×128），不跟手部辨識搶顯示卡，也不用在主執行緒編譯 GPU 程式（那一下會卡）
+    HEADC.det = await mpLib.vision.FaceDetector.createFromOptions(mpLib.fs, { baseOptions: { modelAssetBuffer: buf, delegate: 'CPU' }, runningMode: 'IMAGE', minDetectionConfidence: 0.6 });
+    const [m, iv] = headMode(); HEADC.mode = m; HEADC.iv = iv; HEADC.st = 'cal'; HEADC.t0 = performance.now() / 1000; HEADC.next = 0; HEADC.s = [];
+  } catch (e) { HEADC.st = 'dead'; HEADC.why = String((e && e.message) || e); }
+}
+async function headPrefetch() { try { const c = await caches.open('rune-mp-v1'); if (await c.match(HEAD_URL)) return; const r = await fetch(HEAD_URL); if (r.ok) await c.put(HEAD_URL, r); } catch (e) {} }
+function headClose(st) { try { HEADC.det && HEADC.det.close(); } catch (e) {} HEADC.det = null; HEADC.st = st; }
+// 每一格（森林模式、前鏡頭）叫一次：到時間才真的偵測
+function headTick() {
+  if (HEAD_OFF || mode !== 'phone' || !MON.vr || facing !== 'user' || video.readyState < 2) return;
+  if (HEADC.st === 'off') { headLoad(); return; }
+  if (!HEADC.det || (HEADC.st !== 'cal' && HEADC.st !== 'on')) return;
+  const now = performance.now() / 1000; if (now < HEADC.next) return; HEADC.next = now + HEADC.iv;
+  let r = null; const t0 = performance.now();
+  try { r = HEADC.det.detect(video); } catch (e) { headClose('dead'); HEADC.why = 'detect'; return; }
+  const ms = performance.now() - t0; HEADC.ms = HEADC.nDet ? HEADC.ms * 0.8 + ms * 0.2 : ms; HEADC.nDet++;
+  // 最大（最近）的一張臉＝玩家；兩眼距離換成「畫面高度＝1」的單位
+  const vw = video.videoWidth, vh = video.videoHeight; let best = 0;
+  for (const d of (r && r.detections) || []) { const k = d.keypoints; if (!k || k.length < 2) continue; const e = Math.hypot((k[0].x - k[1].x) * vw, (k[0].y - k[1].y) * vh) / vh; if (e > best) best = e; }
+  headPush(best, now);
+  // 'once'：取到 12 次（約 2 秒）或已經 3 秒且有 5 次 → 定案、關掉偵測；6 秒都沒看到臉 → 放棄（照舊方法）
+  if (HEADC.mode === 'once') { const el = now - HEADC.t0;
+    if (HEADC.s.length >= 12 || (el > 3 && HEADC.s.length >= 5)) { HEADC.seen = Infinity; headClose('done'); }
+    else if (el > 6) headClose(HEADC.s.length >= 3 ? (HEADC.seen = Infinity, 'done') : 'none');
+    return; }
+  if (HEADC.st === 'cal' && HEADC.s.length >= 3) HEADC.st = 'on';
+  // 效能自動降級：畫面一格超過 1.4 倍目標時間持續 3 秒以上、或每次臉部偵測平均超過 12 毫秒 → 留現在的數字、關掉偵測
+  HEADC.slow = perfEma > 16.7 * 1.4 ? HEADC.slow + HEADC.iv : 0;
+  if (HEADC.slow > 3 || (HEADC.nDet > 5 && HEADC.ms > 12)) { HEADC.why = HEADC.slow > 3 ? 'fps' : 'ms'; if (HEADC.s.length >= 3) { HEADC.seen = Infinity; headClose('done'); } else { HEADC.mode = 'once'; HEADC.iv = 0.15; HEADC.t0 = now; } }
+}
+// 一次偵測的結果（兩眼距離，畫面高度＝1；0＝沒看到臉）→ 存起來、取中位數
+function headPush(best, now) {
+  if (best > 0.01) { const Dh = HEAD_IPD * HEAD_KP / (2 * VR_TAN * best); if (Dh > 0.15 && Dh < 2.5) { HEADC.s.push(Dh); if (HEADC.s.length > (HEADC.mode === 'once' ? 15 : 7)) HEADC.s.shift(); HEADC.seen = now; } }
+  if (HEADC.s.length >= 3) { const so = HEADC.s.slice().sort((a, b) => a - b); HEADC.Dh = so[so.length >> 1]; }
+}
+// 頭離鏡頭的距離（公尺）；沒有可用的數字 → 0（呼叫的地方照舊方法）。持續偵測時：5 秒以上沒看到臉就不用（人可能走開、換人）
+function headDist() { if (HEAD_OFF || facing !== 'user' || HEADC.s.length < 3) return 0; if (HEADC.st !== 'done' && performance.now() / 1000 - HEADC.seen > 5) return 0; return HEADC.Dh; }
+function headReset() { if (HEADC.det) headClose('off'); else if (HEADC.st !== 'load') HEADC.st = 'off'; HEADC.s = []; HEADC.Dh = 0; HEADC.seen = 0; HEADC.nDet = 0; HEADC.slow = 0; HEADC.why = ''; }
 const MP_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
 // 手套：模型是用膚色的手訓練的，藍、綠手套幾乎偵測不到。偵測不到手時輪流換色調（藍→色相 150°、綠→240°…），偵測到就固定用那一種
 // 3D 手實測：藍手套 0 → 30／40、綠手套 0 → 32／40、深藍 27 → 32／40
@@ -5672,7 +5727,9 @@ function handsFromResult(r, asp, front) {
     let e = null, bd = 0.3; for (const q of HBASE) if (!used.has(q)) { const d = Math.hypot(q.x - c0.x, q.y - c0.y); if (d < bd) { bd = d; e = q; } }
     if (!e) { e = { x: c0.x, y: c0.y, s: [], base: L0, t: nowB }; HBASE.push(e); } used.add(e); e.x = c0.x; e.y = c0.y; e.t = nowB;
     if (e.s.length < 8) { e.s.push(L0); const so = e.s.slice().sort((a, b) => a - b); e.base = so[so.length >> 1]; }
-    h.vrExt = clamp(VR_EXT0 + (VR_D0 / VR_ARM) * (1 - e.base / L0), 0, 1); h.vrBase = e.base; } }
+    h.vrExt = clamp(VR_EXT0 + (VR_D0 / VR_ARM) * (1 - e.base / L0), 0, 1); h.vrBase = e.base;
+    // V0.3.24：看得到臉 → 改用「頭離鏡頭 − 手離鏡頭」＝手離眼睛的真距離（不用假設手剛出現時伸多直、手機放多遠）
+    const Dh = headDist(); if (Dh) { h.vrHE = Dh - VR_PALM / (2 * VR_TAN * L0); h.vrExtOld = h.vrExt; h.vrExt = clamp((h.vrHE - VR_NEAR) / (VR_REACH - VR_NEAR), 0, 1); } } }
   if (MON.vr) for (const h of raw) {
     const L = Math.max(1e-4, h.pts[0].distanceTo(h.pts[9]), h.pts[5].distanceTo(h.pts[17]) * 1.6); h.khRaw = KH_C / L;
     const dist = VR_HANDK * (VR_NEAR + (VR_REACH - VR_NEAR) * (h.vrExt ?? clamp((L - VR_LMIN) / (VR_LMAX - VR_LMIN), 0, 1)));   /* 手離眼睛幾公尺：手越靠近鏡頭＝手臂伸得越直＝離眼睛越遠（伸直的程度看 vrExt：跟自己的基礎大小比） */
@@ -5712,7 +5769,7 @@ function handsFromResult(r, asp, front) {
     // 位置 = 畫面 xy（換成公尺）＋ 3D 骨架深度，手指才能正確擋在劍柄前後
     const P = h.pts.map((p, j) => { const z = h.wl[j].z; if (!persp) return new V3(p.x * kk, p.y * kk, z); const f = (pD - z / kk) / pD; return new V3((pcx + (p.x - pcx) * f) * kk, (pcy + (p.y - pcy) * f) * kk, z); });
     return {
-      visible: true, vrDist: h.vrDist, vrDistOld: h.vrDistOld, vrBase: h.vrBase, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, hd: h.hd, fr: h.fr, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: h.pc0 || [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
+      visible: true, vrDist: h.vrDist, vrDistOld: h.vrDistOld, vrBase: h.vrBase, vrHE: h.vrHE, vrExtOld: h.vrExtOld, sx: h.pts[0].x, sy: h.pts[0].y, ml: h.ml, dorsal: h.dors, hd: h.hd, fr: h.fr, kz: h.kh, kzr: h.khRaw || 0, vs: clamp(kk / h.kh, 0.3, 2.5), pc: h.pc0 || [0, 1].map(c => [0, 5, 9, 17].reduce((t, j) => t + h.pts[j].getComponent(c), 0) / 4),   // kz：這隻手的「公尺 ÷ 畫面」比例（越大 = 越遠）；pc：手掌中心在畫面上的位置   // 手腕在畫面上的位置（已和畫面一樣鏡像）、模型手勢分數
       get: n => (n in JMAP ? P[JMAP[n]] : null),
       cget: n => (n in JMAP ? h.wl[JMAP[n]] : null),
     };
@@ -5810,7 +5867,7 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
   const label = btn.innerHTML; btn.textContent = '載入中…';   // V0.1.27 PU：模式卡片有兩行（名稱＋說明），存 innerHTML 才還原得回來
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
-    MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj; yjReset(); if (vr && MOBILE) facing = 'user';
+    MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj; yjReset(); headReset(); if (vr && MOBILE) facing = 'user';
     const rs = await Promise.allSettled([startCam(), ensureLandmarker()]);   // 模型和鏡頭同時準備（以前模型全部好了才開鏡頭）；兩邊都結束才處理錯誤，鏡頭才關得掉
     const bad = rs.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
     if (TITLE && TITLE.wait) await TITLE.wait;   // V0.3.0：開場的「走進麵包店」演完才切進劇情
@@ -9173,7 +9230,7 @@ renderer.setAnimationLoop(ms => {
     animFire(dt, t); updateSwordVisual(t); renderer.render(scene, camera);
   } else if (mode === 'phone') {
     let det = null;
-    if (!detPause()) det = detectPhone();
+    if (!detPause()) { det = detectPhone(); headTick(); }   // headTick：森林模式前鏡頭的臉部偵測（到時間才做，見「頭的大小」）
     else { const n = performance.now(); if (n - DETP.t > 100) { DETP.t = n; det = Array(MAXH).fill(null); } }   // 辨識停著：每 0.1 秒當作「畫面上沒有手」走一次（手、骨架照常淡出，不會停在畫面上）
     if (det) {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
@@ -9321,6 +9378,9 @@ if (new URLSearchParams(location.search).has('sim')) {
       tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); if (SIM_PATCH || SIM_OCC3 || MON.vr) updatePatch(hs, det); if (MON.vr) { tickMon(dt); updateDots(hs); updateVrHands(hs); }   // 測試時也跑手背遮罩、VR 的手（跟真鏡頭同一段）
       return { ps: G.map(g => g.ps), log: fireLog.slice(), seq: C.map(c => c.seq.map(x => x.p)), st: C.map(c => c.st) };
     },
+    // 測試：臉部偵測量到的兩眼距離（畫面高度＝1）直接餵進去（跟 headTick 同一條換算）；eyes＝0 清掉。front＝前鏡頭
+    headFeed(eyes, n = 5) { facing = 'user'; if (!eyes) { headReset(); return 0; } HEADC.mode = 'cont'; HEADC.st = 'on'; for (let i = 0; i < n; i++) headPush(eyes, performance.now() / 1000); return headDist(); },
+    headInfo() { return { st: HEADC.st, mode: HEADC.mode, iv: HEADC.iv, Dh: HEADC.Dh, n: HEADC.s.length, dist: headDist(), want: headMode() }; },
     fireLogClear() { fireLog.length = 0; C.forEach(c => { c.seq.length = 0; c.st = 'none'; c.lastPs = 'none'; }); clearLfx && clearLfx(); },
     fromResult(r, asp) { k = 0; return handsFromResult(r, asp, false).map(h => classify(h)); },
     createDetector,
