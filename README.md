@@ -1639,6 +1639,10 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18 「極致」畫質概念圖 v1（沒改程式）：`assets/concept/ultra-v1/`，總覽 `overview.jpg`。
+  - 使用者：在極高上面再加一級（暫名「極致」，下載版限定，選取時備註「強烈建議用電腦，你的手機扛不住的」），內容之後才定；先生 3A 最高畫質強度的概念圖給使用者審。
+  - 23 張（場景 6、人物與怪物 6、特效與法陣 5、手劍書與 UI 6），全部在使用者 Chrome 的 Grok 生成，沒碰到額度上限、沒付費；提示詞在該資料夾 README.md。
+  - ChatGPT 建模試做：`chatgpt_model/rune_golem_head.glb`（1.6 MB、12,699 面），只到佔位原型程度，沒進遊戲。
 - 2026-12-18 法陣圖鑑（沒改遊戲）：`docs/experiments/seal_atlas/seal_atlas.html`（單檔 7.9 MB）＋總覽圖 `seal_atlas_overview.png`。
   - 使用者：「把所有的法陣的圖檔整理成一個檔案，給我看每一個法陣哪些是內環、哪些是外環，我來看有沒有辦法提升效能」。
   - 16 個法陣在 DGX 渲染：合成圖＋每層分解圖（外環／內環不同色框）＋效能表；最後有效能觀察、「改成圖檔會省多少」、基礎圖層庫提案（甲掌印 5 層／乙結界陣 6 層／丙地陣 7 層）。
