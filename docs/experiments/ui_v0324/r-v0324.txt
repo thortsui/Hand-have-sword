@@ -1,0 +1,48 @@
+time="2026-12-18T00:53:50+08:00" level=warning msg="No services to build"
+time="2026-12-18T00:53:50+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-243d8d45a23c Creating 
+ Container hand-variants-test-test-run-243d8d45a23c Created 
+✓ [portrait] 開場按鈕：開始遊戲｜連線模式｜其他模式｜鏡頭模式｜設定 ["tStart:開始遊戲","tNet:連線模式","tCoop:其他模式","tCam:鏡頭模式","tSet:設定"]
+✓ [portrait] 五顆按鈕都在畫面內、不重疊（含標題、畫質鈕）、高 ≥44 {"inside":true,"pairs":[],"minH":44,"rects":[[43,501,304,54],[43,566,304,54],[43,630,304,54],[43,700,304,54],[86,762,219,44]]}
+✓ [portrait] uiGuard：連線模式還在浮上來時點 → 不開大廳 {"why":"fade"}
+✓ [portrait] 開場「連線模式」→ 連機大廳（開場收起）
+✓ [portrait] 連機大廳「返回」→ 回開場（不是其他模式選單）
+✓ [portrait] 其他模式選單出現、裡面沒有連機
+✓ [portrait] 其他模式返回 → 開場
+✓ [portrait] console 錯誤 0 []
+✓ [landscape] 開場按鈕：開始遊戲｜連線模式｜其他模式｜鏡頭模式｜設定 ["tStart:開始遊戲","tNet:連線模式","tCoop:其他模式","tCam:鏡頭模式","tSet:設定"]
+✓ [landscape] 五顆按鈕都在畫面內、不重疊（含標題、畫質鈕）、高 ≥44 {"inside":true,"pairs":[],"minH":44,"rects":[[152,199,265,46],[427,204,265,46],[152,258,265,46],[427,255,265,46],[314,312,216,44]]}
+✓ [landscape] uiGuard：連線模式還在浮上來時點 → 不開大廳 {"why":"fade"}
+✓ [landscape] 開場「連線模式」→ 連機大廳（開場收起）
+✓ [landscape] 連機大廳「返回」→ 回開場（不是其他模式選單）
+✓ [landscape] 其他模式選單出現、裡面沒有連機
+✓ [landscape] 其他模式返回 → 開場
+✓ [landscape] console 錯誤 0 []
+✓ [desktop] 開場按鈕：開始遊戲｜連線模式｜其他模式｜鏡頭模式｜設定 ["tStart:開始遊戲","tNet:連線模式","tCoop:其他模式","tCam:鏡頭模式","tSet:設定"]
+✓ [desktop] 五顆按鈕都在畫面內、不重疊（含標題、畫質鈕）、高 ≥44 {"inside":true,"pairs":[],"minH":44,"rects":[[480,456,320,54],[480,524,320,54],[480,587,320,54],[480,653,320,54],[525,717,230,44]]}
+✓ [desktop] uiGuard：連線模式還在浮上來時點 → 不開大廳 {"why":"fade"}
+✓ [desktop] 開場「連線模式」→ 連機大廳（開場收起）
+✓ [desktop] 連機大廳「返回」→ 回開場（不是其他模式選單）
+✓ [desktop] 其他模式選單出現、裡面沒有連機
+✓ [desktop] 其他模式返回 → 開場
+✓ [desktop] console 錯誤 0 []
+✓ [notitle] ?notitle 主選單還有連機模式
+✓ [story-skip] 劇情開始
+✓ [story-skip] 前半段終點＝第四幕標題（下一步是 battle） {"j":51,"jt":"第四幕\n黃昏森林的無盡輪迴"}
+✓ [story-skip] 第一幕：右上角有「跳過前半段」、也有「跳過這段」
+✓ [story-skip] 按鈕在右上、不蓋到「跳過這段」和對話框 {"inV":true,"ovSkip":false,"ovSay":false,"topRight":true,"h":48}
+✓ [story-skip] （到回溯時鐘）時鐘出現
+✓ [story-skip] 按下 → 跳到第四幕前、狀態補齊（27 歲、rew 0、森林、城門、時鐘收掉、守衛不在、按鈕收起） {"i":51,"age":27,"rew":0,"env":"forest","clock":false,"clockH":true,"third":false,"door":true,"gate":true,"guard":true,"half":true,"book":false,"skipped":1}
+✓ [story-skip] 接著進入森林防守（battle、冰牆、計時器） {"on":true,"i":52,"k":"battle","n":57,"rew":0,"clock":false,"third":false,"env":"forest","bt":1.2,"ci":0,"say":"","end":false,"ice":"on"}
+✓ [story-skip] 第四幕之後沒有「跳過前半段」
+✓ [story-skip] 從第一幕開頭按 → 也到第四幕前
+✓ [story-skip] console／頁面錯誤 0 []
+✓ [story-look] 一開始 localStorage 沒有 runeBookSeen
+✓ [story-look] 抬頭（書不在畫面）→ 中間出現「往下看魔法書 ↓」
+✓ [story-look] 低頭看到書 → 記到 localStorage
+✓ [story-look] 看過之後再抬頭 → 箭頭不再出現
+✓ [story-look] 下一個任務（新的書頁）抬頭也不出現
+✓ [story-look] 重新開頁（localStorage 還在）：抬頭也不出現箭頭
+✓ [story-look] console／頁面錯誤 0 []
+
+通過 42／失敗 0
