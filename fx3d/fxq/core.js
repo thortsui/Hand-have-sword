@@ -276,8 +276,8 @@ const SPARK = [G.chip, G.gem, G.chip, G.gem, G.chip];
 
 // ================================================================ 元素招式
 // 手上的球／融合球的核心（球心在原點、直徑約 1）
-function orbParts(el, mob) {
-  if (CARD) return [L(G.card[el][0], 1, { ro: 3, at: 0.5, card: true })];   // V0.3.14 低畫質：只有一層卡片星（1 個 draw call；小火星、閃光畫在圖裡）
+function orbParts(el, mob, solid = false) {   // solid：低畫質也用真 3D（V0.3.23 鏡頭模式手上的球）
+  if (CARD && !solid) return [L(G.card[el][0], 1, { ro: 3, at: 0.5, card: true })];   // V0.3.14 低畫質：只有一層卡片星（1 個 draw call；小火星、閃光畫在圖裡）
   return [L(el === 3 ? G.ball : el === 4 ? G.rock : G.ball, 2, { ro: 2 }), L(PIECE[el], mob ? 7 : 9, { ro: 3 }), L(SPARK[el], mob ? 4 : 6, { ro: 4 })];
 }
 // V0.3.14 低畫質卡片球：星形軸對準流動方向（手上＝往上；丟出去＝往後拖），繞軸慢轉；換圖＝換幾何（三片錯開相位）
@@ -288,8 +288,8 @@ function cardDraw(R, el, t, flowL, heat, k) {
   _q2.copy(qDir(flowL)).multiply(qAxis(YUP, spinA));
   cd.begin(); cd.put(flowL.x * lift, flowL.y * lift, flowL.z * lift, _q2, sz, sz, sz, WHITE); cd.end();
 }
-function orbDraw(R, el, t, flowL, heat, k = 1) {
-  if (CARD) return cardDraw(R, el, t, flowL, heat, k);
+function orbDraw(R, el, t, flowL, heat, k = 1, solid = false) {
+  if (CARD && !solid) return cardDraw(R, el, t, flowL, heat, k);
   const [core, pc, sp] = R.L, [M, S, H, D] = pal4(el), T = R.T;
   core.begin(); pc.begin(); sp.begin();
   if (el === 0) {   // 火：白熱小核＋往上（飛行時往後）竄的菱形火舌，前後兩色
@@ -325,13 +325,13 @@ function orbDraw(R, el, t, flowL, heat, k = 1) {
 }
 const orbTab = seed => table(12, seed, r => ({ d: unit(r), a: r(), ph: r() }));
 export function createOrb(opts = {}) {
-  const el = clamp(opts.el ?? 0, 0, 4) | 0, mob = !!opts.mobile;
-  const R = sized(take('orb' + el + mob, () => ({ L: orbParts(el, mob), T: orbTab(11 + el) })), SIZE.orb[el]);
+  const el = clamp(opts.el ?? 0, 0, 4) | 0, mob = !!opts.mobile, sol = CARD && !!opts.solid;   // opts.solid：低畫質也不用卡片（V0.3.23 鏡頭模式手上的球要真 3D）
+  const R = sized(take('orb' + el + mob + (sol ? 's' : ''), () => ({ L: orbParts(el, mob, sol), T: orbTab(11 + el) })), SIZE.orb[el]);
   const flowL = new V3(0, 1, 0), dl = new V3(); let fly = 0;
   return handle(R, opts, (t, dt, st) => {
     fly += ((st.flying ? 1 : 0) - fly) * Math.min(1, dt * 7);
     if (st.dir && fly > 0.01) { toLocal(R.obj, st.dir, dl).negate(); flowL.set(0, 1, 0).lerp(dl, fly).normalize(); } else flowL.set(0, 1, 0);
-    orbDraw(R, el, t, flowL, st.heat ?? 0, 1);
+    orbDraw(R, el, t, flowL, st.heat ?? 0, 1, sol);
   });
 }
 // 射擊用的彈（沿 dir 飛）：頭＋往後的一串碎片
@@ -473,14 +473,14 @@ export function createMeteor(opts = {}) {
 // 融合球：優先序高的元素當核心（縮小）、另一個元素的碎片繞在外面（精美版 PRIO 同一套）
 const PRIO = [1, 3, 2, 0, 4];
 export function createFusedOrb(a, b, opts = {}) {
-  const mob = !!opts.mobile; a = clamp(a | 0, 0, 4); b = clamp(b | 0, 0, 4);
+  const mob = !!opts.mobile, sol = CARD && !!opts.solid; a = clamp(a | 0, 0, 4); b = clamp(b | 0, 0, 4);   // opts.solid：同 createOrb
   const [core, aura] = PRIO[a] >= PRIO[b] ? [a, b] : [b, a];
-  const R = take('fo' + core + aura + mob, () => ({ L: [...orbParts(core, mob), L(aura === 3 ? G.band : aura === 2 ? G.zig : PIECE[aura], mob ? 5 : 7, { ro: 5, card: true })], T: orbTab(91 + core) })); sized(R, SIZE.fusedOrb);
+  const R = take('fo' + core + aura + mob + (sol ? 's' : ''), () => ({ L: [...orbParts(core, mob, sol), L(aura === 3 ? G.band : aura === 2 ? G.zig : PIECE[aura], mob ? 5 : 7, { ro: 5, card: true })], T: orbTab(91 + core) })); sized(R, SIZE.fusedOrb);
   const flowL = new V3(0, 1, 0), dl = new V3(); let fly = 0; const CS = a === b ? 0.9 : 0.74;
   return handle(R, opts, (t, dt, st) => {
     fly += ((st.flying ? 1 : 0) - fly) * Math.min(1, dt * 7);
     if (st.dir && fly > 0.01) { toLocal(R.obj, st.dir, dl).negate(); flowL.set(0, 1, 0).lerp(dl, fly).normalize(); } else flowL.set(0, 1, 0);
-    orbDraw(R, core, t, flowL, st.heat ?? 0, CS);
+    orbDraw(R, core, t, flowL, st.heat ?? 0, CS, sol);
     const au = R.L[R.L.length - 1], [M, S, H] = pal4(aura); au.begin();   // 光環層一定是最後一層（低畫質卡片球只有 2 層核心）
     for (let i = 0; i < au.cap; i++) { const an = t * (aura === 3 ? 5 : 2.2) + i / au.cap * TAU, r = 0.42, y = Math.sin(an * 1.4 + i) * 0.12;
       if (aura === 3) { au.put(0, -0.04, 0, qAxis(YUP, an), 0.46, 0.38, 0.46, i % 2 ? M : S); if (i >= 1) break; continue; }
@@ -599,8 +599,9 @@ export function createBlizzard(opts = {}) {
 export function prewarm(renderer, camera) {
   if (!CARD || !renderer || !renderer.compile) return;
   const sc = new THREE.Scene(), l = L(G.card[0][0], 1, { at: 0.5, card: true }); l.begin(); l.put(0, 0, -2, QI, 1, 1, 1, WHITE); l.end(); sc.add(l.mesh);
+  const l2 = L(G.ball, 1, {}); l2.begin(); l2.put(0, 0, -2, QI, 1, 1, 1, WHITE); l2.end(); sc.add(l2.mesh);   // V0.3.23：鏡頭模式手上的真 3D 球（一般那支程式）也先編
   try { renderer.compile(sc, camera || new THREE.PerspectiveCamera()); if (renderer.initTexture) renderer.initTexture(ATLAS); } catch (e) {}   // 圖集也先上傳
-  l.mesh.material.dispose();
+  l.mesh.material.dispose(); l2.mesh.material.dispose();
 }
 export function setCamera() {}          // 精美版有（排序用）；快速版不需要
 export function setViewportHeight() {}  // 精美版有（細線最小線寬）；快速版的面片不需要

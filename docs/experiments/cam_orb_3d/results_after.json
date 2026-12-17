@@ -1,0 +1,568 @@
+{
+ "tag": "after",
+ "ok": [
+  "desktop_high_標準_正面 球還在手上 \"ball\"",
+  "desktop_high_標準_正面 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "desktop_high_標準_正面 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0388,\"L\":0.0647}",
+  "desktop_high_標準_正面 手心朝鏡頭：球心在畫面上貼著掌心（≤ 0.35 手掌長） {\"dxy\":0.0023,\"L\":0.0647}",
+  "desktop_high_標準_正面 手心朝鏡頭：球在手前面 0.0388",
+  "desktop_high_標準_正面 模板全部是方形／多邊形（沒有圓片） 0",
+  "desktop_high_標準_正面 手心：手掌不遮（沒有手掌四邊形） 0",
+  "desktop_high_標準_正面 手心：掌心的球照常畫出來（被擋 ≤ 0.05、球有畫到 ≥ 0.3） {\"blk\":0,\"off\":1}",
+  "desktop_high_標準_手背朝鏡頭 球還在手上 \"ball\"",
+  "desktop_high_標準_手背朝鏡頭 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "desktop_high_標準_手背朝鏡頭 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0447,\"L\":0.0745}",
+  "desktop_high_標準_手背朝鏡頭 手背朝鏡頭：球在手後面 -0.0445",
+  "desktop_high_標準_手背朝鏡頭 模板全部是方形／多邊形（沒有圓片） 17",
+  "desktop_high_標準_手背朝鏡頭 手背：手掌是四邊形 {\"k\":\"palm\",\"n\":4}",
+  "desktop_high_標準_手背朝鏡頭 手背：骨頭長方形 ≥ 12 段、每個 4 個角 {\"n\":16,\"ns\":[4]}",
+  "desktop_high_標準_手背朝鏡頭 手背：掌心的球被手擋住（模板開／關差異 ≥ 0.5、關掉時球有畫到 ≥ 0.3） {\"blk\":1,\"off\":1}",
+  "phone_high_標準_正面 球還在手上 \"ball\"",
+  "phone_high_標準_正面 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "phone_high_標準_正面 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0381,\"L\":0.0635}",
+  "phone_high_標準_正面 手心朝鏡頭：球心在畫面上貼著掌心（≤ 0.35 手掌長） {\"dxy\":0.0053,\"L\":0.0635}",
+  "phone_high_標準_正面 手心朝鏡頭：球在手前面 0.0377",
+  "phone_high_標準_正面 模板全部是方形／多邊形（沒有圓片） 0",
+  "phone_high_標準_正面 手心：手掌不遮（沒有手掌四邊形） 0",
+  "phone_high_標準_正面 手心：掌心的球照常畫出來（被擋 ≤ 0.05、球有畫到 ≥ 0.3） {\"blk\":0,\"off\":1}",
+  "phone_high_標準_手背朝鏡頭 球還在手上 \"ball\"",
+  "phone_high_標準_手背朝鏡頭 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "phone_high_標準_手背朝鏡頭 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0464,\"L\":0.0773}",
+  "phone_high_標準_手背朝鏡頭 手背朝鏡頭：球在手後面 -0.0461",
+  "phone_high_標準_手背朝鏡頭 模板全部是方形／多邊形（沒有圓片） 17",
+  "phone_high_標準_手背朝鏡頭 手背：手掌是四邊形 {\"k\":\"palm\",\"n\":4}",
+  "phone_high_標準_手背朝鏡頭 手背：骨頭長方形 ≥ 12 段、每個 4 個角 {\"n\":16,\"ns\":[4]}",
+  "phone_high_標準_手背朝鏡頭 手背：掌心的球被手擋住（模板開／關差異 ≥ 0.5、關掉時球有畫到 ≥ 0.3） {\"blk\":1,\"off\":1}",
+  "畫質 high：console 沒有錯誤 []",
+  "desktop_low_標準_正面 球還在手上 \"ball\"",
+  "desktop_low_標準_正面 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "desktop_low_標準_正面 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0388,\"L\":0.0647}",
+  "desktop_low_標準_正面 手心朝鏡頭：球心在畫面上貼著掌心（≤ 0.35 手掌長） {\"dxy\":0.0023,\"L\":0.0647}",
+  "desktop_low_標準_正面 手心朝鏡頭：球在手前面 0.0388",
+  "desktop_low_標準_正面 模板全部是方形／多邊形（沒有圓片） 0",
+  "desktop_low_標準_正面 手心：手掌不遮（沒有手掌四邊形） 0",
+  "desktop_low_標準_正面 手心：掌心的球照常畫出來（被擋 ≤ 0.05、球有畫到 ≥ 0.3） {\"blk\":0,\"off\":1}",
+  "desktop_low_標準_手背朝鏡頭 球還在手上 \"ball\"",
+  "desktop_low_標準_手背朝鏡頭 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "desktop_low_標準_手背朝鏡頭 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0447,\"L\":0.0745}",
+  "desktop_low_標準_手背朝鏡頭 手背朝鏡頭：球在手後面 -0.0445",
+  "desktop_low_標準_手背朝鏡頭 模板全部是方形／多邊形（沒有圓片） 17",
+  "desktop_low_標準_手背朝鏡頭 手背：手掌是四邊形 {\"k\":\"palm\",\"n\":4}",
+  "desktop_low_標準_手背朝鏡頭 手背：骨頭長方形 ≥ 12 段、每個 4 個角 {\"n\":16,\"ns\":[4]}",
+  "desktop_low_標準_手背朝鏡頭 手背：掌心的球被手擋住（模板開／關差異 ≥ 0.5、關掉時球有畫到 ≥ 0.3） {\"blk\":1,\"off\":1}",
+  "phone_low_標準_正面 球還在手上 \"ball\"",
+  "phone_low_標準_正面 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "phone_low_標準_正面 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0381,\"L\":0.0635}",
+  "phone_low_標準_正面 手心朝鏡頭：球心在畫面上貼著掌心（≤ 0.35 手掌長） {\"dxy\":0.0053,\"L\":0.0635}",
+  "phone_low_標準_正面 手心朝鏡頭：球在手前面 0.0377",
+  "phone_low_標準_正面 模板全部是方形／多邊形（沒有圓片） 0",
+  "phone_low_標準_正面 手心：手掌不遮（沒有手掌四邊形） 0",
+  "phone_low_標準_正面 手心：掌心的球照常畫出來（被擋 ≤ 0.05、球有畫到 ≥ 0.3） {\"blk\":0,\"off\":1}",
+  "phone_low_標準_手背朝鏡頭 球還在手上 \"ball\"",
+  "phone_low_標準_手背朝鏡頭 球是 3D 網格（不是卡片） {\"card\":false,\"meshes\":3}",
+  "phone_low_標準_手背朝鏡頭 球心在骨骼掌心附近（3D 距離 ≤ 0.85 手掌長） {\"d3\":0.0464,\"L\":0.0773}",
+  "phone_low_標準_手背朝鏡頭 手背朝鏡頭：球在手後面 -0.0461",
+  "phone_low_標準_手背朝鏡頭 模板全部是方形／多邊形（沒有圓片） 17",
+  "phone_low_標準_手背朝鏡頭 手背：手掌是四邊形 {\"k\":\"palm\",\"n\":4}",
+  "phone_low_標準_手背朝鏡頭 手背：骨頭長方形 ≥ 12 段、每個 4 個角 {\"n\":16,\"ns\":[4]}",
+  "phone_low_標準_手背朝鏡頭 手背：掌心的球被手擋住（模板開／關差異 ≥ 0.5、關掉時球有畫到 ≥ 0.3） {\"blk\":1,\"off\":1}",
+  "畫質 low：console 沒有錯誤 []"
+ ],
+ "bad": [],
+ "perf": {
+  "desktop_high": {
+   "ballCalls": 3,
+   "ballTris": 2104,
+   "mask": {
+    "calls": 0,
+    "tris": 0
+   }
+  },
+  "phone_high": {
+   "ballCalls": 3,
+   "ballTris": 2104,
+   "mask": {
+    "calls": 0,
+    "tris": 0
+   }
+  },
+  "desktop_low": {
+   "ballCalls": 3,
+   "ballTris": 108,
+   "mask": {
+    "calls": 0,
+    "tris": 0
+   }
+  },
+  "phone_low": {
+   "ballCalls": 3,
+   "ballTris": 112,
+   "mask": {
+    "calls": 0,
+    "tris": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "key": "desktop_high_標準_正面",
+   "st": "ball",
+   "blk": 0,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0647,
+   "d3": 0.0388,
+   "dxy": 0.0023,
+   "dz": 0.0388,
+   "back": false,
+   "polys": [],
+   "covOn": 0,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 3,
+    "ballTris": 2104,
+    "mask": {
+     "calls": 0,
+     "tris": 0
+    }
+   }
+  },
+  {
+   "key": "desktop_high_標準_手背朝鏡頭",
+   "st": "ball",
+   "blk": 1,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0745,
+   "d3": 0.0447,
+   "dxy": 0.0042,
+   "dz": -0.0445,
+   "back": true,
+   "polys": [
+    {
+     "k": "palm",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    }
+   ],
+   "covOn": 1,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 4,
+    "ballTris": 2138,
+    "mask": {
+     "calls": 1,
+     "tris": 34
+    }
+   }
+  },
+  {
+   "key": "phone_high_標準_正面",
+   "st": "ball",
+   "blk": 0,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0635,
+   "d3": 0.0381,
+   "dxy": 0.0053,
+   "dz": 0.0377,
+   "back": false,
+   "polys": [],
+   "covOn": 0,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 3,
+    "ballTris": 2104,
+    "mask": {
+     "calls": 0,
+     "tris": 0
+    }
+   }
+  },
+  {
+   "key": "phone_high_標準_手背朝鏡頭",
+   "st": "ball",
+   "blk": 1,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0773,
+   "d3": 0.0464,
+   "dxy": 0.0049,
+   "dz": -0.0461,
+   "back": true,
+   "polys": [
+    {
+     "k": "palm",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    }
+   ],
+   "covOn": 1,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 4,
+    "ballTris": 2138,
+    "mask": {
+     "calls": 1,
+     "tris": 34
+    }
+   }
+  },
+  {
+   "key": "desktop_low_標準_正面",
+   "st": "ball",
+   "blk": 0,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0647,
+   "d3": 0.0388,
+   "dxy": 0.0023,
+   "dz": 0.0388,
+   "back": false,
+   "polys": [],
+   "covOn": 0,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 3,
+    "ballTris": 108,
+    "mask": {
+     "calls": 0,
+     "tris": 0
+    }
+   }
+  },
+  {
+   "key": "desktop_low_標準_手背朝鏡頭",
+   "st": "ball",
+   "blk": 1,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0745,
+   "d3": 0.0447,
+   "dxy": 0.0042,
+   "dz": -0.0445,
+   "back": true,
+   "polys": [
+    {
+     "k": "palm",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    }
+   ],
+   "covOn": 1,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 4,
+    "ballTris": 146,
+    "mask": {
+     "calls": 1,
+     "tris": 34
+    }
+   }
+  },
+  {
+   "key": "phone_low_標準_正面",
+   "st": "ball",
+   "blk": 0,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0635,
+   "d3": 0.0381,
+   "dxy": 0.0053,
+   "dz": 0.0377,
+   "back": false,
+   "polys": [],
+   "covOn": 0,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 3,
+    "ballTris": 112,
+    "mask": {
+     "calls": 0,
+     "tris": 0
+    }
+   }
+  },
+  {
+   "key": "phone_low_標準_手背朝鏡頭",
+   "st": "ball",
+   "blk": 1,
+   "card": false,
+   "meshes": 3,
+   "palmLen": 0.0773,
+   "d3": 0.0464,
+   "dxy": 0.0049,
+   "dz": -0.0461,
+   "back": true,
+   "polys": [
+    {
+     "k": "palm",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    },
+    {
+     "k": "bone",
+     "n": 4
+    }
+   ],
+   "covOn": 1,
+   "covOff": 1,
+   "perf": {
+    "ballCalls": 4,
+    "ballTris": 142,
+    "mask": {
+     "calls": 1,
+     "tris": 34
+    }
+   }
+  }
+ ]
+}
