@@ -151,6 +151,7 @@ body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset
 @media (max-height:520px) and (orientation:landscape){body:has(#vrStick:not([hidden])) #sbList{left:calc(146px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom))}}   /* 橫拿太矮：改放在搖桿右邊 */
 @keyframes tFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #title.go #tBtns{visibility:hidden}
+.uiwait,.uiwait *{pointer-events:none!important}   /* V0.3.21 UI 就緒閘門：程式控制的「還不能按」（見 uiGuard） */
 /* V0.3.10 畫質（模型面數）：開始畫面左下角＋設定分頁，同一套元件（qualUI） */
 #tQual{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(2px + env(safe-area-inset-bottom));pointer-events:auto;z-index:3;transition:opacity .7s}
 #title:not(.btns) #tQual{opacity:0;pointer-events:none}
@@ -323,7 +324,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.20","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.20","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.20","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.20","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.20","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.20","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.20","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.20","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.20","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.20","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.20","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.20","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.20","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.20","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.20","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.20","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.20","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.20","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.20","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.20","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.20","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.20","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.20","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.20","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.20","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.20","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.20","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.20","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.20","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.20","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.20","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.20","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.20","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.20","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.20","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.20","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.20","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.20","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.20","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.20","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.20","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.20","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.20","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.20","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.20","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.20"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.21","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.21","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.21","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.21","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.21","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.21","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.21","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.21","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.21","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.21","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.21","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.21","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.21","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.21","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.21","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.21","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.21","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.21","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.21","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.21","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.21","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.21","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.21","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.21","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.21","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.21","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.21","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.21","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.21","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.21","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.21","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.21","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.21","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.21","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.21","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.21","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.21","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.21","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.21","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.21","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.21","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.21","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.21","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.21","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.21","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.21"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -332,7 +333,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.20 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.21 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -511,7 +512,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.20';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.21';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -10535,6 +10536,44 @@ function coopSwordTouch(y) {
   $('tSet').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; openSkills('set'); };   // V0.3.12 設定（畫質、特效、手勢）；關閉回開場
   $('panelBack').onclick = () => { titleShow(); };
 }
+// ---------- V0.3.21 UI 就緒閘門（使用者：「要避免 UI 顯示前就能按他」，全部的 UI 都檢查）----------
+//   統一一個地方擋：window 的 capture 階段攔「使用者真的按的」（isTrusted）click／pointerdown／mousedown／touchstart／Enter／空白鍵，
+//   按到的按鈕（或輸入元件）如果還沒真正看得到就整個吃掉，不會進到按鈕自己的處理。判斷「還沒看得到」（uiNotReady）：
+//   ① 自己或外層 hidden／display:none／visibility:hidden（例如開場按「開始」後的 #title.go＝關閉中）
+//   ② 自己和外層的不透明度乘起來 < 0.9（還在淡入、淡出；開場按鈕列 .btns 之前是 0）
+//   ③ 自己或外層有進場的 CSS 轉場／有限次數的動畫還沒跑到 90%（含 transition-delay 等待中；開場按鈕一顆顆浮上來）；無限循環的漂浮動畫不算
+//   ④ 有 class .uiwait（程式控制的「載入中、還不能按」，CSS 也一併 pointer-events:none）
+//   ⑤ 被白色轉場遮罩蓋住（開場 #tFade、劇情 #stFade 不透明度 > 0.35，且遮罩疊在它上面）
+//   動畫一跑完就開放，不另外加長延遲。程式自己呼叫的 el.click()（不是使用者按的）不擋。用手勢觸發 UI 的地方：遊戲沒有用手勢去按 DOM 按鈕（手勢只控制書、招式），不適用。
+const UI_SEL = 'button, a[href], input, select, textarea, label, summary, [role="button"]', UI_FADES = ['tFade', 'stFade'];
+const UI_BLOCK = { n: 0, last: null };
+function uiNotReady(el) {
+  let op = 1, zTop = 0;
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+    if (e.hidden || e.classList.contains('uiwait')) return e.hidden ? 'hidden' : 'wait';
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return 'hidden';
+    op *= +cs.opacity; if (op < 0.9) return 'fade';
+    if (cs.position === 'fixed' || cs.position === 'absolute') { const z = parseInt(cs.zIndex, 10); if (!isNaN(z)) zTop = z; }   // 最外層定位元素的 z-index（判斷遮罩有沒有蓋住它）
+    if (e.getAnimations) for (const a of e.getAnimations()) {
+      if (a.playState !== 'running' && a.playState !== 'pending') continue;
+      const T = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null; if (!T || !isFinite(T.endTime)) continue;   // 無限循環（開場按鈕的漂浮、提示閃爍）不算進場
+      const pr = a.transitionProperty; if (pr !== undefined && !/^(all|opacity|transform|translate|scale|rotate|visibility|top|left|right|bottom|margin.*)$/.test(pr)) continue;   // 顏色、寬度之類的轉場不影響「看不看得到」
+      if (T.progress == null || T.progress < 0.9) return 'anim';
+    }
+  }
+  for (const id of UI_FADES) { const f = document.getElementById(id); if (!f || f.hidden || f.contains(el)) continue; const cs = getComputedStyle(f); if (cs.display !== 'none' && +cs.opacity > 0.35 && (parseInt(cs.zIndex, 10) || 0) > zTop) return 'cover'; }
+  return '';
+}
+function uiGuard(e) {
+  if (!e.isTrusted) return;
+  if ((e.type === 'keydown' || e.type === 'keyup') && e.key !== 'Enter' && e.key !== ' ') return;
+  const t = e.target && e.target.closest ? e.target.closest(UI_SEL) : null; if (!t) return;
+  const why = uiNotReady(t); if (!why) return;
+  e.preventDefault(); e.stopImmediatePropagation(); UI_BLOCK.n++; UI_BLOCK.last = { id: t.id || t.textContent.slice(0, 12), why, type: e.type };
+}
+for (const ty of ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick', 'keydown', 'keyup']) addEventListener(ty, uiGuard, { capture: true, passive: false });
+window.__ui = { notReady: uiNotReady, block: UI_BLOCK };
 window.__runeOK = true;
 let swReg = () => {};   // 註冊 Service Worker（只做一次）
 if (!new URLSearchParams(location.search).has('sim')) setTimeout(() => prepDetector().then(() => swReg(), () => swReg()), 300);   // 背景先載入辨識器
