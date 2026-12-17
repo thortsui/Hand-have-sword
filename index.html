@@ -156,6 +156,31 @@ body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset
 @keyframes tLate{from{opacity:0}to{opacity:1}}
 #title.late #tStart,#title.late #tNet,#title.late #tCoop{animation:tLate .8s ease-out,tFloat 3.2s ease-in-out infinite}
 .uiwait,.uiwait *{pointer-events:none!important}   /* V0.3.22 UI 就緒閘門：程式控制的「還不能按」（見 uiGuard） */
+/* 存檔：有劇情存檔時「開始遊戲」改「繼續遊戲」，正下方一顆較小、半透明的「重新開始」（半透明用顏色的 alpha，不用 opacity：uiGuard 會把 opacity < 0.9 當成還在淡入） */
+#tBtns #tMsg{order:0}#tBtns button{order:3}#tBtns #tStart{order:1}#tBtns #tRestart{order:2}
+#tBtns #tRestart{width:58%;min-height:44px;font-size:14px;letter-spacing:.08em;background:rgba(20,16,12,.38);color:rgba(240,228,200,.72);border-color:rgba(200,168,96,.35);box-shadow:none;margin-top:-4px}
+#tBtns #tRestart.ask{background:rgba(120,40,24,.55);color:#ffe2d0;border-color:rgba(255,150,120,.7)}
+#title.btns #tBtns #tRestart{transition-delay:.26s;animation-delay:-1.4s}
+#title.early #tRestart{display:none}#title.late #tRestart{animation:tLate .8s ease-out,tFloat 3.2s ease-in-out infinite}
+#tBtns #tRestart[hidden]{display:none}
+@media (max-height:520px){#tBtns #tRestart{grid-column:1/3;width:40%;margin-top:0}}
+/* 暫停：右上角「｜｜」（遊戲中都有；連機時按下只提示連線中無法暫停）＋畫面中間「遊戲已經暫停」＋繼續 （z-index 25／26：要蓋過「準備法術特效」遮罩 #warmBox 的 20，不然暫停框被它蓋住、繼續按不到） */
+#pauseBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:26;width:44px;min-height:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(14,12,10,.72)}
+#pauseBtn[hidden]{display:none}
+#pauseBtn,#pauseBox{touch-action:manipulation}   /* 手機連點兩下不會被當成放大手勢（第二下才不會被吃掉） */
+#pauseBtn svg{width:20px;height:20px}
+#pauseBox{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(8,6,4,.55);animation:pzIn .18s ease-out}
+#pauseBox[hidden]{display:none}
+#pauseBox .pzIn{display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 28px;background:rgba(16,13,10,.92);border:1px solid rgba(200,168,96,.6);border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#pauseBox h2{margin:0;font-family:var(--ft-title);font-weight:700;color:var(--gold);font-size:26px;letter-spacing:.24em;text-indent:.24em;text-shadow:0 1px 2px #000}
+#pauseBox button{min-width:160px}
+@keyframes pzIn{from{opacity:0}to{opacity:1}}
+/* 右上角讓出暫停鈕的位置（44px＋間隔）：怪物模式的按鈕列、鏡頭模式的版本號／技能速查表、劇情的「跳過這段」 */
+body.pzable.monster #phoneCtl{right:calc(60px + env(safe-area-inset-right));max-width:calc(100vw - min(46vw,230px) - 80px)}
+body.pzable:not(.monster) #ver{right:calc(60px + env(safe-area-inset-right))}
+body.pzable #skMini{top:calc(58px + env(safe-area-inset-top))}
+body.pzable #stSkip,body.pzable #stSkipHalf{right:calc(60px + env(safe-area-inset-right))}
+body.pzable #tut{top:calc(60px + env(safe-area-inset-top))}
 /* V0.3.10 畫質（模型面數）：開始畫面左下角＋設定分頁，同一套元件（qualUI） */
 #tQual{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(2px + env(safe-area-inset-bottom));pointer-events:auto;z-index:3;transition:opacity .7s}
 #title:not(.btns) #tQual{opacity:0;pointer-events:none}
@@ -362,7 +387,7 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tNet">連線模式</button><button id="tCoop">其他模式</button><button id="tCam">鏡頭模式</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tNet">連線模式</button><button id="tCoop">其他模式</button><button id="tCam">鏡頭模式</button><button id="tSet" class="sub">設定</button><button id="tRestart" type="button" hidden>重新開始</button></div><div id="tQual" class="qual" hidden></div></div>
 <div id="qPick" hidden role="dialog" aria-modal="true" aria-labelledby="qpH">
   <div class="qpBox">
     <div class="qpHead">
@@ -405,6 +430,8 @@ body.monster.ar #ver:not(.new){display:none}
 <div id="tFade"></div>
 <div id="phoneHud" hidden></div>
 <div id="toast" hidden></div>
+<button id="pauseBtn" type="button" hidden aria-label="暫停" title="暫停"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="4.5" height="16" rx="1"/><rect x="14.5" y="4" width="4.5" height="16" rx="1"/></svg></button>
+<div id="pauseBox" hidden role="dialog" aria-modal="true" aria-labelledby="pauseH"><div class="pzIn"><h2 id="pauseH">遊戲已經暫停</h2><button id="pauseGo" type="button" class="primary">繼續</button></div></div>
 <div id="vrStick" hidden><i></i></div>
 <div id="monHud" hidden></div>
 <div id="bossBar" hidden><div class="nm"><span id="bossNm"></span><span class="wk" id="bossWk"></span></div><div class="bar"><i class="lag" id="bossLag"></i><i class="cur" id="bossCur"></i></div></div>
@@ -5737,7 +5764,7 @@ function detectPhone() {
 //   要比手勢才能前進的框不停：新手教學框（做火球、丟出去）、劇情任務提示（比訣、丟球、拔劍、連印）、回溯時鐘（比讚轉半圈）、往下看魔法書的提醒
 const DETP = { on: false, t: 0, n: 0 };
 function detPause() {
-  const on = WARM.on || (STORY.on && (!ST_UI.say.hidden || !ST_UI.end.hidden)) || !$('monOver').hidden || !$('skills').hidden;
+  const on = PAUSE.on || WARM.on || (STORY.on && (!ST_UI.say.hidden || !ST_UI.end.hidden)) || !$('monOver').hidden || !$('skills').hidden;
   if (on !== DETP.on) { DETP.on = on; DETP.n++;
     if (on) WK.res = null;   // 停之前送出去的那一張回來也不用（恢復時已經是舊畫面）
     else if (WK.onT) { WK.onT = performance.now(); WK.n = 0; }   // Worker 正在量每秒辨識幾次：停掉的這段不算，恢復後重新量（不然會被當成 Worker 太慢、改回主執行緒）
@@ -5974,6 +6001,31 @@ addEventListener('keydown', e => {
   else if (mode === 'phone') $('endBtn').click();
 });
 $('endBtn').onclick = () => { const co = COOP.on; stopCam(); video.hidden = true; toast(''); toPreview(); if (co) coopQuit(true); };
+// ---------- 暫停（使用者：「所有模式之中增加暫停，放在右上角，就一個暫停的圖案｜｜，按下去後會暫停，並且中間會顯示遊戲已經暫停」）----------
+//   遊戲中（mode === 'phone'：鏡頭模式、劇情、森林／VR／AR、練習版、御劍，之後的 Boss 也走這裡）右上角固定一顆「｜｜」；原本右上角的東西（怪物模式的按鈕列、版本號、技能速查表、跳過這段）往左／往下讓位（CSS body.pzable）。
+//   暫停時：主迴圈整個不推進（遊戲時間、怪物、特效、劇情、手勢施法都停，畫面停在最後一格），MediaPipe 手部辨識停掉（detPause，省電），音效 AudioContext 暫停；
+//   畫面中間「遊戲已經暫停」＋「繼續」，再按「｜｜」或「繼續」就恢復。切到背景（visibilitychange hidden）自動暫停（回來要自己按繼續）。
+//   連機：大家共用同一場戰鬥（房主權威），只停自己的畫面不合理 → 按下只提示「連線中無法暫停」，切背景也不自動暫停。頭盔 WebXR（mode 'xr'）看不到網頁按鈕，不顯示。
+const PAUSE = { on: false, gt: 0, n: 0, why: '' };
+function pauseSet(on, why = '') {
+  on = !!on; if (on === PAUSE.on) return PAUSE.on;
+  if (on && mode !== 'phone') return false;
+  if (on && COOP.on) { toast('連線中無法暫停（大家共用同一場戰鬥）', 2200); return false; }
+  PAUSE.on = on; PAUSE.n++; PAUSE.why = on ? why : '';
+  $('pauseBox').hidden = !on; const b = $('pauseBtn'); b.setAttribute('aria-label', on ? '繼續' : '暫停'); b.title = on ? '繼續' : '暫停'; document.body.classList.toggle('paused', on);
+  try { if (actx) { if (on) actx.suspend(); else actx.resume(); } } catch (e) {}
+  if (!on) { lastDet = performance.now() / 1000; VR.keys = {}; VR.jx = VR.jy = 0; }   // 恢復：辨識的時間差、按著的鍵重新算（不會一恢復就跳一大步）
+  return PAUSE.on;
+}
+$('pauseBtn').onclick = () => pauseSet(!PAUSE.on, 'btn');
+$('pauseGo').onclick = () => pauseSet(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'phone' && !COOP.on) pauseSet(true, 'hidden'); });
+function pauseUi() {   // 每格：遊戲中才有暫停鈕（技能表／結算／劇情結局／選畫質這些全螢幕畫面開著時不顯示）；離開遊戲就自動解除暫停
+  const want = mode === 'phone' && $('skills').hidden && $('monOver').hidden && ST_UI.end.hidden && $('qPick').hidden, b = $('pauseBtn');
+  if (b.hidden === want) { b.hidden = !want; document.body.classList.toggle('pzable', want); }
+  if (PAUSE.on && mode !== 'phone') pauseSet(false);
+}
+window.__pause = { set: pauseSet, coopTest: () => { const was = COOP.on; COOP.on = true; $('pauseBtn').click(); const r = { on: PAUSE.on, toast: $('toast').textContent }; COOP.on = was; return r; }, get: () => ({ on: PAUSE.on, gt: +PAUSE.gt.toFixed(3), n: PAUSE.n, why: PAUSE.why, btn: !$('pauseBtn').hidden, box: !$('pauseBox').hidden, mode, coop: COOP.on, det: DETP.on, actx: actx ? actx.state : '' }) };
 
 // ---------- 御劍模式（V0.1.22，使用者要求）----------
 // 比劍指停 0.25 秒 → 食指、中指指尖前方浮出一把飛劍（跟著手指的方向）。
@@ -8173,7 +8225,7 @@ function fxWarmStart(force) {
   fxWarmShow(WARM.sync); if (!WARM.sync) setTimeout(fxWarmPump, 0);
 }
 // 預演不綁在主迴圈的每一格上（鏡頭辨識忙的時候一格要一百多毫秒，每格只做一小段會拖很久）：自己用計時器一段接一段跑，每段最多 WARM.slice 毫秒（130：實測每段之間主迴圈自己那一格要 80 毫秒左右，段太短的話大半時間都在等）就把執行緒讓出來
-function fxWarmPump() { if (!WARM.on || WARM.sync) return; fxWarmTick(WARM.slice); if (WARM.on) setTimeout(fxWarmPump, WARM.idle ? 12 : 0); }
+function fxWarmPump() { if (!WARM.on || WARM.sync) return; if (PAUSE.on) { setTimeout(fxWarmPump, 150); return; }   /* 暫停：預熱（會生預演怪物、收尾時還原怪物狀態）也停 */ fxWarmTick(WARM.slice); if (WARM.on) setTimeout(fxWarmPump, WARM.idle ? 12 : 0); }
 // 掃場景：新出現的物件（或材質被改過要重編的）排進待編清單。平常只看這一步剛被 add 的；每隔幾步才整個場景掃一次（抓材質後來才被改的）
 const MAT_OBC0 = THREE.Material.prototype.onBeforeCompile;
 function fxWarmScan(full) {
@@ -8578,7 +8630,7 @@ async function stLoad() {
   if (!STORY.avMod) STORY.avMod = COOP.avMod || AVMOD || await import('./fx3d/avatar.js?v=' + APP_VER);
   if (!STORY.charMod) try { STORY.charMod = CHARS_ON ? await import('./fx3d/chars.js?v=' + APP_VER) : {}; } catch (e) { console.warn('chars', e); STORY.charMod = {}; }   // V0.3.2 寫實人物（載不到就用舊人形）；V0.3.3 預設關（CHARS_ON）
 }
-async function storyStart() {
+async function storyStart(resume) {   // resume：劇情存檔（stSaveGet()）＝從存檔點繼續；沒給＝從頭
   if (!MON.vr || !VR.scene) return;
   NEWBIE.on = false; newbieBox.hidden = true; MON.breakT = 1e9; MON.queue.length = 0; monClear();
   toast('劇情載入中…', 8000);
@@ -8590,7 +8642,9 @@ async function storyStart() {
   STORY.gate = STORY.mod.buildGate({ mobile: LOWFX, createAvatar: ca, z: WALL_Z, loadChar: STORY.charMod.loadChar, detail: QLV });   // 2026-12-14：畫質傳進去（低＝程式物件不貼貼圖、雜草最少） STORY.gate.root.visible = false; VR.scene.add(STORY.gate.root);
   Object.assign(STORY, { on: true, steps: storySteps(), rew: 0, age: 24, fake: null, third: null, lock: null, clock: null, bt: 0, meStage: '' });
   document.body.classList.add('story'); ST_UI.skip.hidden = false; stAgeHands(); VR.lim = 400;
-  if (!BOOK.g) bookBuild(); stGo(0);
+  if (!BOOK.g) bookBuild(); STORY.dead = false;
+  if (resume && stRestore(resume)) return;
+  stGo(0);
 }
 function storyClear() {   // 拆掉劇情的東西（不改 STORY.on）
   const T = STORY.town, Gt = STORY.gate; if (T) T.dispose(); if (Gt) Gt.dispose(); STORY.town = STORY.gate = null;
@@ -8624,8 +8678,58 @@ function stGo(i) {
   else if (K === 'epi') stEpi();
   else if (K === 'leave') { const me = STORY.me; if (me) { const p = me.obj.position; STORY.leave = { t: 0, x: p.x, z: p.z }; } }
   else if (K === 'end') stEnd();
+  stSave();   // 存檔點：每走一步就存（stSave 自己會跳過死亡中、結局）
 }
 const stNext = () => stGo(STORY.i + 1);
+// ---------- 劇情存檔（使用者：「會儲存玩家故事模式的進度，如果玩家還活著，即使劃掉 App 或網頁，進度也會保留，下次的開始遊戲會變成繼續遊戲」）----------
+//   存在 localStorage 'runeStorySave'：{ v: 1, sig, i, rew, age, t }。劇情的狀態（場景、時間、色調、冰牆、守衛、門口的音樂盒、回溯次數＝年紀＝手的樣子）都由「走到第幾步」＋回溯次數決定，
+//   所以只存步驟編號＋回溯次數＋年紀；還原時往回找最近的「存檔點」（章節標題、換場景、城門、森林防守開始、第五幕開始），把它之前留下來的場景狀態重放一次，再從存檔點開始。
+//   什麼時候存：每走一步（stGo：換場景、任務完成、拿到東西、戰鬥結束都會走到下一步）、每 10 秒、切到背景（visibilitychange）／關掉網頁（pagehide）。
+//   版本欄位 v 或劇本簽名 sig（每一步的種類串起來）對不上＝讀不懂 → 忽略（當作沒有存檔）。
+//   死亡（第四幕防線失守）→ 清掉存檔；用時間逆轉回溯成功（又活過來）→ 從「森林防守開始」重新存（回溯次數＋1）。看完結局（完）→ 清掉。
+const ST_SAVE_KEY = 'runeStorySave', ST_ANCHOR = new Set(['title', 'scene', 'gate', 'battle', 'back']);
+const stSig = () => storySteps().map(s => s.k[0] + (s.s || s.f || s.fx || '')).join('');
+let ST_SIG = null;
+function stSave() {
+  if (!STORY.on || STORY.dead || !STORY.steps.length) return;
+  const s = STORY.steps[STORY.i]; if (!s || s.k === 'end') return;
+  try { localStorage.setItem(ST_SAVE_KEY, JSON.stringify({ v: 1, sig: ST_SIG || (ST_SIG = stSig()), i: STORY.i, rew: STORY.rew, age: STORY.age, t: Date.now() })); } catch (e) {}
+}
+function stSaveClear() { try { localStorage.removeItem(ST_SAVE_KEY); } catch (e) {} }
+function stSaveGet() {
+  try { const o = JSON.parse(localStorage.getItem(ST_SAVE_KEY) || 'null');
+    if (!o || o.v !== 1 || o.sig !== (ST_SIG || (ST_SIG = stSig())) || !Number.isInteger(o.i) || o.i < 0 || !Number.isInteger(o.rew) || o.rew < 0 || typeof o.age !== 'number') return null;
+    return o;
+  } catch (e) { return null; }
+}
+function stRestore(sv) {   // 從存檔點開始（STORY.steps 已經是新的劇本、場景已建好）
+  const S = STORY.steps; let a = Math.min(sv.i, S.length - 1); while (a > 0 && !ST_ANCHOR.has(S[a].k)) a--;
+  STORY.rew = sv.rew; STORY.age = sv.age; stAgeHands();
+  if (a <= 0) return false;
+  const E = STORY.town, Gt = STORY.gate; let env = 'town', time = 'day', grade = '', view = null, guard = false, ice = false;
+  for (let j = 0; j < a; j++) { const s = S[j];   // 存檔點之前留下來的場景狀態
+    if (s.k === 'scene') { if (s.env) env = s.env; if (s.time) time = s.time; if ('grade' in s) grade = s.grade; view = E && E.spots[s.s]; }
+    else if (s.k === 'gate') { env = 'forest'; grade = 'dusk'; guard = true; view = { x: 0, z: 0, yaw: 0, pitch: -0.05 }; }
+    else if (s.k === 'chain') { ice = true; view = { x: 0, z: -2.5, yaw: Math.PI, pitch: 0.05 }; }
+    else if (s.k === 'draw' && s.turn) view = { x: 0, z: 0, yaw: 0, pitch: -0.12 };
+    else if (s.k === 'battle') { guard = false; view = { x: 0, z: 0, yaw: 0, pitch: -0.12 }; }
+    else if (s.k === 'clock' || s.k === 'shatter') grade = '';
+    else if (s.k === 'fx' && E) E.fx(s.f);   // 門口的音樂盒
+  }
+  stEnv(env); if (E) E.setTime(time); stGrade(grade); if (view) stView(view);
+  if (Gt) { if (ice) Gt.ice.set(); if (Gt.guard) Gt.guard.obj.visible = guard; }
+  stGo(a); return true;
+}
+setInterval(stSave, 10000);
+window.__save = {   // 測試用（tests/save-pause-test.js）：讀存檔、看劇情狀態、跳步驟、模擬倒下／回溯
+  get: stSaveGet, raw: () => { try { return localStorage.getItem(ST_SAVE_KEY); } catch (e) { return null; } }, save: stSave, clear: stSaveClear,
+  story: () => ({ on: STORY.on, i: STORY.i, k: STORY.steps[STORY.i] && STORY.steps[STORY.i].k, s: STORY.steps[STORY.i] && STORY.steps[STORY.i].s, rew: STORY.rew, age: STORY.age, env: STORY.env, dead: !!STORY.dead, t: +STORY.t.toFixed(2), bt: +STORY.bt.toFixed(2), clock: !!STORY.clock, ice: STORY.gate ? STORY.gate.root.visible : null, steps: STORY.steps.map(x => x.k + (x.s ? ':' + x.s : '')) }),
+  spawn: (t = 'slime') => { try { monSpawn(t); } catch (e) { console.warn('測試生怪', e); } return MON.list.length; },
+  go: i => stGo(i), set: o => { Object.assign(STORY, o); stAgeHands(); }, die: () => monOver(), fake: f => { STORY.fake = f; },
+  mon: () => ({ n: MON.list.length, breakT: +MON.breakT.toFixed(3), hp: MON.hp, pos: MON.list.map(m => m.w ? [+m.w.x.toFixed(3), +m.w.z.toFixed(3)] : [+m.x.toFixed(4), +m.y.toFixed(4)]) }),
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) stSave(); });
+addEventListener('pagehide', stSave);
 function stFlash(col) { const f = ST_UI.fade; f.style.transition = 'none'; f.style.background = col; f.style.opacity = 1; void f.offsetWidth; f.style.transition = 'opacity .9s'; f.style.opacity = 0; }
 function stGrade(g) { $('c').style.filter = { mem: 'brightness(1.06) saturate(.85) sepia(.12)', night: 'contrast(1.15) saturate(1.25)', gray: 'grayscale(1) contrast(1.35)', dusk: 'saturate(1.1)', blue: 'saturate(.9)' }[g] || ''; ST_UI.vig.className = g === 'gray' ? '' : g; }
 function stEnv(e) {
@@ -8710,7 +8814,8 @@ function stBattle() {
 }
 function storyDie() {   // monOver 時呼叫：防線失守 → 回溯
   MON.breakT = 1e9; MON.queue.length = 0; monClear(); document.body.classList.remove('stfight');
-  stClockStart(() => { STORY.rew++; STORY.age = 27 + 3 * STORY.rew; stAgeHands(); stBattle(); }, false);
+  STORY.dead = true; stSaveClear();   // 死亡＝存檔清掉（還沒回溯就關掉遊戲 → 下次從頭）
+  stClockStart(() => { STORY.dead = false; STORY.rew++; STORY.age = 27 + 3 * STORY.rew; stAgeHands(); stBattle(); stSave(); }, false);   // 回溯成功＝又活過來：從森林防守開始重新存
 }
 function stBattleTick(dt) {
   STORY.bt += dt; const left = Math.max(0, STORY.LIMIT - STORY.bt), m = Math.floor(left / 60), s2 = Math.floor(left % 60);
@@ -8731,11 +8836,12 @@ function stEnd() {
   const e = ST_UI.end, S = stStage(STORY.rew), age = 27 + 3 * STORY.rew;
   e.innerHTML = `<h1>完</h1><p>${S === 'A' ? '一次通關——你在同一個黃昏裡，沒有失去任何東西。' : `回溯 ${STORY.rew} 次。你在同一個黃昏裡老了 ${3 * STORY.rew} 歲。`}<br>出城時 24 歲，回城時 ${age} 歲。</p>
     <p style="opacity:.7;font-size:14px">結局 ${S}：${{ A: '紀念日', B: '歲月風霜的父親', C: '兩鬢斑白的老將', D: '滿頭白髮的老人' }[S]}</p><div class="row"><button id="stAgain">再看一次</button><button id="stQuit" class="sub">回主選單</button></div>`;
-  e.hidden = false; ST_UI.skip.hidden = true; ST_UI.skipHalf.hidden = true; ST_UI.say.hidden = true;
+  e.hidden = false; ST_UI.skip.hidden = true; ST_UI.skipHalf.hidden = true; ST_UI.say.hidden = true; stSaveClear();   // 看完結局：存檔清掉（下次開始遊戲從頭）
   $('stAgain').onclick = () => { e.hidden = true; storyStart(); }; $('stQuit').onclick = () => { e.hidden = true; $('endBtn').click(); };
 }
 function stBlip() { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = 'square'; o.frequency.value = 880; g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.04); }
 function stClick() {
+  if (PAUSE.on) return;   // 暫停中點畫面／按空白鍵不推進劇情
   if (!STORY.on || !ST_UI.end.hidden) return; const s = STORY.steps[STORY.i]; if (!s) return;
   if (STORY.clock) { if (STORY.clock.ph === 'spin') STORY.clock.t = 99; return; }   // 回溯：比讚逆時針轉一定要比到才算（不能點掉）；指針逆轉的動畫可以點掉
   const K = s.k;
@@ -8826,7 +8932,7 @@ function storyTick(dt) {
   else if (s.k === 'leave') { if (STORY.t > 0.3) stNext(); }
   else if (s.k === 'epi') { if (STORY.t > 1.2) stNext(); }
 }
-$('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStart(); stLoad().catch(() => {}); /* 載入加速：劇情場景的程式一按下去就先抓（以前等鏡頭、辨識器都好了才開始抓） */ STORY.want = true; try { await startCamMode(true, true, true); } finally { STORY.want = false; } if (MON.on && MON.vr) storyStart(); };
+$('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStart(); stLoad().catch(() => {}); /* 載入加速：劇情場景的程式一按下去就先抓（以前等鏡頭、辨識器都好了才開始抓） */ STORY.want = true; try { await startCamMode(true, true, true); } finally { STORY.want = false; } if (MON.on && MON.vr) storyStart(stSaveGet()); };   // 其他模式選單的劇情模式：有存檔也接著玩（重新開始在開場）
 function monSetup(on) {
   if (on && PRACTICE.kind !== 'sandbox') SANDBOX.on = false;   // V0.3.20：只有練習版才是練習版（保險）
   if (!on) storyStop();
@@ -9291,6 +9397,13 @@ function preview(t, full) {
 let last = 0;
 renderer.setAnimationLoop(ms => {
   const t = ms / 1000, dt = Math.min(0.05, Math.max(0, t - last)); last = t;
+  pauseUi();
+  if (PAUSE.on && mode === 'phone') {   // 暫停：什麼都不推進，只把最後一格再畫一次（手機轉向、縮放視窗時畫面才不會空掉）；辨識停著
+    detPause();
+    if (MON.vr) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }
+    else { const cf = camFit(); renderer.render(scene, monCam()); camFitUndo(cf); }
+    return;
+  }
   if (TITLE) { const an = TITLE.anime > 0; if (an !== canvas.classList.contains('anime')) canvas.classList.toggle('anime', an); if (TITLE.anime) TITLE.anime--; }   // 開場動漫風濾鏡：這一格有畫開場才開
   if (mode === 'xr') {
     perfTick(dt);   // 頭盔模式也要自動降級（以前沒呼叫；XR 裡只調特效量 FXQ，不動解析度）
@@ -9314,6 +9427,7 @@ renderer.setAnimationLoop(ms => {
 ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : ''}握 ${r.m.fistE} 劍 ${r.m.swordE} 伸直 ${r.m.reach.join('/')} 第二節 ${r.m.pips.join('/')}° 夾角 ${r.m.par}° 指距 ${r.m.gap}` : '—') + (C[i].Z ? ` 距離 ${Math.round(C[i].Z * 100)}cm` : ''); }).join('');
       if ($('phoneHud').textContent !== tx) $('phoneHud').textContent = tx;
     }
+    PAUSE.gt += dt;   // 遊戲時間（暫停時不走；測試用）
     if (MON.vr) vrTick(dt);
     updateHum(); if (WARM.on) fxWarmTick(); else perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
     fxWarmBg();   // 預熱的背景部分：遮罩收掉後還在編的著色器，編好就在這一格 render 之前畫掉（畫面上看不到）
@@ -10714,6 +10828,15 @@ function coopSwordTouch(y) {
     TITLE.test = false; $('panel').hidden = true; $('panelBack').hidden = true; tEl.hidden = false; tEl.classList.remove('go'); TITLE.on = true; TITLE.busy = false;
     if (TITLE.api) TITLE.api.reset(); else if (!TITLE.loading) titleInit(); tFade.style.opacity = 0;
     if (TITLE.shown) tEl.classList.add('show', 'btns');
+    titleSaveUI();
+  };
+  // 存檔：有劇情存檔 →「開始遊戲」改「繼續遊戲」，正下方出現較小、半透明的「重新開始」（按一次變「確定重新開始？」，3 秒內再按一次才清存檔從頭開始）
+  function titleSaveUI() { const has = !!stSaveGet(), r = $('tRestart'); $('tStart').textContent = has ? '繼續遊戲' : '開始遊戲'; r.hidden = !has; r.classList.remove('ask'); r.textContent = '重新開始'; clearTimeout(r._t); }
+  window.titleSaveUI = titleSaveUI; titleSaveUI();
+  $('tRestart').onclick = () => {
+    const r = $('tRestart'); if (TITLE.busy || camStarting) return;
+    if (!r.classList.contains('ask')) { r.classList.add('ask'); r.textContent = '確定重新開始？再按一次'; clearTimeout(r._t); r._t = setTimeout(() => { r.classList.remove('ask'); r.textContent = '重新開始'; }, 3000); return; }
+    stSaveClear(); titleSaveUI(); $('tStart').onclick();   // 清掉存檔、從頭開始（跟按開始遊戲一樣）
   };
   window.titleFrame = dt => {
     const A = TITLE.api; A.update(dt, innerWidth / innerHeight);
@@ -10749,6 +10872,7 @@ function coopSwordTouch(y) {
   $('tStart').onclick = async () => {
     if (TITLE.busy || camStarting) return; TITLE.busy = true; $('tMsg').textContent = ''; tEl.classList.add('go'); initAudio();
     try { localStorage.setItem('runeLastMode', 'storyBtn'); } catch (e) {}
+    const resume = stSaveGet();   // 繼續遊戲：從存檔點接著玩（沒有存檔＝從頭）
     VR.arPass = false; if (GYRO.want) gyroStart(); stLoad().catch(() => {});
     let walkDone; TITLE.wait = TITLE.api ? new Promise(r => { walkDone = r; TITLE.api.start(r); }) : null;
     STORY.want = true; msg('');
@@ -10757,7 +10881,7 @@ function coopSwordTouch(y) {
     if (MON.on && MON.vr) {
       TITLE.on = false; tEl.hidden = true;
       try { TITLE.api.dispose(); TITLE.town.dispose(); } catch (e) {} TITLE.api = TITLE.town = null;   // 手機記憶體：開場的街道拆掉，劇情自己再建一條（回選單時重建）
-      storyStart();
+      storyStart(resume);
       tFade.style.transition = 'opacity .6s'; requestAnimationFrame(() => { tFade.style.opacity = 0; setTimeout(() => { tFade.style.transition = ''; }, 700); });
     } else {   // 失敗（鏡頭權限等）：留在開場，訊息顯示在按鈕上方
       $('tMsg').textContent = $('msg').textContent || '無法啟動，請再試一次。'; titleShow();

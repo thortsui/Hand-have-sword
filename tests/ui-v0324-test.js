@@ -29,7 +29,7 @@ async function runTitle(kind) {
   if (!(await p.evaluate(() => document.getElementById('qPick').hidden))) { await p.evaluate(() => document.getElementById('qpSkip').click()); await p.waitForTimeout(300); }
   await p.waitForFunction(() => !document.getElementById('title').classList.contains('early') && !window.__ui.notReady(document.getElementById('tNet')), null, { timeout: 120000, polling: 100 }).catch(() => {});
   await p.waitForTimeout(800);
-  const order = await p.evaluate(() => [...document.querySelectorAll('#tBtns button')].map(x => x.id + ':' + x.textContent));
+  const order = await p.evaluate(() => [...document.querySelectorAll('#tBtns button:not([hidden])')].map(x => x.id + ':' + x.textContent));
   ok('開場按鈕：開始遊戲｜連線模式｜其他模式｜鏡頭模式｜設定', order.join() === 'tStart:開始遊戲,tNet:連線模式,tCoop:其他模式,tCam:鏡頭模式,tSet:設定', order);
   const lay = await p.evaluate(() => { const ids = ['tStart', 'tNet', 'tCoop', 'tCam', 'tSet'], R = ids.map(i => document.getElementById(i).getBoundingClientRect()), h1 = document.querySelector('#title h1').getBoundingClientRect(), q = document.getElementById('tQual'), qr = q && !q.hidden ? q.getBoundingClientRect() : null;
     const inside = R.every(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.width > 0);
