@@ -1646,6 +1646,7 @@
   - 測試（DGX）：新的 `tests/forest-practice-test.js` 47／0（一般森林生成距離 200 次 33.78～41.24 公尺、平均 37.7；石像／騎士／骷髏一步位移＝改前 0.5 倍；蜥蜴 14 公尺走、13 公尺停；練習版 8 秒 0 隻；19 隻全部召喚成功 0 錯誤；腳下 2.14／近 4／中 10／遠 20／原位 38.3 公尺；移動關位置完全不變、會轉向；無敵打 250 不死並浮數字；清除全部；設定重新整理後保留；390×844、360×640、844×390、1280×800 版面不擋畫面；console 錯誤 0）。截圖與總覽 `docs/experiments/v0320_forest_practice/overview.jpg`。回歸：qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 24／0、dual-twohand 123／0、fx-anchor 1380 項（通過 1340、超標 0、略過 40）、reg-v0314/t.js（Chromium＋WebKit）28／28、title-rename 40／0。
   - 上版：版本號改 V0.3.20（APP_VER、#ver、importmap 全部 `?v=`）。`app/package.json` version 和 iPhone 的 MARKETING_VERSION 沒動。
   - 要注意：實機（iPhone、Android、Quest）沒測；練習版的按鈕位置在真手機的瀏海／安全區域下要再看一次。
+  - 連結確認：上版 commit ea83118，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ HTTP 200、APP_VER＝V0.3.20、頁面裡有「森林模式（練習版）」按鈕（#prSandbox）。
 - 2026-12-16 版本 V0.3.19：遊戲改名「手出法隨」（和「口出法隨」雙關），原名《符文劍》；GitHub 倉庫名稱與網址不變（Hand-have-sword）。
   - 遊戲：`index.html` 的 `<title>`、加入主畫面名稱、開場標題、主選單標題改成「手出法隨」；四個字比三個字寬，兩個標題加 `white-space:nowrap`。劇情裡的「符文劍」是那把劍的名字（劇情台詞、魔法書「符文劍技篇」、拔劍提示），使用者決定保留。
   - 網站：`manifest.webmanifest`（name、short_name）、`privacy.html`、`models.html`、`experiments.html`（改 `tools/gen_experiments_page.py` 後重產）、README 標題與介紹、`docs/VERSIONS.md`／`docs/REQUESTS.md` 標題。`sw.js` 只有註解提到舊名，沒動（快取名稱不變，玩家快取不會失效）。
