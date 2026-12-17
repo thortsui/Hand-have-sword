@@ -1,0 +1,639 @@
+{
+ "cfg": {
+  "舊": {
+   "R": 0.156,
+   "TAU": 0.3,
+   "vmin": 0.52,
+   "swing": [
+    {
+     "dir": "往右",
+     "n": 3,
+     "sec": 0.1,
+     "v": 1.646,
+     "dist": 0.165,
+     "thrown": true,
+     "thrAt": 3,
+     "lost": 0,
+     "tR": 0.18439536448190955
+    },
+    {
+     "dir": "往右",
+     "n": 6,
+     "sec": 0.2,
+     "v": 1.091,
+     "dist": 0.218,
+     "thrown": true,
+     "thrAt": 6,
+     "lost": 0,
+     "tR": 0.1807785605571658
+    },
+    {
+     "dir": "往右",
+     "n": 10,
+     "sec": 0.33,
+     "v": 0.627,
+     "dist": 0.209,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1798901190177481
+    },
+    {
+     "dir": "往右",
+     "n": 15,
+     "sec": 0.5,
+     "v": 0.422,
+     "dist": 0.211,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1800147635596205
+    },
+    {
+     "dir": "往右",
+     "n": 20,
+     "sec": 0.67,
+     "v": 0.311,
+     "dist": 0.207,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1799809521446579
+    },
+    {
+     "dir": "往右",
+     "n": 30,
+     "sec": 1,
+     "v": 0.207,
+     "dist": 0.207,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.17991195290929848
+    },
+    {
+     "dir": "往右",
+     "n": 45,
+     "sec": 1.5,
+     "v": 0.135,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.17998128291647927
+    },
+    {
+     "dir": "往右",
+     "n": 60,
+     "sec": 2,
+     "v": 0.101,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.18016300458567105
+    },
+    {
+     "dir": "往右",
+     "n": 90,
+     "sec": 3,
+     "v": 0.068,
+     "dist": 0.203,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1801867768230751
+    },
+    {
+     "dir": "往左上",
+     "n": 3,
+     "sec": 0.1,
+     "v": 3.051,
+     "dist": 0.203,
+     "thrown": true,
+     "thrAt": 3,
+     "lost": 1,
+     "tR": 0.18376357128588458
+    },
+    {
+     "dir": "往左上",
+     "n": 6,
+     "sec": 0.2,
+     "v": 1.134,
+     "dist": 0.227,
+     "thrown": true,
+     "thrAt": 6,
+     "lost": 0,
+     "tR": 0.1815239046337857
+    },
+    {
+     "dir": "往左上",
+     "n": 10,
+     "sec": 0.33,
+     "v": 0.628,
+     "dist": 0.209,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1815024689617591
+    },
+    {
+     "dir": "往左上",
+     "n": 15,
+     "sec": 0.5,
+     "v": 0.417,
+     "dist": 0.208,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.18071054464380754
+    },
+    {
+     "dir": "往左上",
+     "n": 20,
+     "sec": 0.67,
+     "v": 0.311,
+     "dist": 0.207,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.18047633626896115
+    },
+    {
+     "dir": "往左上",
+     "n": 30,
+     "sec": 1,
+     "v": 0.204,
+     "dist": 0.204,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1806004544954877
+    },
+    {
+     "dir": "往左上",
+     "n": 45,
+     "sec": 1.5,
+     "v": 0.135,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.18102799093177277
+    },
+    {
+     "dir": "往左上",
+     "n": 60,
+     "sec": 2,
+     "v": 0.101,
+     "dist": 0.201,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1813478634415199
+    },
+    {
+     "dir": "往左上",
+     "n": 90,
+     "sec": 3,
+     "v": 0.067,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.18128478825860372
+    }
+   ],
+   "jitter": [
+    {
+     "A": 0.01,
+     "f": 2,
+     "thrown": false,
+     "maxTU": 0.07
+    },
+    {
+     "A": 0.01,
+     "f": 3,
+     "thrown": false,
+     "maxTU": 0.07
+    },
+    {
+     "A": 0.02,
+     "f": 2,
+     "thrown": false,
+     "maxTU": 0.15
+    },
+    {
+     "A": 0.02,
+     "f": 3,
+     "thrown": false,
+     "maxTU": 0.14
+    },
+    {
+     "A": 0.03,
+     "f": 2,
+     "thrown": false,
+     "maxTU": 0.22
+    },
+    {
+     "A": 0.03,
+     "f": 3,
+     "thrown": false,
+     "maxTU": 0.21
+    }
+   ],
+   "gesture": [
+    {
+     "g": "fist",
+     "rep": 0,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.09
+    },
+    {
+     "g": "fist",
+     "rep": 1,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.09
+    },
+    {
+     "g": "fist",
+     "rep": 2,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.1
+    },
+    {
+     "g": "point",
+     "rep": 0,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.09
+    },
+    {
+     "g": "point",
+     "rep": 1,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.1
+    },
+    {
+     "g": "point",
+     "rep": 2,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.11
+    },
+    {
+     "g": "v",
+     "rep": 0,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.12
+    },
+    {
+     "g": "v",
+     "rep": 1,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.14
+    },
+    {
+     "g": "v",
+     "rep": 2,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.14
+    }
+   ]
+  },
+  "新": {
+   "R": 0.10919999999999999,
+   "TAU": 0.5,
+   "vmin": 0.218,
+   "swing": [
+    {
+     "dir": "往右",
+     "n": 3,
+     "sec": 0.1,
+     "v": 1.671,
+     "dist": 0.167,
+     "thrown": true,
+     "thrAt": 2,
+     "lost": 0,
+     "tR": 0.1260999047897372
+    },
+    {
+     "dir": "往右",
+     "n": 6,
+     "sec": 0.2,
+     "v": 1.092,
+     "dist": 0.218,
+     "thrown": true,
+     "thrAt": 4,
+     "lost": 0,
+     "tR": 0.12644367153712172
+    },
+    {
+     "dir": "往右",
+     "n": 10,
+     "sec": 0.33,
+     "v": 0.627,
+     "dist": 0.209,
+     "thrown": true,
+     "thrAt": 7,
+     "lost": 0,
+     "tR": 0.12592231024854109
+    },
+    {
+     "dir": "往右",
+     "n": 15,
+     "sec": 0.5,
+     "v": 0.422,
+     "dist": 0.211,
+     "thrown": true,
+     "thrAt": 11,
+     "lost": 0,
+     "tR": 0.12601036660359513
+    },
+    {
+     "dir": "往右",
+     "n": 20,
+     "sec": 0.67,
+     "v": 0.311,
+     "dist": 0.207,
+     "thrown": true,
+     "thrAt": 17,
+     "lost": 0,
+     "tR": 0.1259866674512401
+    },
+    {
+     "dir": "往右",
+     "n": 30,
+     "sec": 1,
+     "v": 0.207,
+     "dist": 0.207,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.12593836704850092
+    },
+    {
+     "dir": "往右",
+     "n": 45,
+     "sec": 1.5,
+     "v": 0.135,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.12598689804158597
+    },
+    {
+     "dir": "往右",
+     "n": 60,
+     "sec": 2,
+     "v": 0.101,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.12611410320996977
+    },
+    {
+     "dir": "往右",
+     "n": 90,
+     "sec": 3,
+     "v": 0.068,
+     "dist": 0.203,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.12613074377615258
+    },
+    {
+     "dir": "往左上",
+     "n": 3,
+     "sec": 0.1,
+     "v": 3.076,
+     "dist": 0.205,
+     "thrown": true,
+     "thrAt": 3,
+     "lost": 1,
+     "tR": 0.12760823573639016
+    },
+    {
+     "dir": "往左上",
+     "n": 6,
+     "sec": 0.2,
+     "v": 1.135,
+     "dist": 0.227,
+     "thrown": true,
+     "thrAt": 4,
+     "lost": 0,
+     "tR": 0.12695071068488534
+    },
+    {
+     "dir": "往左上",
+     "n": 10,
+     "sec": 0.33,
+     "v": 0.628,
+     "dist": 0.209,
+     "thrown": true,
+     "thrAt": 6,
+     "lost": 0,
+     "tR": 0.12704518596880945
+    },
+    {
+     "dir": "往左上",
+     "n": 15,
+     "sec": 0.5,
+     "v": 0.417,
+     "dist": 0.208,
+     "thrown": true,
+     "thrAt": 10,
+     "lost": 0,
+     "tR": 0.12649715282908408
+    },
+    {
+     "dir": "往左上",
+     "n": 20,
+     "sec": 0.67,
+     "v": 0.311,
+     "dist": 0.207,
+     "thrown": true,
+     "thrAt": 17,
+     "lost": 0,
+     "tR": 0.1263334307493076
+    },
+    {
+     "dir": "往左上",
+     "n": 30,
+     "sec": 1,
+     "v": 0.204,
+     "dist": 0.204,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.12642031809129228
+    },
+    {
+     "dir": "往左上",
+     "n": 45,
+     "sec": 1.5,
+     "v": 0.135,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.126719593652009
+    },
+    {
+     "dir": "往左上",
+     "n": 60,
+     "sec": 2,
+     "v": 0.101,
+     "dist": 0.201,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1269435044090637
+    },
+    {
+     "dir": "往左上",
+     "n": 90,
+     "sec": 3,
+     "v": 0.067,
+     "dist": 0.202,
+     "thrown": false,
+     "thrAt": -1,
+     "lost": 0,
+     "tR": 0.1268993517810226
+    }
+   ],
+   "jitter": [
+    {
+     "A": 0.01,
+     "f": 2,
+     "thrown": false,
+     "maxTU": 0.1
+    },
+    {
+     "A": 0.01,
+     "f": 3,
+     "thrown": false,
+     "maxTU": 0.09
+    },
+    {
+     "A": 0.02,
+     "f": 2,
+     "thrown": false,
+     "maxTU": 0.21
+    },
+    {
+     "A": 0.02,
+     "f": 3,
+     "thrown": false,
+     "maxTU": 0.19
+    },
+    {
+     "A": 0.03,
+     "f": 2,
+     "thrown": false,
+     "maxTU": 0.3
+    },
+    {
+     "A": 0.03,
+     "f": 3,
+     "thrown": false,
+     "maxTU": 0.3
+    }
+   ],
+   "gesture": [
+    {
+     "g": "fist",
+     "rep": 0,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.11
+    },
+    {
+     "g": "fist",
+     "rep": 1,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.13
+    },
+    {
+     "g": "fist",
+     "rep": 2,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.15
+    },
+    {
+     "g": "point",
+     "rep": 0,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.12
+    },
+    {
+     "g": "point",
+     "rep": 1,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.14
+    },
+    {
+     "g": "point",
+     "rep": 2,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.15
+    },
+    {
+     "g": "v",
+     "rep": 0,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.17
+    },
+    {
+     "g": "v",
+     "rep": 1,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.19
+    },
+    {
+     "g": "v",
+     "rep": 2,
+     "thrown": false,
+     "boom": false,
+     "st": "ball",
+     "maxTU": 0.2
+    }
+   ]
+  }
+ },
+ "errs": []
+}
