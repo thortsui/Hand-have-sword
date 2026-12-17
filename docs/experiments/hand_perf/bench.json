@@ -1,0 +1,214 @@
+{
+ "date": "2026-12-17T17:15:35.118Z",
+ "N": 30,
+ "sizes": {
+  "gesture_recognizer.task": 7.99,
+  "hand_landmarker.task": 7.46
+ },
+ "rows": [
+  {
+   "name": "gr VIDEO numHands=10（遊戲現在：品質優先）",
+   "createMs": 249,
+   "hand": {
+    "med": 305.3,
+    "min": 204.3,
+    "p90": 347.1,
+    "hands": 1
+   },
+   "none": {
+    "med": 129.7,
+    "min": 93.7,
+    "p90": 167.8,
+    "hands": 0
+   },
+   "memMB": 125
+  },
+  {
+   "name": "gr VIDEO numHands=2",
+   "createMs": 248,
+   "hand": {
+    "med": 267.9,
+    "min": 213,
+    "p90": 286.2,
+    "hands": 1
+   },
+   "none": {
+    "med": 117.2,
+    "min": 94.2,
+    "p90": 133.9,
+    "hands": 0
+   },
+   "memMB": 41
+  },
+  {
+   "name": "gr VIDEO numHands=1",
+   "createMs": 264,
+   "hand": {
+    "med": 124.4,
+    "min": 96.4,
+    "p90": 148.5,
+    "hands": 1
+   },
+   "none": {
+    "med": 120.2,
+    "min": 88.1,
+    "p90": 151.5,
+    "hands": 0
+   },
+   "memMB": 27
+  },
+  {
+   "name": "hl VIDEO numHands=10",
+   "createMs": 255,
+   "hand": {
+    "med": 291.2,
+    "min": 205.3,
+    "p90": 319.9,
+    "hands": 1
+   },
+   "none": {
+    "med": 155.4,
+    "min": 117.9,
+    "p90": 173.3,
+    "hands": 0
+   },
+   "memMB": 33
+  },
+  {
+   "name": "hl VIDEO numHands=2",
+   "createMs": 265,
+   "hand": {
+    "med": 214.2,
+    "min": 186.1,
+    "p90": 246.1,
+    "hands": 1
+   },
+   "none": {
+    "med": 107.2,
+    "min": 92.6,
+    "p90": 142.3,
+    "hands": 0
+   },
+   "memMB": 34
+  },
+  {
+   "name": "hl VIDEO numHands=1",
+   "createMs": 255,
+   "hand": {
+    "med": 149.9,
+    "min": 98.7,
+    "p90": 191.8,
+    "hands": 1
+   },
+   "none": {
+    "med": 115.8,
+    "min": 86.5,
+    "p90": 135.6,
+    "hands": 0
+   },
+   "memMB": 40
+  },
+  {
+   "name": "gr VIDEO numHands=2 輸入 ×0.7",
+   "createMs": 283,
+   "hand": {
+    "med": 270.6,
+    "min": 208,
+    "p90": 307.9,
+    "hands": 1
+   },
+   "none": {
+    "med": 126.4,
+    "min": 81.3,
+    "p90": 155.2,
+    "hands": 0
+   },
+   "memMB": 20
+  },
+  {
+   "name": "gr VIDEO numHands=2 輸入 ×0.5",
+   "createMs": 260,
+   "hand": {
+    "med": 268,
+    "min": 185.4,
+    "p90": 288.4,
+    "hands": 1
+   },
+   "none": {
+    "med": 133.4,
+    "min": 95.7,
+    "p90": 154.5,
+    "hands": 0
+   },
+   "memMB": -3
+  },
+  {
+   "name": "gr VIDEO numHands=2 輸入 ×0.35",
+   "createMs": 264,
+   "hand": {
+    "med": 285.3,
+    "min": 183.3,
+    "p90": 323.5,
+    "hands": 1
+   },
+   "none": {
+    "med": 103.4,
+    "min": 91.4,
+    "p90": 109,
+    "hands": 0
+   },
+   "memMB": 13
+  },
+  {
+   "name": "gr IMAGE numHands=2 裁切 256（第二個辨識器每次）",
+   "createMs": 240,
+   "hand": {
+    "med": 244.5,
+    "min": 199.1,
+    "p90": 298.3,
+    "hands": 1
+   },
+   "none": {
+    "med": 131.6,
+    "min": 94.3,
+    "p90": 152.4,
+    "hands": 0
+   },
+   "memMB": 4
+  },
+  {
+   "name": "gr VIDEO numHands=2 delegate=CPU",
+   "createMs": 285,
+   "hand": {
+    "med": 29.8,
+    "min": 27.8,
+    "p90": 65.2,
+    "hands": 1
+   },
+   "none": {
+    "med": 17.1,
+    "min": 15.8,
+    "p90": 27.8,
+    "hands": 0
+   },
+   "memMB": 83
+  },
+  {
+   "name": "hl VIDEO numHands=2 delegate=CPU",
+   "createMs": 258,
+   "hand": {
+    "med": 28.9,
+    "min": 27.5,
+    "p90": 70.4,
+    "hands": 1
+   },
+   "none": {
+    "med": 17.6,
+    "min": 15.2,
+    "p90": 41.5,
+    "hands": 0
+   },
+   "memMB": 9
+  }
+ ]
+}
