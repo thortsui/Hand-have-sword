@@ -1639,6 +1639,13 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18 版本 V0.3.24：開場加「連線模式」、劇情「跳過前半段」、看過魔法書就不再出現往下看箭頭。
+  - 使用者：「連線模式需要搬出來」（選：開場多一顆）「前半段故事劇情增加跳過選項」「畫面中間的可以低頭看魔法書的箭頭，只要玩家看過魔法書就取消掉」。
+  - 開場按鈕：開始遊戲｜連線模式｜其他模式｜鏡頭模式｜設定（新 `#tNet`）；其他模式選單裡的連機藏起來（`?notitle` 沒有開場時照舊）；連線大廳返回、玩完一場都回開場；建模沒好時（`#title.early`）連線模式也先藏；uiGuard 照常。
+  - 跳過前半段：第一～三幕右上角多一顆「跳過前半段」，直接跳到第四幕標題（接森林防守），補齊狀態（27 歲、音樂盒、森林場景、城門、守衛退到冰牆後）。「前半段＝開場到第一場戰鬥之前」是 Claude 判斷的。
+  - 魔法書箭頭：書真的在畫面裡累積 0.6 秒就記成看過（localStorage `runeBookSeen`），之後不再出現。
+  - 測試（DGX）：新 `tests/ui-v0324-test.js` 42／0；ui-v0322 23／0×2、ui-ready 32／0、load-order-v0322 7／0×2。截圖 `docs/experiments/ui_v0324/`。實機沒測。
+  - 上版：版本號改 V0.3.24（APP_VER、#ver、importmap 全部 `?v=`）。
 - 2026-12-17 版本 V0.3.23：鏡頭模式手上的元素球改成真 3D，放在骨骼掌心，照骨架用方形遮擋。
   - 使用者：「鏡頭模式的法術球要用 3D，直接在骨骼手心，不要貼圖；照骨架遮擋，遮擋用方形」。
   - 球：鏡頭模式（手機畫面、非 VR／AR）手上的球一律用 3D 網格（低畫質也不用三片交叉卡片，`fx3d/fxq/core.js` 的 `opts.solid`）；球心＝骨骼掌心（手腕＋四個指根中點）沿手心法線浮起一點。
