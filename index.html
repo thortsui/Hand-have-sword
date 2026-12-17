@@ -151,7 +151,11 @@ body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset
 @media (max-height:520px) and (orientation:landscape){body:has(#vrStick:not([hidden])) #sbList{left:calc(146px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom))}}   /* 橫拿太矮：改放在搖桿右邊 */
 @keyframes tFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #title.go #tBtns{visibility:hidden}
-.uiwait,.uiwait *{pointer-events:none!important}   /* V0.3.21 UI 就緒閘門：程式控制的「還不能按」（見 uiGuard） */
+/* V0.3.22 使用者：「可以讓玩家先玩鏡頭模式」→ 特效載完、開場建模還在載：先只飄出「鏡頭模式」「設定」；開場好了「開始遊戲」「其他模式」再淡入 */
+#title.early #tStart,#title.early #tCoop{display:none}
+@keyframes tLate{from{opacity:0}to{opacity:1}}
+#title.late #tStart,#title.late #tCoop{animation:tLate .8s ease-out,tFloat 3.2s ease-in-out infinite}
+.uiwait,.uiwait *{pointer-events:none!important}   /* V0.3.22 UI 就緒閘門：程式控制的「還不能按」（見 uiGuard） */
 /* V0.3.10 畫質（模型面數）：開始畫面左下角＋設定分頁，同一套元件（qualUI） */
 #tQual{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(2px + env(safe-area-inset-bottom));pointer-events:auto;z-index:3;transition:opacity .7s}
 #title:not(.btns) #tQual{opacity:0;pointer-events:none}
@@ -324,7 +328,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.21","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.21","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.21","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.21","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.21","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.21","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.21","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.21","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.21","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.21","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.21","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.21","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.21","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.21","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.21","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.21","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.21","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.21","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.21","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.21","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.21","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.21","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.21","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.21","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.21","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.21","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.21","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.21","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.21","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.21","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.21","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.21","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.21","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.21","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.21","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.21","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.21","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.21","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.21","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.21","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.21","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.21","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.21","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.21","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.21","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.21"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.22","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.22","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.22","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.22","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.22","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.22","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.22","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.22","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.22","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.22","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.22","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.22","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.22","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.22","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.22","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.22","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.22","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.22","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.22","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.22","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.22","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.22","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.22","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.22","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.22","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.22","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.22","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.22","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.22","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.22","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.22","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.22","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.22","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.22","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.22","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.22","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.22","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.22","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.22","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.22","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.22","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.22","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.22","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.22","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.22","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.22"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -333,7 +337,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.21 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.22 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -342,6 +346,7 @@ body.monster.ar #ver:not(.new){display:none}
     <button id="camBtn" class="mode"><b>手機鏡頭模式</b><small>手機立在前方，練習手勢與招式</small></button>
     <button id="arBtn" class="mode"><b>AR 對外模式</b><small>後鏡頭拍到的現實裡出現怪物</small></button>
     <button id="vrBtn" class="mode"><b>VR 森林模式</b><small>走進黃昏森林，迎擊林道來的怪物</small></button>
+    <button id="sbBtn" class="mode"><b>森林模式（練習版）</b><small>不自動出怪；從怪物選單手動召喚，可設定移動、無敵、生成位置</small></button>
     <button id="storyBtn" class="mode"><b>劇情模式</b><small>五幕故事：為了門後的她，在同一個黃昏裡老去</small></button>
     <button id="yjBtn" class="mode"><b>御劍模式</b><small>召出飛劍，手一揮就斬向敵人</small></button>
     <button id="coopBtn" class="mode"><b>連機模式</b><small>1～8 人合作守住城牆</small></button>
@@ -351,7 +356,7 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">連線模式</button><button id="tCam">鏡頭模式</button><button id="tTest">練習場</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tCoop">其他模式</button><button id="tCam">鏡頭模式</button><button id="tSet" class="sub">設定</button></div><div id="tQual" class="qual" hidden></div></div>
 <div id="qPick" hidden role="dialog" aria-modal="true" aria-labelledby="qpH">
   <div class="qpBox">
     <div class="qpHead">
@@ -512,7 +517,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.21';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.22';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -2434,6 +2439,9 @@ if (FX3D_ON && (FX_OLD || new URLSearchParams(location.search).has('sim'))) monF
 // 載入加速：怪物模型（15 個 GLB，約 2.85 MB）以前一開頁就全部同時抓，跟手勢模型（6.3 MB，沒有它不能開始）搶頻寬 → 等手勢模型下載完才開始抓（按下開始之後也一樣；保險：最多等 30 秒），
 //   而且照出場順序分兩批（一次最多同時抓 4 個）：第 1、2 波會出的先抓，這一批到了就可以開始出怪；其他的接著抓。輪到某種怪要出場、牠的模型還在路上 → 先等一下再出（glbHold，最多等到 12 秒），
 //   模型抓失敗 → 照舊改用備用模型（monsters1／monsters2，這時才下載；下載完才放行出怪，不會出現沒有模型的怪）
+// V0.3.22 使用者：「加載順序優先特效，再來才是建模」「先特效」→ 招式特效模組（loadFx3d）全部載完（或失敗）才開始抓任何建模：
+//   開場街景＋主角（titleInit）、森林（forest2）、隊友人形（avatar）、怪物 GLB（glbGo）。保險：特效 20 秒還沒載完也放行，不會卡死
+let fxReadyRes; const FX_READY = new Promise(r => { fxReadyRes = r; setTimeout(r, 20000); });
 const GLB_FIRST = ['slime', 'bat', 'icehog', 'crow', 'mimic'];
 let glbStarted = false, GLB_HOLD = false, FB_PEND = false;
 const glbHold = t => GLB_HOLD && (FB_PEND || !!(GLBMON && GLBMON.pending && GLBMON.pending(t)));
@@ -2442,13 +2450,13 @@ if (glbModP) glbModP.catch(() => {});
 function glbGo() {
   if (glbStarted || !FX3D_ON) return; glbStarted = true; GLB_HOLD = !FX_OLD;   // 舊版特效（?fxver=old）照舊不等模型（備用模型一開始就載了）
   const fb = ok => { if (ok.every(Boolean)) return null; FB_PEND = true; const f = () => { FB_PEND = false; }; return monFbWarm().then(f, f); };   // 有模型沒載到：備用模型準備好才放行
-  glbModP.then(m => { GLBMON = m;
+  FX_READY.then(() => glbModP).then(m => { GLBMON = m;
     m.preload(GLB_FIRST, LOWFX).then(fb).then(() => { GLB_WAIT = false; });
     m.preload(m.TYPES.filter(t => !GLB_FIRST.includes(t)), LOWFX).then(fb).then(() => { GLB_HOLD = false; });
     setTimeout(() => { if (GLB_WAIT || GLB_HOLD) monFbWarm(); GLB_WAIT = GLB_HOLD = false; }, 12000);
   }).catch(e => { GLB_WAIT = GLB_HOLD = false; monFbWarm(); console.warn('glbmon 載入失敗', e); });   // V0.1.27 Blender 模型（assets/models/*.glb）
 }
-import('./fx3d/forest2.js?v=' + APP_VER).then(m => { FOREST2 = m; }).catch(e => console.warn('forest2 載入失敗', e));
+FX_READY.then(() => import('./fx3d/forest2.js?v=' + APP_VER)).then(m => { FOREST2 = m; }).catch(e => console.warn('forest2 載入失敗', e));
 const fx3dErr = [];   // 3D 特效出過的錯（不讓遊戲當掉；測試時查這裡）
 function fx3dSafe(m, name) {   // 模組的每個 create*：出錯就回傳 null（改用舊特效），update 出錯就讓那個特效結束
   const o = {};
@@ -2469,9 +2477,11 @@ const fx3dMods = [];
 function fx3dVH() { let h = innerHeight; try { h = renderer.getDrawingBufferSize(new THREE.Vector2()).y || h; } catch (er) {} for (const m of fx3dMods) { try { if (m.setViewportHeight) m.setViewportHeight(h); } catch (er) {} } }   // 細線的最小線寬要知道畫面實際高度
 addEventListener('resize', () => setTimeout(fx3dVH, 50));
 function loadFx3d() {
-  if (!FX3D_ON) return;
-  ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
-  ['fusion', 'storm', 'stance', 'seal', 'dome', 'dual2'].forEach(n => import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); if (m.prewarm) setTimeout(() => { try { m.prewarm(renderer); } catch (er) {} }, 0); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  if (!FX3D_ON) { fxReadyRes(); return; }
+  const ps = [];
+  ['fire', 'ice', 'thunder', 'wind', 'earth'].forEach((n, i) => ps[ps.length] = import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); FX3D[i] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  ['fusion', 'storm', 'stance', 'seal', 'dome', 'dual2'].forEach(n => ps[ps.length] = import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); if (m.prewarm) setTimeout(() => { try { m.prewarm(renderer); } catch (er) {} }, 0); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
+  Promise.allSettled(ps).then(() => { globalThis.__fxReadyT = Math.round(performance.now()); fxReadyRes(); });
 }
 setTimeout(loadFx3d, 50);
 const fx3dLive = [];
@@ -5756,8 +5766,8 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
   if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  const btn = STORY.want ? $('storyBtn') : yj ? $('yjBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
-  const all = [camBtn, $('arBtn'), $('vrBtn'), $('yjBtn'), $('storyBtn')]; camStarting = true; for (const b of all) b.disabled = true;
+  const btn = STORY.want ? $('storyBtn') : yj ? $('yjBtn') : (vr && PRACTICE.kind === 'sandbox' && !PRACTICE.pick) ? $('sbBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
+  const all = [camBtn, $('arBtn'), $('vrBtn'), $('sbBtn'), $('yjBtn'), $('storyBtn')]; camStarting = true; for (const b of all) b.disabled = true;
   const label = btn.innerHTML; btn.textContent = '載入中…';   // V0.1.27 PU：模式卡片有兩行（名稱＋說明），存 innerHTML 才還原得回來
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
@@ -5790,7 +5800,7 @@ $('arVR').onclick = () => {   // AR＋VR 視角：就是森林模式的 3D 世�
   if (MOBILE) { GYRO.want = true; try { localStorage.setItem('runeGyro', '1'); } catch (e) {} $('gyroBtn').textContent = '陀螺儀：開'; GYRO.ly = null; gyroStart(); }   // 要在點擊裡呼叫（iPhone）；不能用會提示改用滑螢幕
   startCamMode(true, true, true);
 };
-$('vrBtn').onclick = () => { VR.arPass = false; if (GYRO.want) gyroStart(); startCamMode(true, true, true); };
+$('vrBtn').onclick = () => prStart('forest');   // V0.3.22 練習場拿掉後：其他模式的 VR 森林模式＝原本練習場的森林模式（一樣有 AR 切換鈕；prStart 做的事跟以前這裡一樣：arPass 關、陀螺儀、startCamMode(true, true, true)）
 $('yjBtn').onclick = () => { VR.arPass = false; if (GYRO.want) gyroStart(); startCamMode(true, true, true, true); };   // 御劍模式（V0.1.22）：森林＋劍指召喚飛劍   // VR 森林：怪物模式＋全螢幕版面＋森林場景
 // 電腦：「切換鏡頭」改成輪流換下一支網路攝影機；只有一支就把按鈕藏起來。電腦鏡頭都是對著自己 → 一律鏡像
 let cams = [];
@@ -6093,7 +6103,7 @@ function castSixSevenOld() {
 }
 // V0.1.34（使用者：六七的特效就直接放一個人大喊著六七衝出來）：一個真的人（fx3d/avatar.js）從遠處衝過來，兩手掌心朝上一上一下輪流搖，
 //   頭上冒出「六七！」，語音大喊「六七！」；衝到面前把怪物撞飛（傷害、擊退照舊）。人形模組還沒載好時用舊版
-let AVMOD = null; if (FX3D_ON) import('./fx3d/avatar.js?v=' + APP_VER).then(m => { AVMOD = m; }).catch(e => console.warn('avatar', e));
+let AVMOD = null; if (FX3D_ON) FX_READY.then(() => import('./fx3d/avatar.js?v=' + APP_VER)).then(m => { AVMOD = m; }).catch(e => console.warn('avatar', e));
 const SIX = { av: null, bub: null, busy: false };
 function sixAvatar() {
   if (SIX.av || !AVMOD) return SIX.av;
@@ -10127,6 +10137,7 @@ function prLeave() {
   if (!PRACTICE.switching) { SANDBOX.on = false; SANDBOX.q.length = 0; } sbUI();   // V0.3.20：離開練習版（AR 切換中照舊保留）
   if (PRACTICE.camOnly && !PRACTICE.switching) { PRACTICE.camOnly = PRACTICE.pick = false; PRACTICE.kind = null; $('panel').hidden = true; titleShow(); return; }   // V0.3.14：開場「鏡頭模式」結束 → 回開場
   if (PRACTICE.pick && TITLE && TITLE.test) { $('panel').hidden = true; if (!PRACTICE.switching) { PRACTICE.kind = null; prShow(); } }
+  else if (!PRACTICE.switching) PRACTICE.kind = null;   // V0.3.22 從其他模式選單開的練習版結束 → 清掉，之後按 VR 森林模式不會被當成練習版
 }
 async function prStart(kind) {
   if (camStarting) return; PRACTICE.kind = kind; $('prPick').hidden = true; $('prMsg').textContent = '';
@@ -10137,6 +10148,7 @@ async function prStart(kind) {
 }
 $('prForest').onclick = () => prStart('forest');
 $('prSandbox').onclick = () => prStart('sandbox');   // V0.3.20 森林模式（練習版）
+$('sbBtn').onclick = () => prStart('sandbox');   // V0.3.22 練習版搬到其他模式選單（結束回其他模式選單）
 $('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
 $('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
 $('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 用後鏡頭當背景），所以結束再用另一種方式開；怪物波數會重來
@@ -10487,6 +10499,7 @@ function coopSwordTouch(y) {
   async function titleInit() {
     TITLE.loading = true;
     try {
+      await FX_READY;   // V0.3.22 先特效、再建模（開場街景＋主角也排在特效後面）
       await stLoad();   // 城鎮、人形模組（劇情也要用，先偷偷載好）
       const loadChar = STORY.charMod.loadChar || null;   // V0.3.1 寫實人物（stLoad 已載；V0.3.2 城鎮的老闆也換）
       const town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: STORY.avMod.createAvatar, glbUrl: streetGlb, loadChar, detail: QLV });
@@ -10497,11 +10510,14 @@ function coopSwordTouch(y) {
       // 2～3 秒後才飄出按鈕（從開場畫面出現算起）
       setTimeout(revealBtns, 2600);
     } catch (e) { console.warn('title', e); TITLE.use = false; tEl.hidden = true; $('panel').hidden = false; }
-    TITLE.loading = false;
+    TITLE.loading = false; titleLate();
   }
+  // V0.3.22 先玩鏡頭模式：特效一載完，開場還沒好 → 先飄出鏡頭模式＋設定（early）；開場好了（或 8 秒保險）其他按鈕再淡入（late）
+  function titleLate() { if (!tEl.classList.contains('early')) return; tEl.classList.remove('early'); tEl.classList.add('late'); setTimeout(() => tEl.classList.remove('late'), 900); }
+  if (TITLE.use) FX_READY.then(() => { if (TITLE.api || TITLE.shown) return; tEl.classList.add('early'); revealBtns(); });
   if (TITLE.use) {
     $('panel').hidden = true; tEl.hidden = false; tFade.style.opacity = 0;
-    setTimeout(revealBtns, 8000);   // 保險：模組太慢也不要一直沒有按鈕（背景先用原本的劍）
+    setTimeout(() => { revealBtns(); titleLate(); }, 8000);   // 保險：模組太慢也不要一直沒有按鈕（背景先用原本的劍）
     titleInit();
   }
   // 開始遊戲：主角走進麵包店，同時在背景準備鏡頭、辨識器、劇情；兩邊都好了才進第一幕
@@ -10522,7 +10538,8 @@ function coopSwordTouch(y) {
       $('tMsg').textContent = $('msg').textContent || '無法啟動，請再試一次。'; titleShow();
     }
   };
-  $('tCoop').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; $('coopBtn').click(); };
+  // V0.3.22 使用者：「連線模式的字改成其他模式（其他都放在裡面）」→ 開場按鈕改名，按下去開完整模式選單（連機和所有模式都在裡面，返回回開場；玩完回這個選單）
+  $('tCoop').onclick = () => { if (TITLE.busy) return; TITLE.test = true; TITLE.on = false; tEl.hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; renderer.setClearColor(0x000000, 0); PRACTICE.pick = false; toPreview(); };
   // V0.3.14 開場「鏡頭模式」（使用者：「鏡頭模式屬於另外一個大模式」）：以前在練習場裡，現在開場直接進；功能照舊（右上角技能表可開關、結束回開場）
   //   載入時開場留著、按鈕收起來、上方顯示「載入中…」（跟開始遊戲一樣）；失敗（鏡頭權限等）留在開場，訊息顯示在按鈕上方
   $('tCam').onclick = async () => {
@@ -10532,11 +10549,11 @@ function coopSwordTouch(y) {
     if (mode === 'phone') { TITLE.on = false; TITLE.test = true; TITLE.busy = false; tEl.hidden = true; PRACTICE.pick = true; PRACTICE.camOnly = true; PRACTICE.kind = 'cam'; prAfter(); }
     else { const m = $('msg').textContent; titleShow(); $('tMsg').textContent = m || '無法啟動，請再試一次。'; }
   };
-  $('tTest').onclick = () => { if (TITLE.busy) return; TITLE.test = true; TITLE.on = false; tEl.hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; renderer.setClearColor(0x000000, 0); PRACTICE.pick = true; toPreview(); };   // V0.3.12 練習場：toPreview → prLeave 顯示「鏡頭／森林」選單
+  // V0.3.22 使用者：「練習場不要了」→ 開場拿掉練習場按鈕；裡面的「森林模式（練習版）」移到其他模式選單（sbBtn），森林模式＝其他模式裡的 VR 森林模式
   $('tSet').onclick = () => { if (TITLE.busy) return; tEl.hidden = true; openSkills('set'); };   // V0.3.12 設定（畫質、特效、手勢）；關閉回開場
   $('panelBack').onclick = () => { titleShow(); };
 }
-// ---------- V0.3.21 UI 就緒閘門（使用者：「要避免 UI 顯示前就能按他」，全部的 UI 都檢查）----------
+// ---------- V0.3.22 UI 就緒閘門（使用者：「要避免 UI 顯示前就能按他」，全部的 UI 都檢查）----------
 //   統一一個地方擋：window 的 capture 階段攔「使用者真的按的」（isTrusted）click／pointerdown／mousedown／touchstart／Enter／空白鍵，
 //   按到的按鈕（或輸入元件）如果還沒真正看得到就整個吃掉，不會進到按鈕自己的處理。判斷「還沒看得到」（uiNotReady）：
 //   ① 自己或外層 hidden／display:none／visibility:hidden（例如開場按「開始」後的 #title.go＝關閉中）

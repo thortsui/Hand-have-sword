@@ -5,8 +5,10 @@
 //   ③ 關閉中（#title.go）、被白色轉場遮罩（#tFade）蓋住時點 → 不會觸發
 //   ④ 程式控制的 .uiwait → 不能按，拿掉 → 馬上能按
 //   ⑤ 通用：臨時放一顆 0.6 秒淡入的按鈕，第 0／100／250／400 毫秒點、Enter → 都不觸發；淡入完成點 → 觸發；淡出中點 → 不觸發
-//   ⑥ 沒有動畫的 UI（練習場選單、選畫質面板的「略過」）一出現馬上點就有反應（正常操作沒有變慢）
+//   ⑥ 沒有動畫的 UI（其他模式選單、選畫質面板的「略過」）一出現馬上點就有反應（正常操作沒有變慢）
 //   手機 390×844（觸控）、電腦 1280×800（滑鼠）各跑一次；console 錯誤 0。截圖存 docs/experiments/v0321_ui_ready/
+// V0.3.22：練習場按鈕（tTest）刪除 → ② 的「兩顆都能按」改量 tSet＋tCam（tCoop 建模好前是隱藏的，不適合量轉場）；
+//   ④⑥-b 改成開場 tCoop → 其他模式選單（#panel，沒有動畫）：#panelBack 加 .uiwait 點了沒反應、拿掉馬上能按（回開場）
 // 用法：node tests/ui-ready-test.js [port]
 const http = require('http'), fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
@@ -57,12 +59,12 @@ async function run(kind) {
   await p.waitForFunction(() => +getComputedStyle(document.getElementById('tSet')).opacity < 0.01, null, { timeout: 10000, polling: 100 });
   const g0 = await blocked(); await tap('#tSet'); await p.waitForTimeout(150);
   ok('① 按鈕收起來（看不到）時點「設定」→ 不會打開', !(await skOpen()) && (await blocked()) > g0, await p.evaluate(() => window.__ui.block.last));
-  await p.evaluate(() => { document.getElementById('title').classList.add('btns'); const t0 = window.__btnsT = performance.now(); window.__btnsReady = 0; const f = () => { if (!window.__ui.notReady(document.getElementById('tSet')) && !window.__ui.notReady(document.getElementById('tTest'))) window.__btnsReady = performance.now() - t0; else requestAnimationFrame(f); }; requestAnimationFrame(f); });   // 頁面裡每一格量一次：第一次兩顆都能按的時間
+  await p.evaluate(() => { document.getElementById('title').classList.add('btns'); const t0 = window.__btnsT = performance.now(); window.__btnsReady = 0; const f = () => { if (!window.__ui.notReady(document.getElementById('tSet')) && !window.__ui.notReady(document.getElementById('tCam'))) window.__btnsReady = performance.now() - t0; else requestAnimationFrame(f); }; requestAnimationFrame(f); });   // 頁面裡每一格量一次：第一次兩顆都能按的時間
   let early = 0, earlyOpen = false; const early0 = await blocked(), ew = [];
   for (const ms of [0, 150, 300, 500]) { await p.waitForFunction(m => performance.now() - window.__btnsT >= m, ms, { polling: 'raf' }); const why = await p.evaluate(() => window.__ui.notReady(document.getElementById('tSet'))); ew.push([await p.evaluate(() => Math.round(performance.now() - window.__btnsT)), why]); if (!why) break; await tap('#tSet'); early++; if (await skOpen()) { earlyOpen = true; break; } }
   await p.screenshot({ path: path.join(SHOT, `${kind}-2-floating.png`) });
   ok('② 按鈕剛浮出來（轉場中）點「設定」→ 不會打開', early >= 2 && !earlyOpen && (await blocked()) - early0 >= early, { early, earlyOpen, ew });
-  await p.waitForFunction(() => !window.__ui.notReady(document.getElementById('tSet')) && !window.__ui.notReady(document.getElementById('tTest')), null, { timeout: 10000, polling: 'raf' });
+  await p.waitForFunction(() => !window.__ui.notReady(document.getElementById('tSet')) && !window.__ui.notReady(document.getElementById('tCam')), null, { timeout: 10000, polling: 'raf' });
   const readyMs = await p.evaluate(() => Math.round(window.__btnsReady));
   const frameMs = await p.evaluate(() => new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { if (++n >= 10) r((performance.now() - t0) / 10); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));   // 無頭 swiftshader 每一格多久（轉場進度每格才更新一次）
   const opR = await p.evaluate(() => +getComputedStyle(document.getElementById('tSet')).opacity);
@@ -88,17 +90,17 @@ async function run(kind) {
   ok('② 準備好之後鍵盤 Enter 也能按', await skOpen());
   await p.evaluate(() => document.getElementById('skClose').click()); await p.waitForTimeout(800);
 
-  // ⑥-b 練習場：沒有動畫的選單，一出現馬上點就有反應；④ .uiwait
-  await p.waitForFunction(() => !window.__ui.notReady(document.getElementById('tTest')), null, { timeout: 10000, polling: 100 }).catch(() => {});
-  await tap('#tTest');
-  await p.waitForFunction(() => !document.getElementById('prPick').hidden, null, { timeout: 5000, polling: 'raf' });
-  await p.evaluate(() => document.getElementById('prMore').classList.add('uiwait'));
-  await tap('#prMore'); await p.waitForTimeout(200); const w1 = await vis(p, '#panel');
-  ok('④ .uiwait（程式控制「還不能按」）→ 點了沒反應', !w1 && await vis(p, '#prPick'));
-  await p.evaluate(() => document.getElementById('prMore').classList.remove('uiwait'));
-  await tap('#prMore'); await p.waitForTimeout(50);
-  ok('④⑥ 拿掉 .uiwait 馬上能按（練習場選單沒有動畫，不延遲）', await vis(p, '#panel'));
-  await tap('#panelBack'); await p.waitForTimeout(800);
+  // ⑥-b 其他模式選單（V0.3.22 取代練習場）：沒有動畫的選單，一出現馬上點就有反應；④ .uiwait
+  await p.waitForFunction(() => !document.getElementById('title').classList.contains('early') && !window.__ui.notReady(document.getElementById('tCoop')), null, { timeout: 120000, polling: 100 }).catch(() => {});
+  await tap('#tCoop');
+  await p.waitForFunction(() => !document.getElementById('panel').hidden, null, { timeout: 5000, polling: 'raf' });
+  await p.evaluate(() => document.getElementById('panelBack').classList.add('uiwait'));
+  await tap('#panelBack'); await p.waitForTimeout(200);
+  ok('④ .uiwait（程式控制「還不能按」）→ 點了沒反應', await vis(p, '#panel') && !(await vis(p, '#tBtns')));
+  await p.evaluate(() => document.getElementById('panelBack').classList.remove('uiwait'));
+  await tap('#panelBack'); await p.waitForTimeout(50);
+  ok('④⑥ 拿掉 .uiwait 馬上能按（其他模式選單沒有動畫，不延遲；回開場）', !(await vis(p, '#panel')) && !(await p.evaluate(() => document.getElementById('title').hidden)));
+  await p.waitForTimeout(800);
 
   // ⑤ 通用：0.6 秒淡入的臨時按鈕
   await p.evaluate(() => { const bt = document.createElement('button'); bt.id = 'uiProbe'; bt.textContent = '測試按鈕'; bt.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,0);z-index:60;min-height:60px;width:200px;opacity:0;transition:opacity 2s linear'; bt.onclick = () => { window.__probe = (window.__probe || 0) + 1; }; document.body.appendChild(bt); window.__probe = 0; void bt.offsetWidth; bt.style.opacity = 1; window.__probeT = performance.now(); });
@@ -113,7 +115,7 @@ async function run(kind) {
   const rdy = await p.evaluate(() => Math.round(performance.now() - window.__probeT));
   await p.evaluate(() => { window.__probe = 0; }); await tap('#uiProbe'); await p.waitForTimeout(100);
   const pAfter = await p.evaluate(() => window.__probe);
-  ok('⑤ 淡入完成後點 → 觸發（2 秒線性淡入：不透明度到 0.9＝1.8 秒就開放，≤ 2.3 秒）', pAfter === 1 && rdy <= 2300, { rdy, pAfter });
+  ok('⑤ 淡入完成後點 → 觸發（2 秒線性淡入：不透明度到 0.9＝1.8 秒就開放，≤ 2.3 秒或 1.8 秒＋3 格）', pAfter === 1 && rdy <= Math.max(2300, 1800 + 3 * frameMs + 150), { rdy, pAfter, frameMs: Math.round(frameMs) });   // V0.3.22：無頭 swiftshader 一格可能 160ms，跟 ② 一樣容許 3 格誤差
   const before = await p.evaluate(() => { const bt = document.getElementById('uiProbe'); bt.style.transition = 'opacity .8s'; bt.style.opacity = 0; return window.__probe; });
   await p.waitForTimeout(120); await tap('#uiProbe'); await p.waitForTimeout(100);
   ok('⑤ 淡出中（關閉中）點 → 不觸發', (await p.evaluate(() => window.__probe)) === before);

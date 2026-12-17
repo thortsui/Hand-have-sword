@@ -11,6 +11,7 @@
 //   ⑦ 設定（移動、無敵、位置）重新整理後保留
 //   ⑧ 版面：390×844／360×640／844×390／1280×800 快速鍵、選單都在畫面內、≥44px、不擋 phoneCtl／左上血條、選單收起時畫面中間淨空；開技能表時被蓋住
 //   console 錯誤 0。截圖存 docs/experiments/v0320_forest_practice/
+// V0.3.22：練習場按鈕刪除 → 入口改成開場 tCoop「其他模式」→ #panel 的 #sbBtn（練習版）／#vrBtn（一般森林），結束回 #panel（不是 #prPick）
 // 用法：node tests/forest-practice-test.js [port]
 const http = require('http'), fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
@@ -30,18 +31,19 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
 async function boot(p) {
   await p.waitForFunction(() => window.__runeOK && window.__sim, null, { timeout: 180000, polling: 500 });
   await p.waitForFunction(() => document.getElementById('title').classList.contains('btns'), null, { timeout: 60000 }).catch(() => {});
+  await p.waitForFunction(() => !document.getElementById('title').classList.contains('early'), null, { timeout: 120000, polling: 500 }).catch(() => {});   // V0.3.22 建模好了 tCoop 才出現
   await p.waitForTimeout(800);
 }
 async function calm(p) {   // 預熱（WARM）、辨識暫停（DETP）都結束、連續 3 秒
   for (let c = 0, t = 0; c < 3 && t < 900; t++) { c = (await D(p, '!WARM.on && !DETP.on')) ? c + 1 : 0; await p.waitForTimeout(1000); }
 }
 async function enter(p, btn) {
-  await click(p, '#tTest'); await p.waitForTimeout(700);
+  if (!(await vis(p, '#panel'))) { await click(p, '#tCoop'); await p.waitForTimeout(700); }   // V0.3.22 其他模式選單
   await click(p, btn);
   await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden && document.body.classList.contains('vr'), null, { timeout: 300000, polling: 500 });
   await calm(p);
 }
-async function leave(p) { await click(p, '#endBtn'); await p.waitForTimeout(1200); await click(p, '#prBack').catch(() => {}); await p.waitForTimeout(1200); await p.waitForFunction(() => document.getElementById('title').classList.contains('btns'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(600); }
+async function leave(p) { await click(p, '#endBtn'); await p.waitForTimeout(1200); await click(p, '#panelBack').catch(() => {}); await p.waitForTimeout(1200); await p.waitForFunction(() => document.getElementById('title').classList.contains('btns'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(600); }
 // 等召喚出來（模型可能還在下載）：回傳新生的那隻的資料
 async function summon(p, idx, tmo = 90000) {
   const n0 = await D(p, 'SANDBOX.n');
@@ -98,7 +100,7 @@ async function layoutCheck(p, tag) {
   ok('預設：移動開、無敵關、位置腳下', JSON.stringify(await D(p, '[SETTINGS.sbMove, SETTINGS.sbInv, SETTINGS.sbPos]')) === JSON.stringify([true, false, 'feet']));
 
   // ① 一般森林模式：速度、距離（程式狀態量）
-  await enter(p, '#prForest');
+  await enter(p, '#vrBtn');
   ok('① 一般森林：不是練習版、沒有練習版快速鍵', (await D(p, 'SANDBOX.on')) === false && !(await vis(p, '#sbBar')));
   ok('① 常數 MON_SPD_K＝0.5、MON_DIST_K＝0.75', JSON.stringify(await D(p, '[MON_SPD_K, MON_DIST_K, VR_SPAWN_D]')) === '[0.5,0.75,45]');
   const dist = await D(p, `(() => { const pk = MON.packing, px = VR.px, pz = VR.pz, out = []; MON.packing = true; try { for (let i = 0; i < 200; i++) { const m = monSpawn('slime'); out.push(Math.hypot(m.w.x - VR.px * 0.5, m.w.z - VR.pz)); const j = MON.list.indexOf(m); MON.list.splice(j, 1); m.hp = 0; monFree(m); } } finally { MON.packing = pk; } return { min: Math.min(...out), max: Math.max(...out), avg: out.reduce((a, b) => a + b, 0) / out.length }; })()`);
@@ -116,12 +118,12 @@ async function layoutCheck(p, tag) {
   await p.screenshot({ path: path.join(SHOT, 'forest-normal.png') });
   await leave(p);
 
-  // ② 練習場入口
-  await click(p, '#tTest'); await p.waitForTimeout(700);
-  const ent = await p.evaluate(() => { const e = document.getElementById('prSandbox'), f = document.getElementById('prForest'); return e && { txt: e.querySelector('b').textContent, cls: e.className, sameStyle: e.classList.contains('mode') && f.classList.contains('mode'), h: e.getBoundingClientRect().height }; });
-  ok('② 練習場選單有「森林模式（練習版）」（同樣的模式卡片、≥44px）', !!ent && ent.txt === '森林模式（練習版）' && ent.sameStyle && ent.h >= 44 && await vis(p, '#prForest'), ent);
+  // ② 入口（V0.3.22：其他模式選單）
+  await click(p, '#tCoop'); await p.waitForTimeout(700);
+  const ent = await p.evaluate(() => { const e = document.getElementById('sbBtn'), f = document.getElementById('vrBtn'); return e && { txt: e.querySelector('b').textContent, cls: e.className, sameStyle: e.classList.contains('mode') && f.classList.contains('mode'), h: e.getBoundingClientRect().height }; });
+  ok('② V0.3.22 其他模式選單有「森林模式（練習版）」（同樣的模式卡片、≥44px）', !!ent && ent.txt === '森林模式（練習版）' && ent.sameStyle && ent.h >= 44 && await vis(p, '#sbBtn') && await vis(p, '#vrBtn') && !(await vis(p, '#prPick')), ent);
   await p.screenshot({ path: path.join(SHOT, 'practice-pick.png') });
-  await click(p, '#prSandbox');
+  await click(p, '#sbBtn');
   await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden && document.body.classList.contains('vr'), null, { timeout: 300000, polling: 500 });
   await calm(p); await p.waitForTimeout(8000);
   const s0 = await D(p, '({ sb: SANDBOX.on, n: MON.list.length, q: MON.queue.length, wave: MON.wave, nb: NEWBIE.on, kind: PRACTICE.kind })');
@@ -183,7 +185,7 @@ async function layoutCheck(p, tag) {
   const a2 = await D(p, '(() => { const m = MON.list[0]; return { x: m.w.x, z: m.w.z, flash: m.flashT }; })()');
   ok('⑤ 移動關：被土擊退也不動（受擊反應照有）', a2.x === a0.x && a2.z === a0.z, a2);
   await D(p, 'VR.px = 3; 1'); await p.waitForTimeout(1500);
-  const a3 = await D(p, '(() => { const m = MON.list[0]; const want = Math.atan2(VR.px - m.w.x, VR.pz - m.w.z); return { yaw: m.yaw, want, x: m.w.x, z: m.w.z }; })()');
+  let a3; for (let t = 0; t < 30; t++) { a3 = await D(p, '(() => { const m = MON.list[0]; const want = Math.atan2(VR.px - m.w.x, VR.pz - m.w.z); return { yaw: m.yaw, want, x: m.w.x, z: m.w.z, t: ' + t + ' }; })()'); if (Math.abs(Math.atan2(Math.sin(a3.yaw - a3.want), Math.cos(a3.yaw - a3.want))) <= 0.05) break; await p.waitForTimeout(150); }   // V0.3.22：轉向是逐格追（每秒 5 倍），無頭 swiftshader 掉格時 1.5 秒不一定轉完 → 最多再等 4.5 秒
   ok('⑤ 移動關：玩家走開會轉向玩家、位置不變', near(Math.atan2(Math.sin(a3.yaw - a3.want), Math.cos(a3.yaw - a3.want)), 0, 0.05) && a3.x === a0.x && a3.z === a0.z, a3);
   await D(p, 'VR.px = 0; 1'); await clearAll(p);
   await setFlag(p, '#sbMove', 'sbMove', true); await setPos(p, 'far');
@@ -220,15 +222,15 @@ async function layoutCheck(p, tag) {
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(2500); await layoutCheck(p, '844x390');
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(2500);
   await click(p, '#endBtn'); await p.waitForTimeout(1200);
-  ok('結束回練習場選單、快速鍵收起、練習版關掉', await vis(p, '#prPick') && !(await vis(p, '#sbBar')) && !(await vis(p, '#sbList')) && (await D(p, 'SANDBOX.on')) === false);
+  ok('V0.3.22 結束回其他模式選單、快速鍵收起、練習版關掉', await vis(p, '#panel') && !(await vis(p, '#prPick')) && !(await vis(p, '#sbBar')) && !(await vis(p, '#sbList')) && (await D(p, 'SANDBOX.on')) === false);
   await p.reload({ waitUntil: 'load' }); await boot(p);
   ok('⑦ 重新整理後保留（移動關、無敵開、位置中）', JSON.stringify(await D(p, '[SETTINGS.sbMove, SETTINGS.sbInv, SETTINGS.sbPos]')) === '[false,true,"mid"]');
-  await enter(p, '#prSandbox');
+  await enter(p, '#sbBtn');
   const lbl2 = await p.evaluate(() => [...document.querySelectorAll('#sbBar button')].map(b => b.textContent));
   ok('⑦ 再進練習版：快速鍵顯示保留的設定', JSON.stringify(lbl2) === JSON.stringify(['怪物選單', '怪物移動：關', '怪物無敵：開', '位置：中', '清除全部']), lbl2);
   await click(p, '#endBtn'); await p.waitForTimeout(1200);
   // 練習版之後進一般森林：不會帶著練習版
-  await click(p, '#prForest');
+  await click(p, '#vrBtn');
   await p.waitForFunction(() => !document.getElementById('phoneCtl').hidden && document.body.classList.contains('vr'), null, { timeout: 300000, polling: 500 }); await p.waitForTimeout(1500);
   ok('練習版之後進一般森林：沒有練習版（SANDBOX 關、沒有快速鍵）', (await D(p, 'SANDBOX.on')) === false && !(await vis(p, '#sbBar')));
   await click(p, '#endBtn'); await p.waitForTimeout(1000);
@@ -237,7 +239,7 @@ async function layoutCheck(p, tag) {
   // ⑧ 電腦 1280×800
   const ctx2 = await mk(1280, 800, false); const p2 = await ctx2.newPage(); hook(p2);
   await p2.goto(URL0, { waitUntil: 'load' }); await boot(p2);
-  await enter(p2, '#prSandbox');
+  await enter(p2, '#sbBtn');
   await setPos(p2, 'feet');
   await click(p2, '#sbMenu'); await p2.waitForTimeout(300);
   const lst2 = await D(p2, 'SB_LIST.map(o => o.t)');
