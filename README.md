@@ -1639,6 +1639,11 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18 版本 V0.3.27：設定加「簡易施法」（握拳再張開＝隨機元素球）。
+  - 使用者：「在設定中增加一個項目（簡易施法）：手只要握拳再張開就會從五種基礎元素裡面隨機找出任意一個，並且生成法球在玩家手上（新玩家好上手很多）」。
+  - 設定「手勢」區第一項開關，預設關（Claude 決定：不改老玩家手感）；`SETTINGS.easyCast`、`?easy=1|0`。握拳握滿 0.5 秒再張開、而且沒有配對到其他招式才出球；握拳前 1.5 秒內比過別的手勢、手上有球、拔劍／翻書、引爆時不觸發；兩隻手合計不連續同一種元素；走原本 `castSkill`（丟、融合、連機同步照舊）。開著時說明頁、狀態列、新手教學第 2、3 步有提示。
+  - 測試（DGX，合併後）：`tests/easy-cast-test.js` 32／0、throw-ease 錯誤 0、skill-gif 15／0×3、ui-v0324 42／0。兩手拔劍流程、森林／劇情／連機沒各自實測；御劍模式沒排除。實機沒測。
+  - 上版：版本號改 V0.3.27。
 - 2026-12-18 版本 V0.3.26：技能表改成真 3D 手的慢速手勢動畫；丟球更容易（慢動作也丟得出去）。
   - 使用者：「技能列表中的所有的魔法的手改成真正的 3D 那隻手剪輯出來的 GIF 動畫去施展法術，速度要慢讓玩家看得清楚」（選：每個手勢一段、招式照順序串起來播）；「減小玩家丟火球需要的動作…調小丟出去的判斷框以及讓他更慢的跟上手」。
   - 手勢動畫：`assets/ui/gesture_anim/` 17 段 animated WebP（`hand_real.glb` 在 DGX 渲染，放鬆→手勢→停住，約 1.45 秒，共約 1.26 MB）；技能表每步 1.5 秒（原 1 秒）、說明列多「第 n／N 步：手勢名」；讀招式當下的 seq 再經 GMAP 換成實際手勢（自訂手勢後跟著變）；懶載入、加進選畫質下載清單與 sw.js 離線快取；工具 `tools/gesture_anim/`，紀錄 `docs/experiments/SKILL_GIF.md`。OK、YA 這個角度不太好認；右上角小技能表、魔法書沒加動畫。
