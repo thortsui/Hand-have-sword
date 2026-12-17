@@ -23,7 +23,7 @@ async function run(kind) {
   for (let t = 0; t < 40 && await p.evaluate(() => document.getElementById('qPick').hidden); t++) await p.waitForTimeout(250);
   if (!(await p.evaluate(() => document.getElementById('qPick').hidden))) { await click('#qpSkip'); await p.waitForTimeout(300); }
   await p.waitForTimeout(1500);
-  const order = await p.evaluate(() => [...document.querySelectorAll('#tBtns button')].map(x => x.id + ':' + x.textContent));
+  const order = await p.evaluate(() => [...document.querySelectorAll('#tBtns button:not([hidden])')].map(x => x.id + ':' + x.textContent));
   ok('開場按鈕順序與文字', order.join() === 'tStart:開始遊戲,tCoop:其他模式,tCam:鏡頭模式,tSet:設定', order);
   await shot('1-title');
   await p.locator('#tCoop').click({ force: true }); await p.waitForTimeout(1200);
