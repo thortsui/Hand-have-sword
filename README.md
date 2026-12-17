@@ -1639,6 +1639,13 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18 版本 V0.3.25：用頭的大小推算手的距離（森林模式手臂伸直程度更準）。
+  - 使用者：「偵測玩家頭的大小…用標準的人類的頭的大小…用他的頭跟他的手的比例大小來確定手離他頭的距離」（選：依畫質等級與效能自動適配）。
+  - 做法：MediaPipe FaceDetector（BlazeFace，約 230 KB，CPU）量兩眼距離＋成人瞳距 63 mm → 頭離鏡頭距離；森林模式 `vrExt` 改用「頭距離 − 手距離」。低畫質／幀率不夠＝開局約 2 秒校正一次後關掉；中＝每 1 秒；高以上＝每 0.5 秒；偵測拖慢畫面自動關掉。沒看到臉、後鏡頭、模型載不到 → 退回原本做法；`?nohead` 可關。模型存進 `rune-mp-v1` 離線可用。
+  - 實驗（DGX，3D 人物臉＋3D 手 566 張）：手離眼睛誤差 5.8 cm（原本 16.9 cm）、手臂伸直程度誤差 0.065（原本 0.261）；`docs/experiments/head_scale/RESULT.md`。
+  - 測試（DGX）：`tests/head-scale-test.js` 14／0、cam-orb 403／0、fx-anchor 335 通過／0 超標；合併後 ui-v0324 42／0。
+  - 沒做／風險：鏡頭模式法術大小沒改（要知道玩家手的真實大小得加校正動作）；只用合成畫面測過，沒有真人、眼鏡、瀏海；小孩瞳距較小會被算遠約 15%；手機實際耗時沒量。
+  - 上版：版本號改 V0.3.25。
 - 2026-12-18 「極致」畫質概念圖 v1（沒改程式）：`assets/concept/ultra-v1/`，總覽 `overview.jpg`。
   - 使用者：在極高上面再加一級（暫名「極致」，下載版限定，選取時備註「強烈建議用電腦，你的手機扛不住的」），內容之後才定；先生 3A 最高畫質強度的概念圖給使用者審。
   - 23 張（場景 6、人物與怪物 6、特效與法陣 5、手劍書與 UI 6），全部在使用者 Chrome 的 Grok 生成，沒碰到額度上限、沒付費；提示詞在該資料夾 README.md。
