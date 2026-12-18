@@ -1648,6 +1648,7 @@
   - 測試（本機 Chromium）：新增 `tests/finger-limit-test.js` 67／0（張開完全不修正；握拳、劍指修正後仍握著；四指往手背捲、第二關節反折、6 組亂數手 × 左右手修正後全部在範圍內；原始點沒被改；手模型骨頭照修正後的位置擺）；`hand-model-v0317-test.js`（低畫質）12／0（握拳那項改成「關節範圍先夾回也算」）；`head-scale-test.js` 14／0。截圖 `docs/experiments/finger_limit/`（`compare.png` 左改前右改後）。
   - 沒做的：`run-hand-variants.js`（512 題手勢判定）沒重跑，因為判定用的點沒動；真的 MediaPipe 輸出、實機都還沒測。握拳時第三關節最多彎到 90°，偵測把指尖估進掌心時會被拉回來。
   - 上版：版本號改 V0.3.32。
+  - 連結確認（2026-12-18）：上版 commit f3c5b96，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.32，線上 `index.html` 有 `vrlLimit`、`fx3d/classic/fire.js?v=V0.3.32` 回 200 且含火球不壓淡的修正；倉庫 Website 欄位仍是這個網址。
 - 2026-12-18 紀錄（沒有改遊戲）：盤點未上版的東西、查劇情中段沒替換的建模、極致畫質暫緩，寫成交接紀錄 `docs/worklog/HANDOFF_2026-12-18.md`；法陣新版四個方案存在 `docs/experiments/seal_v2/`（使用者不採用，等他自己畫的稿）。線上仍是 V0.3.31，https://thortsui.github.io/Hand-have-sword/ 已確認能開。
 - 2026-12-18 版本 V0.3.31：新模式「多人共享模式」（其他模式裡）；修暫停後「繼續」有時按不到。
   - 使用者：「多人共享模式（放在其他模式之中）裡面的模型改成用同時可以偵測很多隻手的，並且每一隻手獨立存在，是不會互相影響的，只要有任意兩隻手開出雙手技能都會算數，而且手的預設距離要比較遠。他的用途是可以讓多位玩家共享同一個螢幕同一個畫面一起玩」。
