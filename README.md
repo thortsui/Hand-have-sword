@@ -1639,13 +1639,15 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
-- 2026-12-18 版本 V0.3.36：連機 QR code 加強、新玩家選畫質不再凍住、第一次進遊戲詢問簡易施法、連機時手部辨識優先（最後一項見下面 COOP_HANDFPS 段）。
+- 2026-12-18 版本 V0.3.36：連機 QR code 加強、新玩家選畫質不再凍住、第一次進遊戲詢問簡易施法、連機卡頓修正。
   - 使用者：「多人模式要有 QR code 方便加入」（選「加強連機的 QR」）；「簡易施法模式開局的時候就會問你是否要開啟」（選「第一次進遊戲問一次」）；「新玩家登入在選畫質的時候會卡住？選不了，仔細檢查原因」（補充：整個畫面凍住）。
   - 連機 QR（`index.html` `coopQrLobby`／`coopQrBig`）：以前只有房主在大廳看得到一個 150 px 的 QR。現在大廳的 QR 放大到 200 px、點一下全螢幕顯示（QR＋房號＋連結，點任何地方關閉）；加入的人在大廳也看得到，可以再給下一個人掃；進森林後按右上角「｜｜」（連機本來就不能暫停）會跳出全螢幕 QR，遊戲照常進行。
   - 選畫質凍住的原因：選畫質畫面要等畫質清單算完才跳出來，同一時間背景已經在主執行緒上載手部辨識器、特效模組、開場街景。量到（Chromium 放慢 4 倍模擬手機）：畫面 12.6 秒才出現，前後有單次 1.4 秒、合計 3 秒以上的長工作。
   - 修正（`QP_NEW`／`QP_GATE`）：判斷得出是新玩家（沒記過選擇、畫質還是低／中）就馬上跳選畫質，辨識器（`prepDetector`）、特效模組（`loadFx3d`）、開場街景（`titleInit`）等他選完才開始；按「略過」才放行。不是新玩家的人流程不變。改後同樣條件：1.2 秒出現，出現後沒有 ≥ 150 ms 的長工作。
   - 簡易施法（`easyAsk`，在 `startCamMode` 開頭）：第一次要進任何模式前問一次「要開啟簡易施法嗎」（開啟（新手推薦）／不用），選完記在 `runeEasyAsk`，之後不再問；已經在設定開過的人不問。自動化測試（`navigator.webdriver`）預設不問，加 `?easyask=1` 才問，既有測試腳本才不會卡住。
-  - 測試（本機 Chromium）：新增 `tests/coop-qr-test.js` 11／0、`tests/newplayer-v0336-test.js` 14／0。截圖 `docs/experiments/coop_qr/`、`docs/experiments/newplayer_v0336/`。
+  - 連機卡頓（使用者：「多人連機時極端卡頓，但轉視角是順的；手部判斷速度要最優先，至少 10 FPS」）：查到的原因是連機的所有邏輯（送自己的狀態、房主廣播怪物、隊友人形，`coopTick`）只在手部辨識有新結果的那一格才跑，辨識一慢全部跟著慢，只有轉視角每格更新；房主的手機辨識慢，所有人看到的怪物都會卡。修正：`coopTick` 改成主迴圈每格都跑，送狀態／廣播的計時改用實際時間。本機量到連機邏輯從每秒約 3.3 次變成約 11 次（等於畫面格數）。
+  - **沒達成的部分**：「連機時手部辨識至少每秒 10 次」沒有被證明達成。程式裡找不到連機會拖慢辨識的分支，本機量到連機和單人的辨識次數一樣，辨識本身沒有變快（效能分項量測顯示辨識慢是模型本身重）。另加一個保險 `detGov`：連機在森林時辨識低於每秒 10 次就自動降特效量和辨識解析度，降了沒變快就退回；本機證明不了有沒有用，副作用是連機時畫面可能偏糊。`?detgov=0` 關閉。細節 `docs/experiments/coop_handfps/RESULT.md`。
+  - 測試（DGX，合併後）：新增 `tests/coop-qr-test.js` 11／0、`tests/newplayer-v0336-test.js` 14／0、`multi-share-test.js` 29／0、`finger-limit-test.js` 67／0、`sword-hukou-test.js` 21／0、`story-v0335-test.js` 10／0、`easy-cast-test.js` 32／0、`hand-perf-test.js`（A、C）41／0；`coop-handfps-test.js` 是量測腳本。真的兩台裝置連線的 `coop-test.js` 沒跑。截圖 `docs/experiments/coop_qr/`、`docs/experiments/newplayer_v0336/`。
   - 沒做的：QR 沒有用兩台裝置真的連線掃過（只確認圖的內容＝加入連結）；選畫質凍住是用放慢 CPU 模擬的，iPhone 實機沒量；中途掃 QR 加入已經開打的房間沒有測。
   - 上版：版本號改 V0.3.36。
 - 2026-12-18 版本 V0.3.35：劇情模式——拿掉要玩家拔劍的段落、木箱上放七瓶酒、城門冰封重做（而且城門以前根本沒出現）。
