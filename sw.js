@@ -74,7 +74,7 @@ async function netFirst(req) {
   if (hit) return hit;
   try { return await net; } catch (e) { return Response.error(); }
 }
-const isVer = url => url.origin === location.origin && url.searchParams.has('v') && /\.(js|json|glb|webp|m4a)$/.test(url.pathname);   // V0.3.24：加 webp（技能表的 3D 手勢動畫 assets/ui/gesture_anim/）
+const isVer = url => url.origin === location.origin && url.searchParams.has('v') && /\.(js|json|glb|webp|m4a|mp3)$/.test(url.pathname);   // V0.3.24：加 webp（技能表的 3D 手勢動畫 assets/ui/gesture_anim/）
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);

@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
 const ROOT = path.join(__dirname, '..'), PORT = +(process.argv[2] || 9001);
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((q, r) => { fs.readFile(path.join(ROOT, decodeURIComponent(q.url.split('?')[0])), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); r.end(d); }); }).listen(PORT);
 const res = { ok: [], bad: [] }, ok = (name, cond, extra) => { (cond ? res.ok : res.bad).push(name); console.log(cond ? '✓' : '✗', name, extra !== undefined ? JSON.stringify(extra) : ''); };
 (async () => {
@@ -15,7 +15,7 @@ const res = { ok: [], bad: [] }, ok = (name, cond, extra) => { (cond ? res.ok : 
   const D = src => p.evaluate(s => window.__sim.dbg(s), src), G = () => p.evaluate(() => window.__bgm.get());
   // 測試頁的 mode 是 'sim'：把判斷用的 mode 換成 'phone'、每 50 ms 叫一次 bgmTick（遊戲裡是每格 updateHum 叫）
   await p.evaluate(() => { __sim.phoneLike(true); __sim.vr(true); });
-  await D(`initAudio(); mode = 'phone'; MON.over = false; MON.list.length = 0; globalThis.__bt = setInterval(bgmTick, 50); 0`);
+  await D(`initAudio(); tickMon = () => {}; drawHud = () => {}; mode = 'phone'; MON.over = false; MON.list.length = 0; globalThis.__bt = setInterval(bgmTick, 50); 0`);   // 測試塞的是假怪物（只有 type、hp）→ 怪物更新、HUD 先停掉
   ok('還沒進有怪物的模式之前不下載（st＝0）→ 進去才開始', true);
   await p.waitForFunction(() => window.__bgm.get().st >= 2, null, { timeout: 60000 }).catch(() => {});
   let g = await G(); ok('兩首都載到、解碼成功（各約 67～68 秒）', g.st === 2 && g.dur.calm > 60 && g.dur.battle > 60, g);
