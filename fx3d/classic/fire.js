@@ -527,7 +527,7 @@ export function createOrb(opts = {}) {
   const P = { rc: .2, shell: .16, reach: .16, lift: .42, ns: 6, na: 3.4, spd: 4.2, den: .8, glow: 1, glowR: .26, steps: 22, stepsM: opts.stepsM ?? 7, hb: opts.hb ?? 1 };   /* 手機步數 10 → 7（火舌拉長後要算的範圍變大，量到每格多 5 成） */   // 使用者：不要明顯的球體、要狂野 → 火心小、火舌長而亂
   const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
   const em = makeSparks({ mob: mobile, count: mobile ? 10 : 26, mode: 0, seed, order: 11, size: .015, stretch: .02, spd: .4, rad: .3, len: .95 });
-  const env = makeHeatEnv(mobile, seed);
+  const env = makeHeatEnv(mobile, seed); fb.u._noCov = env.u._noCov = true; fb.u._ds = env.u._ds = 0;   // 2026-12-18：火球、火彈不壓淡、不降飽和（手機直式球離鏡頭近、佔畫面大時會被降成灰白色）
   obj.add(em.mesh, env.mesh);
   let age = 0, fly = 0; const upL = new THREE.Vector3(), dirL = new THREE.Vector3(), fl = new THREE.Vector3();
   return {
@@ -559,7 +559,7 @@ export function createBolt(opts = {}) {
   const { mobile = false, seed = 2, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const P = { rc: .085, shell: .06, reach: 1.0, ns: 24, na: 1.1, spd: 16, den: .9, glow: 1.1, glowR: .2, csc: .8, steps: 20, stepsM: 8, taper: 1.1, front: .5, near: nearOpt(opts, [.25, .6]), hb: opts.hb ?? 1 };
-  const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
+  const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh); fb.u._noCov = true; fb.u._ds = 0;   // 2026-12-18：同火球
   const sp = makeSparks({ mob: mobile, count: mobile ? 10 : 22, mode: 4, seed, order: 11, size: .009, stretch: .015, spd: 1.6, rad: .09, len: .9, grav: .05 });
   obj.add(sp.mesh);
   let age = 0; const dirL = new THREE.Vector3(), upL = new THREE.Vector3(), wd = new THREE.Vector3(1, 0, 0);

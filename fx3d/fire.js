@@ -156,7 +156,7 @@ function viewHook(mesh, u) {
     const xr = !!(r.xr && r.xr.isPresenting), persp = !!cam.isPerspectiveCamera;
     nearState(r, cam, u);
     let cov = 1;
-    if (persp && !xr && cam.aspect < 1) {   // 手機直式（森林／鏡頭模式）：特效外框上限 30% 畫面
+    if (!u._noCov && persp && !xr && cam.aspect < 1) {   // 手機直式（森林／鏡頭模式）：特效外框上限 30% 畫面
       _cv.copy(u.uC.value).applyMatrix4(mesh.matrixWorld); const R = u.uH.value.length() * ws * .8, d = _cv.distanceTo(cam.position);
       const th = Math.tan(cam.fov * Math.PI / 360), rr = d > R ? R / (d * th) : 9, frac = Math.PI * rr * rr / (4 * cam.aspect);
       const cap = COVER_CAP; if (frac > cap) cov = Math.max(.45, Math.sqrt(cap / frac));
@@ -488,7 +488,7 @@ export function createOrb(opts = {}) {
   const reachK = mobile ? .62 : 1;   // 使用者：不要明顯的球體、要狂野 → 火心小、火舌長而亂
   const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
   const em = makeSparks({ count: mobile ? 10 : 26, mode: 0, seed, order: 11, size: .015, stretch: .02, spd: .4, rad: .3, len: .95 });
-  const env = makeHeatEnv(mobile, seed);
+  const env = makeHeatEnv(mobile, seed); fb.u._noCov = env.u._noCov = true;   // 2026-12-18：火球、火彈不壓淡、不降飽和（手機直式球離鏡頭近、佔畫面大時會被降成灰白色）
   obj.add(em.mesh, env.mesh);
   let age = 0, fly = 0; const upL = new THREE.Vector3(), dirL = new THREE.Vector3(), fl = new THREE.Vector3();
   return {
@@ -520,7 +520,7 @@ export function createBolt(opts = {}) {
   const { mobile = false, seed = 2, scale = 1 } = opts;
   const obj = new THREE.Group(); obj.scale.setScalar(scale);
   const P = { rc: .085, shell: .06, reach: 1.0, ns: 24, na: 1.1, spd: 16, den: .9, glow: 1.1, glowR: .2, csc: .8, steps: 20, stepsM: 8, taper: 1.1, front: .5, dark: .3, near: nearOpt(opts, [.25, .6]), hb: opts.hb ?? 1 };
-  const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh);
+  const fb = makeFlameball(P, mobile, seed); obj.add(fb.mesh); fb.u._noCov = true;   // 2026-12-18：同火球
   const sp = makeSparks({ count: mobile ? 10 : 22, mode: 4, seed, order: 11, size: .009, stretch: .015, spd: 1.6, rad: .09, len: .9, grav: .05 });
   obj.add(sp.mesh);
   let age = 0; const dirL = new THREE.Vector3(), upL = new THREE.Vector3(), wd = new THREE.Vector3(1, 0, 0);

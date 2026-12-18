@@ -101,8 +101,8 @@ const PALM_DOT = `(i => { const H = VRH.pool[i]; if (!H || !H.ok || !H.root.visi
     await feed([{ P: FIST, cx: 0.55, cy: 0.72 }], 20);
     const cl = await D(p, `(() => { const i = lastHands.findIndex(h => h && vis(h)); if (i < 0) return null; const H = VRH.pool[i], tip = 'middle-finger-tip', h = lastHands[i];
       const before = h.get(tip).clone(); const n1 = H.clN; updateVrHands(lastHands); const n2 = H.clN, again = vrhClamp(H.cl, H.loc), after = h.get(tip);
-      return { i, n1, n2, again, same: before.distanceTo(after) === 0, fist: !!G[i].fist, ps: G[i].ps, back: !!G[i].back, dot: (${PALM_DOT})(i) }; })()`);
-    ok(`[${lv}] ⑤ 握拳：指尖有推出手掌（clN > 0）、推完再檢查＝0`, !!cl && cl.n2 > 0 && cl.again === 0, cl);
+      longHand(h, i); return { i, n1, n2, again, lim: VRL.n, same: before.distanceTo(after) === 0, fist: !!G[i].fist, ps: G[i].ps, back: !!G[i].back, dot: (${PALM_DOT})(i) }; })()`);
+    ok(`[${lv}] ⑤ 握拳：指尖有推出手掌（clN > 0；2026-12-18 起關節範圍先把彎過頭的指尖夾回 90° 也算，VRL.n > 0）、推完再檢查＝0`, !!cl && (cl.n2 > 0 || cl.lim > 0) && cl.again === 0, cl);
     ok(`[${lv}] ⑤ 推出手掌不影響手勢判定用的點（lastHands 不變）`, !!cl && cl.same, cl);
     await feed([], 8);
 
