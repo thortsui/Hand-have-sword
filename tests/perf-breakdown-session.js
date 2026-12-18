@@ -54,6 +54,7 @@ async function open(o = {}) {
   const vid = o.video === false ? null : await L.handVideo(port, { w: 960, h: 1280, two: o.two });
   const b = S.b = await L.launch({ gpu: o.gpu || 'low', video: vid, headless: o.headless });
   const ctx = S.ctx = await b.newContext({ ...L.IPHONE, ...(o.ctx || {}) });
+  if (o.route) await ctx.route(o.route[0], o.route[1]);   // forest-draw-probe 用：把壓縮版 three.js 換成沒壓縮的（取樣看得到函式名稱）
   // 假鏡頭：照 iPhone 直拿的樣子給 960×1280（遊戲要的是「原生 4:3 全幅，直拿時手機自己轉成直的」；Chrome 的假鏡頭不會自己轉，這裡在量測端指定）
   await ctx.addInitScript(() => { const md = navigator.mediaDevices, g0 = md.getUserMedia.bind(md); md.getUserMedia = c => g0(c && c.video ? { ...c, video: { width: { exact: 960 }, height: { exact: 1280 } } } : c).catch(() => g0(c)); });
   if (o.init) await ctx.addInitScript(o.init);
