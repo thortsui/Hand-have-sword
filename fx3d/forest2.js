@@ -411,7 +411,8 @@ export function buildForest(scene, opts = {}) {
     const gmh = add(new THREE.Mesh(g, mFlat)); gmh.receiveShadow = shadows; gmh.frustumCulled = false; recv.push(gmh); gy = groundSampler(P); }
   // ---- 天空 ----
   const skyM = add(skyMesh(skyT, FOGC, SUN, TIME, null, mobile));
-  if (ANI) { skyM.visible = false; root.add(AC.skyDome('forest')); }   // 動漫：漸層天空（淡紫 → 蜜桃，C_forest.jpg）
+  // V0.3.37：動漫（低／中畫質）原本在這裡把上面的雲天空藏起來、另外加一層漸層天空；但 index.html 的 vrArPass(false) 會把森林所有子物件的 visible 設回 true，
+  //   所以從 V0.3.12 起玩家看到的一直是「雲天空蓋在漸層天空上」＝兩層都畫、漸層那層完全看不到。使用者看過對照圖，選「維持現在的暗紫＋雲」→ 拿掉沒人看到的漸層那層（畫面不變、少一次繪製）。
   // ---- 樹（InstancedMesh：每種造型一次畫完；樹幹＋樹冠合併成一個幾何）----
   { const kinds = Q([spruceGeo(R, 10, 3, 5, 0), spruceGeo(R, 11, 3, 5, 1), spruceGeo(R, 9.5, 3, 5, 2)], [spruceGeo(R, 10, 3, 6, 0), spruceGeo(R, 11, 4, 6, 1), spruceGeo(R, 9.5, 3, 6, 2)],
       [spruceGeo(R, 10, 4, 7, 0), spruceGeo(R, 11.5, 5, 7, 1), spruceGeo(R, 10, 4, 7, 2)], [spruceGeo(R, 10, 5, 9, 0), spruceGeo(R, 11.5, 6, 9, 1), spruceGeo(R, 10, 5, 9, 2)]);
