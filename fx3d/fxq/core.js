@@ -288,15 +288,26 @@ function cardDraw(R, el, t, flowL, heat, k) {
   _q2.copy(qDir(flowL)).multiply(qAxis(YUP, spinA));
   cd.begin(); cd.put(flowL.x * lift, flowL.y * lift, flowL.z * lift, _q2, sz, sz, sz, WHITE); cd.end();
 }
+// 2026-12-18 火球變白修正：亮白小芯要「偏向鏡頭」才看得到（芯藏在金橘核心裡面就看不到）→ 核心層畫的時候記下這一格的鏡頭，下一格換成核心所在群組的本地方向
+const _cw = new V3(), _cq = new THREE.Quaternion();
+function camHook(R) { const me = R.L[0].mesh; if (!me.userData.camHook) { me.userData.camHook = true; me.onBeforeRender = (r, sc, cam) => { R.cam = cam; }; } }
+function camL(R, out) {   // 鏡頭方向（核心所在 inner 群組的本地座標、單位向量）；還沒畫過＝沒有鏡頭 → null
+  if (!R.cam) return null; R.inner.getWorldPosition(_cw); R.cam.getWorldPosition(out).sub(_cw); if (out.lengthSq() < 1e-10) return null;
+  R.inner.getWorldQuaternion(_cq); return out.applyQuaternion(_cq.invert()).normalize();
+}
 function orbDraw(R, el, t, flowL, heat, k = 1, solid = false) {
   if (CARD && !solid) return cardDraw(R, el, t, flowL, heat, k);
   const [core, pc, sp] = R.L, [M, S, H, D] = pal4(el), T = R.T;
   core.begin(); pc.begin(); sp.begin();
-  if (el === 0) {   // 火：白熱小核＋往上（飛行時往後）竄的菱形火舌，前後兩色
-    core.put(0, 0, 0, qEul(t * 2, t * 3, 0), 0.2 * k, 0.2 * k, 0.2 * k, H);
-    for (let i = 0; i < pc.cap; i++) { const p = T[i], f = 0.75 + 0.25 * Math.sin(t * 17 + p.ph * 9), ln = (0.2 + 0.2 * p.a) * f * (1 + 0.4 * heat) * k;
-      _v.copy(flowL).multiplyScalar(1.2).add(_w.copy(p.d).multiplyScalar(0.8)).normalize(); qDir(_v);
-      pc.put(p.d.x * 0.14 * k + _v.x * ln * 0.7, p.d.y * 0.14 * k + _v.y * ln * 0.7, p.d.z * 0.14 * k + _v.z * ln * 0.7, _q, ln * 0.85, ln, ln * 0.85, i % 3 === 0 ? D : i % 2 ? M : S); }
+  if (el === 0) {   // 火：金橘核心＋偏向鏡頭的白熱小芯＋往上（飛行時往後）竄的菱形火舌；每 3 片有 1 片往四周、往下包住核心（橘紅／暗紅）
+    // 2026-12-18 修「火球常常變白」：以前核心整顆用高光色 H（米白、幾乎整顆球）、火舌全部往上竄 → 球中間下半部沒有橘色，看起來是米白低多邊形球
+    core.put(0, 0, 0, qEul(t * 2, t * 3, 0), 0.2 * k, 0.2 * k, 0.2 * k, S);
+    { const c = camL(R, _u); const o = c ? 0.13 * k : 0; core.put(c ? c.x * o : 0, c ? c.y * o : 0, c ? c.z * o : 0, qEul(t * 3, t * 2, 0), 0.09 * k, 0.09 * k, 0.09 * k, H); }
+    for (let i = 0; i < pc.cap; i++) { const p = T[i], f = 0.75 + 0.25 * Math.sin(t * 17 + p.ph * 9), wrap = i % 3 === 0, ln = (wrap ? 0.17 + 0.08 * p.a : 0.2 + 0.2 * p.a) * f * (1 + 0.4 * heat) * k;
+      if (wrap) { _v.copy(p.d).addScaledVector(flowL, -p.d.dot(flowL)); if (_v.lengthSq() < 1e-4) _v.set(1, 0, 0); _v.normalize().addScaledVector(flowL, -0.45).normalize(); }   // 包下半部：往側邊、稍微往下（跟流動方向相反）
+      else _v.copy(flowL).multiplyScalar(1.2).add(_w.copy(p.d).multiplyScalar(0.8)).normalize();
+      qDir(_v); const b = wrap ? 0.1 * k : 0.14 * k, pd = wrap ? _v : p.d;
+      pc.put(pd.x * b + _v.x * ln * 0.7, pd.y * b + _v.y * ln * 0.7, pd.z * b + _v.z * ln * 0.7, _q, ln * 0.85, ln, ln * 0.85, wrap ? (i % 2 ? D : M) : i % 2 ? M : S); }
     for (let i = 0; i < sp.cap; i++) { const p = T[i], e = (t * (0.9 + p.a) + p.ph) % 1, r = (0.2 + 0.4 * e) * k; _v.copy(flowL).multiplyScalar(r).addScaledVector(p.d, 0.12 * k);
       sp.put(_v.x, _v.y, _v.z, qEul(t * 7 + i, i, 0), 0.03 * (1 - e) * k, 0.03 * (1 - e) * k, 0.03 * (1 - e) * k, S); }
   } else if (el === 1) {   // 冰：冰藍多面核＋放射的六角冰晶，整組慢轉
@@ -305,7 +316,8 @@ function orbDraw(R, el, t, flowL, heat, k = 1, solid = false) {
       pc.put(_v.x * 0.1 * k, _v.y * 0.1 * k, _v.z * 0.1 * k, _q, s, ln, s, i % 3 ? S : H); }
     for (let i = 0; i < sp.cap; i++) { const a = t * 2 + i / sp.cap * TAU, r = 0.38 * k; sp.put(Math.cos(a) * r, Math.sin(a * 1.3 + i) * 0.1 * k, Math.sin(a) * r, qAxis(YUP, a), 0.025 * k, 0.06 * k, 0.025 * k, H); }
   } else if (el === 2) {   // 雷：白芯＋從中心往外的閃電（每 0.06 秒換一個方向，一閃一閃）
-    core.put(0, 0, 0, qEul(t * 5, t * 3, 0), 0.16 * k, 0.16 * k, 0.16 * k, H);
+    core.put(0, 0, 0, qEul(t * 5, t * 3, 0), 0.16 * k, 0.16 * k, 0.16 * k, M);   // 2026-12-18：核心改電紫（以前整顆白芯 H 太白）＋偏向鏡頭的白色小芯
+    { const c = camL(R, _u); const o = 0.1 * k; core.put(c ? c.x * o : 0, c ? c.y * o : 0, c ? c.z * o : 0, qEul(t * 7, t * 4, 0), 0.08 * k, 0.08 * k, 0.08 * k, H); }
     const st = Math.floor(t / 0.06);
     for (let i = 0; i < Math.min(pc.cap, 5); i++) { const p = T[(i * 7 + st * 3) % T.length]; qDir(p.d); const ln = (0.3 + 0.18 * p.a) * k;
       pc.put(0, 0, 0, _q, (st + i) % 2 ? ln : -ln, ln, ln, i % 2 ? M : S); }
@@ -313,7 +325,7 @@ function orbDraw(R, el, t, flowL, heat, k = 1, solid = false) {
   } else if (el === 3) {   // 風：三圈傾斜的色帶繞著小白芯快轉
     core.put(0, 0, 0, QI, 0.08 * k, 0.08 * k, 0.08 * k, H);
     for (let i = 0; i < 3; i++) { _q2.setFromEuler(_e.set(0.5 * (i - 1), 0, 0.35 * (i - 1))); qAxis(YUP, t * (7 + i) + i * 2.1); _q2.multiply(_q); const r = (0.22 + 0.06 * i) * k;
-      pc.put(0, -0.06 * k, 0, _q2, r, r * 0.8, r, i % 2 ? S : M); }
+      pc.put(0, -0.06 * k, 0, _q2, r, r * 0.8, r, i === 2 ? S : M); }   // 2026-12-18：內兩圈主綠、只有最外圈淡綠（以前中間那圈淡綠＋白芯 → 球心看起來白白的）
     for (let i = 0; i < sp.cap; i++) { const a = -t * 6 + i / sp.cap * TAU, r = 0.36 * k; sp.put(Math.cos(a) * r, (i % 3 - 1) * 0.1 * k, Math.sin(a) * r, qEul(0, -a, Math.PI / 2), 0.02 * k, 0.07 * k, 0.02 * k, M); }
   } else {   // 土：岩核慢轉＋繞圈的小石塊
     core.put(0, 0, 0, qEul(t * 0.8, t * 0.5, 0), 0.24 * k, 0.24 * k, 0.24 * k, M);
@@ -326,7 +338,7 @@ function orbDraw(R, el, t, flowL, heat, k = 1, solid = false) {
 const orbTab = seed => table(12, seed, r => ({ d: unit(r), a: r(), ph: r() }));
 export function createOrb(opts = {}) {
   const el = clamp(opts.el ?? 0, 0, 4) | 0, mob = !!opts.mobile, sol = CARD && !!opts.solid;   // opts.solid：低畫質也不用卡片（V0.3.23 鏡頭模式手上的球要真 3D）
-  const R = sized(take('orb' + el + mob + (sol ? 's' : ''), () => ({ L: orbParts(el, mob, sol), T: orbTab(11 + el) })), SIZE.orb[el]);
+  const R = sized(take('orb' + el + mob + (sol ? 's' : ''), () => ({ L: orbParts(el, mob, sol), T: orbTab(11 + el) })), SIZE.orb[el]); camHook(R);
   const flowL = new V3(0, 1, 0), dl = new V3(); let fly = 0;
   return handle(R, opts, (t, dt, st) => {
     fly += ((st.flying ? 1 : 0) - fly) * Math.min(1, dt * 7);
@@ -337,13 +349,14 @@ export function createOrb(opts = {}) {
 // 射擊用的彈（沿 dir 飛）：頭＋往後的一串碎片
 export function createBolt(opts = {}) {
   const el = clamp(opts.el ?? 0, 0, 4) | 0, mob = !!opts.mobile;
-  const R = take('bolt' + el + mob, () => ({ L: [L(el === 4 ? G.rock : el === 1 ? G.crystal : G.gem, 1, { ro: 3 }), L(el === 2 ? G.zig : el === 3 ? G.band : PIECE[el] === G.rock ? G.rock : G.gem, mob ? 5 : 7, { ro: 2 })], T: orbTab(31 + el) })); sized(R, SIZE.bolt[el]);
+  const R = take('bolt' + el + mob, () => ({ L: [L(el === 4 ? G.rock : el === 1 ? G.crystal : G.gem, el === 0 ? 2 : 1, { ro: 3 }), L(el === 2 ? G.zig : el === 3 ? G.band : PIECE[el] === G.rock ? G.rock : G.gem, mob ? 5 : 7, { ro: 2 })], T: orbTab(31 + el) })); sized(R, SIZE.bolt[el]);
   const wd = new V3(1, 0, 0), dl = new V3(); if (opts.dir) wd.copy(opts.dir).normalize();
   return handle(R, opts, (t, dt, st) => {
     if (st.dir) wd.copy(st.dir); toLocal(R.obj, wd, dl); const [head, tr] = R.L, [M, S, H, D] = pal4(el), T = R.T;
     head.begin(); tr.begin(); qDir(dl);
     if (el === 4) head.put(0, 0, 0, qEul(t * 6, t * 4, 0), 0.16, 0.16, 0.16, M);
     else if (el === 1) { qDir(dl); head.put(-dl.x * 0.2, -dl.y * 0.2, -dl.z * 0.2, _q, 0.09, 0.42, 0.09, H); }
+    else if (el === 0) { head.put(0, 0, 0, _q, 0.13, 0.3, 0.13, S); head.put(dl.x * 0.17, dl.y * 0.17, dl.z * 0.17, _q, 0.09, 0.14, 0.09, H); }   // 2026-12-18 火：彈頭金橘、白熱只留尖端（以前整個彈頭白色 H）
     else head.put(0, 0, 0, _q, 0.13, 0.3, 0.13, H);
     for (let i = 0; i < tr.cap; i++) { const p = T[i], e = i / tr.cap, back = 0.18 + e * 0.75, w = (1 - e * 0.7);
       _w.copy(p.d).multiplyScalar(0.05 * Math.sin(t * 20 + i));
@@ -475,7 +488,7 @@ const PRIO = [1, 3, 2, 0, 4];
 export function createFusedOrb(a, b, opts = {}) {
   const mob = !!opts.mobile, sol = CARD && !!opts.solid; a = clamp(a | 0, 0, 4); b = clamp(b | 0, 0, 4);   // opts.solid：同 createOrb
   const [core, aura] = PRIO[a] >= PRIO[b] ? [a, b] : [b, a];
-  const R = take('fo' + core + aura + mob + (sol ? 's' : ''), () => ({ L: [...orbParts(core, mob, sol), L(aura === 3 ? G.band : aura === 2 ? G.zig : PIECE[aura], mob ? 5 : 7, { ro: 5, card: true })], T: orbTab(91 + core) })); sized(R, SIZE.fusedOrb);
+  const R = take('fo' + core + aura + mob + (sol ? 's' : ''), () => ({ L: [...orbParts(core, mob, sol), L(aura === 3 ? G.band : aura === 2 ? G.zig : PIECE[aura], mob ? 5 : 7, { ro: 5, card: true })], T: orbTab(91 + core) })); sized(R, SIZE.fusedOrb); camHook(R);
   const flowL = new V3(0, 1, 0), dl = new V3(); let fly = 0; const CS = a === b ? 0.9 : 0.74;
   return handle(R, opts, (t, dt, st) => {
     fly += ((st.flying ? 1 : 0) - fly) * Math.min(1, dt * 7);

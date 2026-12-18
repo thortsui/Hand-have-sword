@@ -2353,7 +2353,8 @@ function wrap3dOrb(h, el, order = 32) {
   fx3dOrder(h.obj, order - 2); h.obj.visible = false; space.add(h.obj);
   const st = { flying: false, dir: new V3(0, 0, -1), heat: 1 }, base = h.obj.scale.x;
   // 回傳的就是真正的 three 物件（h.obj），遊戲其他地方對它做任何 three 的操作（traverse、visible、position…）都不會出錯
-  const g = h.obj; Object.assign(g.userData, { el, is3d: true, upd(pos, D, t, flow, dt, heat = 1) {
+  const g = h.obj; delete g.userData.stKey;   // 2026-12-18：物件池重用時上一次的模板鍵還留著 → ballStencil 以為設過了就跳過，重用的球沒有手背遮擋
+  Object.assign(g.userData, { el, is3d: true, upd(pos, D, t, flow, dt, heat = 1) {
     g.visible = true; g.position.copy(pos); g.scale.setScalar(base * D * 1.15);
     st.flying = flow !== WUP; if (st.flying) st.dir.copy(flow).negate().normalize(); st.heat = heat;
     try { h.update(t, dt || 1 / 60, st); } catch (er) { console.warn(er); } },
@@ -2674,7 +2675,7 @@ function satUpd(i, c, D, t, dt) {
     m.userData.upd(p, D * 0.45, t + j * 2.3, WUP, dt, 1); });
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
-function ballOrb(i, el) { const sol = camOrb(); let b = balls[i]; if (!b || b.userData.el !== el || b.userData.mixKey || !!b.userData.solid !== sol) { if (b) b.userData.kill(); b = balls[i] = makeOrb(el, 32, sol); b.userData.solid = sol; } return b; }   // V0.3.23 鏡頭模式：手上的球一律真 3D
+function ballOrb(i, el) { const sol = camOrb(); let b = balls[i]; if (!b || b.userData.el !== el || b.userData.mixKey || !!b.userData.solid !== sol || (!b.userData.is3d && !b.userData.fb3 && fx3dHas(el, 'createOrb'))) { if (b) b.userData.kill(); b = balls[i] = makeOrb(el, 32, sol); b.userData.solid = sol; b.userData.fb3 = !b.userData.is3d && fx3dHas(el, 'createOrb'); } return b; }   // V0.3.23 鏡頭模式：手上的球一律真 3D；2026-12-18：手上還是備用球（特效還沒載好時做的）、特效已經載好 → 換成 3D 球（以前要換元素才會換，一直是白白的備用球）
 const rf = () => Math.random();
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function boom(pos, big = 1, el = 0) {
