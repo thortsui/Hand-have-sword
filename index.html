@@ -89,7 +89,12 @@ body:has(#monOver:not([hidden])) #monHud{display:none}   /* V0.1.27：結算時�
 #coopList li{display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.04);border-left:2px solid var(--line)}
 #coopList .sw{width:10px;height:10px;flex:none}
 #coopList .tg{margin-left:auto;font-size:12px;color:var(--ink2)}
-#coopQR{display:block;margin:6px auto;width:150px;height:150px;image-rendering:pixelated;background:#fff;border-radius:2px}
+#coopQR{display:block;margin:6px auto;width:min(200px,56vw);height:min(200px,56vw);image-rendering:pixelated;background:#fff;border-radius:2px;cursor:zoom-in}
+#coopQRBig{position:fixed;inset:0;z-index:60;background:rgba(6,5,4,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;color:var(--ink);cursor:pointer}   /* V0.3.36 連機 QR 全螢幕：點任何地方關閉 */
+#coopQRBig[hidden]{display:none}
+#coopQRBig img{width:min(86vw,62vh);height:min(86vw,62vh);image-rendering:pixelated;background:#fff;border:10px solid #fff;border-radius:4px;box-sizing:border-box}
+#coopQRBig b{font:bold 40px var(--ft-title);letter-spacing:.25em;color:var(--gold)}
+#coopQRBig small{font-size:13px;color:var(--ink2);word-break:break-all;max-width:92vw}
 #coopMsg{color:var(--warn);font-size:13px;min-height:1.4em;margin-top:6px}
 #coopWait{position:fixed;top:40%;left:0;right:0;text-align:center;color:var(--ink);font-size:19px;z-index:3;font-family:var(--ft-title);background:linear-gradient(90deg,rgba(10,8,6,0),rgba(10,8,6,.78) 25%,rgba(10,8,6,.78) 75%,rgba(10,8,6,0));padding:8px 0}
 /* 教學面板（舊，保留給 tutRender） */
@@ -144,7 +149,7 @@ body.vr #flipBtn{display:none}
 .kbSeq{display:flex;flex-wrap:wrap;gap:4px;min-height:34px;align-items:center;margin:6px 0;padding:4px;border:1px dashed var(--line)}.kbSeq span{font-size:13px;padding:3px 7px;border:1px solid var(--gold);border-radius:2px;color:var(--ink)}.kbSeq em{font-style:normal;color:var(--ink2);font-size:13px}
 .kbPal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.kbPal button{min-height:40px;height:auto;padding:3px 2px;font-size:13px;line-height:1.25;font-weight:400;letter-spacing:0}.kbPal button.end{border-color:var(--gold);color:var(--gold)}
 .kbBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.kbBtns button{flex:1;min-height:40px;font-size:14px;padding:0 8px}
-#kbConfirm{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#kbConfirm[hidden]{display:none}#kbConfirm>div{background:var(--bg);border:1px solid var(--gold);padding:14px;max-width:420px;width:100%;box-sizing:border-box}#kbConfirm p{margin:0 0 8px;font-size:15px;line-height:1.6;text-align:left;color:var(--ink)}
+#kbConfirm{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#kbConfirm[hidden]{display:none}#kbConfirm>div{background:var(--bg);border:1px solid var(--gold);padding:14px;max-width:420px;width:100%;box-sizing:border-box}#kbConfirm p{white-space:pre-line;margin:0 0 8px;font-size:15px;line-height:1.6;text-align:left;color:var(--ink)}
 #kbRec{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:var(--panel);border:1px solid var(--gold);padding:8px 10px;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;font-size:14px;color:var(--ink)}#kbRec[hidden]{display:none}#kbRec button{flex:none;min-height:40px;font-size:14px;padding:0 10px}
 /* V0.3.20 練習場「森林模式（練習版）」：右邊一排快速鍵（怪物選單、移動、無敵、生成位置、清除）＋左邊可捲動的怪物選單；按鈕 ≥44px；開技能表（z-index 6 全螢幕）時被蓋住 */
 #sbBar{position:fixed;right:calc(6px + env(safe-area-inset-right));top:50%;transform:translateY(-62%);z-index:3;display:flex;flex-direction:column;gap:6px;width:96px}
@@ -369,7 +374,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.35","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.35","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.35","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.35","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.35","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.35","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.35","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.35","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.35","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.35","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.35","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.35","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.35","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.35","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.35","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.35","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.35","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.35","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.35","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.35","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.35","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.35","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.35","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.35","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.35","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.35","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.35","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.35","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.35","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.35","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.35","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.35","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.35","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.35","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.35","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.35","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.35","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.35","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.35","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.35","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.35","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.35","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.35","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.35","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.35","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.35"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.36","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.36","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.36","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.36","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.36","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.36","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.36","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.36","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.36","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.36","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.36","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.36","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.36","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.36","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.36","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.36","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.36","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.36","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.36","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.36","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.36","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.36","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.36","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.36","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.36","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.36","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.36","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.36","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.36","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.36","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.36","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.36","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.36","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.36","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.36","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.36","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.36","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.36","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.36","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.36","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.36","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.36","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.36","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.36","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.36","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.36"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -378,7 +383,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.35 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.36 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -478,6 +483,7 @@ body.monster.ar #ver:not(.new){display:none}
   <div id="coopMsg"></div>
 </div>
 <div id="coopWait" hidden></div>
+<div id="coopQRBig" hidden role="dialog" aria-label="加入房間的 QR code"><span id="coopQRBigT">掃這個 QR code 加入房間</span><img id="coopQRBigImg" alt="加入房間的 QR code"><b id="coopQRBigCode"></b><small id="coopQRBigLink"></small><small>點一下畫面關閉</small></div>
 <div id="monOver" class="sheet" hidden>
   <h1 id="monOverT">你倒下了</h1>
   <div id="monRes"></div>
@@ -581,7 +587,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.35';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.36';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -611,6 +617,15 @@ settingsApply();
 //   換等級：還沒下載過 → 先下載（可取消；失敗留在原本的等級、可重試）→ 存好設定 → 開始畫面直接重新載入；設定分頁（可能在遊戲中）給一個「立即重新整理」按鈕
 const QUAL_LV = ['low', 'mid', 'high', 'ultra'], QUAL_NAME = { low: '低', mid: '中', high: '高', ultra: '極高' };
 const QUAL = (() => { const q = new URLSearchParams(location.search).get('q'); return QUAL_LV.includes(q) ? q : (QUAL_LV.includes(SETTINGS.quality) ? SETTINGS.quality : 'low'); })();
+// V0.3.36 新玩家先選畫質（使用者：「新玩家登入在選畫質的時候會卡住、選不了」→ 整個畫面凍住）：
+//   以前選畫質畫面要等畫質清單（lod.js）算完才跳出來，而同一時間背景已經在主執行緒上載手部辨識器（建立、預熱）、招式特效模組、開場街景＋主角——
+//   量到（Chromium 放慢 4 倍模擬手機）：畫面 12.6 秒才出現，出現前後有單次 1.4 秒、合計 3 秒以上的長工作，這段時間按什麼都沒反應。
+//   而且選了要下載的畫質會整頁重新載入，前面載的全部白做。
+//   現在：判斷得出是新玩家（沒記過選擇、畫質還是低／中）→ 選畫質畫面馬上出現，辨識器、特效模組、開場街景全部等他選完（QP_GATE）才開始；
+//   按「略過」→ 放行、照原本的順序載；按「下載」→ 下載完重新載入（那時就不是新玩家了）。不是新玩家 → 閘門一開始就是開的，跟以前完全一樣。
+const QP_NEW = (() => { try { const qs = new URLSearchParams(location.search); if (qs.get('qpick') === '1') return true; if (qs.has('sim') || qs.has('q') || qs.get('qpick') === '0') return false;
+  return !(localStorage.getItem('runeQPick') || QUAL === 'high' || QUAL === 'ultra'); } catch (e) { return false; } })();
+let qpGateOpen; const QP_GATE = new Promise(r => { qpGateOpen = r; }); if (!QP_NEW) qpGateOpen();
 const QLV = QUAL_LV.indexOf(QUAL);   // 0 低、1 中、2 高、3 極高（森林 detail 用）
 // V0.3.14 特效畫質跟建模畫質分開（使用者：「特效跟建模可以去單獨調整各自的畫質」）：SETTINGS.fxQual＝'low'（快速版＋三片交叉卡片球）／'mid'（快速版 fx3d/fxq）／'high'（精美版，風格看「招式特效風格」）
 //   預設跟著建模：低→低、中→中、高→高、極高→高（FXQ_DEF）。舊存檔（只有 quality）第一次開就補上 fxQual（照對應）寫回 localStorage。
@@ -2707,7 +2722,7 @@ function loadFx3d() {
   ['fusion', 'storm', 'stance', 'seal', 'dome', 'dual2'].forEach(n => ps[ps.length] = import(fxPath(n)).then(m => { fx3dMods.push(m); fx3dVH(); if (m.prewarm) setTimeout(() => { try { m.prewarm(renderer); } catch (er) {} }, 0); FX3X[n === 'fusion' ? 'fuse' : n] = fx3dSafe(m, n); }).catch(e => console.warn('fx3d', n, e)));
   Promise.allSettled(ps).then(() => { globalThis.__fxReadyT = Math.round(performance.now()); fxReadyRes(); });
 }
-setTimeout(loadFx3d, 50);
+QP_GATE.then(() => setTimeout(loadFx3d, 50));   // V0.3.36：新玩家選完畫質才開始載（見 QP_GATE）
 const fx3dLive = [];
 { const dc = new THREE.Mesh(new THREE.PlaneGeometry(1e-4, 1e-4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
   dc.renderOrder = 25; dc.frustumCulled = false; dc.onBeforeRender = r => { if (MON.vr) return; /* 森林：全部共用同一份深度（遠處的特效會被樹擋住），不清 */ r.state.buffers.depth.setMask(true); r.clearDepth(); }; space.add(dc); }   // 3D 特效用的深度只算特效自己（劍、手的遮擋不影響特效）。只清深度（看不見的緩衝），不擦畫面、不動模板；要先打開深度寫入，清除才有效
@@ -6185,7 +6200,22 @@ function assignSlots(list, now) {
   return out;
 }
 let camStarting = false;
+// V0.3.36（使用者：「簡易施法模式開局的時候就會問你是否要開啟」→ 選「第一次進遊戲問一次」）：第一次要進任何模式之前問一次，選完記住（localStorage runeEasyAsk），之後不再問；設定裡隨時可改。
+//   已經自己在設定開過的人不問。測試模式（?sim）不問。問的時候還沒開鏡頭、沒開始載入；按完才繼續（按鈕那一下也是使用者操作，聲音、陀螺儀的授權不受影響）
+let EASY_ASKING = false;
+function easyAsk() {
+  try { const qs = new URLSearchParams(location.search); if (qs.has('sim') || localStorage.getItem('runeEasyAsk')) return Promise.resolve();
+    if (navigator.webdriver && qs.get('easyask') !== '1') return Promise.resolve();   // 自動化測試（Playwright）不問，既有的測試腳本才不會卡在這個視窗；要測這個視窗就加 ?easyask=1
+  } catch (e) { return Promise.resolve(); }
+  const done = v => { try { localStorage.setItem('runeEasyAsk', v); } catch (e) {} };
+  if (SETTINGS.easyCast) { done('on'); return Promise.resolve(); }
+  return new Promise(res => { const NL = String.fromCharCode(10), ok = $('kbCfOk'), no = $('kbCfNo'), t0 = [ok.textContent, no.textContent]; ok.textContent = '開啟（新手推薦）'; no.textContent = '不用';
+    const fin = on => { ok.textContent = t0[0]; no.textContent = t0[1]; SETTINGS.easyCast = on; settingsSave(); done(on ? 'on' : 'off'); const c = $('setEasy'); if (c) c.checked = on; res(); };
+    kbAsk('要開啟「簡易施法」嗎？' + NL + '開啟後，只要握拳再張開，手上就會隨機出現一顆元素球，不用記手勢，適合第一次玩。' + NL + '之後可以在「設定」裡隨時開關。', () => fin(true), () => fin(false)); });
+}
 async function startCamMode(mon, ar = false, vr = false, yj = false) {
+  if (camStarting || EASY_ASKING) return;
+  EASY_ASKING = true; try { await easyAsk(); } finally { EASY_ASKING = false; }
   if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
@@ -6265,7 +6295,7 @@ const PAUSE = { on: false, gt: 0, n: 0, why: '' };
 function pauseSet(on, why = '') {
   on = !!on; if (on === PAUSE.on) return PAUSE.on;
   if (on && mode !== 'phone') return false;
-  if (on && COOP.on) { toast('連線中無法暫停（大家共用同一場戰鬥）', 2200); return false; }
+  if (on && COOP.on) { if (why === 'btn' && COOP.code && coopQrBig('連線中無法暫停——要加人的話，掃這個 QR code')) return false; toast('連線中無法暫停（大家共用同一場戰鬥）', 2200); return false; }   // V0.3.36：按「｜｜」改成跳出加入房間的 QR（遊戲照常進行）
   PAUSE.on = on; PAUSE.n++; PAUSE.why = on ? why : '';
   $('pauseBox').hidden = !on; const b = $('pauseBtn'); b.setAttribute('aria-label', on ? '繼續' : '暫停'); b.title = on ? '繼續' : '暫停'; document.body.classList.toggle('paused', on);
   try { if (actx) { if (on) actx.suspend(); else actx.resume(); } } catch (e) {}
@@ -10709,7 +10739,7 @@ async function qpOpen(from = 'start') {
   const L = await LODP;   // 建模按鈕下面的數字＝那一級模型要下載多少（特效另外算，合計寫在「下載」按鈕上）
   for (const lv of QUAL_LV) (L ? L.need(lv) : Promise.resolve({ files: [], bytes: 0 })).then(n => { QP.mNeed[lv] = n; const sm = QP.el.querySelector(`.qpLv button[data-lv="${lv}"] small`); sm.textContent = lv === QUAL ? '目前' : n.bytes ? qpMB(n.bytes) : '已下載'; if (QP.lv === lv) qpRender(); }).catch(e => console.warn('qpNeed', e));
 }
-function qpClose() { QP.el.hidden = true; if (QP.from === 'set') { const s = $('qpOpenBtn'); if (s) s.focus(); } }
+function qpClose() { QP.el.hidden = true; qpGateOpen();   /* V0.3.36：選完（略過／關掉）→ 放行背景載入 */ if (QP.from === 'set') { const s = $('qpOpenBtn'); if (s) s.focus(); } }
 function qpRemember(v) { try { localStorage.setItem(QP_KEY, v); } catch (e) {} }
 $('qpGo').onclick = async () => {
   if (QP.ac) return; const lv = QP.lv, fl = qpFxEff(), pair = qpPair(lv, fl);
@@ -10740,11 +10770,11 @@ $('qpOpenBtn').onclick = () => qpOpen('set');
   const qs = new URLSearchParams(location.search);
   if (qs.get('qpick') === '1') { qpOpen('start'); return; }
   if (qs.has('sim') || qs.has('q') || qs.get('qpick') === '0') return;
-  let seen = null; try { seen = localStorage.getItem(QP_KEY); } catch (e) {}
-  if (seen || QUAL === 'high' || QUAL === 'ultra') return;
-  const L = await LODP; if (!L) return;
-  try { const n = await L.need('high'); if (!n.files.length) return; } catch (e) { return; }   // 高的模型全都在快取裡＝下載過高清
-  qpOpen('start');
+  if (!QP_NEW) return;
+  qpOpen('start');   // V0.3.36：馬上跳（以前等畫質清單算完才跳）
+  const L = await LODP, shut = () => { if (!QP.el.hidden && QP.from === 'start' && !QP.ac) qpClose(); else qpGateOpen(); };
+  if (!L) return shut();   // 畫質清單載不到 → 沒東西可選，關掉、照舊
+  try { const n = await L.need('high'); if (!n.files.length) shut(); } catch (e) { shut(); }   // 高的模型全都在快取裡＝下載過高清（只是選擇紀錄被清掉）→ 不用選
 })();
 // ---------- V0.3.12 設定裡的「手勢」：每個角色選一個實際手勢；兩個角色同一個手勢＝衝突（不能存），很像的手勢＝提醒 ----------
 let GEST_EDIT = {};
@@ -10980,18 +11010,30 @@ $('coopHost').onclick = async () => {
     COOP.me = { id: N.state.id || 'host', name }; COOP.players.clear(); coopAddPlayer(COOP.me.id, name, COOP.cls, true);
     coopWire(N); $('coopStep1').hidden = true; $('coopRoom').hidden = false;
     $('coopInfo').innerHTML = `房號 <b style="font-size:26px;letter-spacing:.2em">${r.code}</b><br><span style="font-size:12px;word-break:break-all">${r.link}</span>`;
-    N.qrDataURL(r.link, 150).then(u => { $('coopQR').src = u; $('coopQR').hidden = false; }).catch(() => {});
-    coopList(); coopMsg('把房號、連結或 QR code 給朋友；大家都進入森林後，房主進入森林就開始第一波。');
+    coopQrLobby(r.link);
+    coopList(); coopMsg('把房號、連結或 QR code 給朋友（點 QR code 可以放大）；大家都進入森林後，房主進入森林就開始第一波。');
   } catch (e) { if (op === COOP.op) coopMsg('開房失敗：' + (e.message || e)); }   // 已經被取消的那次不顯示「開房失敗：已取消」
   finally { if (op === COOP.op) COOP.busy = false; }
 };
+// V0.3.36（使用者：「多人模式要有 QR code 方便加入」→ 選「加強連機的 QR」）：以前只有房主在大廳看得到一個 150 px 的 QR。
+//   ① 大廳的 QR 放大到 200 px，點一下全螢幕顯示（QR＋房號＋連結，點任何地方關閉）② 加入的人在大廳也看得到（可以再給下一個人掃）
+//   ③ 進森林之後按右上角「｜｜」（連機不能暫停）→ 直接跳出全螢幕 QR，中途要加人不用回大廳；遊戲不會停
+const coopLink = () => COOP.code ? location.origin + location.pathname + '?room=' + COOP.code : '';   // 跟 net.js 開房時給的連結同一個格式
+function coopQrLobby(link) { link = link || coopLink(); if (!link) return; const code = COOP.code; coopNet().then(N => N.qrDataURL(link, 400)).then(u => { if (COOP.code !== code) return; $('coopQR').src = u; $('coopQR').hidden = false; }).catch(() => {}); }
+function coopQrBig(title) {
+  const link = coopLink(); if (!link) return false; const code = COOP.code, B = $('coopQRBig');
+  $('coopQRBigT').textContent = title || '掃這個 QR code 加入房間'; $('coopQRBigCode').textContent = code; $('coopQRBigLink').textContent = link; $('coopQRBigImg').removeAttribute('src'); B.hidden = false;
+  coopNet().then(N => N.qrDataURL(link, 720)).then(u => { if (COOP.code === code) $('coopQRBigImg').src = u; }).catch(() => { $('coopQRBigT').textContent = 'QR code 載入失敗，請直接告訴朋友房號'; });
+  return true;
+}
+$('coopQR').onclick = () => coopQrBig(); $('coopQRBig').onclick = () => { $('coopQRBig').hidden = true; };
 $('coopJoin').onclick = async () => {
   const code = ($('coopCode').value || '').replace(/\D/g, ''); if (code.length !== 4) { coopMsg('請輸入 4 位數房號'); return; }
   if (COOP.busy) return; COOP.busy = true; const op = COOP.op = (COOP.op || 0) + 1;   // 連機修正 #16：同上（進行中不接受第二次按；按「返回」取消）
   coopMsg('連線中…');
   try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(); const r = await N.joinRoom(code, { name }); if (op !== COOP.op) return; COOP.role = 'client'; COOP.code = code; COOP.me = { id: r.id, name };
     coopWire(N); N.send({ t: 'hello', name, cls: COOP.cls });
-    $('coopStep1').hidden = true; $('coopRoom').hidden = false; $('coopQR').hidden = true; $('coopInfo').innerHTML = `房號 <b>${code}</b>（${r.via === 'direct' ? '直連' : '經伺服器轉傳'}）`; coopMsg('等房主開始；可以先進入森林準備。');
+    $('coopStep1').hidden = true; $('coopRoom').hidden = false; $('coopQR').hidden = true; $('coopInfo').innerHTML = `房號 <b>${code}</b>（${r.via === 'direct' ? '直連' : '經伺服器轉傳'}）`; coopQrLobby(); coopMsg('等房主開始；可以先進入森林準備。這個 QR code 也可以給下一個朋友掃（點一下放大）。');
   } catch (e) { if (op === COOP.op) coopMsg('加入失敗：' + (e.message || e)); }
   finally { if (op === COOP.op) COOP.busy = false; }
 };
@@ -11007,7 +11049,7 @@ function coopPrune() {   // 連機修正：房主把離開超過 15 秒的人移
 function coopQuit(toLobby, msg = '') {
   if (toLobby) coopMsg(msg);   // 連機修正：離開後大廳下方不再留著上一場的訊息（例如「等房主開始…」）；有原因就顯示原因
   // 連機修正 #17：先清掉角色、房號、重連次數再離開——自己離開時 net.js 會回報 closed('left')，以前被當成「房主離開了」；房號沒清，排好的自動重連離開後還會偷偷連回去
-  COOP.role = null; COOP.code = ''; COOP.rejoinN = 0; COOP.sess = (COOP.sess || 0) + 1; clearTimeout(COOP.rejoinT);
+  $('coopQRBig').hidden = true; COOP.role = null; COOP.code = ''; COOP.rejoinN = 0; COOP.sess = (COOP.sess || 0) + 1; clearTimeout(COOP.rejoinT);
   try { COOP.net && COOP.net.leave(); } catch (e) {}
   COOP.on = false; COOP.role = null; COOP.started = false; COOP.inForest = false; COOP.players.clear(); COOP.byNid.clear(); coopClearWorld();
   $('coopWait').hidden = true; if (toLobby) { $('coopRoom').hidden = true; $('coopStep1').hidden = false; }
@@ -11224,6 +11266,7 @@ function coopSwordTouch(y) {
   async function titleInit() {
     TITLE.loading = true;
     try {
+      await QP_GATE;   // V0.3.36：新玩家選完畫質才開始建開場街景
       await FX_READY;   // V0.3.22 先特效、再建模（開場街景＋主角也排在特效後面）
       await stLoad();   // 城鎮、人形模組（劇情也要用，先偷偷載好）
       const loadChar = STORY.charMod.loadChar || null;   // V0.3.1 寫實人物（stLoad 已載；V0.3.2 城鎮的老闆也換）
@@ -11323,7 +11366,7 @@ for (const ty of ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', '
 window.__ui = { notReady: uiNotReady, block: UI_BLOCK };
 window.__runeOK = true;
 let swReg = () => {};   // 註冊 Service Worker（只做一次）
-if (!new URLSearchParams(location.search).has('sim')) setTimeout(() => prepDetector().then(() => swReg(), () => swReg()), 300);   // 背景先載入辨識器
+if (!new URLSearchParams(location.search).has('sim')) QP_GATE.then(() => setTimeout(() => prepDetector().then(() => swReg(), () => swReg()), 300));   // V0.3.36：新玩家選完畫質才開始（見 QP_GATE）   // 背景先載入辨識器
 // 加入主畫面（PWA）：程式、辨識程式存在手機裡，之後打開不用重新下載；沒網路也能開
 // 載入加速：以前主程式一跑完就註冊，Service Worker 安裝時會再抓一次網頁本體和辨識程式，跟手勢模型搶頻寬 → 等辨識器準備好（或開頁 20 秒）才註冊
 if ('serviceWorker' in navigator && window.isSecureContext && !new URLSearchParams(location.search).has('sim')) { let did = false; swReg = () => { if (did) return; did = true; navigator.serviceWorker.register('sw.js').catch(() => {});
