@@ -238,6 +238,35 @@ const ANIM = {
   },
 };
 
+// V0.3.37 效能（docs/experiments/forest_draw/REPORT.md）：同一隻怪物裡「設定完全一樣」的零件共用同一份材質。
+//   為什麼：每個零件原本各自 clone 一份材質（一隻怪 7～27 份）。three.js 每換一份材質就要把整組資料重送給顯示卡（5 盞燈、霧、顏色、漸層圖…），
+//     森林 8～11 隻怪就是 50～115 次，佔「畫森林那一輪」CPU 時間的一半以上；同一份材質連續畫的時候只需要送每個零件自己的位置矩陣。
+//   怎麼做：上面所有個別調整（鏡片、翅膜、水晶、史萊姆的核心／眉毛／果凍…）都做完之後，把材質的每一個設定值串成一個字串來比，一模一樣的才合併成一份，
+//     多出來的 dispose。發光的零件（眼睛、核心、符文）設定不一樣 → 照舊各自一份。15 種怪物合計 198 份 → 55～65 份。
+//   畫面：tests/monshare-test.js 同一格改前／改後比像素——低／中畫質 0 差異；高／極高 1200×640 裡 2 個像素不一樣
+//     （同一份材質的零件改成由近到遠畫，接縫處深度剛好一樣的像素換了誰蓋誰），肉眼看不出來。
+//   限制：合併之後，改某一個零件的 material 會連同設定一樣的其他零件一起變（setFlash／setTint 本來就是整隻一起改，不受影響）。
+//     以後要單獨改某個零件，請先 o.material = o.material.clone()。網址加 ?monshare=0 可以關掉（對照用）。
+const MON_SHARE = (() => { try { return new URLSearchParams(location.search).get('monshare') !== '0'; } catch (e) { return true; } })();
+export const matSig = m => { const a = [m.type, typeof m.customProgramCacheKey === 'function' ? m.customProgramCacheKey() : ''];   // 著色器改寫（受擊染色／果凍）不一樣的也不能合併
+  for (const k in m) { if (k === 'uuid' || k === 'name' || k === 'version' || k === 'userData') continue; const v = m[k];
+    if (typeof v === 'function') continue;
+    if (v === null || typeof v !== 'object') a.push(k + '=' + v);
+    else if (v.isColor) a.push(k + '=c' + v.r + ',' + v.g + ',' + v.b);
+    else if (v.isTexture) a.push(k + '=t' + v.uuid);
+    else if (v.isVector2) a.push(k + '=v' + v.x + ',' + v.y);
+    else if (v.isEuler) a.push(k + '=e' + v.x + ',' + v.y + ',' + v.z);
+    else { let j; try { j = JSON.stringify(v); } catch (e) { j = null; } if (j == null) return null; a.push(k + '=' + j); } }   // 看不懂的設定值 → 這份材質不參加合併（保守）
+  return a.join('|'); };
+export function shareMats(meshes, mats, force) {
+  if (!MON_SHARE && !force) return;   // force：tests/monshare-test.js 用（?monshare=0 載入後再手動合併，同一格前後比像素）
+  const first = new Map(), drop = new Set();
+  for (const o of meshes) { const m = o.material; if (!m || Array.isArray(m)) continue; const s = matSig(m); if (s == null) continue; const f = first.get(s);
+    if (!f) first.set(s, m); else if (f !== m) { o.material = f; drop.add(m); } }
+  for (const o of meshes) drop.delete(o.material);   // 還有零件在用的不能丟
+  for (const m of drop) { m.dispose(); const i = mats.indexOf(m); if (i >= 0) mats.splice(i, 1); }
+}
+
 export function createMonster(type, opts = {}) {
   const c = cache.get(type); if (!c || !c.scene) throw new Error('GLB 還沒載入：' + type);
   const obj = c.scene.clone(true), tint = new THREE.Color(0, 0, 0), mats = [], bodyMeshes = [];
@@ -275,6 +304,7 @@ export function createMonster(type, opts = {}) {
       else if (n === 'mouth') o.material.emissiveIntensity = type === 'boss' ? 0.5 : 0.2;   // 嘴裡只微微透紅，不要整片發亮
     });
   }
+  shareMats(bodyMeshes, mats);
   obj.scale.setScalar(opts.scale || 1);
   const flames = []; addFlames(obj, type, flames);
   let t = Math.random() * 10, shake = 0; const base = obj.position.clone();
