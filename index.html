@@ -694,6 +694,28 @@ function perfTick(dt) {
     else if (!xr && dprCur < Math.min(DPR_MAX, detGovCap()) /* V0.3.36：解析度上限照 detGov 的級數 */ && FXQ >= FXQ0 && PERF.calm >= 6 && T >= PERF.dprLock) { dprSet(Math.min(DPR_MAX, dprCur < 1 ? 1 : dprCur + 0.25)); PERF.dprUp = T; PERF.calm = 0; }
   } else PERF.good = PERF.calm = 0;
 }
+// V0.3.37 進場不誤降畫質（效能報告第 4 名）：
+//   為什麼：第一次用這台裝置（或更新後第一次）進模式時，手部辨識要先在主執行緒跑、跟 Worker 比對過才換過去（實測按下後 9～10.5 秒）。這段時間每來一張鏡頭畫面主迴圈就卡一次，
+//     perfTick 看到每格超過 16.7×1.4 毫秒就把特效量降到 0.4、解析度 1.5 → 1.0，可是慢的原因是辨識，降畫質沒有用，還要約 20 秒才升回來（開場那段畫面白白變糊）。
+//   做法：下面這些「已知的一次性工作」進行中的格子不算進自動降級（perfTick 不跑、平均每格時間重設，結束後再多等 1.5 秒讓數字穩下來）：
+//     ① 辨識還在主執行緒、Worker 還沒接手（WK.st＝off／init／check／roi）② Worker 正在重建辨識器（切換手部辨識設定、進出多人共享）③ 主執行緒的辨識器還在建
+//     ④ 法術特效的著色器還在背景編（fxWarmBg；遮罩期間 WARM.on 本來就不跑 perfTick）
+//   保險：每次進模式（或每次切換辨識設定）最多寬限 PGR.MAX 秒——Worker 比對要等畫面上有手才做得完，手一直沒出現就不能永遠不降級；Worker 確定不能用（WK.st＝dead，整場都在主執行緒）不寬限，那是真的慢。
+//   連機的 detGov（辨識太慢就降特效量／解析度）在同一段時間也不判斷（辨識慢是因為還在主執行緒，不是畫面搶資源），兩邊才不會一個不降、一個照降。網址 ?perfgrace=0 關掉（對照用）
+const PGR = { on: !/[?&]perfgrace=0\b/.test(location.search), act: false, used: 0, MAX: 25, why: '', log: [] };
+function perfGrace(dt) {
+  let why = '';
+  if (PGR.on && mode === 'phone' && PGR.used < PGR.MAX) {
+    if (WK.hpPend || WK.roiPend) why = 'wk-rebuild';
+    else if (WK.st === 'init' || WK.st === 'check' || WK.st === 'roi' || (WK.st === 'off' && roiStarted)) why = 'wk-handoff';
+    else if (!landmarker && WK.st !== 'on') why = 'det-make';
+    else if (WARM.bg.length || WARM.cq1.length) why = 'warm-bg';
+  }
+  if (why) { PGR.used += dt; perfEma = 16; perfT = 0; PERF.good = PERF.calm = 0; PERF.hold = Math.max(PERF.hold, 1.5); }
+  if (why !== PGR.why) { PGR.why = why; PGR.log.push(why || 'end'); if (PGR.log.length > 40) PGR.log.shift(); }
+  return (PGR.act = !!why);
+}
+function perfGraceReset() { PGR.used = 0; }   // 進模式、切換辨識設定：重新給一次寬限
 renderer.setSize(innerWidth, innerHeight);
 // 效能：編譯好的著色器程式留著不丟。以前特效結束時把材質丟掉，程式也跟著被刪，下次放同一招要整個重新編譯（每次放招都卡一下）。
 // 做法：每一支程式第一次有材質要丟掉時，那一個材質不丟（留一份當「佔位」），程式就一直留在顯示卡裡；之後同一支程式的材質照常丟。畫面完全不變。網址加 ?nopin 可關掉
@@ -1540,7 +1562,7 @@ const tv = new V3(), axis = new V3(), base = new V3(), tq = new THREE.Quaternion
 const vis = h => !!(h && h.visible);
 let SUMMON_ON = false;   // 握拳召喚預設停用（只握拳不該出劍）；測試模式可用 __sim.summonOn() 開啟
 const IAI_START = 0.13, IAI_ALIGN = 0.3, SUMMON_OPEN = 0.5, SUMMON_GAP = 0.7, SUMMON_T = 0.7;
-function resetState() { st = 'idle'; F = S = -1; G = Array.from({ length: MAXH }, newG); reveal = 0; opacity = 0; sword.visible = false; occ.count = 0; iaiN = 0; if (typeof clearFire === 'function') clearFire(); }
+function resetState() { st = 'idle'; F = S = -1; G = Array.from({ length: MAXH }, newG); reveal = 0; opacity = 0; sword.visible = false; occ.count = 0; iaiN = 0; if (typeof clearFire === 'function') clearFire(); hlReset(); }
 function toDissolve() { if (COOP.on && COOP.cls === 'swordmaster' && F >= 0 && st !== 'dissolving') coopSwordRelease(F); st = 'dissolving'; sfx('fade'); }
 function checkDone() { if (reveal >= 1 && !doneFired) { doneFired = true; sfx('done'); } }
 // V0.3.34（使用者：「劍的朝向一定要朝虎口方向」）：劍身一律從虎口（拇指、食指那一側）伸出去。虎口方向＝手掌座標的 +X（小指根 → 食指根）；
@@ -2028,13 +2050,13 @@ function shareAxisBlock(i, dir) {   // ＝duoAxisBlock，對象換成附近那�
 function shareSlotNew(i) {
   if (balls[i]) { balls[i].userData.kill(); balls[i] = null; }
   const c = C[i]; if (c && c.magS) for (const q of c.magS) { space.remove(q); q.material.dispose(); }
-  C[i] = newC(); G[i] = newG(); handAge[i] = 0; handGone[i] = 0; if (filt[i]) filt[i].clear(); lastRaw[i] = null; gateN[i] = 0;
+  C[i] = newC(); G[i] = newG(); handAge[i] = 0; handGone[i] = 0; if (filt[i]) filt[i].clear(); lastRaw[i] = null; gateN[i] = 0; HL.S[i].n = 0; HL.S[i].shown = false;
 }
 function shareClear() { for (const x of SHARE.ctx) if (x.duo.m) { try { x.duo.m.userData.kill(); } catch (e) {} x.duo.m = null; } SHARE.ctx.length = 0; SHARE.in = null; SHARE.tmp = false; }
 function shareSet(on) {
   on = !!on; if (SHARE.on === on) return;
   shareClear(); SHARE.on = on; FB_D = FB_D0; ROI_FAR = on ? 1 : 0; document.body.classList.toggle('share', on); slotMem.fill(null);
-  const c = HP_CFG[hpLv()]; if (c.nh !== HP_NH || c.roi !== HP_ROI) hpApply();   // 平衡／省電 ↔ 品質優先（設定值不動）
+  const c = hpCfg(); if (c.nh !== HP_NH || c.roi !== HP_ROI) hpApply();   // 平衡／省電 ↔ 品質優先（設定值不動）；V0.3.37：單人 2 隻手、不建第二個辨識器 ↔ 多人共享 MAXH 隻手＋第二個辨識器（hpCfg）
   if (WK.w && WK.st !== 'dead') try { WK.w.postMessage({ t: 'far', v: ROI_FAR }); } catch (e) {}
   fireLog.push('share:' + (on ? 1 : 0));
 }
@@ -3011,6 +3033,8 @@ function palmDir(i) {
 const camOrb = () => phoneLike() && !MON.vr && !MON.ar;
 let PALM_LIFT3 = 0.6;   // 鏡頭模式：球心沿手心法線浮起多少（乘上手掌長＝手腕到四個指根中點；使用者選「貼在手心骨骼中心、稍微浮起」）
 const _pmc = new V3();
+// V0.3.37：畫面那一段（HL.vis，見「手每格都動」）拿到的掌心＝真的辨識結果算出來的掌心＋這一格畫出來的手比它多走的位移 → 手上的球、結界、光束起點每格跟著畫出來的手走；
+//   判定那一段（tickState／tickFire，HL.vis＝false）拿到的還是真的辨識結果。手掌座標系（G[i].pose 的 pf.o、握點、中心）在畫面那一段整個搬過（hlVisOn），用關節算的這條路（鏡頭模式）自己加
 function palmSpot(i) {
   if (SIM_SPOT) return SIM_SPOT.clone().add(new V3(i === 0 ? -SIM_SPOT.dx : i === 1 ? SIM_SPOT.dx : 0, 0, 0));
   const p = G[i].pose; if (!p) return null; const pf = p.pf, hs = G[i].scale || 1;
@@ -3019,7 +3043,7 @@ function palmSpot(i) {
   const h = lastHands[i];
   if (camOrb() && vis(h)) {
     const w = h.get('wrist'), a = h.get('index-finger-phalanx-proximal'), b = h.get('middle-finger-phalanx-proximal'), c = h.get('ring-finger-phalanx-proximal'), d = h.get('pinky-finger-phalanx-proximal'), n = palmDir(i);
-    if (w && a && b && c && d && n) { _pmc.copy(a).add(b).add(c).add(d).multiplyScalar(0.25); const o = w.clone().lerp(_pmc, 0.5); return o.addScaledVector(n, PALM_LIFT3 * w.distanceTo(_pmc)); }
+    if (w && a && b && c && d && n) { _pmc.copy(a).add(b).add(c).add(d).multiplyScalar(0.25); const o = w.clone().lerp(_pmc, 0.5); o.addScaledVector(n, PALM_LIFT3 * w.distanceTo(_pmc)); return HL && HL.vis ? o.add(HL.off[i]) : o; }
   }
   // 3D 模型：直接用手部骨骼定位 —— 掌心（手腕＋三個指根的中心）沿著「手心那一面的法線」往外浮起來
   const o = pf.o.clone().addScaledVector(pf.fwd, 0.025 * hs);
@@ -3835,7 +3859,7 @@ function animFire(dt, t) {
     if (c.st === 'ball' || c.st === 'absorb') {
       const ab = c.st === 'absorb';
       if (ab) c.pos.lerp(c.tgt, 1 - Math.exp(-dt / 0.07));
-      else { const a = palmSpot(i); if (a) { if (c.ancP) c.pos.add(a).sub(c.ancP); (c.ancP || (c.ancP = new V3())).copy(a); } else c.ancP = null; c.pos.lerp(c.tgt, 1 - Math.exp(-dt / 0.03)); }   // V0.3.13 特效錨點：球先跟著這一格的掌心整個搬過去（不落後），再照原本的速度靠向目標（合體時往兩手中間靠的動畫照舊）
+      else { const a = palmSpot(i); if (a) { if (c.ancP) c.pos.add(a).sub(c.ancP); (c.ancP || (c.ancP = new V3())).copy(a); } else c.ancP = null; c.pos.lerp(HL.vis ? _hlT.copy(c.tgt).add(HL.off[i]) /* V0.3.37：目標（辨識那一格算的掌心）也加上畫出來的手多走的位移，不然球會被拉回上一次辨識的位置 */ : c.tgt, 1 - Math.exp(-dt / 0.03)); }   // V0.3.13 特效錨點：球先跟著這一格的掌心整個搬過去（不落後），再照原本的速度靠向目標（合體時往兩手中間靠的動畫照舊）
       const D = FB_D * (G[i].scale || 1) * (G[i].vs || 1) * Math.min(1, c.age / 0.25) * (ab ? Math.max(0.2, 1 - c.absT / 0.3) : 1);
       const mk = c.mix && c.el2 != null && c.el2 !== c.el ? c.el + ',' + c.el2 : null;   // V0.1.27：雙屬性的球拿在手上＝兩種元素合在一顆（以前只看得到第一種）
       let bo; if (mk) { bo = balls[i]; if (!bo || bo.userData.mixKey !== mk) { if (bo) bo.userData.kill(); bo = balls[i] = makeDuoOrb(c.el, c.el2, camOrb()); bo.userData.mixKey = mk; } } else bo = ballOrb(i, c.el);
@@ -5120,7 +5144,7 @@ function animDuo(dt, t) {
   }
   if (duo.st === 'arcs') drawArcs(C[0].pos, C[1].pos, dt); else if (!SHARE.on) for (const l of arcs) l.visible = false;
   if (duo.st === 'mega' && duo.m) {
-    if (duo.tgt) { if (duo.tgtP) duo.pos.add(duo.tgt).sub(duo.tgtP); (duo.tgtP || (duo.tgtP = new V3())).copy(duo.tgt); duo.pos.lerp(duo.tgt, 1 - Math.exp(-dt / 0.08)); }   // V0.3.13：先跟著手整個搬（不落後），再照原本的速度升到手上方
+    if (duo.tgt) { const T = hlPairT(duo.tgt);   /* V0.3.37：兩手中間的目標跟著畫出來的手走（每格） */ if (duo.tgtP) duo.pos.add(T).sub(duo.tgtP); (duo.tgtP || (duo.tgtP = new V3())).copy(T); duo.pos.lerp(T, 1 - Math.exp(-dt / 0.08)); }   // V0.3.13：先跟著手整個搬（不落後），再照原本的速度升到手上方
     duo.m.userData.upd(duo.pos, duo.D, t * 0.8, WUP, dt, 1.15 + 0.1 * Math.sin(t * 9));
     if (!duo.fuse) trail(duo, duo.pos, duo.D, 0, dt, S, null, false);
     if (duo.fuse) for (const e2 of duo.fEls) trail(duo['tf' + e2] || (duo['tf' + e2] = {}), duo.pos, duo.D * 0.8, e2, dt, S, null, false);
@@ -5156,7 +5180,7 @@ function animEnts0(dt, t) {
   let S, es;
   for (let n = ents.length - 1; n >= 0; n--) {
     const e = ents[n]; e.age += dt; FX_BOOST = e.boost || 1; S = fxS(); es = entScale();
-    if (e.follow) { if (e.tgtP) e.pos.add(e.tgt).sub(e.tgtP); (e.tgtP || (e.tgtP = new V3())).copy(e.tgt); e.pos.lerp(e.tgt, 1 - Math.exp(-dt / 0.1)); } else { e.tgtP = null; e.pos.addScaledVector(e.vel, dt); }   // V0.3.13：跟著手的風暴先整個跟手搬，再照原本速度靠過去
+    if (e.follow) { const T = hlPairT(e.tgt);   /* V0.3.37：同上 */ if (e.tgtP) e.pos.add(T).sub(e.tgtP); (e.tgtP || (e.tgtP = new V3())).copy(T); e.pos.lerp(T, 1 - Math.exp(-dt / 0.1)); } else { e.tgtP = null; e.pos.addScaledVector(e.vel, dt); }   // V0.3.13：跟著手的風暴先整個跟手搬，再照原本速度靠過去
     if (phoneLike() && !e.anc && !MON.vr) {   /* V0.3.13：只夾手機畫面（正交）；森林是 VR 鏡頭，以前也照手機畫面夾 → 跟著手的龍捲／雷雲跑到畫面外 4 手長 */ const kd = k || 1, hh = (ortho.top - ortho.bottom) / 2 * kd, hw = ortho.right * kd, yT = ortho.top * kd, yB = ortho.bottom * kd;   // 雲要整團看得到；龍捲是從底部往上長（V0.1.27 PC：森林落點裡不夾，否則龍捲被拉到地底下）
       if (e.kind === 'cloud') { e.pos.x = clamp(e.pos.x, -hw + 0.4 * es, hw - 0.4 * es); e.pos.y = clamp(e.pos.y, yT - hh * 1.2, yT - 0.6 * es); }   // V0.1.27：雲整團留在畫面裡（以前在畫面最上緣，亮背景只看到一條閃電）
       else { e.pos.x = clamp(e.pos.x, -hw + 0.5 * es, hw - 0.5 * es); e.pos.y = clamp(e.pos.y, yB + 0.05, yT - 1.15 * es); } }
@@ -5570,7 +5594,16 @@ const HP_LV = ['quality', 'balance', 'eco'], HP_NAME = { quality: '品質優先'
 const HP_CFG = { quality: { nh: MAXH, maxHz: 0, duty: 0, idleMs: 0, roi: true }, balance: { nh: 2, maxHz: 0, duty: 0.5, idleMs: 100, roi: true }, eco: { nh: 2, maxHz: 15, duty: 0.5, idleMs: 200, roi: false } };
 const HP_URL = new URLSearchParams(location.search).get('hp');
 const hpLv = () => (SHARE.on ? 'quality' : HP_LV.includes(HP_URL) ? HP_URL : HP_LV.includes(SETTINGS.handPerf) ? SETTINGS.handPerf : 'quality');
-let HP_NH = HP_CFG[hpLv()].nh, HP_ROI = HP_CFG[hpLv()].roi;   // 建辨識器時用（Worker 那邊有自己的一份，建立／切換時送過去）
+// V0.3.37 單人只找 2 隻手（效能報告 docs/experiments/perf_breakdown/REPORT.md 第 1 名；結果見 docs/experiments/hand_smooth/RESULT.md）：
+//   為什麼：以前預設（品質優先）不管什麼模式都叫 MediaPipe 找 MAXH（8～10）隻手，還另外建第二個辨識器（遠方的手）每 6 張掃一格。MediaPipe 的規則是「追蹤中的手比 numHands 少，就每一張都重跑找手掌」，
+//     一個人玩最多就兩隻手：兩隻手都在畫面上時，numHands 2 可以整個跳過找手掌（約 17 毫秒）；第二個辨識器每呼叫一次約 29 毫秒，那一張會突然慢一倍（手頓一下）。
+//   做法：只有「多人共享模式」（SHARE.on，很多人同一個鏡頭）維持原本的 MAXH 隻手＋第二個辨識器；其他模式（鏡頭、森林、劇情、練習、御劍、AR、連機——每個玩家自己的手機只看得到自己的兩隻手）
+//     辨識器只找 2 隻、不建也不跑第二個辨識器。降頻規則（maxHz／duty／idleMs）照使用者選的那一級，預設「品質優先」本來就沒有降頻 → 單人預設＝2 隻手、不降頻。
+//   只改「辨識器要找幾隻」：MAXH（手的槽數，很多陣列照它配置）不動。切換模式（shareSet）時 hpApply 用 setOptions 改主執行緒的辨識器、送 'hp' 給 Worker，兩條路都會換。
+//   網址 ?solo2=0 關掉（＝改之前的行為，量測對照用）
+const HP_SOLO2 = new URLSearchParams(location.search).get('solo2') !== '0';
+const hpCfg = () => { const c = HP_CFG[hpLv()]; return HP_SOLO2 && !SHARE.on ? { ...c, nh: Math.min(c.nh, 2), roi: false } : c; };
+let HP_NH = hpCfg().nh, HP_ROI = hpCfg().roi;   // 建辨識器時用（Worker 那邊有自己的一份，建立／切換時送過去）
 const HPS = { t0: 0, ms: 0, seenT: 0, skip: 0 };   // 上一次辨識開始的時間、辨識耗時（平滑）、上一次看到手的時間、被擋掉幾次（量測用）
 const HP_SLACK = 6, HP_FLOOR = 1000 / 15, HP_IDLE_AFTER = 2000;   // 鏡頭每張畫面的間隔會抖：少算 6 毫秒才不會多跳一張；自動降頻最多降到每秒 15 次（SKIP=2 那一輪 512 題驗過的頻率）
 // 兩次辨識「開始」之間至少要隔幾毫秒（純計算，tests/hand-perf-test.js 直接驗）：c＝HP_CFG 的一項、ms＝一次辨識花多久、idle＝畫面上一陣子沒有手
@@ -5583,7 +5616,7 @@ function hpGap(c, ms, idle) {
 }
 // 這一張鏡頭畫面要不要跳過不辨識。Worker 還在跟主執行緒比對、量速度的那幾秒不擋（不然會被當成 Worker 太慢）
 function hpHold(now) {
-  const c = HP_CFG[hpLv()]; if (!c.maxHz && !c.duty && !c.idleMs) return false;
+  const c = hpCfg(); if (!c.maxHz && !c.duty && !c.idleMs) return false;
   if (!(WK.st === 'dead' || (WK.st === 'on' && !WK.onT))) return false;
   let g = hpGap(c, WK.st === 'on' ? WK.msW || 0 : HPS.ms, now - HPS.seenT > HP_IDLE_AFTER);
   if (COOP.on && COOP.inForest) g = Math.min(g, 1000 / DET_MIN_HZ);   // V0.3.36：連機時手部辨識最優先——距離上一次辨識滿 100 毫秒一定送下一張（省電的「畫面上沒有手 → 每秒 5 次」在連機時不適用）
@@ -5592,7 +5625,7 @@ function hpHold(now) {
 }
 // 設定改了：馬上套用（辨識器不用重建；numHands 用 setOptions 改，手勢分類的選項要一起再給一次，不然會被清回預設）
 function hpApply() {
-  const c = HP_CFG[hpLv()]; HP_NH = c.nh; HP_ROI = c.roi; HPS.t0 = 0;
+  const c = hpCfg(); HP_NH = c.nh; HP_ROI = c.roi; HPS.t0 = 0; perfGraceReset();
   const opt = { ...TRACK, numHands: HP_NH };
   // setOptions 會重建辨識流程，下一次辨識要重新編譯 GPU 程式（手機上可能卡幾秒）→ 馬上拿空白圖辨識一次，讓這一下卡在「選設定」的當下，不要卡在回到遊戲的第一張畫面
   try { if (landmarker) { landmarker.setOptions(recognizer ? { ...opt, cannedGesturesClassifierOptions: { maxResults: -1, scoreThreshold: 0 } } : opt); const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').fillRect(0, 0, 256, 256); if (recognizer) landmarker.recognizeForVideo(cv, performance.now()); else landmarker.detectForVideo(cv, performance.now()); } } catch (e) { console.warn('手部辨識設定套用失敗', e); }
@@ -5662,6 +5695,10 @@ function prepDetector() {
       // 這台裝置上次已經確認過「Worker 辨識的結果跟主執行緒一樣、速度也夠」→ 辨識器直接建在 Worker 裡、在那邊暖機，主執行緒完全不建（選單不再卡 3 秒多）；Worker 起不來才照舊在主執行緒建
       if (wkFirstOK() && await wkBoot()) { mark('create'); mark('warm'); return; }
       await mainDetMake(mark); if (T.warm == null) { mark('create'); mark('warm'); }
+      // V0.3.37 Worker 提早建（效能報告第 4 名 (b)）：以前進模式 2.5 秒後才開始建 Worker（載程式、建辨識器、編 GPU 程式要好幾秒），這段時間辨識都在主執行緒、畫面跟著卡。
+      //   改成主執行緒的辨識器一建好（還在選單）就開始建，進模式時 Worker 通常已經在等比對（WK.st＝check），比對 4 張就換過去。
+      //   prepDetector 本來就排在 QP_GATE（新玩家先選畫質）之後，所以新玩家選完之前不會開始。網址 ?wkearly=0 關掉（＝原本進模式後才建）
+      if (WK_EARLY) setTimeout(() => wkStart(false, true), 1200);
     })();
     detPrep.catch(() => { detPrep = null; });   // 失敗：下次按開始再重試（錯誤在按下開始時才顯示）
   }
@@ -5702,6 +5739,11 @@ async function roiMake() { if (!HP_ROI || roiRec || WK.st === 'on' || WK.st === 
 // 以前辨識和畫面在同一條執行緒：每來一張鏡頭畫面，畫面就要停下來等辨識做完。搬出去之後畫面不用等，辨識和畫面同時跑。
 // 安全措施（實機沒辦法每一種都測）：先照舊在主執行緒辨識，同時把同一張畫面也丟給 Worker 比對；連續幾次「兩邊都看到同一隻手、Worker 不會太慢」才換過去。
 // 建不起來、比對不過、中途沒回應 → 自動改回主執行緒（跟以前完全一樣）。網址加 ?nowk 可關掉
+// V0.3.37：在選單提早建 Worker 時，「試到一半」的記號（runeWk＝版本:try，用來認出「建 Worker 把整頁弄當」的手機）可能只是使用者剛好把網頁關掉／切到別的 App。
+//   正常關頁、切走都會有 pagehide／visibilitychange，當掉不會有 → 這兩個事件發生時 Worker 還在建就把記號拿掉，下次照常再試；真的當掉的記號還在，下次就不試（跟以前一樣）
+const WK_EARLY = new URLSearchParams(location.search).get('wkearly') !== '0';
+function wkEarlyBye() { if (WK.early && WK.st === 'init') try { if (localStorage.getItem('runeWk') === APP_VER + ':try') localStorage.removeItem('runeWk'); } catch (e) {} }
+addEventListener('pagehide', wkEarlyBye); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') wkEarlyBye(); else if (WK.early && WK.st === 'init') try { localStorage.setItem('runeWk', APP_VER + ':try'); } catch (e) {} });   // 切回來 Worker 還在建：記號補回去
 const WK = { w: null, st: 'off', busy: false, sentT: 0, res: null, ok: 0, bad: 0, msW: 0, msM: 0, cmp: null, why: '', ibFail: 0, n: 0 };
 function wkSrc() {
   return `const MP = ${JSON.stringify(MP)}, MODEL = ${JSON.stringify(MODEL)}, GMODEL = ${JSON.stringify(GMODEL)}, MAXH = ${MAXH}, TRACK = ${JSON.stringify(TRACK)}, GLOVE_F = ${JSON.stringify(GLOVE_F)}, ROI_N = ${ROI_N}, ROI_SMALL = ${ROI_SMALL}, ROI_TINY = ${ROI_TINY};
@@ -5741,13 +5783,13 @@ function wkFail(why) {
   try { WK.w && WK.w.terminate(); } catch (e) {} WK.w = null; try { localStorage.setItem('runeWk', APP_VER + ':bad'); } catch (e) {}
   console.warn('手部辨識的 Worker 不能用，改回主執行緒：', why); fireLog.push('wk:dead:' + why); lastVT = -1; if (was === 'on' || was === 'roi') roiMake();
 }
-function wkStart(first) {   // first：Worker 優先（這台裝置確認過了）→ 不用比對，Worker 好了就直接用
+function wkStart(first, early) {   // first：Worker 優先（這台裝置確認過了）→ 不用比對，Worker 好了就直接用；early（V0.3.37）：在選單就先建
   if (WK.st !== 'off') return;
   if (new URLSearchParams(location.search).has('nowk') || !mpLib || !mpLib.buf || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') { WK.st = 'dead'; WK.why = 'unsupported'; return; }
   let rec = null; try { rec = localStorage.getItem('runeWk'); } catch (e) {}
   if (!first && (rec === APP_VER + ':bad' || rec === APP_VER + ':try')) { WK.st = 'dead'; WK.why = 'skip:' + rec; return; }   // 這一版在這支手機上試過不行（或上次試到一半整頁當掉）：不再試
   if (!first) try { localStorage.setItem('runeWk', APP_VER + ':try'); } catch (e) {}   // Worker 優先時在選單就開始建，使用者這時關掉網頁很常見，不能因此記成「試到一半當掉」
-  WK.first = !!first;
+  WK.first = !!first; WK.early = !!early;
   try {
     WK.st = 'init'; const w = WK.w = new Worker(URL.createObjectURL(new Blob([wkSrc()], { type: 'text/javascript' })));
     w.onerror = e => wkFail('error ' + ((e && e.message) || ''));
@@ -5759,7 +5801,7 @@ function wkStart(first) {   // first：Worker 優先（這台裝置確認過了�
       else if (d.t === 'hpok') { WK.hpPend = false; if (WK.busy) WK.sentT = performance.now(); if (WK.onT) { WK.onT = performance.now(); WK.n = 0; } }   // 設定「手部辨識」在 Worker 套用完了：等的時間不算卡住、也不算進每秒辨識次數
       else if (d.t === 'roiok') { WK.roiPend = false; if (WK.busy) WK.sentT = performance.now();   /* 排在建辨識器後面的那一張畫面：從現在開始算（不然寬限一結束就被當成卡住） */ if (WK.st === 'roi') { WK.st = 'on'; WK.res = null; WK.busy = false; WK.onT = performance.now(); WK.n = 0; fireLog.push('wk:on'); if (roiRec) { try { roiRec.close(); } catch (er) {} roiRec = null; } } }   // Worker 兩個辨識器都好了：換過去，主執行緒的第二個辨識器收掉
       else if (d.t === 'res') { WK.busy = false;
-        if (WK.st === 'on') { const kept = !WK.res; WK.res = d.r; WK.n++;
+        if (WK.st === 'on') { const kept = !WK.res; WK.res = d.r; WK.resVT = WK.flyVT; WK.n++;
           const wkPn = renderer.info.programs ? renderer.info.programs.length : 0;   // V0.3.36：連機進森林不會先編怪物的著色器（fxWarm 跳過），城牆、隊友人形、怪物都是第一次出現才編，WARM.* 是空的 →
           //   編的那幾秒顯示卡很忙，Worker 被量成「太慢」就整場（而且這一版以後每次）改回主執行緒辨識。量的這 4 秒裡著色器程式的數量有變＝有東西在編，也不算，重新量
           if (WK.onT && performance.now() - WK.onT > 4000 && (WARM.on || WARM.bg.length || WARM.cq1.length || wkPn !== WK.pn)) { WK.pn = wkPn; WK.onT = performance.now(); WK.n = 0; }   // V0.2.1：法術特效的著色器還在背景編（顯示卡很忙）→ 這 4 秒不算，重新量。V0.2.0 在這段時間量到「每秒 3 次」就把 Worker 整場停用，之後辨識都在主執行緒，內顯每格從約 10 毫秒變成約 30 毫秒
@@ -5796,7 +5838,7 @@ function detShrink(v) {   // 主執行緒那條路：只有 DET_K < 1 才縮（�
   dsX.drawImage(v, 0, 0, tw, th); return dsCv;
 }
 function wkSend(full) {
-  WK.busy = true; WK.sentT = performance.now(); if (full) HPS.t0 = WK.sentT;
+  WK.busy = true; WK.sentT = performance.now(); if (full) { HPS.t0 = WK.sentT; WK.flyVT = video.currentTime; }   // V0.3.37 flyVT：送出去的這一張鏡頭畫面的時間（補間算速度用）
   const vW = video.videoWidth, vH = video.videoHeight, sc0 = Math.min(1, 800 / Math.max(vW, vH, 1)) * DET_K;   // V0.3.14 × DET_K（預設 1）   // V0.1.34：鏡頭拉到 1280 時，送去辨識的畫面縮到長邊 800（範圍一樣大，傳圖不變慢）
   (sc0 < 1 ? createImageBitmap(video, { resizeWidth: Math.round(vW * sc0), resizeHeight: Math.round(vH * sc0), resizeQuality: 'medium' }) : createImageBitmap(video)).then(bmp => { if (!WK.w || (WK.st !== 'on' && WK.st !== 'check')) { bmp.close(); WK.busy = false; return; } WK.bw = bmp.width; WK.bh = bmp.height; try { WK.w.postMessage({ t: 'frame', bmp, full }, [bmp]); } catch (e) { try { bmp.close(); } catch (e2) {} wkFail('post ' + ((e && e.name) || e)); } },   /* 畫面送不過去（postMessage 丟例外）以前沒人接：跳「未處理的錯誤」紅框、WK.busy 永遠卡住 → 改回主執行緒辨識 */
     () => { WK.busy = false; WK.cmp = null; if (++WK.ibFail > 8) wkFail('bitmap'); });
@@ -6053,7 +6095,7 @@ function detectPhone() {
     const tF = performance.now(); if (WK.fT && tF - WK.fT < 500) WK.fIv = WK.fIv ? WK.fIv * 0.8 + (tF - WK.fT) * 0.2 : tF - WK.fT; WK.fT = tF;   // 畫面多久更新一次（Worker 那邊決定要不要先送下一張用）
     if (WK.first && !WK.onT && WK.hzW == null) { WK.onT = tF; WK.n = 0; }   // Worker 優先：從第一張畫面開始量每秒辨識幾次
     if (WK.busy && performance.now() - WK.sentT > (WK.roiPend || WK.hpPend ? 20000 : 4000)) wkFail('stall');   // Worker 還在建第二個辨識器時（Worker 優先才會遇到），第一張畫面要排在它後面，多等一下不算卡住
-    else { if (!WK.busy && video.currentTime !== lastVT && !hpHold(tF)) { lastVT = video.currentTime; wkSend(true); } if (!WK.res) return null; r = WK.res; WK.res = null; }
+    else { if (!WK.busy && video.currentTime !== lastVT && !hpHold(tF)) { lastVT = video.currentTime; wkSend(true); } if (!WK.res) return null; r = WK.res; WK.res = null; HL.cap = WK.resVT || 0; }
   }
   if (!r && video.currentTime === lastVT) return null;
   if (!r && !landmarker) return null;   // Worker 剛壞掉、主執行緒的辨識器還在建
@@ -6061,7 +6103,7 @@ function detectPhone() {
   if ([innerWidth, innerHeight, video.videoWidth, video.videoHeight, MON.on, MON.ar, vidKey()].join() !== fitKey) fitOrtho();
   if (!r) {
     if (hpHold(performance.now())) return null;   // 設定「手部辨識」平衡／省電：這一張不辨識（下一張再看）
-    lastVT = video.currentTime;
+    lastVT = video.currentTime; HL.cap = lastVT;   // V0.3.37：這一筆結果是哪一張鏡頭畫面的（補間算速度用）
     const t0 = performance.now(), src = detSource(detShrink(video)); HPS.t0 = t0; if (WK.mT) { const iv = t0 - WK.mT; if (iv < 500) WK.mIv = WK.mIv ? WK.mIv * 0.9 + iv * 0.1 : iv; if (WK.mIv) WK.hzM = 1000 / WK.mIv; } WK.mT = t0;   /* 主執行緒每秒辨識幾次（之後跟 Worker 比） */
     r = recognizer ? landmarker.recognizeForVideo(src, t0) : landmarker.detectForVideo(src, t0);
     if (WK.st === 'check' && !WK.busy && !WK.cmp && (r.landmarks || []).length) { WK.msM += performance.now() - t0; WK.cmp = { w: r.landmarks.map(lm => ({ x: lm[0].x, y: lm[0].y })) }; wkSend(false); }   // 同一張畫面也給 Worker 辨識一次，回來再比對
@@ -6102,7 +6144,7 @@ function detGovSet(lv) {
 }
 const detGovCap = () => (DG.lv >= 3 ? DPR_MIN : DG.lv >= 2 ? Math.min(1, DPR_MAX) : DPR_MAX);   // perfTick 升解析度的上限
 function detGov(dt) {
-  const act = DG.on && COOP.on && COOP.inForest && mode === 'phone' && !DETP.on && !WARM.on && video.readyState >= 2 && (!!landmarker || WK.st === 'on');
+  const act = DG.on && COOP.on && COOP.inForest && mode === 'phone' && !DETP.on && !WARM.on && !PGR.act /* V0.3.37：辨識還在主執行緒等 Worker 接手的那幾秒不算慢（見 perfGrace） */ && video.readyState >= 2 && (!!landmarker || WK.st === 'on');
   if (!act) { DG.lowT = DG.okT = 0; DG.lastT = 0; DG.pt = 0; DG.camT = DG.camN = DG.rafN = 0; DG.tryT = DG.actT = -1; DG.holdT = 0; if (DG.pb) { const b = DG.pb; DG.pb = null; detGovSet(b.lv); } if (!(COOP.on && COOP.inForest)) { DG.pbIv = 15; DG.maxLv = DET_GOV_MAX; if (DG.lv) detGovSet(0); } return; }   // 辨識停著（對話框、預熱）不算慢；離開連機＝還原
   { const tR = performance.now(); if (DG.pt) dt = Math.min(0.5, Math.max(0, (tR - DG.pt) / 1000)); DG.pt = tR; }   // 用真的時間算（主迴圈的 dt 最多 0.05 秒，卡的時候會少算）
   DG.clk += dt; DG.rafN++; if (DG.actT < 0) DG.actT = DG.clk;   /* actT：這一段從什麼時候開始算（辨識剛恢復的前 4 秒資料不夠，不降級） */ if (video.currentTime !== DG.vt) { DG.vt = video.currentTime; DG.camN++; }
@@ -6250,7 +6292,7 @@ function assignMany(list, now) {
 function swapSlots(a, b, list) {
   if (a === b) return;
   if (SHARE.on && !SHARE.tmp) for (const x of SHARE.ctx) for (const q of ['a', 'b']) x[q] = x[q] === a ? b : x[q] === b ? a : x[q];   // 共享模式：真的換槽（拔劍的那一對）→ 各組記的槽號跟著改
-  for (const arr of [list, C, G, filt, gateN, lastRaw, slotMem, balls, tRings, handAge, handGone]) { const x = arr[a]; arr[a] = arr[b]; arr[b] = x; }   /* 防誤判的計時（handAge、handGone）也要跟著手一起換：以前沒換，換到槽 0、1 的手會被當成「剛出現」而消失 0.5 秒，剛比出來的雙手技被打斷 */
+  for (const arr of [list, C, G, filt, gateN, lastRaw, slotMem, balls, tRings, handAge, handGone, HL.S, HL.off /* V0.3.37：補間的樣本、位移也跟著手換槽 */]) { const x = arr[a]; arr[a] = arr[b]; arr[b] = x; }   /* 防誤判的計時（handAge、handGone）也要跟著手一起換：以前沒換，換到槽 0、1 的手會被當成「剛出現」而消失 0.5 秒，剛比出來的雙手技被打斷 */
 }
 function pairWants(i, j, list) {
   if (!vis(list[i]) || !vis(list[j])) return null;
@@ -6328,7 +6370,7 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
     if (TITLE && TITLE.wait) await TITLE.wait;   // V0.3.0：開場的「走進麵包店」演完才切進劇情
     MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj;   // 再設一次：「載入中…」時開關技能表會跑 toPreview → monSetup(false)，把 AR／森林旗標清掉，載完變成一般鏡頭打怪
     monSetup(mon);
-    mode = 'phone'; resetState(); shareSet(SHARE.want && !mon); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
+    mode = 'phone'; perfGraceReset(); resetState(); shareSet(SHARE.want && !mon); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); if (MON.vr) tutShow('vr'); else tutHide(false); if (MON.yj) toast('比劍訣停一下＝召出飛劍。劍訣指向敵人，飛劍就飛過去', 6000); $('tutBtn').hidden = !MON.vr;   // V0.1.16：手機鏡頭、AR 模式不放魔法書（只有森林有）
     showHands(true); sword.rotation.set(0, 0, 0); fxWarmStart();   // V0.1.33：進模式先把法術特效的著色器編好（放招不再頓一下）
@@ -9832,6 +9874,91 @@ function preview(t, full) {
   opacity = c > 4.4 ? 1 - (c - 4.4) / 0.6 : 1;
 }
 
+// ---------- V0.3.37 手每格都動（補間；效能報告第 2 名，量測見 docs/experiments/hand_smooth/RESULT.md）----------
+// 為什麼：畫面每秒 60 格，手部辨識每秒只有 13～19 次，以前「畫出來的手」（骨骼點線、森林的 3D 手、遮擋、手上的球、劍）只有辨識結果回來的那一格才動，
+//   中間 3～5 格停在原地 → 使用者：「轉視角順、手慢」。
+// 做法（依速度的短外推＋接續修正，不是延後內插——延後內插要多落後一次辨識的時間；鏡頭模式底下是即時的鏡頭畫面，辨識結果本來就比它晚，往前推反而更貼近畫面裡的手）：
+//   ① 每筆真的辨識結果（平滑過的關節）記成一個樣本；跟上一筆相減÷時間差＝速度。時間差優先用「兩張鏡頭畫面的時間差」（video.currentTime；結果回來的時間會抖），不合理才用回來的時間差
+//   ② 速度拆成「整隻手的平移」（手掌四個穩定點的平均）＋「各關節自己的動作」（手指開合、轉手），後者只推一半（HL.gainL）——手指的動作短促，推太多會變形
+//   ③ 兩筆結果之間的每一格：畫出來的關節＝這一筆的位置＋速度 × 經過的時間。上限：最多推一次辨識間隔（HL.capK）而且不超過 0.1 秒、整隻手最多推 1.2 個手掌長；
+//      到了上限就停在那裡（辨識中斷不會一直滑）；手不見了（這一槽沒有結果）就不補，照原本的流程消失
+//   ④ 正在減速（這一筆的速度比上一筆小）→ 照比例少推（急停時少衝一點）
+//   ⑤ 新的一筆回來時，「照上一筆的速度這一格本來會畫在哪」跟「新的位置」的差（E）不直接跳過去，在半個辨識間隔（0.02～0.09 秒）內收掉（畫面連續，急停衝過頭的那一點平順退回來；等速時 E＝0，不會多落後）
+//   ⑥ 深度（z）不推、不修正：單一鏡頭推的深度雜訊大，已經另外有很強的平滑（smoothHands 的 OE_Z*），畫出來的 z＝真的那一筆的 z
+//   ⑦ 手指關節範圍（vrlLimit）、指尖推回手掌外（vrhClamp）、手距離換算都在 updateVrHands → longHand／vrhPose 裡，補間之後才套，所以畫出來的手一定還在範圍內
+// 不進判定：tickState／tickFire（手勢、施法狀態機、丟球速度）只在真的辨識結果回來那一格跑、只吃真的關節；補間只餵給「畫」的函式（updateDots／updateOcc／updatePatch／updateVrHands），
+//   以及畫面那一段（HL.vis）的掌心 palmSpot、劍的握點位置。劍、球的方向仍然只在辨識那一格更新（只補位置）。
+// 開關：網址 ?handlerp=0 關掉（＝以前的行為）；?handlerp=0.5 之類＝推的比例（預設 1）；?hlcap=0.5＝最多推幾個辨識間隔（預設 1）
+var HL = (() => { const q = new URLSearchParams(location.search), g = q.get('handlerp');
+  return { on: g !== '0', gain: g != null && +g > 0 ? Math.min(1.5, +g) : 1, gainL: 0.5, dec: 1, teK: 0.5, eMax: 0.15, capK: +q.get('hlcap') > 0 ? Math.min(2, +q.get('hlcap')) : 1, capMax: 0.1, maxD: 1.2, vis: false, S: [], off: [], zero: new V3(), swApp: new V3(),
+    pz: [], hands: null, raw: null, out: Array(MAXH).fill(null), outRaw: Array(MAXH).fill(null), fresh: false, cap: 0, capPrev: 0, st: { push: 0, show: 0, upd: 0 } }; })();
+const _hlT = new V3(), _hlE = new V3();
+function hlNew() { const s = { n: 0, t: 0, iv: 0, cap: 0, Te: 0.05, g: 0, spd: 0, shown: false, done: true, capT: -1, h: null, r: null, H: null, Rw: null, Vp: new V3(), P: {}, L: {}, E: {}, D: {}, R: {}, ok: {} };
+  for (const n of JOINTS) { s.P[n] = new V3(); s.L[n] = new V3(); s.E[n] = new V3(); s.D[n] = new V3(); s.R[n] = new V3(); s.ok[n] = false; } return s; }
+for (let i = 0; i < MAXH; i++) { HL.S.push(hlNew()); HL.off.push(new V3()); }
+function hlReset() { if (!HL) return; for (let i = 0; i < MAXH; i++) { HL.S[i].n = 0; HL.S[i].shown = false; HL.off[i].set(0, 0, 0); HL.out[i] = HL.outRaw[i] = null; } HL.hands = HL.raw = null; HL.swApp.set(0, 0, 0); if (HL.vis) hlVisOff(); HL.fresh = false; }
+// 這一槽「畫出來的手」：跟真的那隻手同一個介面，get 回傳補間後的位置（D）；raw＝還沒平滑的關節（手背遮罩描手的範圍用）也加上同樣的位移
+function hlWrap(s) { const h = s.h, r = s.r; s.H = { ...h, get: n => (s.ok[n] ? s.D[n] : null), hl: true };
+  s.Rw = vis(r) && r !== h ? { ...r, get: n => { const q = r.get(n); return q && s.ok[n] ? s.R[n].copy(q).add(s.D[n]).sub(s.P[n]) : q; } } : s.H; }
+// 兩手中間的目標（雙手技的球、跟著手的風暴）：加上兩隻手位移的平均
+function hlPairT(t) { if (!HL.vis) return t; const a = HL.S[0].shown, b = HL.S[1].shown; if (!a && !b) return t; _hlT.copy(t); if (a) _hlT.addScaledVector(HL.off[0], b ? 0.5 : 1); if (b) _hlT.addScaledVector(HL.off[1], a ? 0.5 : 1); return _hlT; }
+// 畫面那一段開始／結束：每隻手的手掌座標系（掌心原點、握點、中心）搬到畫出來的手那裡，畫完搬回去 → 用它定位的特效（掌心、手心法印、疊陣、握點…）每格跟著畫出來的手；
+//   搬了哪些向量、搬多少當場記下來（HL.pz），還原照記的做（中間 pose 被換掉、槽被換過也不會還原錯）
+function hlVisOn() { HL.vis = true; const z = HL.pz; z.length = 0;
+  for (let i = 0; i < MAXH; i++) { const s = HL.S[i], q = G[i].pose, o = HL.off[i]; if (!s.shown || !q || (!o.x && !o.y && !o.z)) continue;
+    for (const v of [q.pf && q.pf.o, q.pos, q.center]) if (v && !z.some(e => e[0] === v)) { v.add(o); z.push([v, o.x, o.y, o.z]); } } }
+function hlVisOff() { HL.vis = false; const z = HL.pz; for (let j = z.length - 1; j >= 0; j--) { const e = z[j]; e[0].x -= e[1]; e[0].y -= e[2]; e[0].z -= e[3]; } z.length = 0; }
+// 辨識那一格、判定之前：把補間加在劍上的位移拿掉（tickState 裡會讀 sword.position）
+function hlPre() { if (HL.swApp.x || HL.swApp.y || HL.swApp.z) { sword.position.sub(HL.swApp); HL.swApp.set(0, 0, 0); } }
+// 這一槽在 now 這個時刻「畫出來的關節」（寫進 s.D）；回傳是不是已經走到上限、差也收完了（之後不會再變）
+function hlEval(s, now) {
+  const tau = Math.max(0, now - s.t), te = Math.min(tau, s.cap) * s.g, tl = te * HL.gainL, ke = tau < s.Te ? 1 - tau / s.Te : 0;
+  for (const n of JOINTS) { if (!s.ok[n]) continue; const d = s.D[n].copy(s.P[n]).addScaledVector(s.Vp, te).addScaledVector(s.L[n], tl); if (ke) d.addScaledVector(s.E[n], ke); }
+  return tau >= s.cap && !ke;
+}
+// 一筆真的辨識結果（hands＝平滑＋防誤判之後、判定用的那一份；raw＝還沒平滑的；now＝秒）
+function hlPush(hands, raw, now) {
+  HL.hands = hands; HL.raw = raw; HL.fresh = true; HL.st.push++;
+  const cdt = HL.cap - HL.capPrev;   // 這一筆、上一筆各自那張鏡頭畫面的時間差（秒）
+  for (let i = 0; i < MAXH; i++) { const h = hands[i], s = HL.S[i];
+    if (!h || !h.get || !h.get('wrist')) { s.n = 0; s.shown = false; continue; }
+    s.h = h; s.r = raw ? raw[i] : null;
+    if (h.gated && s.n) { hlWrap(s); continue; }   // 這一筆被 smoothHands 當成偵測錯誤、沿用上一筆的位置：樣本不更新（照原本的速度走到上限）
+    const ivA = now - s.t, cont = s.n > 0 && ivA > 1e-4 && ivA < 0.3, dtv = !cont ? 1 : s.capT === HL.capPrev && cdt > 0.004 && cdt < 0.3 ? cdt : ivA, pv = s.spd;
+    if (cont && s.shown) hlEval(s, now);   // ⑤ 照上一筆的速度，這一格本來會畫在哪（D）→ 跟新位置的差＝E（等速移動時剛好是 0；不是「上一格畫在哪」，不然每次辨識回來那一格手會停一格）
+    for (const n of JOINTS) { const p = h.get(n); if (!p) { s.ok[n] = false; continue; }
+      if (cont && s.ok[n]) { s.L[n].subVectors(p, s.P[n]).divideScalar(dtv); s.L[n].z = 0; if (s.shown) { s.E[n].subVectors(s.D[n], p); s.E[n].z = 0; } else s.E[n].set(0, 0, 0); }
+      else { s.L[n].set(0, 0, 0); s.E[n].set(0, 0, 0); }
+      s.P[n].copy(p); s.ok[n] = true; }
+    let np = 0; s.Vp.set(0, 0, 0); _hlE.set(0, 0, 0); for (const n of PALM_PTS) if (s.ok[n]) { s.Vp.add(s.L[n]); _hlE.add(s.E[n]); np++; }
+    if (np) { s.Vp.divideScalar(np); _hlE.divideScalar(np); } for (const n of JOINTS) if (s.ok[n]) s.L[n].sub(s.Vp);
+    const hs = s.ok['middle-finger-phalanx-proximal'] ? s.P.wrist.distanceTo(s.P['middle-finger-phalanx-proximal']) || HAND_REF : HAND_REF;   // 手掌長（畫面上的單位）
+    s.spd = s.Vp.length(); s.iv = !cont ? 0 : s.n > 1 && s.iv ? s.iv * 0.6 + ivA * 0.4 : ivA; s.cap = Math.min(HL.capK * s.iv, HL.capMax);
+    s.g = !cont ? 0 : HL.gain * (HL.dec && pv > 1e-4 && s.spd < pv ? s.spd / pv : 1);   // ④ 正在減速：少推
+    if (s.g * s.spd * s.cap > HL.maxD * hs) s.g = HL.maxD * hs / (s.spd * s.cap);   // ③ 整隻手最多推 maxD 個手掌長
+    { const el = _hlE.length(), em = HL.eMax * hs; if (el > 1.5 * hs) for (const n of JOINTS) s.E[n].set(0, 0, 0);   // 差太多（瞬移、這一槽換了一隻手）：不接續，直接到新位置
+      else if (el > em) { const f = em / el; for (const n of JOINTS) s.E[n].multiplyScalar(f); } }   // 差比較大（預測沒中：折返、被 smoothHands 擋掉一筆之後的大跳）：只留 eMax 個手掌長慢慢收，其餘直接到位——全部慢慢收會多落後（量測：快速來回揮的平均誤差 50 → 58 像素）
+    s.Te = clamp(HL.teK * (s.iv || 0.05), 0.02, 0.09); s.t = now; s.capT = HL.cap; s.n++; s.done = false; hlWrap(s);
+  }
+  HL.capPrev = HL.cap;
+}
+// 每一格畫面：算出畫出來的手、更新「畫」的部分（有在動才更新）；劍柄跟著握劍那隻手的位移走
+function hlShow(now) {
+  const hs = HL.hands; HL.st.show++; if (!hs) { hlVisOn(); return; }
+  let dirty = HL.fresh; HL.fresh = false;
+  for (let i = 0; i < MAXH; i++) { const h = hs[i], s = HL.S[i], o = HL.off[i];
+    if (!vis(h) || !s.n || s.h !== h) { HL.out[i] = h; HL.outRaw[i] = HL.raw ? HL.raw[i] : h; o.set(0, 0, 0); s.shown = false; continue; }
+    HL.out[i] = s.H; HL.outRaw[i] = s.Rw; if (s.done && s.shown) continue;   // 已經走到上限、差也收完了：跟上一格一樣，不用重算
+    const fin = hlEval(s, now);
+    let np = 0; o.set(0, 0, 0); for (const n of PALM_PTS) if (s.ok[n]) { o.add(s.D[n]).sub(s.P[n]); np++; } if (np) o.divideScalar(np);
+    s.shown = true; dirty = true; if (fin) s.done = true;
+  }
+  hlVisOn();   // 從這裡到這一格畫完：掌心／握點＝畫出來的手（主迴圈畫完呼叫 hlVisOff）
+  if (dirty) { updateDots(HL.out); updateOcc(HL.out); updatePatch(HL.out, HL.outRaw); updateVrHands(HL.out); HL.st.upd++; }
+  const sw = F >= 0 && sword.visible && (st === 'drawing' || st === 'extending' || st === 'held') && HL.S[F].shown ? HL.off[F] : HL.zero;   // 劍：握著的時候劍柄跟著畫出來的手（只補位置，方向照辨識那一格的）
+  if (sw.x !== HL.swApp.x || sw.y !== HL.swApp.y || sw.z !== HL.swApp.z) { sword.position.add(sw).sub(HL.swApp); HL.swApp.copy(sw); }
+}
+
 // ---------- 主迴圈 ----------
 let last = 0;
 renderer.setAnimationLoop(ms => {
@@ -9856,8 +9983,11 @@ renderer.setAnimationLoop(ms => {
     if (det) {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet); lastDet = now;
       if (!DETP.on) detGovNote(now * 1000);   // V0.3.36：記下這一次辨識結果的時間（算每秒辨識幾次）
+      hlPre();   // V0.3.37：先把補間加在劍上的位移拿掉，判定看到的是真的位置
       const hands = debounceHands(smoothHands(det, ddt), ddt), det2 = det.map((h, i) => (vis(hands[i]) ? h : h && { ...h, visible: false }));   // 還沒滿 0.5 秒的手：不畫、不算
-      tickState(ddt, hands); tickFire(ddt, hands); updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands);
+      tickState(ddt, hands); tickFire(ddt, hands);   // 手勢判定、施法、丟球速度：只吃真的辨識結果，每筆一次、dt＝真的間隔（V0.3.37 補間不進這裡）
+      if (HL.on) hlPush(hands, det2, now);   // V0.3.37：記下這一筆，畫的部分改在下面每一格做（hlShow）
+      else { updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands); }   // ?handlerp=0：跟以前一樣，只有辨識結果回來的那一格更新畫出來的手
       let tx = hudText(hands);
       if (DEBUG) { const fi = window.__fitInfo(); tx += `
 鏡頭 ${fi.vw}×${fi.vh}（試過 ${camTry.slice(-3).join('、') || '—'}）　型號 ${CAMINFO.model}　能力 ${CAMINFO.caps ? CAMINFO.caps.w + 'x' + CAMINFO.caps.h + (CAMINFO.caps.zoom ? ' zoom' + CAMINFO.caps.zoom.join('～') : '') : '—'}　拉大 ${CAMINFO.before}→${CAMINFO.after}${CAMINFO.lens ? '　鏡頭 ' + CAMINFO.lens : ''}　顯示 ${fi.video ? fi.video.join(',') : '公式'}　1 單位＝${fi.vhPx}px　辨識用的畫面 ${WK.bw || fi.vw}×${WK.bh || fi.vh}`; }
@@ -9872,13 +10002,16 @@ ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : 
     //   以前 coopTick 在 tickFire 裡＝只有「手部辨識有新結果」的那一格才跑，而且時間差最多算 0.1 秒：辨識每秒 5 次時，自己的狀態每秒只送 5 次、房主的怪物廣播每秒只有 5 次、
     //   隊友的人形每秒只動 5 下（計時器還會走慢），可是森林的鏡頭是每一格都更新 → 「轉視角順、其他全部卡」。
     if (COOP.on) coopTick(dt);
+    const pgr = !WARM.on && perfGrace(dt);   // V0.3.37：辨識還沒換到 Worker／著色器還在背景編 → 這一格不算進自動降級（見 perfGrace）；detGov 也看 PGR.act
     detGov(dt);   // V0.3.36：連機時手部辨識最優先——每秒不到 10 次就讓畫面的負擔讓路（見 detGov）
     if (MON.vr) vrTick(dt);
-    updateHum(); if (WARM.on) fxWarmTick(); else perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
+    if (HL.on) hlShow(performance.now() / 1000);   // V0.3.37 手每格都動：畫出來的手（骨骼點線、3D 手、遮擋）每一格更新；從這裡到畫完，掌心／握點＝畫出來的手
+    updateHum(); if (WARM.on) fxWarmTick(); else if (!pgr) perfTick(dt); animFire(dt, t); tickMon(dt); updateSwordVisual(t);
     fxWarmBg();   // 預熱的背景部分：遮罩收掉後還在編的著色器，編好就在這一格 render 之前畫掉（畫面上看不到）
     if (DG.skip > 1 && ++DG.fc % DG.skip) { /* V0.3.36：辨識優先的最後兩級——這一格不畫（畫面留著上一格），顯示卡／主執行緒讓給手部辨識；遊戲邏輯照常每格都算 */ }
     else if (MON.vr) { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }   // 先畫森林，再把手、特效、怪物疊上去
     else { const cf = camFit(); renderer.render(scene, monCam()); camFitUndo(cf); }   // V0.3.14 鏡頭模式：手上的特效、撞邊爆炸只在畫的時候推進畫面內，畫完還原
+    if (HL.vis) hlVisOff();
   } else if (mode === 'sim') {
     if (MON.vr) { vrTick(dt); renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }
     else renderer.render(scene, MON.on ? monCam() : camera);
@@ -10007,7 +10140,7 @@ if (new URLSearchParams(location.search).has('sim')) {
     assign: (pts, now) => assignSlots(pts.map((p, i) => ({ sx: p[0], sy: p[1], id: i })), now).map(h => (h ? h.id : null)),
     resetSlots() { slotMem.fill(null); },
     // 測試：多人共享模式開／關（跟選單按鈕同一個 shareSet）＋目前狀態
-    share(on) { if (on !== undefined) shareSet(on); return { on: SHARE.on, fb: +FB_D.toFixed(4), far: ROI_FAR, lv: hpLv(), cfgNh: HP_CFG[hpLv()].nh, nh: HP_NH, roi: HP_ROI, ctx: SHARE.ctx.map(x => ({ a: x.a, b: x.b, st: x.duo.st, key: x.duo.key, fuse: x.duo.fuse || null })) }; },
+    share(on) { if (on !== undefined) shareSet(on); return { on: SHARE.on, fb: +FB_D.toFixed(4), far: ROI_FAR, lv: hpLv(), cfgNh: hpCfg().nh, cfgRoi: hpCfg().roi, solo2: HP_SOLO2, nh: HP_NH, roi: HP_ROI, ctx: SHARE.ctx.map(x => ({ a: x.a, b: x.b, st: x.duo.st, key: x.duo.key, fuse: x.duo.fuse || null })) }; },
     // 測試：把 MediaPipe 的偵測結果當成手機鏡頭的一幀（跟手機模式同一條路：關節→分左右手→平滑→手勢→連招）
     mpFrame(r, asp, dt = 1 / 30, front = true) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
@@ -10016,6 +10149,20 @@ if (new URLSearchParams(location.search).has('sim')) {
       tickState(dt, hs); tickFire(dt, hs); animFire(dt, simT); if (SIM_PATCH || SIM_OCC3 || MON.vr) updatePatch(hs, det); if (MON.vr) { tickMon(dt); updateDots(hs); updateVrHands(hs); }   // 測試時也跑手背遮罩、VR 的手（跟真鏡頭同一段）
       return { ps: G.map(g => g.ps), log: fireLog.slice(), seq: C.map(c => c.seq.map(x => x.p)), st: C.map(c => c.st) };
     },
+    // V0.3.37 測試：跟手機鏡頭的主迴圈同一個順序走一格畫面（tests/hand-lerp-test.js）。r＝這一格剛好有新的辨識結果（MediaPipe 格式；r.capT＝那張鏡頭畫面的時間）或 null＝沒有新結果（只跑畫面那一段）
+    hlFrame(r, asp, dt = 1 / 60, front = true) {
+      if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
+      simPhone = true; simT += dt;
+      if (r) { const ddt = Math.min(0.1, simT - (HL.simLast == null ? simT - 1 / 30 : HL.simLast)); HL.simLast = simT; HL.cap = r.capT != null ? r.capT : simT; hlPre();
+        const det = assignSlots(handsFromResult(r, asp, front), simT); promotePair(det); const hs = smoothHands(det, ddt);
+        tickState(ddt, hs); tickFire(ddt, hs);
+        if (HL.on) hlPush(hs, det, simT); else { updateDots(hs); updateOcc(hs); if (SIM_PATCH || SIM_OCC3 || MON.vr) updatePatch(hs, det); updateVrHands(hs); } }
+      if (HL.on) hlShow(simT);
+      animFire(dt, simT); if (MON.vr) tickMon(dt); updateSwordVisual(simT); if (HL.vis) hlVisOff();
+      return { t: simT, ps: G.map(g => g.ps), st: C.map(c => c.st) };
+    },
+    hl(v) { if (v) { if (v.on !== undefined) HL.on = !!v.on; for (const q of ['gain', 'gainL', 'capK', 'capMax', 'maxD', 'dec', 'teK', 'eMax']) if (v[q] !== undefined) HL[q] = +v[q]; if (v.reset) { hlReset(); HL.simLast = null; HL.st.push = HL.st.show = HL.st.upd = 0; } }
+      return { on: HL.on, gain: HL.gain, gainL: HL.gainL, capK: HL.capK, st: { ...HL.st }, off: HL.off.map(o => o.toArray()), shown: HL.S.map(s => s.shown), g: HL.S.map(s => +s.g.toFixed(3)), iv: HL.S.map(s => +s.iv.toFixed(4)) }; },
     // 測試：臉部偵測量到的兩眼距離（畫面高度＝1）直接餵進去（跟 headTick 同一條換算）；eyes＝0 清掉。front＝前鏡頭
     headFeed(eyes, n = 5) { facing = 'user'; if (!eyes) { headReset(); return 0; } HEADC.mode = 'cont'; HEADC.st = 'on'; for (let i = 0; i < n; i++) headPush(eyes, performance.now() / 1000); return headDist(); },
     headInfo() { return { st: HEADC.st, mode: HEADC.mode, iv: HEADC.iv, Dh: HEADC.Dh, n: HEADC.s.length, dist: headDist(), want: headMode() }; },
