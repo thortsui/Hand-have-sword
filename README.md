@@ -1639,6 +1639,7 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-18 紀錄（沒有改遊戲）：盤點未上版的東西、查劇情中段沒替換的建模、極致畫質暫緩，寫成交接紀錄 `docs/worklog/HANDOFF_2026-12-18.md`；法陣新版四個方案存在 `docs/experiments/seal_v2/`（使用者不採用，等他自己畫的稿）。線上仍是 V0.3.31，https://thortsui.github.io/Hand-have-sword/ 已確認能開。
 - 2026-12-18 版本 V0.3.31：新模式「多人共享模式」（其他模式裡）；修暫停後「繼續」有時按不到。
   - 使用者：「多人共享模式（放在其他模式之中）裡面的模型改成用同時可以偵測很多隻手的，並且每一隻手獨立存在，是不會互相影響的，只要有任意兩隻手開出雙手技能都會算數，而且手的預設距離要比較遠。他的用途是可以讓多位玩家共享同一個螢幕同一個畫面一起玩」。
   - 入口：開場「其他模式」→「多人共享模式」（`#shareBtn`），以鏡頭模式為底（`SHARE.on`／`shareSet()`）。
