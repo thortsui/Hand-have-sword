@@ -1,0 +1,1022 @@
+{
+ "tag": "gpu_forest_low-low_high_dpr3",
+ "mode": "forest",
+ "q": "low",
+ "fq": "low",
+ "gpu": "high",
+ "dpr": 3,
+ "date": "2026-12-18T15:34:33.544Z",
+ "st0": {
+  "mode": "phone",
+  "wk": "on",
+  "why": "",
+  "vw": 960,
+  "vh": 1280,
+  "bw": 420,
+  "bh": 560,
+  "MOBILE": true,
+  "LOWFX": true,
+  "QUAL": "low",
+  "FXQUAL": "low",
+  "FXQ_ON": true,
+  "FX_STYLE": "classic",
+  "card": true,
+  "MAXH": 8,
+  "nh": 8,
+  "roi": true,
+  "hp": "quality",
+  "DET_K": 0.7,
+  "warm": {
+   "t0": 6791.700000047684,
+   "n": 208,
+   "obj": 2562,
+   "prog": 94,
+   "draw": 91,
+   "step": 308,
+   "ticks": 38,
+   "max": 132,
+   "maxAt": "sim:s:ougi2|1,2@4→sim",
+   "real": "0隻/+0支",
+   "ms": 774,
+   "bg": 2520,
+   "miss": 0
+  },
+  "shadow": false,
+  "vr": true,
+  "ar": true
+ },
+ "rows": [
+  {
+   "name": "森林場景整個不畫（forest2 root）",
+   "base": 4.355,
+   "off": 2.699,
+   "d": 1.656,
+   "share": 0.3803,
+   "dCpu": 0.132,
+   "baseCpu": 2.064,
+   "calls": [
+    93,
+    69
+   ],
+   "tris": [
+    44095,
+    7172
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "怪物全部不畫",
+   "base": 4.496,
+   "off": 4.773,
+   "d": -0.277,
+   "share": -0.0616,
+   "dCpu": -0.072,
+   "baseCpu": 2.175,
+   "calls": [
+    93,
+    93
+   ],
+   "tris": [
+    44095,
+    44095
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "10"
+  },
+  {
+   "name": "霧關掉（scene.fog）",
+   "base": 4.509,
+   "off": 4.528,
+   "d": -0.019,
+   "share": -0.0042,
+   "dCpu": 0.121,
+   "baseCpu": 2.139,
+   "calls": [
+    93,
+    93
+   ],
+   "tris": [
+    44095,
+    44095
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "3D 手模型（vrh，含 skinning）",
+   "base": 4.54,
+   "off": 4.745,
+   "d": -0.205,
+   "share": -0.0452,
+   "dCpu": 0.287,
+   "baseCpu": 1.961,
+   "calls": [
+    90,
+    90
+   ],
+   "tris": [
+    43957,
+    43957
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "骨骼點線（關節點 InstancedMesh＋骨架線）",
+   "base": 4.705,
+   "off": 4.838,
+   "d": -0.133,
+   "share": -0.0283,
+   "dCpu": -0.079,
+   "baseCpu": 1.819,
+   "calls": [
+    90,
+    90
+   ],
+   "tris": [
+    43957,
+    43957
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "2"
+  },
+  {
+   "name": "手上／飛行的特效全部（space 裡 renderOrder ≥ 30 的東西）",
+   "base": 4.964,
+   "off": 4.954,
+   "d": 0.01,
+   "share": 0.002,
+   "dCpu": -0.268,
+   "baseCpu": 1.89,
+   "calls": [
+    90,
+    90
+   ],
+   "tris": [
+    43957,
+    43957
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "2"
+  },
+  {
+   "name": "森林子物件 #0 BufferGeometry／MeshToonMaterial／7192 三角形",
+   "base": 5.087,
+   "off": 5.241,
+   "d": -0.154,
+   "share": -0.0303,
+   "dCpu": -0.04,
+   "baseCpu": 1.945,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    36765
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #1 SphereGeometry／ShaderMaterial／1520 三角形",
+   "base": 5.046,
+   "off": 3.644,
+   "d": 1.402,
+   "share": 0.2778,
+   "dCpu": 0.14,
+   "baseCpu": 2.136,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    42437
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #2 acSky／MeshBasicMaterial／624 三角形",
+   "base": 5.242,
+   "off": 4.991,
+   "d": 0.251,
+   "share": 0.0479,
+   "dCpu": 0.312,
+   "baseCpu": 2.049,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43333
+   ],
+   "fps": 58.6,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #3 BufferGeometry／MeshToonMaterial／7560 三角形／108 份",
+   "base": 4.982,
+   "off": 5.001,
+   "d": -0.019,
+   "share": -0.0038,
+   "dCpu": 0.086,
+   "baseCpu": 1.638,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    36397
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #4 BufferGeometry／MeshToonMaterial／3640 三角形／52 份",
+   "base": 4.773,
+   "off": 4.986,
+   "d": -0.213,
+   "share": -0.0446,
+   "dCpu": -0.029,
+   "baseCpu": 1.526,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    40317
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #5 BufferGeometry／MeshToonMaterial／950 三角形／19 份",
+   "base": 5.041,
+   "off": 4.819,
+   "d": 0.222,
+   "share": 0.044,
+   "dCpu": 0.002,
+   "baseCpu": 1.573,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43007
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #6 BufferGeometry／MeshToonMaterial／620 三角形／5 份",
+   "base": 4.86,
+   "off": 4.718,
+   "d": 0.142,
+   "share": 0.0292,
+   "dCpu": 0.071,
+   "baseCpu": 1.633,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43337
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #7 Group／／63 三角形",
+   "base": 4.763,
+   "off": 4.861,
+   "d": -0.098,
+   "share": -0.0206,
+   "dCpu": 0.079,
+   "baseCpu": 1.632,
+   "calls": [
+    90,
+    88
+   ],
+   "tris": [
+    43957,
+    43949
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #8 Group／／1162 三角形",
+   "base": 4.679,
+   "off": 4.831,
+   "d": -0.152,
+   "share": -0.0325,
+   "dCpu": 0.057,
+   "baseCpu": 1.637,
+   "calls": [
+    90,
+    90
+   ],
+   "tris": [
+    43957,
+    43957
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #9 BufferGeometry／MeshToonMaterial／420 三角形／10 份",
+   "base": 5.069,
+   "off": 4.869,
+   "d": 0.2,
+   "share": 0.0395,
+   "dCpu": 0.083,
+   "baseCpu": 1.682,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43537
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #10 BufferGeometry／MeshToonMaterial／72 三角形／4 份",
+   "base": 4.559,
+   "off": 4.787,
+   "d": -0.228,
+   "share": -0.05,
+   "dCpu": 0.015,
+   "baseCpu": 1.581,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43885
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #11 BufferGeometry／MeshToonMaterial／2175 三角形",
+   "base": 4.717,
+   "off": 5.081,
+   "d": -0.364,
+   "share": -0.0772,
+   "dCpu": 0.037,
+   "baseCpu": 1.589,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    41782
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #12 BufferGeometry／MeshBasicMaterial／168 三角形",
+   "base": 4.9,
+   "off": 4.887,
+   "d": 0.013,
+   "share": 0.0027,
+   "dCpu": -0.01,
+   "baseCpu": 1.562,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43789
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #13 BufferGeometry／MeshToonMaterial／3916 三角形／22 份",
+   "base": 4.932,
+   "off": 5.002,
+   "d": -0.07,
+   "share": -0.0142,
+   "dCpu": -0.205,
+   "baseCpu": 1.561,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    40041
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #14 BoxGeometry／MeshBasicMaterial／264 三角形／22 份",
+   "base": 5.006,
+   "off": 4.863,
+   "d": 0.143,
+   "share": 0.0286,
+   "dCpu": -0.053,
+   "baseCpu": 1.757,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43693
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #15 InstancedBufferGeometry／ShaderMaterial／2 三角形／透明",
+   "base": 4.952,
+   "off": 4.964,
+   "d": -0.012,
+   "share": -0.0024,
+   "dCpu": -0.061,
+   "baseCpu": 1.669,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43889
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #16 InstancedBufferGeometry／ShaderMaterial／2 三角形／透明",
+   "base": 5.124,
+   "off": 4.571,
+   "d": 0.553,
+   "share": 0.1079,
+   "dCpu": -0.15,
+   "baseCpu": 1.644,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43897
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #17 grassBlades／MeshToonMaterial／1904 三角形／238 份",
+   "base": 4.798,
+   "off": 4.559,
+   "d": 0.239,
+   "share": 0.0498,
+   "dCpu": 0.02,
+   "baseCpu": 1.555,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    42053
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #18 grassBlades／MeshToonMaterial／2096 三角形／262 份",
+   "base": 4.895,
+   "off": 4.589,
+   "d": 0.306,
+   "share": 0.0625,
+   "dCpu": -0.239,
+   "baseCpu": 1.524,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    41861
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #19 IcosahedronGeometry／MeshToonMaterial／1098 三角形／61 份",
+   "base": 5.063,
+   "off": 5.035,
+   "d": 0.028,
+   "share": 0.0055,
+   "dCpu": -0.086,
+   "baseCpu": 1.692,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    42859
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #20 IcosahedronGeometry／MeshToonMaterial／270 三角形／15 份",
+   "base": 4.854,
+   "off": 4.95,
+   "d": -0.096,
+   "share": -0.0198,
+   "dCpu": 0.09,
+   "baseCpu": 1.908,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43687
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #21 BufferGeometry／MeshToonMaterial／480 三角形／20 份",
+   "base": 4.659,
+   "off": 4.883,
+   "d": -0.224,
+   "share": -0.0481,
+   "dCpu": 0.228,
+   "baseCpu": 1.865,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43477
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #22 BufferGeometry／MeshToonMaterial／126 三角形／7 份",
+   "base": 4.811,
+   "off": 4.721,
+   "d": 0.09,
+   "share": 0.0187,
+   "dCpu": 0.072,
+   "baseCpu": 1.882,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    43831
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  },
+  {
+   "name": "森林子物件 #26 acShadows／MeshBasicMaterial／1692 三角形／282 份／透明",
+   "base": 4.727,
+   "off": 4.734,
+   "d": -0.007,
+   "share": -0.0015,
+   "dCpu": 0.152,
+   "baseCpu": 1.802,
+   "calls": [
+    90,
+    89
+   ],
+   "tris": [
+    43957,
+    42265
+   ],
+   "fps": 60,
+   "ball": 1,
+   "mon": 5,
+   "hands": 1,
+   "hid": "1"
+  }
+ ],
+ "canvas": "1179x2556",
+ "kids": [
+  {
+   "j": 0,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 7192
+  },
+  {
+   "j": 1,
+   "vis": true,
+   "name": "",
+   "geo": "SphereGeometry",
+   "mat": "ShaderMaterial",
+   "tr": false,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 1520
+  },
+  {
+   "j": 2,
+   "vis": true,
+   "name": "acSky",
+   "geo": "SphereGeometry",
+   "mat": "MeshBasicMaterial",
+   "tr": false,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 624
+  },
+  {
+   "j": 3,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 108,
+   "meshes": 1,
+   "tris": 7560
+  },
+  {
+   "j": 4,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 52,
+   "meshes": 1,
+   "tris": 3640
+  },
+  {
+   "j": 5,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 19,
+   "meshes": 1,
+   "tris": 950
+  },
+  {
+   "j": 6,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 5,
+   "meshes": 1,
+   "tris": 620
+  },
+  {
+   "j": 7,
+   "vis": true,
+   "name": "",
+   "geo": "Group",
+   "mat": "",
+   "tr": false,
+   "inst": 0,
+   "meshes": 2,
+   "tris": 63
+  },
+  {
+   "j": 8,
+   "vis": true,
+   "name": "",
+   "geo": "Group",
+   "mat": "",
+   "tr": false,
+   "inst": 0,
+   "meshes": 2,
+   "tris": 1162
+  },
+  {
+   "j": 9,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 10,
+   "meshes": 1,
+   "tris": 420
+  },
+  {
+   "j": 10,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 4,
+   "meshes": 1,
+   "tris": 72
+  },
+  {
+   "j": 11,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 2175
+  },
+  {
+   "j": 12,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshBasicMaterial",
+   "tr": false,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 168
+  },
+  {
+   "j": 13,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 22,
+   "meshes": 1,
+   "tris": 3916
+  },
+  {
+   "j": 14,
+   "vis": true,
+   "name": "",
+   "geo": "BoxGeometry",
+   "mat": "MeshBasicMaterial",
+   "tr": false,
+   "inst": 22,
+   "meshes": 1,
+   "tris": 264
+  },
+  {
+   "j": 15,
+   "vis": true,
+   "name": "",
+   "geo": "InstancedBufferGeometry",
+   "mat": "ShaderMaterial",
+   "tr": true,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 2
+  },
+  {
+   "j": 16,
+   "vis": true,
+   "name": "",
+   "geo": "InstancedBufferGeometry",
+   "mat": "ShaderMaterial",
+   "tr": true,
+   "inst": 0,
+   "meshes": 1,
+   "tris": 2
+  },
+  {
+   "j": 17,
+   "vis": true,
+   "name": "grassBlades",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 238,
+   "meshes": 1,
+   "tris": 1904
+  },
+  {
+   "j": 18,
+   "vis": true,
+   "name": "grassBlades",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 262,
+   "meshes": 1,
+   "tris": 2096
+  },
+  {
+   "j": 19,
+   "vis": true,
+   "name": "",
+   "geo": "IcosahedronGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 61,
+   "meshes": 1,
+   "tris": 1098
+  },
+  {
+   "j": 20,
+   "vis": true,
+   "name": "",
+   "geo": "IcosahedronGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 15,
+   "meshes": 1,
+   "tris": 270
+  },
+  {
+   "j": 21,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 20,
+   "meshes": 1,
+   "tris": 480
+  },
+  {
+   "j": 22,
+   "vis": true,
+   "name": "",
+   "geo": "BufferGeometry",
+   "mat": "MeshToonMaterial",
+   "tr": false,
+   "inst": 7,
+   "meshes": 1,
+   "tris": 126
+  },
+  {
+   "j": 23,
+   "vis": true,
+   "name": "",
+   "geo": "HemisphereLight",
+   "mat": "",
+   "tr": false,
+   "inst": 0,
+   "meshes": 0,
+   "tris": 0
+  },
+  {
+   "j": 24,
+   "vis": true,
+   "name": "",
+   "geo": "DirectionalLight",
+   "mat": "",
+   "tr": false,
+   "inst": 0,
+   "meshes": 0,
+   "tris": 0
+  },
+  {
+   "j": 25,
+   "vis": true,
+   "name": "",
+   "geo": "Object3D",
+   "mat": "",
+   "tr": false,
+   "inst": 0,
+   "meshes": 0,
+   "tris": 0
+  },
+  {
+   "j": 26,
+   "vis": true,
+   "name": "acShadows",
+   "geo": "CircleGeometry",
+   "mat": "MeshBasicMaterial",
+   "tr": true,
+   "inst": 282,
+   "meshes": 1,
+   "tris": 1692
+  },
+  {
+   "j": 27,
+   "vis": true,
+   "name": "fillLight",
+   "geo": "DirectionalLight",
+   "mat": "",
+   "tr": false,
+   "inst": 0,
+   "meshes": 0,
+   "tris": 0
+  }
+ ],
+ "errs": []
+}

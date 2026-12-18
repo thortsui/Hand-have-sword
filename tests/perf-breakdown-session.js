@@ -109,8 +109,8 @@ function attach(S) {
   // 手上拿火球：用遊戲自己的 castSkill（跟比出「火訣→張開」之後走的是同一個函式），放在目前偵測到的那隻手上
   S.ball = async () => S.D(`(() => { const i = lastHands.findIndex(h => vis(h)); if (i < 0) return 'nohand'; if (C[i].st === 'ball') return 'ball'; const sk = SKILLS.find(s => s.kind === 'orb' && !s.multiEl && s.el === 0 && s.seq.length === 2); if (!sk) return 'nosk'; castSkill(i, C[i], { ...sk }, lastHands); return C[i].st + ':' + sk.name; })()`);
   S.clearFx = async () => S.D(`(() => { try { clearFire(); } catch (e) {} for (const c of C) { if (c.st === 'ball') c.st = 'none'; } return shots.length + '/' + lfx.length; })()`);
-  // 森林的怪物：停掉自動出怪，清空後放 n 隻不同種的在前方 6～12 公尺，定住不走
-  S.mons = async n => S.D(`(() => { try { if (NEWBIE.on) newbieEnd(false); } catch (e) {} MON.breakT = 1e9; MON.queue.length = 0; monClear(); const ty = ['slime', 'bat', 'golem', 'icehog', 'crow', 'lizard', 'mole', 'knight', 'skeleton', 'jiangshi']; for (let j = 0; j < ${n}; j++) { monSpawn(ty[j % ty.length]); const m = MON.list[MON.list.length - 1]; if (m && m.w) { m.w.x = VR.px + (j - (${n} - 1) / 2) * 1.6; m.w.z = VR.pz - 6 - (j % 3) * 2.5; m.sp = 0; m.hp = m.maxHp = 1e6; } } MON.breakT = 1e9; return MON.list.map(m => m.type).join(','); })()`);
+  // 森林的怪物：停掉自動出怪，清空後放「正好 n 隻」不同種的在前方 6～12 公尺，定住不走（遊戲一次會生一群，多的馬上收掉）
+  S.mons = async n => S.D(`(() => { try { if (NEWBIE.on) newbieEnd(false); } catch (e) {} MON.breakT = 1e9; MON.queue.length = 0; monClear(); const ty = ['slime', 'bat', 'golem', 'icehog', 'crow', 'lizard', 'mole', 'knight', 'skeleton', 'jiangshi']; for (let j = 0; j < ${n}; j++) { monSpawn(ty[j % ty.length]); while (MON.list.length > j + 1) { const x = MON.list.pop(); x.hp = 0; monFree(x); } const m = MON.list[j]; if (m && m.w) { m.w.x = VR.px + (j - (${n} - 1) / 2) * 1.6; m.w.z = VR.pz - 6 - (j % 3) * 2.5; m.sp = 0; m.hp = m.maxHp = 1e6; } } MON.breakT = 1e9; return MON.list.map(m => m.type).join(','); })()`);
   return S;
 }
 module.exports = { open: async o => { const mode = o.mode; const S0 = {}; const S = await (async () => { const s = await open({ ...o, mode: null }); return attach(s); })(); if (mode) await S.enter(mode); return S; }, NAMES };

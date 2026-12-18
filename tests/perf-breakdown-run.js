@@ -65,7 +65,7 @@ async function ablate() {
     // A. 辨識照常跑（真實情況）：基準
     await M('A 基準（辨識照常）');
     // B. 把畫面整個不畫：看辨識少了「跟畫面搶顯示卡」之後快多少
-    await S.D(`__PB.r1 = renderer.render; renderer.render = function () {}; 1`); await S.p.waitForTimeout(3000); await M('B 完全不畫 3D 畫面（辨識照常）', { gq: false }); await S.D(`renderer.render = __PB.r1; 1`); await S.p.waitForTimeout(1000);
+    await S.D(`scene.visible = false; if (VR.scene) VR.scene.visible = false; 1`); await S.p.waitForTimeout(3000); await M('B 完全不畫 3D 畫面（場景整個隱藏，只剩清畫面；辨識照常）'); await S.D(`scene.visible = true; if (VR.scene) VR.scene.visible = true; 1`); await S.p.waitForTimeout(1000);
     // B2／B3：畫面只畫一半的格數（30 fps）、解析度降到 1.0／0.75：辨識能快多少（＝把顯示卡讓給辨識的效果）
     await S.D(`__PB.r1 = renderer.render; __PB.sk = 0; renderer.render = function (a, b) { if (MON.vr ? ((a === VR.scene ? ++__PB.sk : __PB.sk) % 2) : (++__PB.sk % 2)) return; return __PB.r1.call(renderer, a, b); }; 1`); await S.p.waitForTimeout(3000); await M('B2 3D 畫面隔一格才畫（30 fps，辨識照常）'); await S.D(`renderer.render = __PB.r1; 1`); await S.p.waitForTimeout(1000);
     await S.D('dprSet(1); PERF.hold = 1e9; 1'); await S.p.waitForTimeout(3000); await M('B3 pixelRatio 1.0（辨識照常）'); await S.D('dprSet(0.75); PERF.hold = 1e9; 1'); await S.p.waitForTimeout(3000); await M('B4 pixelRatio 0.75（辨識照常）'); await S.D('dprSet(DPR_MAX); PERF.hold = 1e9; 1'); await S.p.waitForTimeout(1500);
@@ -112,4 +112,28 @@ async function startup() {
     save(tag, res); await S.close();
   }
 }
-({ matrix, ablate, startup }[CMD] || matrix)().catch(e => { console.error(e); process.exit(1); });
+// ---------- GPU 分項（拿掉法，放大版）----------
+// 內顯畫這個遊戲只要 2～3 毫秒，一個一個關掉的差距比量測的抖動還小。所以這裡把解析度拉到 pixelRatio 3（1179×2556＝iPhone 螢幕的實際像素數，是遊戲平常的 4 倍），
+// 讓「跟像素數成正比」的成本放大；辨識凍結（顯示卡只剩畫面在用）；每一項都「基準 → 關掉 → 還原」各量一次，用緊鄰的基準相減（避免顯示卡頻率飄移）。
+// 這張表只能看「GPU 畫面時間裡各項的比例」，毫秒數是 4 倍像素下的，不是遊戲平常的。
+async function gpu() {
+  const DPR = +(process.env.DPR || 3), N = +(process.env.FRAMES || 200);
+  for (const mode of modes) for (const [q, fq] of combos) {
+    const tag = `gpu_${mode}_${q}-${fq}_${GPU}_dpr${DPR}`; console.log('=====', tag);
+    const S = await X.open({ gpu: GPU, mode, q, fq }), res = { tag, mode, q, fq, gpu: GPU, dpr: DPR, date: new Date().toISOString(), st0: S.st0, rows: [] };
+    await S.install(); await S.lock();
+    if (mode === 'forest') console.log('怪', await S.mons(5)); await S.p.waitForTimeout(2500); console.log('球', await S.ball()); await S.p.waitForTimeout(1500);
+    await S.D(`detectPhone = (f => function () { if (__PB.freeze) return __PB.lastDet || null; const r = f.apply(this, arguments); if (r) __PB.lastDet = r; return r; })(detectPhone); 1`); await S.p.waitForTimeout(600);
+    await S.D('__PB.freeze = true; 1'); res.canvas = await S.D(`dprSet(${DPR}); PERF.hold = 1e9; canvas.width + 'x' + canvas.height`); await S.p.waitForTimeout(3000);
+    const G = async label => { const m = await S.measure(label, N, { max: 40000 }); return { gpu: m.gpuTotal.med, gpuMean: m.gpuTotal.mean, by: Object.fromEntries(Object.entries(m.gpu).map(([k, v]) => [k, v.med])), cpu: m.total.mean, calls: m.calls, tris: m.tris, fps: +m.fps.toFixed(1), ball: m.state.ball, mon: m.state.mon, hands: m.state.hands }; };
+    const list = [...(mode === 'forest' ? ABL_FOREST.filter(x => !/陰影|10 隻/.test(x[0])) : []), ...ABL_COMMON.filter(x => !/pixelRatio|video|HUD/.test(x[0]))];
+    if (mode === 'forest') { const kids = await S.J(`VR.forest.root.children.map((o, j) => { let t = 0, n = 0; o.traverse(x => { if (x.isMesh) { n++; const g = x.geometry, c = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0); t += (c / 3) * (x.isInstancedMesh ? x.count : 1); } }); const m = o.material && [].concat(o.material)[0]; return { j, vis: o.visible, name: o.name || '', geo: o.geometry ? o.geometry.type : o.type, mat: m ? m.type : '', tr: m ? !!m.transparent : false, inst: o.isInstancedMesh ? o.count : 0, meshes: n, tris: Math.round(t) }; })`); res.kids = kids;
+      for (const kd of kids) if (kd.vis && kd.meshes) list.push([`森林子物件 #${kd.j} ${kd.name || kd.geo}／${kd.mat}／${kd.tris} 三角形${kd.inst ? '／' + kd.inst + ' 份' : ''}${kd.tr ? '／透明' : ''}`, `VR.forest.root.children[${kd.j}].visible = false; 1`, `VR.forest.root.children[${kd.j}].visible = true; 1`]); }
+    for (const [name, off, on] of list) { const b = await G('基準'); const r0 = await S.D(off); await S.p.waitForTimeout(700); const r = await G(name); await S.D(on); await S.p.waitForTimeout(500);
+      const row = { name, base: b.gpu, off: r.gpu, d: +(b.gpu - r.gpu).toFixed(3), share: +((b.gpu - r.gpu) / b.gpu).toFixed(4), dCpu: +(b.cpu - r.cpu).toFixed(3), baseCpu: b.cpu, calls: [b.calls, r.calls], tris: [b.tris, r.tris], fps: b.fps, ball: b.ball, mon: b.mon, hands: b.hands, hid: String(r0).slice(0, 20) }; res.rows.push(row);
+      console.log(`${name}｜基準 ${b.gpu} → ${r.gpu}｜差 ${row.d}（${(row.share * 100).toFixed(1)}%）｜draw ${b.calls}→${r.calls}｜CPU 差 ${row.dCpu}｜球${b.ball} 怪${b.mon} ${b.fps}fps`); }
+    res.errs = S.errs.slice(0, 10); save(tag, res); await S.close();
+  }
+}
+
+({ matrix, ablate, startup, gpu }[CMD] || matrix)().catch(e => { console.error(e); process.exit(1); });

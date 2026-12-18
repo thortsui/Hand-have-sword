@@ -1,0 +1,451 @@
+{
+ "tag": "startup_cam_high-high_low_x1",
+ "mode": "cam",
+ "q": "high",
+ "fq": "high",
+ "thr": 1,
+ "gpu": "low",
+ "date": "2026-12-18T15:41:51.608Z",
+ "選單時": {
+  "lm": false,
+  "wk": "off",
+  "mp": false,
+  "mpProg": 0
+ },
+ "T": {
+  "t0": 1797608492433,
+  "load": 776,
+  "ready": 894,
+  "click": 4921,
+  "enter": {
+   "模式切到 phone（鏡頭開好、辨識器建好）": 3471,
+   "預熱遮罩開始": 3471,
+   "看到手": 4479,
+   "預熱遮罩結束（可以玩）": 4752,
+   "第一次辨識有結果": 4837,
+   "Worker 開始比對": 6966,
+   "辨識換到 Worker": 8862,
+   "背景著色器編完": 14235
+  }
+ },
+ "階段ms": {
+  "模式切到 phone（鏡頭開好、辨識器建好）": 3471,
+  "預熱遮罩開始": 3471,
+  "看到手": 4479,
+  "預熱遮罩結束（可以玩）": 4752,
+  "第一次辨識有結果": 4837,
+  "Worker 開始比對": 6966,
+  "辨識換到 Worker": 8862,
+  "背景著色器編完": 14235
+ },
+ "總共ms": 14240,
+ "長工作": {
+  "次數": 32,
+  "合計ms": 2732,
+  "最長ms": 556,
+  "清單": [
+   [
+    1,
+    61
+   ],
+   [
+    3590,
+    136
+   ],
+   [
+    3726,
+    556
+   ],
+   [
+    4313,
+    131
+   ],
+   [
+    4520,
+    133
+   ],
+   [
+    4760,
+    50
+   ],
+   [
+    5194,
+    52
+   ],
+   [
+    6377,
+    69
+   ],
+   [
+    6622,
+    57
+   ],
+   [
+    6679,
+    72
+   ],
+   [
+    6801,
+    59
+   ],
+   [
+    6906,
+    59
+   ],
+   [
+    7030,
+    50
+   ],
+   [
+    7112,
+    61
+   ],
+   [
+    7215,
+    68
+   ],
+   [
+    7491,
+    53
+   ],
+   [
+    7686,
+    84
+   ],
+   [
+    7772,
+    53
+   ],
+   [
+    7920,
+    62
+   ],
+   [
+    7983,
+    92
+   ],
+   [
+    8076,
+    58
+   ],
+   [
+    8135,
+    66
+   ],
+   [
+    8202,
+    67
+   ],
+   [
+    8270,
+    80
+   ],
+   [
+    8350,
+    51
+   ],
+   [
+    8402,
+    59
+   ],
+   [
+    8461,
+    68
+   ],
+   [
+    8530,
+    90
+   ],
+   [
+    8621,
+    58
+   ],
+   [
+    8680,
+    50
+   ],
+   [
+    8730,
+    72
+   ],
+   [
+    11644,
+    55
+   ]
+  ]
+ },
+ "函式": {
+  "startCam": {
+   "n": 1,
+   "sync": 4.9,
+   "maxSync": 4.9,
+   "first": 4975,
+   "done": 122
+  },
+  "prepDetector": {
+   "n": 1,
+   "sync": 0.8,
+   "maxSync": 0.8,
+   "first": 4980,
+   "done": 3278
+  },
+  "ensureLandmarker": {
+   "n": 1,
+   "sync": 0.9,
+   "maxSync": 0.9,
+   "first": 4980,
+   "done": 3278
+  },
+  "startCamMode": {
+   "n": 1,
+   "sync": 60.6,
+   "maxSync": 60.6,
+   "first": 4920,
+   "done": 3441
+  },
+  "camMax": {
+   "n": 1,
+   "sync": 0.4,
+   "maxSync": 0.4,
+   "first": 5022,
+   "done": 1
+  },
+  "camWide": {
+   "n": 1,
+   "sync": 0.4,
+   "maxSync": 0.4,
+   "first": 5022,
+   "done": 1
+  },
+  "playCam": {
+   "n": 1,
+   "sync": 0.1,
+   "maxSync": 0.1,
+   "first": 5023,
+   "done": 73
+  },
+  "mainDetMake": {
+   "n": 1,
+   "sync": 4.7,
+   "maxSync": 4.7,
+   "first": 5091,
+   "done": 3167
+  },
+  "fitOrtho": {
+   "n": 1,
+   "sync": 0.6,
+   "maxSync": 0.6,
+   "first": 5096,
+   "done": 0
+  },
+  "glbGo": {
+   "n": 1,
+   "sync": 0,
+   "maxSync": 0,
+   "first": 8258,
+   "done": 0
+  },
+  "vrSetup": {
+   "n": 1,
+   "sync": 0.3,
+   "maxSync": 0.3,
+   "first": 8259,
+   "done": 0
+  },
+  "monSetup": {
+   "n": 1,
+   "sync": 0.8,
+   "maxSync": 0.8,
+   "first": 8258,
+   "done": 0
+  },
+  "fxWarmList": {
+   "n": 1,
+   "sync": 2.1,
+   "maxSync": 2.1,
+   "first": 8260,
+   "done": 0
+  },
+  "fxWarmStart": {
+   "n": 1,
+   "sync": 102,
+   "maxSync": 102,
+   "first": 8259,
+   "done": 0
+  },
+  "fxWarmTick": {
+   "n": 26,
+   "sync": 1118.8,
+   "maxSync": 546.4,
+   "first": 8368,
+   "done": 0
+  },
+  "fxWarmBg": {
+   "n": 448,
+   "sync": 1651.4,
+   "maxSync": 53.8,
+   "first": 8372,
+   "done": 0
+  },
+  "wkStart": {
+   "n": 1,
+   "sync": 3.1,
+   "maxSync": 3.1,
+   "first": 10803,
+   "done": 0
+  },
+  "roiMake": {
+   "n": 1,
+   "sync": 0.2,
+   "maxSync": 0.2,
+   "first": 12284,
+   "done": 0
+  },
+  "headPrefetch": {
+   "n": 1,
+   "sync": 0.1,
+   "maxSync": 0.1,
+   "first": 16260,
+   "done": 361
+  }
+ },
+ "下載": {
+  "選單前｜js": {
+   "n": 26,
+   "kb": 1426,
+   "ms": 687,
+   "big": "build/three.module.min.js",
+   "bigKb": 136
+  },
+  "選單前｜webp": {
+   "n": 2,
+   "kb": 42,
+   "ms": 11,
+   "big": "quality/high.webp",
+   "bigKb": 29
+  },
+  "選單前｜其他": {
+   "n": 1,
+   "kb": 68,
+   "ms": 361,
+   "big": "fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&",
+   "bigKb": 68
+  },
+  "選單前｜json": {
+   "n": 2,
+   "kb": 262,
+   "ms": 26,
+   "big": "127.0.0.1:57692/dir-model.json?v=V0.3.35",
+   "bigKb": 255
+  },
+  "選單前｜glb": {
+   "n": 15,
+   "kb": 2394,
+   "ms": 87,
+   "big": "models/eboss.glb?h=5b18807aa8",
+   "bigKb": 389
+  },
+  "進模式後｜14": {
+   "n": 1,
+   "kb": 33,
+   "ms": 24,
+   "big": "@mediapipe/tasks-vision@0.10.14",
+   "bigKb": 33
+  },
+  "進模式後｜gz": {
+   "n": 1,
+   "kb": 6176,
+   "ms": 41,
+   "big": "mp/gesture_recognizer.task.gz",
+   "bigKb": 6176
+  },
+  "進模式後｜js": {
+   "n": 1,
+   "kb": 44,
+   "ms": 18,
+   "big": "wasm/vision_wasm_internal.js",
+   "bigKb": 44
+  },
+  "進模式後｜wasm": {
+   "n": 1,
+   "kb": 1958,
+   "ms": 79,
+   "big": "wasm/vision_wasm_internal.wasm",
+   "bigKb": 1958
+  },
+  "進模式後｜tflite": {
+   "n": 1,
+   "kb": 0,
+   "ms": 342,
+   "big": "",
+   "bigKb": 0
+  }
+ },
+ "結束時": {
+  "warm": {
+   "t0": 8359.299999952316,
+   "n": 180,
+   "obj": 242,
+   "prog": 202,
+   "draw": 202,
+   "step": 248,
+   "ticks": 25,
+   "max": 546,
+   "maxAt": "sim:s:bolt|2|3@2→sim",
+   "real": "0隻/+0支",
+   "ms": 1306,
+   "bg": 240,
+   "miss": 0
+  },
+  "progs": 211,
+  "tex": 8,
+  "geo": 168,
+  "wk": "on",
+  "why": "",
+  "hzM": 16.21262008474157,
+  "msW": 39.8746718975442,
+  "hps": 60.20321673224087,
+  "dpr": 1,
+  "FXQ": 1
+ },
+ "st0": {
+  "mode": "phone",
+  "wk": "on",
+  "why": "",
+  "vw": 960,
+  "vh": 1280,
+  "bw": 600,
+  "bh": 800,
+  "MOBILE": true,
+  "LOWFX": true,
+  "QUAL": "high",
+  "FXQUAL": "high",
+  "FXQ_ON": false,
+  "FX_STYLE": "classic",
+  "card": false,
+  "MAXH": 8,
+  "nh": 8,
+  "roi": true,
+  "hp": "quality",
+  "DET_K": 1,
+  "warm": {
+   "t0": 8359.299999952316,
+   "n": 180,
+   "obj": 242,
+   "prog": 202,
+   "draw": 202,
+   "step": 248,
+   "ticks": 25,
+   "max": 546,
+   "maxAt": "sim:s:bolt|2|3@2→sim",
+   "real": "0隻/+0支",
+   "ms": 1306,
+   "bg": 240,
+   "miss": 0
+  },
+  "shadow": false,
+  "vr": false,
+  "ar": false
+ },
+ "errs": []
+}
