@@ -1,0 +1,56 @@
+[
+  {
+    "file": "layer1.svg",
+    "name": "外框環（鏡緣鋸齒紋）",
+    "role": "outer",
+    "rIn": 0.91,
+    "rOut": 0.98,
+    "spin": 0.12,
+    "note": "最粗的實心鏡緣，內側 60 個鋸齒；縮小後就是一圈粗框。"
+  },
+  {
+    "file": "layer2.svg",
+    "name": "回紋帶（雷紋）",
+    "role": "outer",
+    "rIn": 0.765,
+    "rOut": 0.875,
+    "spin": -0.25,
+    "note": "24 個方折回紋，中粗線、最密的一層。"
+  },
+  {
+    "file": "layer3.svg",
+    "name": "乳釘雲紋環",
+    "role": "mid",
+    "rIn": 0.62,
+    "rOut": 0.73,
+    "spin": 0.4,
+    "note": "12 顆實心乳釘與 12 個 S 形雲紋相間，唯一用曲線與圓點的一層。"
+  },
+  {
+    "file": "layer4.svg",
+    "name": "外圓內方（博局方框）",
+    "role": "mid",
+    "rIn": 0.385,
+    "rOut": 0.59,
+    "spin": -0.18,
+    "note": "細圓內接粗方框，每邊一個 T 形加一對方折勾；四重對稱、留白最多。"
+  },
+  {
+    "file": "layer5.svg",
+    "name": "繩紋內環",
+    "role": "inner",
+    "rIn": 0.28,
+    "rOut": 0.345,
+    "spin": 0.7,
+    "note": "雙細圈夾 24 道斜繩紋，轉最快。"
+  },
+  {
+    "file": "center_{fire|ice|thunder|wind|earth}.svg",
+    "name": "中心元素圖騰",
+    "role": "center",
+    "rIn": 0,
+    "rOut": 0.24,
+    "spin": -0.3,
+    "note": "火＝三道鏤空火舌、冰＝六支晶柱、雷＝實心閃電加回紋勾、風＝四臂渦紋、土＝階梯方岩；五選一。"
+  }
+]
