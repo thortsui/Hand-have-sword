@@ -1648,6 +1648,7 @@
   - 測試（本機 Chromium，手機鏡頭模式）：既有的 `easy-cast-test.js` 32／0、`skill-shortcut-test.js` 41＋5／0；新增 `tests/sword-hukou-test.js` 21／0（手變 0.6／1.6 倍劍跟著變、比例不變；握拳轉 6 種角度含左手，召喚出劍都朝虎口；抹劍指尖往 5 個方向，過程與放開後都在虎口 15° 內）。對照圖 `docs/experiments/sword_hukou/compare.png`（上排改前、下排改後）。
   - 沒做的：真的 MediaPipe 輸出（hand-rig）、`run-hand-variants.js`、實機都沒測；15° 這個數字使用者確認過（選「最多偏 15°」）。
   - 上版：版本號改 V0.3.34。
+  - 連結確認（2026-12-18）：上版 commit e3761ac，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.34，線上 `index.html` 有 `hukouLocal`。
 - 2026-12-18 版本 V0.3.33：修多人共享模式跳「程式出錯：ReferenceError: Can't find variable: EN（:2046）」。
   - 使用者實機截圖回報（iPhone，V0.3.32，多人共享、2 隻手、拿著球）。
   - 原因（V0.3.31 就有）：`shareHud` 顯示「火球＋火球」這種同元素合體的名稱時，用了另一個函式（`hudText`）裡面的區域變數 `EN`。兩顆同元素的球一靠在一起合體就出錯。
