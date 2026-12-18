@@ -295,9 +295,16 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
   const log = new THREE.Group(); log.position.set(120, 0.3, 0.4); root.add(log);   // 沿 z 橫躺擋住路面：L＝z 小的那半
   const logL = mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.8, 10), MAT.bark, [0, 0, -0.9], [Math.PI / 2, 0, 0], log), logR = mesh(new THREE.CylinderGeometry(0.3, 0.26, 1.8, 10), MAT.bark, [0, 0, 0.9], [Math.PI / 2, 0, 0], log);
   const crate = mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), MAT.wood, [116.5, 0.3, -2.6], null, root);
-  const bottle = new THREE.Group(); bottle.position.set(116.5, 0.58, -2.6);   // 2026-12-14：0.60→0.58（glb 木箱中間頂面 0.58，原本瓶底懸空 2 cm） root.add(bottle);
-  const bMat = new THREE.MeshStandardMaterial({ color: 0x5a1a2a, roughness: 0.15, metalness: 0.1, emissive: 0x000000 });
-  mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.26, 10), bMat, [0, 0.13, 0], null, bottle); mesh(new THREE.CylinderGeometry(0.025, 0.05, 0.12, 8), bMat, [0, 0.32, 0], null, bottle);
+  // V0.3.35（使用者：「酒瓶要真的放在木箱上，我要看到酒瓶，而且大概要七個」）：以前「root.add(bottle)」被寫進同一行的註解裡 → 酒瓶從來沒有加進場景。
+  //   七瓶：中間一瓶、外圈六瓶（瓶底半徑 8 cm、外圈半徑 19 cm → 都站在 60 cm 見方的箱頂裡面，瓶跟瓶之間留 3 cm）；高矮、顏色各差一點；瓶底插進箱頂 1 cm（不懸空、不共面）
+  const bottle = new THREE.Group(); bottle.position.set(116.5, 0.57, -2.6); root.add(bottle);
+  const bMats = [0x5a1a2a, 0x2f5a2a, 0x6a3a14].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, metalness: 0.1, emissive: 0x000000 }));
+  const corkM = M({ color: 0xc9a875 }), frostM = new THREE.MeshStandardMaterial({ color: 0xdff2ff, emissive: 0x4a90c0, emissiveIntensity: 0.5, roughness: 0.2, transparent: true, opacity: 0.9, flatShading: true });
+  const frostBits = [];   // 冰鎮時從箱頂往上長的小冰晶（平常藏著）
+  for (let k = 0; k < 7; k++) { const a = k * TAU / 6 + 0.3, r = k ? 0.19 : 0, bx = Math.cos(a) * r, bz = Math.sin(a) * r, hh = [1.1, 1, 0.9, 1.05, 0.95, 1, 0.88][k], mt = bMats[k % 3], b1 = new THREE.Group(); b1.position.set(bx, 0, bz); b1.scale.set(1, hh, 1); bottle.add(b1);
+    mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.26, 10), mt, [0, 0.13, 0], null, b1); mesh(new THREE.CylinderGeometry(0.025, 0.066, 0.1, 10), mt, [0, 0.305, 0], null, b1);   // 瓶身、瓶肩
+    mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), mt, [0, 0.40, 0], null, b1); mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.04, 8), corkM, [0, 0.462, 0], null, b1); b1.children.slice(0, 3).forEach(o => (o.userData.glass = 1));   // 瓶頸、軟木塞（插進瓶口 1 cm）
+    const fb = mesh(new THREE.ConeGeometry(0.035, 0.16, 5), frostM, [bx + Math.cos(a + 0.9) * 0.095, 0.07, bz + Math.sin(a + 0.9) * 0.095], [0, 0, (k % 2 ? 0.25 : -0.25)], bottle); fb.scale.setScalar(0.001); fb.visible = false; frostBits.push(fb); }
   const slashL = sprite(gW, 0x7fd8ff, 0.01); slashL.position.set(120, 0.6, 0.4); root.add(slashL);
 
   // --- E 未婚妻的木屋（x≈160，屋外看窗戶；尾聲也用這裡）---
@@ -544,7 +551,8 @@ export function buildTown({ mobile = false, createAvatar, glbUrl = null, loadCha
     leaves() { play(1.6, (u) => { const k = ease(u); for (const m of leaves) { const p0 = m.userData.p0; m.position.set(p0.x + (39.2 - p0.x) * k + Math.sin(u * 9 + p0.z) * 0.3 * (1 - k), 0.004 + Math.sin(u * Math.PI) * 0.8 * (0.5 + (p0.x % 1)), p0.z + (-1.9 - p0.z) * k); m.rotation.z += 0.2; } }); },
     step() { const sb = stepBroken.userData.glb || stepBroken, p0 = sb.position.clone(), r0 = sb.rotation.clone(); play(1.2, u => { const k = ease(u); sb.position.lerpVectors(p0, stepFix.p, k); sb.position.y += Math.sin(u * Math.PI) * 0.4; sb.rotation.set(r0.x * (1 - k), r0.y * (1 - k), r0.z * (1 - k)); }); },
     musicbox() { play(2.0, u => { lid.rotation.x = -1.4 * ease(u * 2); mGlow.scale.setScalar(0.6 * Math.sin(u * Math.PI) + 0.01); }); },
-    frost() { play(1.0, u => { bMat.color.lerpColors(new THREE.Color(0x5a1a2a), new THREE.Color(0xcfe8f8), ease(u) * 0.7); bMat.emissive.setRGB(0.1 * u, 0.25 * u, 0.4 * u); }); },
+    frost() { const ICY = new THREE.Color(0xcfe8f8), gm = new Map(); bottle.traverse(o => { if (o.isMesh && o.userData.glass && !gm.has(o.material)) gm.set(o.material, o.material.color.clone()); });   // 動漫版會把材質換掉 → 用酒瓶身上現在的材質
+      for (const f of frostBits) f.visible = true; play(1.0, u => { gm.forEach((c0, m) => { m.color.lerpColors(c0, ICY, ease(u) * 0.6); if (m.emissive) m.emissive.setRGB(0.1 * u, 0.25 * u, 0.4 * u); }); frostBits.forEach((f, k) => f.scale.setScalar(Math.max(0.001, ease(clamp(u * 1.6 - k * 0.08, 0, 1))))); }); },
     log() { play(0.9, u => { slashL.scale.set(3.2 * Math.sin(u * Math.PI), 0.12, 1); }); play(1.4, u => { const k = ease(u); logL.position.z = -0.9 - 0.6 * k; logR.position.z = 0.9 + 0.6 * k; logL.rotation.y = 0.5 * k; logR.rotation.y = -0.5 * k;
       for (const [o, sd] of [[logL.userData.glb, -1], [logR.userData.glb, 1]]) if (o) { o.position.copy(o.userData.p0); o.position.z += sd * 0.6 * k; o.rotation.copy(o.userData.r0); o.rotateOnWorldAxis(new V3(0, 1, 0), -sd * 0.5 * k); } }); },
     doorbox() { doorBox.visible = true; },
@@ -596,14 +604,28 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
   if (guard) { const h = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 6), M({ color: 0x4a3020 }), [0, 1.3, 0], null, h); mesh(new THREE.ConeGeometry(0.07, 0.4, 6), iron, [0, 2.75, 0], null, h); h.position.set(0.35, 0, -0.15); guard.obj.add(h); }
 
   // 萬年玄冰：左右兩半（各一堆冰晶＋冰錐），從地面長出來；火訣一劃就往兩邊裂開、化成白霧
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x2a6aa0, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.88, flatShading: true });
+  const iceMat = new THREE.MeshStandardMaterial({ color: 0x86c8f2 /* V0.3.35：0xbfe6ff 在動漫平塗下幾乎是白的，看不出是冰 → 加深成冰藍 */, emissive: 0x1d5f9c, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.88, flatShading: true });
   const ice = new THREE.Group(); ice.position.set(0, 0, -1.3); ice.visible = false; root.add(ice);
   const halves = [new THREE.Group(), new THREE.Group()]; ice.add(...halves);
+  // V0.3.35（使用者：「門需要有明確被冰封——冰要從底下往上爬，而且要很誇張的大塊冰塊塞在門上的感覺」）：
+  //   以前＝一堆小冰晶整堆等比例長高（1.4 秒）。現在分四層，照高度由下往上一塊一塊冒出來（每塊彈出、最底下最先）：
+  //   ① 冰封面：蓋住整扇門的厚冰板，結冰線從門檻往上爬到門楣（插進門片正面 2.5 cm，不共面）
+  //   ② 地上的大冰岩（半徑 1.1～1.7 m，一半埋在地裡）③ 斜插出來、朝玩家這邊刺的大冰柱（長 3～5.2 m，根部插在冰岩裡）④ 塞滿門洞上半到城牆的大冰塊＋最上面的冰錐（都嵌進城牆正面）
+  //   ICE_CH：每一塊 { m, s 最後的大小, d 幾秒後開始冒 }；冰板另外用 slabs（從底部往上長）
+  const ICE_CH = [], slabs = [], ICE_T = 2.6;
   halves.forEach((h, s) => {
-    const sd = s ? 1 : -1;
-    for (let i = 0; i < (mobile ? 16 : 26); i++) { const r = 0.9 + rnd() * 1.3, m = mesh(new THREE.IcosahedronGeometry(r, 0), iceMat, [sd * (0.2 + rnd() * 4.2), r * 0.7 + rnd() * 5.6, (rnd() - 0.5) * 1.4], [rnd() * 3, rnd() * 3, rnd() * 3], h); m.scale.set(1, 1.3, 0.7); }
-    for (let i = 0; i < 7; i++) mesh(new THREE.ConeGeometry(0.35 + rnd() * 0.3, 2 + rnd() * 2.5, 5), iceMat, [sd * (0.3 + rnd() * 4), 6.6 + rnd() * 1.4, (rnd() - 0.5) * 0.8], [0, 0, (rnd() - 0.5) * 0.4], h);
+    const sd = s ? 1 : -1, add = (m, y) => { ICE_CH.push({ m, s: m.scale.clone(), d: clamp(y / 8, 0, 1) * 1.7 + rnd() * 0.12 }); return m; };
+    { const g = new THREE.Group(); g.position.set(sd * 1.17, 0, 0.56); h.add(g); mesh(new THREE.BoxGeometry(2.34, 5.75, 0.34), iceMat, [0, 2.875, 0], null, g); slabs.push(g); }   // ① 半扇門一片（火訣劃開時跟著那一半走）
+    for (let i = 0; i < (mobile ? 4 : 5); i++) { const r = 1.1 + rnd() * 0.6, m = mesh(new THREE.IcosahedronGeometry(r, 0), iceMat, [sd * (0.5 + i * 0.95 + rnd() * 0.3), r * 0.35, -0.2 + rnd() * 0.6], [rnd() * 3, rnd() * 3, rnd() * 3], h); m.scale.set(1, 1.15, 0.85); add(m, 0); }   // ②
+    for (let i = 0; i < (mobile ? 5 : 7); i++) { const L = 3 + rnd() * 2.2, y0 = 0.3 + rnd() * 2.6, tx = -(0.35 + rnd() * 0.6), tz = -sd * (rnd() - 0.25) * 0.7;   // ③ tx：往玩家（−z）倒、tz：往外側倒
+      const m = mesh(new THREE.ConeGeometry(0.55 + rnd() * 0.4, L, 5), iceMat, [sd * (0.3 + rnd() * 3.6), y0, -0.1 + rnd() * 0.4], [tx, rnd() * 3, tz], h); m.geometry.translate(0, L / 2, 0); add(m, y0 + 0.6); }   // 圓錐的原點移到底部：從根部往外刺
+    for (let i = 0; i < (mobile ? 5 : 8); i++) { const r = 0.9 + rnd() * 0.6, y = 3.4 + rnd() * 3.4, m = mesh(new THREE.IcosahedronGeometry(r, 0), iceMat, [sd * (0.3 + rnd() * 3.9), y, 0.1 + rnd() * 0.5], [rnd() * 3, rnd() * 3, rnd() * 3], h); m.scale.set(1.1, 1.25, 0.8); add(m, y); }   // ④ 大冰塊
+    for (let i = 0; i < 5; i++) { const L = 1.8 + rnd() * 2.2, m = mesh(new THREE.ConeGeometry(0.35 + rnd() * 0.3, L, 5), iceMat, [sd * (0.4 + i * 0.85 + rnd() * 0.2), 6.4 + rnd() * 0.8, 0.2 + rnd() * 0.4], [-(rnd() * 0.25), 0, -sd * (rnd() - 0.3) * 0.35], h); m.geometry.translate(0, L / 2, 0); add(m, 7); }   // ④ 冰錐
   });
+  const iceShow = t => {   // t：開始結冰後幾秒（≥ ICE_T＝全部長好）
+    for (const g of slabs) g.scale.set(1, Math.max(0.001, ease(clamp(t / 1.8, 0, 1))), 1);
+    for (const c of ICE_CH) { const u = clamp((t - c.d) / 0.4, 0, 1), k = u >= 1 ? 1 : u <= 0 ? 0.001 : 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); c.m.visible = u > 0; c.m.scale.copy(c.s).multiplyScalar(Math.max(0.001, k)); }   // 彈出：衝過頭一點再縮回來
+  };
   const beam = sprite(glowTex(), 0xff4a1a, 0.01); beam.position.set(0, 3.6, -2.3); root.add(beam);
   const steam = []; for (let i = 0; i < (mobile ? 14 : 26); i++) { const s = sprite(glowTex(), 0xffffff, 1, false); s.visible = false; s.position.set((rnd() - 0.5) * 7, rnd() * 7, -1.6 + rnd()); s.userData.v = 0.4 + rnd() * 0.8; root.add(s); steam.push(s); }
   const ICE = { state: 'none', t: 0 };
@@ -621,20 +643,22 @@ export function buildGate({ createAvatar, mobile = false, z = 3, loadChar = null
     T += dt;
     for (let i = runes.children.length - 1; i >= 0; i--) { const m = runes.children[i], d = m.userData; d.t += dt; m.rotation.z += d.sp * dt; const k = ease(d.t / 0.5); m.scale.setScalar(d.s * (0.3 + 0.7 * k));
       m.material.opacity = d.out ? Math.max(0, 1 - (d.out += dt) / 0.8) : 0.75 + 0.25 * Math.sin(T * 5 + i); if (d.out && d.out > 0.8) { runes.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); } }
-    if (ICE.state === 'grow') { ICE.t += dt; const u = ease(ICE.t / 1.4); ice.scale.set(0.6 + 0.4 * u, Math.max(0.01, u), 1); if (ICE.t >= 1.4) ICE.state = 'on'; }
+    if (ICE.state === 'grow') { ICE.t += dt; iceShow(ICE.t); if (ICE.t >= ICE_T) ICE.state = 'on'; }
     if (ICE.state === 'slice') { ICE.t += dt; const t = ICE.t;
       beam.scale.set(t < 0.5 ? 10 * ease(t / 0.5) : 10 * Math.max(0, 1 - (t - 0.5) / 0.6), 0.35, 1); beam.position.x = (ease(t / 0.5) - 0.5) * 6;
-      if (t > 0.5) { const u = ease((t - 0.5) / 2.2); halves[0].position.x = -3.5 * u; halves[1].position.x = 3.5 * u; iceMat.opacity = 0.88 * (1 - u); halves[0].position.y = halves[1].position.y = -1.5 * u;
+      if (t > 0.5) { const u = ease((t - 0.5) / 2.2); halves[0].position.x = -3.5 * u; halves[1].position.x = 3.5 * u; iceOp(0.88 * (1 - u)); halves[0].position.y = halves[1].position.y = -1.5 * u;
         for (const s of steam) { s.visible = true; s.position.y += s.userData.v * dt; s.scale.setScalar(1.5 + (t - 0.5) * 2); s.material.opacity = 0.55 * Math.max(0, 1 - (t - 0.5) / 4); } }
       if (t > 0.9) { const u = ease((t - 0.9) / 2); doorL.rotation.y = 1.3 * u; doorR.rotation.y = -1.3 * u; }
       if (t > 4.5) { ice.visible = false; for (const s of steam) s.visible = false; ICE.state = 'gone'; } }
     if (guard) guard.update(dt);
     gchars.update(dt, focus);
   }
+  const iceOp = v => { ice.traverse(o => { if (o.isMesh) o.material.opacity = v; }); };   // 動漫版會把材質換掉 → 直接改冰塊身上現在的材質
   const iceApi = {
+    get growT() { return ICE_T; },
     get state() { return ICE.state; },
-    grow() { ice.visible = true; ice.scale.set(0.6, 0.01, 1); halves[0].position.set(0, 0, 0); halves[1].position.set(0, 0, 0); iceMat.opacity = 0.88; doorL.rotation.y = doorR.rotation.y = 0; ICE.state = 'grow'; ICE.t = 0; },
-    set() { ice.visible = true; ice.scale.set(1, 1, 1); halves[0].position.set(0, 0, 0); halves[1].position.set(0, 0, 0); iceMat.opacity = 0.88; doorL.rotation.y = doorR.rotation.y = 0; ICE.state = 'on'; },
+    grow() { ice.visible = true; ice.scale.set(1, 1, 1); iceShow(0); halves[0].position.set(0, 0, 0); halves[1].position.set(0, 0, 0); iceOp(0.88); doorL.rotation.y = doorR.rotation.y = 0; ICE.state = 'grow'; ICE.t = 0; },
+    set() { ice.visible = true; ice.scale.set(1, 1, 1); iceShow(99); halves[0].position.set(0, 0, 0); halves[1].position.set(0, 0, 0); iceOp(0.88); doorL.rotation.y = doorR.rotation.y = 0; ICE.state = 'on'; },
     slice() { ICE.state = 'slice'; ICE.t = 0; },
     reset() { ice.visible = false; ICE.state = 'none'; doorL.rotation.y = doorR.rotation.y = 0; for (const s of steam) s.visible = false; },
   };
