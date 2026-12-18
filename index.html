@@ -512,6 +512,7 @@ body.monster.ar #ver:not(.new){display:none}
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>手部辨識</b><br><select id="setHandPerf"><option value="quality">品質優先（預設）</option><option value="balance">平衡</option><option value="eco">省電</option></select><br><small>鏡頭模式辨識手勢的負擔。<b>品質優先</b>：每一張鏡頭畫面都辨識、最多同時追很多隻手、遠方的小手也另外放大辨識。<b>平衡</b>：最多 2 隻手（一個人玩）；裝置跑不動時自動隔一張辨識；畫面上沒有手時放慢。<b>省電</b>：最多 2 隻手、固定每秒約 15 次、沒有手時更慢、遠方很小的手不另外放大（比較省記憶體）。手機發燙、畫面卡再調；馬上生效。</small></span></div>
     <h3>手勢</h3>
     <label class="setRow"><input type="checkbox" id="setEasy"><span><b>簡易施法</b><br><small>握拳再張開，隨機出現一顆元素球。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setMusic"><span><b>音樂</b><br><small>有怪物的模式播放配樂；Boss 出現或怪物很多時換成戰鬥曲。</small></span></label>
     <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢，連張開（放招）、握拳（拔劍、引爆）都可以換成別的手勢（換張開、握拳會先跳確認）。設定存在這支手機裡。</p>
     <div id="gestList"></div>
     <div id="gestMsg"></div>
@@ -601,7 +602,7 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false, easyCast: false, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false, easyCast: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */
@@ -5368,7 +5369,51 @@ function sfx(name) {
   else if (name === 'snow') [1568, 2093, 2637, 3136, 4186].forEach((f, i) => tone(f, 0.04, 0.9, i * 0.08));
   else if (name === 'boom') { noiseFx(1.1, 'lowpass', 1800, 120, 0.6); tone(70, 0.3, 0.6); tone(48, 0.25, 0.9); }
 }
+// ---------- V0.3.38 配樂（使用者 2026-12-18～19：照他哼的三段旋律做的兩首；「所有的音樂的交替要用淡出和淡入」；選取樣版、所有有怪物的模式播）----------
+//   平常曲 bgm_calm、Boss／激烈戰鬥曲 bgm_battle（assets/music/，來源與授權見那裡的 README）。
+//   什麼時候播：手機模式、有怪物的模式（森林、連機、御劍、AR、練習版；劇情只有第四幕森林防守）而且還沒結算。鏡頭模式（沒有怪物）、開場、劇情對話不播。設定「音樂」可關。
+//   什麼時候換戰鬥曲：場上有活著的 Boss（boss／eboss），或活著的怪物 ≥ 9 隻 → 馬上換；沒有 Boss 而且怪物 ≤ 5 隻連續 4 秒 → 換回平常曲（中間留緩衝，不會來回切）。
+//   怎麼換：等功率交叉淡化（舊的照 cos 淡出、新的照 sin 淡入，中間音量不會凹下去）。平常→戰鬥 1.5 秒，戰鬥曲從 5.3 秒處進（跳過沒有主旋律的前奏，淡入完剛好接上）；戰鬥→平常 3.5 秒；離開模式 1.5 秒淡出。
+//   檔案第一次進有怪物的模式才下載、解碼（兩首共 2.8 MB；網址帶 ?v= → Service Worker 會存，之後離線也有）。用解碼後的緩衝循環（<audio loop> 播壓縮檔接點會有小空隙）。
+//   暫停時整個 AudioContext 已經 suspend（pauseSet），音樂跟著停、繼續時接著播。不碰主迴圈：掛在每格都會叫的 updateHum 前面。
+const BGM = { st: 0, buf: {}, src: {}, g: {}, master: null, cur: '', calmT: 0, lastT: 0 };
+const BGM_URL = { calm: 'assets/music/bgm_calm.m4a?v=m3', battle: 'assets/music/bgm_battle.m4a?v=m3' }, BGM_VOL = 0.5, BGM_AT = { calm: 0, battle: 5.3 };
+function bgmLoad() {
+  if (BGM.st || !actx) return; BGM.st = 1;
+  Promise.all(Object.entries(BGM_URL).map(([k, u]) => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => { BGM.buf[k] = buf; })))
+    .then(() => { BGM.master = actx.createGain(); BGM.master.gain.value = BGM_VOL; BGM.master.connect(actx.destination); BGM.st = 2; }).catch(e => { BGM.st = 3; console.warn('配樂載入失敗（遊戲照常，只是沒有音樂）', e); });
+}
+function bgmWant() {
+  if (SETTINGS.music === false || mode !== 'phone' || !MON.on || MON.over) return '';
+  if (STORY.on) { const s = STORY.steps[STORY.i]; if (!s || s.k !== 'battle') return ''; }
+  let n = 0, boss = false; for (const m of MON.list) if (m.hp > 0) { n++; if (m.type === 'boss' || m.type === 'eboss') boss = true; }
+  const now = performance.now() / 1000;
+  if (boss || n >= 9) { BGM.calmT = 0; return 'battle'; }
+  if (BGM.cur === 'battle') { if (n > 5) { BGM.calmT = 0; return 'battle'; } if (!BGM.calmT) BGM.calmT = now; if (now - BGM.calmT < 4) return 'battle'; }
+  return 'calm';
+}
+function bgmFade(g, to, D, t) {   // 從現在的音量等功率淡到 to（0 或 1）
+  const v0 = g.gain.value, N = 32, c = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const p = i / (N - 1); c[i] = to ? v0 + (1 - v0) * Math.sin(p * Math.PI / 2) : v0 * Math.cos(p * Math.PI / 2); }
+  try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v0, t); g.gain.setValueCurveAtTime(c, t, D); } catch (e) { g.gain.value = to; }
+}
+function bgmSwitch(to) {
+  const t = actx.currentTime, from = BGM.cur, D = to === 'battle' ? 1.5 : to === 'calm' ? (from === 'battle' ? 3.5 : 2) : 1.5; BGM.cur = to;
+  if (from && BGM.src[from]) { const s0 = BGM.src[from], g0 = BGM.g[from]; bgmFade(g0, 0, D, t); try { s0.stop(t + D + 0.05); } catch (e) {} s0.onended = () => { try { g0.disconnect(); } catch (e) {} }; BGM.src[from] = null; BGM.g[from] = null; }
+  if (to) { const s1 = actx.createBufferSource(), g1 = actx.createGain(); s1.buffer = BGM.buf[to]; s1.loop = true; g1.gain.value = 0; s1.connect(g1).connect(BGM.master);
+    s1.start(t, from ? BGM_AT[to] % s1.buffer.duration : 0); bgmFade(g1, 1, D, t); BGM.src[to] = s1; BGM.g[to] = g1; }
+  fireLog.push('bgm:' + (to || 'off'));
+}
+function bgmTick() {
+  if (!actx) return; const want = bgmWant();
+  if (want && !BGM.st) bgmLoad();
+  if (BGM.st !== 2 || want === BGM.cur) return;
+  const now = performance.now(); if (now - BGM.lastT < 300) return; BGM.lastT = now;   // 剛換完 0.3 秒內不再換（淡化曲線還沒排好）
+  bgmSwitch(want);
+}
+window.__bgm = { get: () => ({ st: BGM.st, cur: BGM.cur, want: bgmWant(), vol: Object.fromEntries(Object.entries(BGM.g).map(([k, g]) => [k, g ? +g.gain.value.toFixed(3) : null])), dur: Object.fromEntries(Object.entries(BGM.buf).map(([k, b]) => [k, +b.duration.toFixed(2)])) }) };
 function updateHum() {
+  bgmTick();
   if (!hum) return;
   const on = st === 'drawing' || st === 'extending', t = actx.currentTime;
   hum.g.gain.setTargetAtTime(on ? 0.035 : 0, t, 0.05);
@@ -10284,7 +10329,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
+  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -10625,7 +10670,7 @@ $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(d
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
 $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.target.value); } catch (er) {} location.reload(); };
 // V0.1.27 PU：舒適與無障礙設定（存 localStorage 'runeSettings'，全域 SETTINGS）
-for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關']])   // V0.3.17 setCamSkel
+for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關'], ['setMusic', 'music', '音樂：開', '音樂：關']])   // V0.3.17 setCamSkel
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; if (k === 'camSkel' && !camSkelOn()) { dots.forEach(d => (d.visible = false)); skel.forEach(l => (l.visible = false)); } settingsSave();   /* camSkel：關掉馬上藏（開的話下一格 updateDots 就畫回來） */ toast(SETTINGS[k] ? on : off, 1500); };
 $('setHandPerf').onchange = e => { SETTINGS.handPerf = HP_LV.includes(e.target.value) ? e.target.value : 'quality'; settingsSave(); hpApply(); toast('手部辨識：' + HP_NAME[hpLv()], 1500); };   // 任務 handperf：馬上套用，不用重新載入
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
