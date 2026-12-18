@@ -385,6 +385,7 @@ body.monster.ar #ver:not(.new){display:none}
   <div class="btns modes">
     <button id="xrBtn" disabled hidden>檢查裝置中…</button>
     <button id="camBtn" class="mode"><b>手機鏡頭模式</b><small>手機立在前方，練習手勢與招式</small></button>
+    <button id="shareBtn" class="mode"><b>多人共享模式</b><small>好幾個人站遠一點、共用同一個鏡頭和畫面；每隻手各自施法，任意兩隻手都能合出雙手技</small></button>
     <button id="arBtn" class="mode"><b>AR 對外模式</b><small>後鏡頭拍到的現實裡出現怪物</small></button>
     <button id="vrBtn" class="mode"><b>VR 森林模式</b><small>走進黃昏森林，迎擊林道來的怪物</small></button>
     <button id="sbBtn" class="mode"><b>森林模式（練習版）</b><small>不自動出怪；從怪物選單手動召喚，可設定移動、無敵、生成位置</small></button>
@@ -1401,6 +1402,7 @@ function nextSet(i) {
   if (!s) { s = new Map(); for (const x of c.hint) { const w = NEXT_BONUS + NEXT_DEEP * Math.min(2, x.k - 1); if (w > (s.get(x.next) || 0)) s.set(x.next, w); } NEXT_MEMO.set(c.hint, s); }
   return s;
 }
+let SIM_PSF = null;   // 測試用：(h, i, g) => 指定這隻手的手勢標籤（多手測試 tests/multi-share-test.js；平常是 null）
 function updG(g, h, dt, i = -1) {
   g.fistRise = false;
   if (!h || !h.visible) {
@@ -1425,7 +1427,7 @@ function updG(g, h, dt, i = -1) {
   const wasFist = g.fist, a = 1 - Math.exp(-dt / EV_TAU);
   let best = 'none', bv = 0, bb = 0; const nx = i >= 0 ? nextSet(i) : null;
   for (const k2 of POSES) { const v = (g.pe[k2] || 0) + (((c.pe && c.pe[k2]) || 0) - (g.pe[k2] || 0)) * a; g.pe[k2] = v; const vb = v + (nx ? nx.get(k2) || 0 : 0); if (vb > bb) { bb = vb; bv = v; best = k2; } }
-  if (!(g.ps !== 'none' && g.pe[g.ps] > 0.35 && !(best !== g.ps && bv > 0.55 && bv > g.pe[g.ps] + 0.1))) g.ps = bv > 0.55 ? best : 'none';
+  if (!(g.ps !== 'none' && g.pe[g.ps] > 0.35 && !(best !== g.ps && bv > 0.55 && bv > g.pe[g.ps] + 0.1))) g.ps = bv > 0.55 ? best : 'none'; if (SIM_PSF && h) { const f = SIM_PSF(h, i, g); if (f) g.ps = f; }
   g.fE += (c.fistE - g.fE) * a; g.sE += (c.swordE - g.sE) * a;
   if (g.fE > FIST_ON) g.fist = true; else if (g.fE < FIST_OFF) g.fist = false;
   if (g.sE > EV_ON) g.sword = true; else if (g.sE < EV_OFF) g.sword = false;
@@ -1947,8 +1949,104 @@ const EL = [
 const STEP_MIN = 0.25, STEP_STRONG = 0.4, COMBO_GAP = 1.5, OPEN_HOLD = 0.4;   // 張開手掌要停 0.4 秒才算收尾（換手勢途中手指會先全部伸開一下，實測閃過 0.17~0.2 秒的張開，不能算）
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
 const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 秒才算（引爆、連招裡的握拳都一樣）；引爆另外要、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
-const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D = 0.1, FY = 1.1;
+const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D0 = 0.1, FY = 1.1; let FB_D = FB_D0;   // FB_D：多人共享模式會放大（shareTick），其他模式永遠＝FB_D0
 const newC = () => ({ hp: null, st: 'none', el: 0, multi: 1, seq: [], lastPs: 'none', hint: [], age: 0, time: 0, pos: new V3(), tgt: new V3(), hist: [], fistT: 0, em: {}, tip: null, lostT: 0, Z: 0, cpS: null });
+// ---------- 多人共享模式（其他模式選單）：很多人站在同一個鏡頭前、看同一個畫面一起玩 ----------
+// 每隻被追蹤的手＝一個槽，C[i]／G[i]／balls[i]／手勢歷史本來就是每槽一份（單手招式、冷卻、簡易施法都跟著槽走）。這個模式多做的事：
+//   ① 槽不分「主要的一對（0、1）」：任意兩隻手都能做雙手技，可以好幾組同時進行 → 每一組有自己的一份 duo／stance（SHARE.ctx）
+//   ② 做法：輪到某一組時，把那兩隻手暫時換到槽 0、1、duo／stance 換成它們那一份，跑原本的 tickStance／tickDuo／animDuo，跑完換回來（shareRun）——雙手技的邏輯只有一份，其他模式完全沒動
+//   ③ 配對（shareTick）：正在進行雙手技的組合鎖住不動；其餘的手，兩手都拿著球而且靠近的優先、再來是單純靠近的，都是距離近的先配，一隻手同時只在一組裡
+//   ④ 新出現的手拿到的槽一律清乾淨（不繼承上一隻手的球、連招紀錄、冷卻）；追蹤半徑跟著手在畫面上的大小縮小（遠方的手彼此靠得近）
+//   ⑤ 玩家站得遠（約 1.5～2.5 公尺）：球的大小＝手的大小 × FB_D，手小球就小 → FB_D 放大到「一般大小的手，球至少佔畫面高度 9%」（1.25～2.6 倍）；「遠方的手」裁切放大的門檻放寬（ROI_FAR）
+//   ⑥ 設定「手部辨識」一律當成品質優先（hpLv），不改存檔，離開就恢復
+const SHARE = { on: false, want: false, ctx: [], in: null, tmp: false };
+const SHARE_FB = [1.25, 2.6], SHARE_ORB = 0.09, SHARE_BALL_D = 0.45, SHARE_PAIR_D = 0.5;
+let ROI_FAR = 0;   // 1＝多人共享模式：比較大的手也裁切放大重認、每張畫面多裁幾塊（Worker 那邊有自己的一份）
+function objSwap(live, saved) { const tmp = {}; for (const q of Object.keys(live)) { tmp[q] = live[q]; delete live[q]; } Object.assign(live, saved); for (const q of Object.keys(saved)) delete saved[q]; Object.assign(saved, tmp); }
+// 在「x 這一組」的情境裡跑 fn：兩隻手換到槽 0、1，duo／stance 換成這一組的；單手融合（x.b < 0）只換 duo
+function shareRun(x, fn) {
+  if (SHARE.in) return fn();
+  const hands = lastHands || (lastHands = Array(MAXH).fill(null)), sw = [];
+  SHARE.tmp = true;
+  if (x.b >= 0) { let b = x.b; if (x.a !== 0) { swapSlots(x.a, 0, hands); sw.push([x.a, 0]); if (b === 0) b = x.a; } if (b !== 1) { swapSlots(b, 1, hands); sw.push([b, 1]); } }
+  else if (x.duo.solo != null && x.duo.solo >= 0) x.duo.solo = x.a;
+  objSwap(duo, x.duo); if (x.stance) objSwap(stance, x.stance); SHARE.in = x;
+  try { return fn(); } finally { SHARE.in = null; objSwap(duo, x.duo); if (x.stance) objSwap(stance, x.stance); for (let n = sw.length - 1; n >= 0; n--) swapSlots(sw[n][0], sw[n][1], hands); SHARE.tmp = false; }
+}
+// 雙手技裡「清掉所有手」的地方：共享模式只清這一組的手（別人的球、連招不能被清掉）
+const duoCs = () => (!SHARE.in ? C : SHARE.in.b >= 0 ? [C[0], C[1]] : SHARE.in.a >= 0 ? [C[SHARE.in.a]] : []);
+const shareOf = i => { for (const x of SHARE.ctx) if (x.b >= 0 && (x.a === i || x.b === i)) return x; return null; };
+// 這隻手所在的那一組，雙手技做到哪（一般模式：只有槽 0、1 有）
+const duoSt = i => (SHARE.on ? (shareOf(i) || { duo: { st: 'none' } }).duo.st : i < 2 ? duo.st : 'none');
+const shareDist = (i, j) => { const a = palmSpot(i), b = palmSpot(j); return a && b ? (phoneLike() ? Math.hypot(a.x - b.x, a.y - b.y) : a.distanceTo(b)) : null; };
+// 附近有另一隻拿著球的手（可能要合體）：回傳那隻手的槽，沒有回 -1
+function shareMate(i, hs) {
+  const x = shareOf(i); if (x && x.duo.st !== 'none') return x.a === i ? x.b : x.a;
+  let best = -1, bd = MERGE_D * 3 * hs; if (!C[i].hp) return -1;
+  for (let j = 0; j < MAXH; j++) if (j !== i && C[j].st === 'ball' && C[j].hp) { const d = C[i].hp.distanceTo(C[j].hp); if (d < bd) { bd = d; best = j; } }
+  return best;
+}
+function shareAxisBlock(i, dir) {   // ＝duoAxisBlock，對象換成附近那隻拿著球的手
+  if (duoSt(i) === 'merged') return true;
+  const j = shareMate(i, G[i].scale || 1); if (j < 0 || C[i].st !== 'ball' || C[j].st !== 'ball' || !C[i].hp || !C[j].hp) return false;
+  const ax = C[j].hp.clone().sub(C[i].hp); if (ax.lengthSq() < 1e-8) return true;
+  return Math.abs(dir.dot(ax.normalize())) > 0.5;
+}
+// 新的手拿到槽 i：清乾淨
+function shareSlotNew(i) {
+  if (balls[i]) { balls[i].userData.kill(); balls[i] = null; }
+  const c = C[i]; if (c && c.magS) for (const q of c.magS) { space.remove(q); q.material.dispose(); }
+  C[i] = newC(); G[i] = newG(); handAge[i] = 0; handGone[i] = 0; if (filt[i]) filt[i].clear(); lastRaw[i] = null; gateN[i] = 0;
+}
+function shareClear() { for (const x of SHARE.ctx) if (x.duo.m) { try { x.duo.m.userData.kill(); } catch (e) {} x.duo.m = null; } SHARE.ctx.length = 0; SHARE.in = null; SHARE.tmp = false; }
+function shareSet(on) {
+  on = !!on; if (SHARE.on === on) return;
+  shareClear(); SHARE.on = on; FB_D = FB_D0; ROI_FAR = on ? 1 : 0; document.body.classList.toggle('share', on); slotMem.fill(null);
+  const c = HP_CFG[hpLv()]; if (c.nh !== HP_NH || c.roi !== HP_ROI) hpApply();   // 平衡／省電 ↔ 品質優先（設定值不動）
+  if (WK.w && WK.st !== 'dead') try { WK.w.postMessage({ t: 'far', v: ROI_FAR }); } catch (e) {}
+  fireLog.push('share:' + (on ? 1 : 0));
+}
+function shareTick(dt, hands) {
+  if (snowT > 0) snowT -= dt; if (blizT > 0) blizT -= dt;
+  FB_D = FB_D0 * clamp(SHARE_ORB * (k || 1) / FB_D0, SHARE_FB[0], SHARE_FB[1]);
+  // 單手融合（龍捲、雷雲）剛生出來：掛在共用的 duo 上 → 搬成自己的一份，下一個人還能再放
+  if (duo.st !== 'none') { const so = duo.solo ?? -1, x = so >= 0 ? { a: so, b: -1, duo: newDuo(), stance: null } : { a: 0, b: 1, duo: newDuo(), stance: newStance() }; objSwap(duo, x.duo); SHARE.ctx.push(x); }
+  // 配對
+  const used = new Set(), keep = [], idle = [];
+  for (const x of SHARE.ctx) {
+    if (x.b < 0) { if (x.duo.st !== 'none') keep.push(x); continue; }
+    const act = x.duo.st !== 'none' || x.stance.lock || x.stance.cd > 0 || C[x.a].muteP || C[x.b].muteP;
+    if (act && !used.has(x.a) && !used.has(x.b)) { keep.push(x); used.add(x.a); used.add(x.b); } else idle.push(x);
+  }
+  const cand = [];
+  for (let i = 0; i < MAXH; i++) if (!used.has(i) && vis(hands[i])) for (let j = i + 1; j < MAXH; j++) if (!used.has(j) && vis(hands[j])) {
+    const d = shareDist(i, j); if (d === null) continue;
+    const bl = C[i].st === 'ball' && C[j].st === 'ball' && d < SHARE_BALL_D;
+    if (!bl && d > SHARE_PAIR_D) continue;
+    const old = idle.find(x => (x.a === i && x.b === j) || (x.a === j && x.b === i));
+    cand.push({ i, j, s: d + (bl ? 0 : 100) - (old ? 0.05 : 0), old });
+  }
+  cand.sort((p, q) => p.s - q.s);
+  for (const q of cand) if (!used.has(q.i) && !used.has(q.j)) {
+    used.add(q.i); used.add(q.j);
+    if (q.old) keep.push(q.old); else { const a = palmSpot(q.i), b = palmSpot(q.j), L = a.x <= b.x; keep.push({ a: L ? q.i : q.j, b: L ? q.j : q.i, duo: newDuo(), stance: newStance() }); }
+  }
+  SHARE.ctx = keep;
+  let tri = null;
+  for (const x of keep) { shareRun(x, () => { if (x.b >= 0) tickStance(dt, hands); tickDuo(dt, hands); }); if (x.b >= 0 && triNow) tri = triNow; }
+  triNow = tri;
+}
+function shareAnim(dt, t) {
+  for (const x of SHARE.ctx) shareRun(x, () => animDuo(dt, t));
+  if (!SHARE.ctx.some(x => x.duo.st === 'arcs')) for (const l of arcs) l.visible = false;
+  animDuo(dt, t);   // 共用的部分（下雪、暴風雪）
+}
+function shareHud(hands) {
+  let n = 0, b = 0; for (let i = 0; i < MAXH; i++) if (vis(hands[i])) { n++; if (C[i].st === 'ball') b++; }
+  const pr = SHARE.ctx.filter(x => x.duo.st !== 'none'), nm = pr.map(x => (x.duo.st === 'merged' ? (x.duo.dual ? x.duo.dual.name : x.duo.same ? EN[x.duo.el] + '＋' + EN[x.duo.el] : (FUSE[x.duo.key] || { name: '融合' }).name) : x.duo.fuse || (x.duo.ent && x.duo.ent.name) || { arcs: '電弧', mega: '超大火球' }[x.duo.st] || '')).filter(Boolean);
+  const wx = (snowT > 0 ? '　下雪中' : '') + (blizT > 0 ? '　暴風雪' : '');
+  return `多人共享：${n} 隻手` + (b ? `　拿著球 ${b}` : '') + (pr.length ? `\n雙手技 ${pr.length} 組：${nm.join('、')}` : SETTINGS.hintLite ? '' : '\n任意兩隻手拿著球靠在一起＝雙手技') + wx;
+}
 let C = Array.from({ length: MAXH }, newC);
 const shots = [], booms = [], fireLog = []; let lastThrow = null, fxT = 0, shotFrame = 0;
 let FX_BOOST = 1;   // 威力倍率：雙手合成的技能 1.5 倍（範圍、大小、傷害）；單手 1 倍
@@ -2000,7 +2098,7 @@ function cfGroups() {   // 跟著手的特效，一組一個錨點（space 座�
     if (L.length) add(palmSpot(i) || c.pos.clone(), L, 'hand');
   }
   if (F >= 0 && st !== 'idle' && sword.visible) add(sword.position.clone(), [sword, ench.ice && ench.ice.im], 'sword');   // 劍：以握點為中心
-  if (duo.m && (duo.st === 'mega' || duo.st === 'fused' || duo.st === 'duo') && duo.m.isObject3D) add(duo.pos.clone(), [duo.m], 'duo');   // 錨點＝球心（設計上在兩手上方）
+  if (duo.m && (duo.st === 'mega' || duo.st === 'fused' || duo.st === 'duo') && duo.m.isObject3D) add(duo.pos.clone(), [duo.m], 'duo'); if (SHARE.on) for (const x of SHARE.ctx) if (x.duo.m && x.duo.st === 'mega' && x.duo.m.isObject3D) add(x.duo.pos.clone(), [x.duo.m], 'duo');   // 錨點＝球心（設計上在兩手上方）
   for (const e of ents) if (e.follow && e.fx3 && e.fx3.h) add(e.pos.clone(), [e.fx3.h.obj], 'ent');   // 錨點＝設計位置（手機：雲貼上方、龍捲從底部長，只有左右跟手）
   for (const e of fx3dLive) if (e.edge) add(e.h.obj.position.clone(), [e.h.obj], 'edge');   // 撞邊爆炸
   return out;
@@ -2681,6 +2779,7 @@ const palmSeals = [];
 function palmSealSpawn(i, el, kind, el2 = undefined, hold = null) {
   if (ANC) { const a0 = ANC; ANC = null; try { return palmSealSpawn(i, el, kind, el2, hold); } finally { ANC = a0; } }   // 法陣留在手上，不跟著去落點
   if (!FX3D_ON || !FX3X.seal) return null;
+  if (SHARE.in && SHARE.in.b >= 0) { const x = SHARE.in, h0 = hold; i = i === 0 ? x.a : i === 1 ? x.b : i; if (h0) hold = () => shareRun(x, h0); }   // 共享模式：雙手技裡的槽 0、1＝這一組真正的槽
   for (const q of palmSeals) if (q.i === i) q.hold = null;   // 同一隻手的舊法陣淡掉
   const h = FX3X.seal.createPalmSeal({ el, el2, kind, mobile: LOWFX }); if (!h) return null; fx3dOrder(h.obj, 26); h.obj.visible = false; space.add(h.obj);   // 法陣在特效下面一層（不擋住招式）
   const q = { i, h, age: 0, hold, base: h.obj.scale.x, seen: false }; palmSeals.push(q); return q;
@@ -2836,7 +2935,7 @@ function clearFire() {
   for (const c of C) if (c.magS) for (const x of c.magS) { space.remove(x); x.material.dispose(); }
   C = Array.from({ length: MAXH }, newC); parts.length = 0;
   for (let i = 0; i < MAXH; i++) if (balls[i]) { balls[i].userData.kill(); balls[i] = null; }
-  if (typeof duoReset === 'function') { duoReset(); snowT = 0; blizT = 0; for (const e of ents) killEnt(e); ents.length = 0; }
+  if (typeof duoReset === 'function') { shareClear(); duoReset(); snowT = 0; blizT = 0; for (const e of ents) killEnt(e); ents.length = 0; }
   if (typeof clearLfx === 'function') clearLfx();
   while (fx3dLive.length) fx3dKill(fx3dLive[fx3dLive.length - 1]);   // 3D 特效也一起清掉
   for (const L of lits) { space.remove(L.m); L.m.material.dispose(); } lits.length = 0;
@@ -3525,14 +3624,14 @@ function tickFire(dt, hands) {
       if (!on) continue;
       // 握拳：原地引爆（要穩定握拳 0.5 秒，避免揮動、換手勢時誤觸）
       if (!SETTINGS.bookSpellFirst && bookIn(i)) { c.anc = null; c.fistHold = 0; continue; }   // V0.1.19：手在框裡＝翻書優先，球不丟、不引爆（設定「施法優先」開啟時不擋）
-      if (i < 2 && duo.st === 'arcs') continue;   // 電弧進行中：握拳＝整條電弧放電（在 tickDuo 處理），不會各自引爆、也不會丟出去
+      if (duoSt(i) === 'arcs') continue;   // 電弧進行中：握拳＝整條電弧放電（在 tickDuo 處理），不會各自引爆、也不會丟出去
       if (c.fistHold >= FIST_HOLD) { boom(c.pos, 1, c.el); c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
       if (c.age < FIRE_HOLD_MIN) { c.anc = null; continue; }   // 剛出現時手還在張開的動作中，先不判斷丟（圈從這之後才開始）
       const hs = g.scale || 1;
-      if (i < 2 && duo.st === 'merged') { c.anc = null; continue; }
+      if (duoSt(i) === 'merged') { c.anc = null; continue; }
       // 另一隻手也拿著球、或兩手靠得很近（正在準備融合）：門檻再提高
-      const near = i < 2 && (C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs));
-      let pv = spot ? tether(c, spot, hs * (g.vs || 1), dt, near ? 1.4 : 1) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && i < 2 && duoAxisBlock(i, pv.dir)) pv = null;
+      const near = SHARE.on ? shareMate(i, hs) >= 0 : i < 2 && (C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs));
+      let pv = spot ? tether(c, spot, hs * (g.vs || 1), dt, near ? 1.4 : 1) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && (SHARE.on ? shareAxisBlock(i, pv.dir) : i < 2 && duoAxisBlock(i, pv.dir))) pv = null;
       // 遠近判斷：手在 GROW_T 秒內變大 GROW_K 倍（＝往鏡頭推）→ 往前丟。VR 森林：飛進森林深處；其他手機模式：朝鏡頭飛過來
       if (!pv && phoneLike() && h.kz && h.pc && c.Z) { const zh = c.zh || (c.zh = []); zh.push([c.time, c.Zr || c.Z]); while (zh.length && c.time - zh[0][0] > GROW_T) zh.shift();
         const nz = zh.length, old = nz >= 7 ? (zh[0][1] + zh[1][1] + zh[2][1]) / 3 : 0;   // 深度估計有雜訊：用「最舊三格的平均」跟「最新三格每一格」比，三格都夠近才算
@@ -3557,7 +3656,7 @@ function tickFire(dt, hands) {
       }
     }
   }
-  tickStance(dt, hands); tickDuo(dt, hands); tickEnch(dt); rewTick(dt, hands);
+  if (SHARE.on) shareTick(dt, hands); else { tickStance(dt, hands); tickDuo(dt, hands); } tickEnch(dt); rewTick(dt, hands);
 }
 // V0.1.35 時間回溯手勢（使用者：比讚然後逆時針轉，3 點到 9 點、6 點到 12 點或其他組合都可以；只有死亡後才觸發；180 度）
 //   只在回溯時鐘等待中（倒下後、第二幕斷鏈）才判斷，平常比讚轉圈不會有事。每隻手各記 3 秒內的軌跡，兩種轉法都算，取大的：
@@ -3709,7 +3808,7 @@ function animFire(dt, t) {
       let bo; if (mk) { bo = balls[i]; if (!bo || bo.userData.mixKey !== mk) { if (bo) bo.userData.kill(); bo = balls[i] = makeDuoOrb(c.el, c.el2, camOrb()); bo.userData.mixKey = mk; } } else bo = ballOrb(i, c.el);
       bo.userData.upd(c.pos, D, t + i * 7, WUP, dt, 1 + 0.08 * Math.sin(t * 13)); if (bo.isObject3D) bo.visible = true;
       satUpd(i, c, D, t, dt);
-      tetherRing(i, c.st === 'ball' && c.anc && (i >= 2 || duo.st === 'none') ? c : null, EL[c.el].glow);
+      tetherRing(i, c.st === 'ball' && c.anc && duoSt(i) === 'none' ? c : null, EL[c.el].glow);
       trail(c.em, c.pos, D, c.el, dt, S, null, false);
     } else {
       if (balls[i]) balls[i].visible = false; tetherRing(i, null); satUpd(i, null); c.ancP = null;
@@ -3720,7 +3819,7 @@ function animFire(dt, t) {
     }
   }
   for (let i = 0; i < MAXH; i++) magDraw(i, t);
-  animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t); animLfx(dt, t); tickFx3d(dt); tickPalmSeals(dt); stackTick(dt);
+  if (SHARE.on) shareAnim(dt, t); else animDuo(dt, t); animEnts(dt, t); animEnch(dt, t); animWaves(dt, t); animLfx(dt, t); tickFx3d(dt); tickPalmSeals(dt); stackTick(dt);
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
     const f = shots[n]; try {   // 單一顆飛行球出錯：收掉、移出清單（以前沒接，同一顆每格再丟一次，畫面停住）；catch 在這個迴圈最下面
@@ -3861,7 +3960,8 @@ function animFire(dt, t) {
 // 火龍捲、龍捲風、雷雲會留在手上：往哪推就往哪移動、握拳＝當場炸開
 // 距離、舉高、搓動都用真實尺寸（MR 是世界座標；手機是鏡頭座標，含估出來的深度）
 const DUO_AUTO_T = 3, FUSE_FORM_T = 0.6, CANNON_T = 1.5, TRI_D = 0.065, MERGE_D = 0.12, APART_D = 0.22, RAISE_D = 0.15, RUB_D = 0.25, MEGA_D = 0.42, SNOW_T = 8, FUSE_T = 0.3;
-const duo = { st: 'none', el: -1, key: '', same: false, mT: 0, mergeY: 0, rub: 0, lastRel: null, hist: [], time: 0, age: 0, pos: new V3(), D: 0, m: null, arcT: 0, zapT: 0, lostT: 0, ent: null, t0: 0 };
+const newDuo = () => ({ st: 'none', el: -1, key: '', same: false, mT: 0, mergeY: 0, rub: 0, lastRel: null, hist: [], time: 0, age: 0, pos: new V3(), D: 0, m: null, arcT: 0, zapT: 0, lostT: 0, ent: null, t0: 0 }), duo = newDuo();   // newDuo：多人共享模式每一組雙手技各一份
+let snowAt = null;   // 下雪／暴風雪的中心（以前掛在 duo 上）
 let snowT = 0, blizT = 0;
 const ents = [];
 const entScale = () => (phoneLike() ? 0.7 : 1.2) * FX_BOOST;   // 手機畫面小：龍捲、雷雲縮小
@@ -3892,11 +3992,11 @@ function startMega(hs) {
   duo.m = makeOrb(0, 33); C[0].st = C[1].st = 'duo'; C[0].hint = C[1].hint = []; fireLog.push('duo-mega'); sfx('mega');
 }
 function startSnow() {
-  snowT = SNOW_T; const m2 = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5); duo.snowAt = m2;
+  snowT = SNOW_T; const m2 = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5); snowAt = m2;
   for (let k2 = 0; k2 < 40; k2++) emit(m2, rv3(0.6 * fxS()), 0.5 + rf() * 0.5, 0.03 * fxS(), 'shard', 2, 1, { rs: rnd(8) });
   C[0].st = C[1].st = 'none'; C[0].hint = C[1].hint = []; fireLog.push('duo-snow'); sfx('snow'); duoReset();
 }
-function startArcs() { duo.st = 'arcs'; duo.arcT = 0; duo.arcAge = 0; duo.arcTri = 0; for (const c of C) { c.fistHold = 0; c.fistLab = 0; } fireLog.push('duo-arcs'); sfx('zap'); }
+function startArcs() { duo.st = 'arcs'; duo.arcT = 0; duo.arcAge = 0; duo.arcTri = 0; for (const c of duoCs()) { c.fistHold = 0; c.fistLab = 0; } fireLog.push('duo-arcs'); sfx('zap'); }
 // 電弧放電：整條電弧炸開，兩顆球和中間都爆，四周劈出閃電（怪物模式：連鎖電擊附近的怪物）
 function arcDischarge() {
   const A = C[0].pos.clone(), B = C[1].pos.clone(), mid = A.clone().add(B).multiplyScalar(0.5), S = fxS(), u = FXU();
@@ -3905,7 +4005,7 @@ function arcDischarge() {
   boltBurst(() => Array.from({ length: 6 }, () => { const d = rv3(1); d.z = 0; return [mid, mid.clone().addScaledVector(d.normalize(), u * (0.8 + rf() * 0.6))]; }), 0.35, 0x8a6cff, 6, 10, 0.2, 0.02);
   boom(A, 1.2, 2); boom(B, 1.2, 2); boom(mid, 1.8, 2); flash(mid, u * 2, 0.3, 0xe8dcff); shake(1); sfx('zap'); sfx('mega');
   if (MON.on) monChain(mid, 6, 5);
-  for (const c of C) { c.st = 'none'; c.lastPs = 'none'; c.seq.length = 0; c.hint = []; }
+  for (const c of duoCs()) { c.st = 'none'; c.lastPs = 'none'; c.seq.length = 0; c.hint = []; }
   fireLog.push('duo-discharge'); duoReset();
 }
 function duoReset() {
@@ -3915,7 +4015,7 @@ function duoReset() {
 }
 const bothHeld = () => C[0].st === 'ball' && C[1].st === 'ball';
 const bothBalls = () => bothHeld() && C[0].el === C[1].el;
-const releaseHands = () => { for (const c of C) if (c.st === 'duo') { c.st = 'none'; c.lastPs = 'none'; } };
+const releaseHands = () => { for (const c of duoCs()) if (c.st === 'duo') { c.st = 'none'; c.lastPs = 'none'; } };
 // 兩手都拿著球時，「朝著另一隻手」的移動是在做雙手技（合起來、拉開），不算推出去
 function duoAxisBlock(i, dir) {
   if (duo.st === 'merged') return true;
@@ -3925,15 +4025,15 @@ function duoAxisBlock(i, dir) {
 }
 // ---------- 持續型特效（流星雨、結界、元素柱、環繞球、漩渦、終極大招、雙手融合）：每個都持續好幾秒，不是一瞬間 ----------
 const lfx = [];
-function addLfx(f) { f.t = 0; if (ANC) f.a3 = ANC; if (CAST_TAG && !f.tag) f.tag = CAST_TAG; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
+function addLfx(f) { f.t = 0; if (SHARE.in) f.sx = SHARE.in;   /* 共享模式：這個特效是哪一組雙手技放的（之後每格在那一組的情境裡更新） */ if (ANC) f.a3 = ANC; if (CAST_TAG && !f.tag) f.tag = CAST_TAG; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
 function animLfx(dt, t) {
   for (let n = lfx.length - 1; n >= 0; n--) {
     const f = lfx[n]; f.t += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
     FX_BOOST = f.boost || 1;   // 這個特效建立時的威力（之後爆開、扣血也一樣大）
     // 單一特效出錯（upd／end 丟例外）：把它收掉、移出清單就好。以前沒接，同一個特效每格再丟一次，後面的畫面（renderer.render）永遠畫不到，整個遊戲停住
     try {
-      if (f.t >= f.dur) { if (f.end) f.end(f); if (f.kill) f.kill(f); lfx.splice(n, 1); FX_BOOST = 1; continue; }
-      f.upd(f, dt, t);
+      if (f.t >= f.dur) { const fin = () => { if (f.end) f.end(f); if (f.kill) f.kill(f); }; if (f.sx) shareRun(f.sx, fin); else fin(); lfx.splice(n, 1); FX_BOOST = 1; continue; }
+      if (f.sx) shareRun(f.sx, () => f.upd(f, dt, t)); else f.upd(f, dt, t);
     } catch (er) { console.warn('特效出錯，已移除：', f.name, er); fireLog.push('lfx-err:' + f.name); try { if (f.kill) f.kill(f); } catch (e2) {} const q = lfx.indexOf(f); if (q >= 0) lfx.splice(q, 1); }
     FX_BOOST = 1;
   }
@@ -4667,7 +4767,7 @@ function quakeBurst(p, S) {   // 土＋土：大地裂谷。地面裂開一道�
       emit(pt, new V3(0, u * 0.3, 0), 1.5, u * 0.6, 'dust', 1, 4, { col: [0.6, 0.47, 0.32] }); ring(pt, u * 0.8, 0.5, 0xc08040, 0.06); }
   }, kill() { space.remove(bl); bl.geometry.dispose(); bl.material.dispose(); } });
 }
-function blizzardStart(p) { blizT = 7; duo.snowAt = p.clone(); sfx('whoosh'); sfx('snow'); }   // 冰＋風：暴風雪 7 秒
+function blizzardStart(p) { blizT = 7; snowAt = p.clone(); sfx('whoosh'); sfx('snow'); }   // 冰＋風：暴風雪 7 秒
 // ---- 融合魔法（會留下來的：龍捲、雷雲） ----
 function spawnEnt(F, mid, hs, solo = -1) {
   const e = { kind: F.kind, el: F.el, name: F.name, pos: mid.clone(), tgt: mid.clone(), follow: true, age: 0, life: 14, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs, glow: null, boost: FX_BOOST };
@@ -4732,7 +4832,7 @@ function castFuse(i, sk, spot, hs) {
 }
 // V0.3.18 雙手雙屬性合成（表在 DUAL2）：放開三角形（或比著 3 秒）發動。手機鏡頭＝畫面下半部的大法陣；MR＝前方 2.5 公尺地上；森林＝落點（vrArea）
 function castDual2(sk, mid, hs) {
-  for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
+  for (const c of duoCs()) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
   duoReset(); fireLog.push('dual2:' + sk.name); sfx('mega'); for (const e of sk.els) sfx(SND_EL[e]);
   const go = () => withBoost(sk.boost, () => dual2Go(sk, mid.clone(), hs));
   if (MON.vr && !ANC) vrArea(mid.clone(), { kind: 'dual2', el: sk.els[0] }, go); else go();
@@ -4762,7 +4862,7 @@ function doFusion(mid, hs) { withBoost(DUO_BOOST, () => doFusion0(mid, hs)); }  
 function doFusion0(mid, hs) {
   const F = FUSE[duo.key]; if (!F) { duoReset(); return; }
   fireLog.push('fuse:' + F.name);
-  for (const c of C) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
+  for (const c of duoCs()) { c.st = 'none'; c.hint = []; c.lastPs = 'none'; }
   const S = fxS() * 1.6; mid = keepIn(mid.clone(), 0.35 * S); shake(1);
   if (F.kind === 'instant') { fuseInstant(F.name, mid, S); duoReset(); }
   else { duoReset(); spawnEnt(F, mid, hs); }
@@ -4859,8 +4959,7 @@ function duoDist(a, b) {
 function tickDuo(dt, hands) {
   duo.time += dt;
   if (COOP.on && (CLS[COOP.cls] || {}).oneHand && duo.st === 'none') return;   // 連機・魔法戰士：只能用單手魔法
-  if (snowT > 0) snowT -= dt;
-  if (blizT > 0) blizT -= dt;
+  if (!SHARE.on) { if (snowT > 0) snowT -= dt; if (blizT > 0) blizT -= dt; }   // 共享模式：shareTick 算一次就好（這裡每一組都會跑）
   const p0 = C[0].hp, p1 = C[1].hp, hs = ((G[0].scale || 1) + (G[1].scale || 1)) / 2;
   const sp0 = palmSpot(0), sp1 = palmSpot(1), tri = triNow = triangleAt(hands, hs);
   if (duo.st === 'none') {
@@ -4986,7 +5085,7 @@ function animDuo(dt, t) {
       ballOrb(0, C[0].el).userData.upd(mid.clone().add(off), D, t, WUP, dt); ballOrb(1, C[1].el).userData.upd(mid.clone().sub(off), D, t, WUP, dt);
     }
   }
-  if (duo.st === 'arcs') drawArcs(C[0].pos, C[1].pos, dt); else for (const l of arcs) l.visible = false;
+  if (duo.st === 'arcs') drawArcs(C[0].pos, C[1].pos, dt); else if (!SHARE.on) for (const l of arcs) l.visible = false;
   if (duo.st === 'mega' && duo.m) {
     if (duo.tgt) { if (duo.tgtP) duo.pos.add(duo.tgt).sub(duo.tgtP); (duo.tgtP || (duo.tgtP = new V3())).copy(duo.tgt); duo.pos.lerp(duo.tgt, 1 - Math.exp(-dt / 0.08)); }   // V0.3.13：先跟著手整個搬（不落後），再照原本的速度升到手上方
     duo.m.userData.upd(duo.pos, duo.D, t * 0.8, WUP, dt, 1.15 + 0.1 * Math.sin(t * 9));
@@ -4994,13 +5093,14 @@ function animDuo(dt, t) {
     if (duo.fuse) for (const e2 of duo.fEls) trail(duo['tf' + e2] || (duo['tf' + e2] = {}), duo.pos, duo.D * 0.8, e2, dt, S, null, false);
     else if (duo.age < 1.5) for (const i of [0, 1]) { const sp = palmSpot(i); if (sp) rate(duo, 'g' + i, 60, dt, () => emit(sp, duo.pos.clone().sub(sp).multiplyScalar(2.5).add(rv3(0.1 * S)), 0.35, 0.02 * S, 'fire', 0, 0)); }
   }
+  if (SHARE.in) return;   // 共享模式：以下是共用的天氣，不是某一組的
   // 下雪：從上方飄下來（手機：整個畫面；MR：身邊 3 公尺）
   if (snowT > 0) {
     // V0.1.27：遠、中、近三層（近層大 3 倍、落得快、比較淡；遠層小又慢）→ 有景深；量 2 倍
     rate(duo, 'sn', (LOWFX ? 200 : 300) * Math.min(1, snowT / 1.5), dt, () => {
       const r0 = rf(), L = r0 < 0.5 ? 0 : r0 < 0.85 ? 1 : 2, szK = [0.55, 1, 3][L], spK = [0.6, 1, 1.7][L], lf = [6.5, 4.5, 2.8][L];
       if (phoneLike()) { const kd = k || 1, hw = ortho.right * kd, hh = ortho.top * kd; emit(new V3(rnd(hw), hh * 1.02, 0), new V3(rnd(0.05) * hh, -hh * (0.45 + rf() * 0.25) * spK, 0), lf, (0.012 + rf() * 0.012) * hh * szK, 'snow', 0, 1, L === 2 ? { soft: true } : null); }
-      else { const c0 = duo.snowAt || new V3(0, 1, 0); emit(new V3(c0.x + rnd(1.5), c0.y + 1.2 + rf() * 0.4, c0.z + rnd(1.5)), new V3(rnd(0.05), -(0.35 + rf() * 0.2) * spK, rnd(0.05)), lf + 1, (0.012 + rf() * 0.01) * szK, 'snow', 0, 1, L === 2 ? { soft: true } : null); }
+      else { const c0 = snowAt || new V3(0, 1, 0); emit(new V3(c0.x + rnd(1.5), c0.y + 1.2 + rf() * 0.4, c0.z + rnd(1.5)), new V3(rnd(0.05), -(0.35 + rf() * 0.2) * spK, rnd(0.05)), lf + 1, (0.012 + rf() * 0.01) * szK, 'snow', 0, 1, L === 2 ? { soft: true } : null); }
     });
   }
   // 暴風雪：雪被強風斜斜吹過去，夾著風痕
@@ -5011,7 +5111,7 @@ function animDuo(dt, t) {
       rate(duo, 'bz', 260 * f, dt, () => emit(new V3(-hw * 1.05, rnd(hh * 1.1), 0), new V3(hw * (0.9 + rf() * 0.6), -hh * (0.15 + rf() * 0.25), 0), 3, (0.01 + rf() * 0.014) * hh, 'snow', 0, 1));
       rate(duo, 'bw', 30 * f, dt, () => emit(new V3(-hw * 1.05, rnd(hh), 0), new V3(hw * 1.8, -hh * 0.2, 0), 1.4, 0.12 * hh, 'streak', 0, 3));
     } else {
-      const c0 = duo.snowAt || new V3(0, 1, 0);
+      const c0 = snowAt || new V3(0, 1, 0);
       rate(duo, 'bz', 260 * f, dt, () => emit(new V3(c0.x - 2, c0.y + rnd(0.8) + 0.4, c0.z + rnd(2)), new V3(2.6 + rf(), -(0.4 + rf() * 0.3), rnd(0.4)), 2.8, 0.012 + rf() * 0.01, 'snow', 0, 1));
       rate(duo, 'bw', 30 * f, dt, () => emit(new V3(c0.x - 2, c0.y + rnd(0.8) + 0.4, c0.z + rnd(2)), new V3(3.5, -0.4, 0), 1.4, 0.25, 'streak', 0, 3));
     }
@@ -5247,6 +5347,7 @@ function updateHum() {
 // V0.1.27 PU 改（舊版做法見 old/V0.1.26/index.html）：不用 emoji；候選招式最多 3 個（提示精簡＝2 個、不顯示雙手狀態）；同時最多 2 行
 const KIND_W = { slide: '拔劍中', iai: '居合中', summon: '召喚中' };
 function hudText(hands) {
+  if (SHARE.on) return shareHud(hands);
   const w = i => !vis(hands[i]) ? '未偵測' : (i === F && st !== 'idle' && st !== 'dissolving') ? '握劍' : MON.yj && G[i].ps === 'sword' ? '劍訣' : POSE_NAME[G[i].ps || 'none'];   // 御劍模式：同一個手勢叫劍訣
   const sw = st === 'drawing' ? KIND_W[kind] : { extending: '延伸中', held: flip ? '反手持劍' : '持劍', dissolving: '消散' }[st];
   const l2 = [0, 1].map(i => {
@@ -5391,7 +5492,7 @@ const JMAP = { wrist: 0, 'thumb-metacarpal': 1, 'thumb-phalanx-proximal': 2, 'th
 const HP_LV = ['quality', 'balance', 'eco'], HP_NAME = { quality: '品質優先', balance: '平衡', eco: '省電' };
 const HP_CFG = { quality: { nh: MAXH, maxHz: 0, duty: 0, idleMs: 0, roi: true }, balance: { nh: 2, maxHz: 0, duty: 0.5, idleMs: 100, roi: true }, eco: { nh: 2, maxHz: 15, duty: 0.5, idleMs: 200, roi: false } };
 const HP_URL = new URLSearchParams(location.search).get('hp');
-const hpLv = () => (HP_LV.includes(HP_URL) ? HP_URL : HP_LV.includes(SETTINGS.handPerf) ? SETTINGS.handPerf : 'quality');
+const hpLv = () => (SHARE.on ? 'quality' : HP_LV.includes(HP_URL) ? HP_URL : HP_LV.includes(SETTINGS.handPerf) ? SETTINGS.handPerf : 'quality');
 let HP_NH = HP_CFG[hpLv()].nh, HP_ROI = HP_CFG[hpLv()].roi;   // 建辨識器時用（Worker 那邊有自己的一份，建立／切換時送過去）
 const HPS = { t0: 0, ms: 0, seenT: 0, skip: 0 };   // 上一次辨識開始的時間、辨識耗時（平滑）、上一次看到手的時間、被擋掉幾次（量測用）
 const HP_SLACK = 6, HP_FLOOR = 1000 / 15, HP_IDLE_AFTER = 2000;   // 鏡頭每張畫面的間隔會抖：少算 6 毫秒才不會多跳一張；自動降頻最多降到每秒 15 次（SKIP=2 那一輪 512 題驗過的頻率）
@@ -5527,7 +5628,7 @@ const WK = { w: null, st: 'off', busy: false, sentT: 0, res: null, ok: 0, bad: 0
 function wkSrc() {
   return `const MP = ${JSON.stringify(MP)}, MODEL = ${JSON.stringify(MODEL)}, GMODEL = ${JSON.stringify(GMODEL)}, MAXH = ${MAXH}, TRACK = ${JSON.stringify(TRACK)}, GLOVE_F = ${JSON.stringify(GLOVE_F)}, ROI_N = ${ROI_N}, ROI_SMALL = ${ROI_SMALL}, ROI_TINY = ${ROI_TINY};
 const newCanvas = () => new OffscreenCanvas(1, 1), glc = () => ({ canvas: new OffscreenCanvas(1, 1) });
-let gF = 0, gMiss = 0, gCv = null, gX = null, roiCv = null, roiX = null, roiTracks = [], roiFrame = 0, roiScan = 0, roiRec = null, roiIsRec = false, landmarker = null, recognizer = false, lib = null, HP_NH = MAXH, HP_ROI = true;
+let gF = 0, gMiss = 0, gCv = null, gX = null, roiCv = null, roiX = null, roiTracks = [], roiFrame = 0, roiScan = 0, roiRec = null, roiIsRec = false, landmarker = null, recognizer = false, lib = null, HP_NH = MAXH, HP_ROI = true, ROI_FAR = 0;
 ${detSource}
 ${gloveStep}
 ${roiCrop}
@@ -5536,7 +5637,8 @@ ${roiPass}
 ${createDetector}
 self.onmessage = async e => { const d = e.data;
   try {
-    if (d.t === 'init') { HP_NH = d.nh || MAXH; HP_ROI = d.roi !== false; const vision = await import(MP), fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm'); lib = { vision, fs, buf: d.buf };
+    if (d.t === 'far') { ROI_FAR = d.v ? 1 : 0; return; }   /* 多人共享模式開／關 */
+    if (d.t === 'init') { ROI_FAR = d.far ? 1 : 0; HP_NH = d.nh || MAXH; HP_ROI = d.roi !== false; const vision = await import(MP), fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm'); lib = { vision, fs, buf: d.buf };
       [landmarker, recognizer] = await createDetector(vision, fs, 'VIDEO', d.buf, glc, true);
       const cv = new OffscreenCanvas(256, 256); cv.getContext('2d').fillRect(0, 0, 256, 256); if (recognizer) landmarker.recognizeForVideo(cv, performance.now()); else landmarker.detectForVideo(cv, performance.now());
       postMessage({ t: 'ready' });
@@ -5595,7 +5697,7 @@ function wkStart(first) {   // first：Worker 優先（這台裝置確認過了�
           if (WK.bad >= 6) wkFail('mismatch');
           else if (WK.ok >= 4) { { WK.st = 'roi'; WK.msW /= WK.ok; w.postMessage({ t: 'roi' }); WK.initT = setTimeout(() => { if (WK.st === 'roi') wkFail('roi-timeout'); }, 60000); } }   // 比對通過：先在 Worker 裡把第二個辨識器（遠方的手）也建好，這段時間主執行緒照常辨識
         } } };
-    const b = mpLib.buf.slice(); w.postMessage({ t: 'init', buf: b, nh: HP_NH, roi: HP_ROI }, [b.buffer]);
+    const b = mpLib.buf.slice(); w.postMessage({ t: 'init', buf: b, nh: HP_NH, roi: HP_ROI, far: ROI_FAR }, [b.buffer]);
     WK.initT = setTimeout(() => { if (WK.st === 'init') wkFail('init-timeout'); }, 60000);
   } catch (e) { wkFail('create ' + e.message); }
 }
@@ -5836,12 +5938,12 @@ function roiBox(lm, W, H) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (c
 function roiPass(r, src) {
   const W = src.videoWidth || src.width, H = src.videoHeight || src.height, M = Math.min(W, H); if (!W) return;
   r.landmarks = r.landmarks || []; r.worldLandmarks = r.worldLandmarks || []; r.gestures = r.gestures || [];
-  const now = performance.now(); let budget = 4;
+  const now = performance.now(); let budget = ROI_FAR ? 6 : 4;
   const nearest = (got, cx, cy, lim) => { let b = null, bd = lim; for (const h of got) { const q = roiBox(h.lm, W, H), d = Math.hypot(q.cx - cx, q.cy - cy); if (d < bd) { bd = d; b = h; } } return b; };
   const boxes = r.landmarks.map(lm => roiBox(lm, W, H));
   // ① 小的手：裁切放大重新辨識
   boxes.forEach((b, k) => {
-    if (budget <= 0 || b.s > ROI_TINY * M) return;
+    if (budget <= 0 || b.s > (ROI_FAR ? 0.14 : ROI_TINY) * M) return;
     const S = Math.max(b.s * 2.2, 0.15 * M), h = nearest(roiCrop(src, W, H, b.cx, b.cy, S), b.cx, b.cy, S * 0.4); budget--;
     if (h) { r.landmarks[k] = h.lm; r.worldLandmarks[k] = h.wl; if (h.g.length) r.gestures[k] = h.g; boxes[k] = roiBox(h.lm, W, H); }
   });
@@ -5990,18 +6092,18 @@ const slotMem = Array(10).fill(null), SLOT_KEEP = 0.6, SLOT_NEAR = 0.25;
 function assignMany(list, now) {
   const out = Array(MAXH).fill(null), fresh = i => !!slotMem[i] && now - slotMem[i].t < SLOT_KEEP;   /* 一律回傳 true／false：以前沒紀錄回 null、過期回 false，fresh(0) !== fresh(1) 會誤判成「只有一隻手還在」→ 讀到 null 當掉 */
   const pairs = [];
-  list.forEach((h, a) => { for (let i = 0; i < MAXH; i++) if (fresh(i)) { const d = Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y); if (d < SLOT_NEAR + 2.5 * (now - slotMem[i].t)) pairs.push([d, a, i]); } });
+  list.forEach((h, a) => { for (let i = 0; i < MAXH; i++) if (fresh(i)) { const d = Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y); const g = now - slotMem[i].t, R = SHARE.on && h.kz ? clamp(3 * KH_C / h.kz, 0.06, SLOT_NEAR) : 0; if (d < (R ? R + Math.min(2.5 * g, R) : SLOT_NEAR + 2.5 * g)) pairs.push([d, a, i]); } });   /* 共享模式：追蹤半徑＝3 個手掌長、追丟後最多放寬到 6 個（遠方的手小、彼此近），不會接到隔壁那隻手的槽 */
   pairs.sort((x, y) => x[0] - y[0]); const usedH = new Set();
   for (const [, a, i] of pairs) if (!usedH.has(a) && !out[i]) { out[i] = list[a]; usedH.add(a); }
   const rest = list.filter((h, a) => !usedH.has(a)).sort((x, y) => x.sx - y.sx);
   for (const h of rest) {
     const pref = [h.sx < 0 ? 0 : 1, h.sx < 0 ? 1 : 0];
     let i = pref.find(j => !out[j] && !fresh(j)); if (i === undefined) i = [...Array(MAXH).keys()].find(j => j >= 2 && !out[j] && !fresh(j));
-    if (i === undefined) i = [...Array(MAXH).keys()].find(j => !out[j]); if (i !== undefined) out[i] = h;
+    if (i === undefined) i = [...Array(MAXH).keys()].find(j => !out[j]); if (i !== undefined) { out[i] = h; if (SHARE.on) shareSlotNew(i); }   /* 共享模式：新的手不繼承這一格上一隻手的狀態 */
   }
   // 主要的槽 0、1 空了超過 0.6 秒、而槽 2 以上還有手：搬下來（連同手上的球、連招紀錄一起換）。
   //   以前某一格多偵測到一個誤判，真的手被排到槽 2，誤判消失後它一直留在槽 2：畫面顯示「未偵測」，拔劍、架式也做不了。正在做雙手動作時不搬（跟 promotePair 同一個條件）
-  if (st === 'idle' && duo.st === 'none' && !stance.key && !stance.lock) {
+  if (!SHARE.on && st === 'idle' && duo.st === 'none' && !stance.key && !stance.lock) {
     const emp = [0, 1].filter(j => !out[j] && !fresh(j)), up = []; for (let q = 2; q < MAXH; q++) if (out[q]) up.push(q);
     if (emp.length && up.length) {
       up.sort((a, b) => out[a].sx - out[b].sx);   // 由畫面左到右
@@ -6017,6 +6119,7 @@ function assignMany(list, now) {
 // 雙手動作：兩手一起比某個架式、兩手都拿著球而且靠近（準備合體）、一手握拳一手劍指而且靠近（拔劍）。好幾對都符合時，選兩手最近的（通常是同一個人）
 function swapSlots(a, b, list) {
   if (a === b) return;
+  if (SHARE.on && !SHARE.tmp) for (const x of SHARE.ctx) for (const q of ['a', 'b']) x[q] = x[q] === a ? b : x[q] === b ? a : x[q];   // 共享模式：真的換槽（拔劍的那一對）→ 各組記的槽號跟著改
   for (const arr of [list, C, G, filt, gateN, lastRaw, slotMem, balls, tRings, handAge, handGone]) { const x = arr[a]; arr[a] = arr[b]; arr[b] = x; }   /* 防誤判的計時（handAge、handGone）也要跟著手一起換：以前沒換，換到槽 0、1 的手會被當成「剛出現」而消失 0.5 秒，剛比出來的雙手技被打斷 */
 }
 function pairWants(i, j, list) {
@@ -6026,7 +6129,7 @@ function pairWants(i, j, list) {
   const stc = STANCES.some(x => !x.motion && (x.any ? x.any.includes(gi.ps) && x.any.includes(gj.ps) : (gi.ps === x.L && gj.ps === x.R) || (gi.ps === x.R && gj.ps === x.L)));
   const bl = C[i].st === 'ball' && C[j].st === 'ball' && d < 0.28;
   const sw = ((gi.fist && gj.sword) || (gj.fist && gi.sword)) && d < 0.35;
-  return stc || bl || sw ? d : null;
+  return (SHARE.on ? sw : stc || bl || sw) ? d : null;   // 共享模式：只有拔劍（劍只有一把）要換到槽 0、1，其他雙手技各組自己跑
 }
 function promotePair(list) {
   if (!list || list.length < 3 || st !== 'idle' || duo.st !== 'none' || stance.key || stance.lock) return;   // 主要的一對手正在做雙手動作：不換
@@ -6038,7 +6141,7 @@ function promotePair(list) {
   fireLog.push('pair:' + best.i + ',' + best.j);
 }
 function assignSlots(list, now) {
-  if (list.length > 2 || slotMem.some((m, i) => i >= 2 && m && now - m.t < SLOT_KEEP)) return assignMany(list, now);
+  if (SHARE.on || list.length > 2 || slotMem.some((m, i) => i >= 2 && m && now - m.t < SLOT_KEEP)) return assignMany(list, now);
   const out = Array(MAXH).fill(null);
   const fresh = i => !!slotMem[i] && now - slotMem[i].t < SLOT_KEEP;   /* 一律回傳 true／false：以前沒紀錄回 null、過期回 false，fresh(0) !== fresh(1) 會誤判成「只有一隻手還在」→ 讀到 null 當掉 */
   const dist = (h, i) => Math.hypot(h.sx - slotMem[i].x, h.sy - slotMem[i].y);
@@ -6069,8 +6172,8 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
   if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  const btn = STORY.want ? $('storyBtn') : yj ? $('yjBtn') : (vr && PRACTICE.kind === 'sandbox' && !PRACTICE.pick) ? $('sbBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
-  const all = [camBtn, $('arBtn'), $('vrBtn'), $('sbBtn'), $('yjBtn'), $('storyBtn')]; camStarting = true; for (const b of all) b.disabled = true;
+  const btn = SHARE.want ? $('shareBtn') : STORY.want ? $('storyBtn') : yj ? $('yjBtn') : (vr && PRACTICE.kind === 'sandbox' && !PRACTICE.pick) ? $('sbBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
+  const all = [camBtn, $('shareBtn'), $('arBtn'), $('vrBtn'), $('sbBtn'), $('yjBtn'), $('storyBtn')]; camStarting = true; for (const b of all) b.disabled = true;
   const label = btn.innerHTML; btn.textContent = '載入中…';   // V0.1.27 PU：模式卡片有兩行（名稱＋說明），存 innerHTML 才還原得回來
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
@@ -6080,13 +6183,13 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
     if (TITLE && TITLE.wait) await TITLE.wait;   // V0.3.0：開場的「走進麵包店」演完才切進劇情
     MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj;   // 再設一次：「載入中…」時開關技能表會跑 toPreview → monSetup(false)，把 AR／森林旗標清掉，載完變成一般鏡頭打怪
     monSetup(mon);
-    mode = 'phone'; resetState(); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
+    mode = 'phone'; resetState(); shareSet(SHARE.want && !mon); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); if (MON.vr) tutShow('vr'); else tutHide(false); if (MON.yj) toast('比劍訣停一下＝召出飛劍。劍訣指向敵人，飛劍就飛過去', 6000); $('tutBtn').hidden = !MON.vr;   // V0.1.16：手機鏡頭、AR 模式不放魔法書（只有森林有）
     showHands(true); sword.rotation.set(0, 0, 0); fxWarmStart();   // V0.1.33：進模式先把法術特效的著色器編好（放招不再頓一下）
     if (!MOBILE) listCams();
   } catch (e) {
-    stopCam(); video.hidden = true; monSetup(false);
+    stopCam(); video.hidden = true; monSetup(false); shareSet(false);
     const n = e && e.name;
     msg(n === 'NotAllowedError' ? '鏡頭權限被拒絕，請到設定（電腦：網址列左邊的鎖頭）允許這個網站使用相機。'
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? (camDev = null, '找不到鏡頭：請接上網路攝影機（或用筆電內建鏡頭）再試一次。')
@@ -6094,7 +6197,10 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
       : '無法啟動：' + (e.message || e));
   } finally { clearInterval(progT); camStarting = false; for (const b of all) b.disabled = false; btn.innerHTML = label; }
 }
-camBtn.onclick = async () => { await startCamMode(false); prAfter(); };   // V0.3.12：鏡頭模式右上角技能表（prAfter）
+camBtn.onclick = async () => { await startCamMode(false); prAfter(); };
+// 多人共享模式：鏡頭模式的底（同一個鏡頭、同一個畫面），多手各自獨立＋任意兩隻手的雙手技（SHARE）
+$('shareBtn').onclick = async () => { SHARE.want = true; try { await startCamMode(false); } finally { SHARE.want = false; } prAfter(); if (SHARE.on) toast('多人共享模式：大家站遠一點（約 2 公尺），每隻手各自施法；任意兩隻手拿著球靠在一起＝雙手技', 7000); };   // V0.3.12：鏡頭模式右上角技能表（prAfter）
+window.__share = { get: () => ({ on: SHARE.on, lv: hpLv(), nh: HP_NH, roi: HP_ROI, far: ROI_FAR, fb: FB_D, ctx: SHARE.ctx.length, cls: document.body.classList.contains('share'), hud: hudText(lastHands || []) }) };   // 測試用（tests/multi-share-test.js）
 $('arBtn').onclick = () => { $('arPick').hidden = false; $('panel').hidden = true; };   // V0.1.25（使用者）：進 AR 先問要不要開 VR 視角
 $('arFlat').onclick = () => { $('arPick').hidden = true; $('panel').hidden = false; VR.arPass = false; startCamMode(true, true); };
 $('arCancel').onclick = () => { $('arPick').hidden = true; $('panel').hidden = false; };
@@ -6328,7 +6434,7 @@ const STANCES = [
   // V0.1.35（使用者：光之盾取消）：拿掉「兩手張開停住＝光之盾」；castShield 等程式留著不用
   { key: 'six7', motion: true, name: '六七', hidden: true, desc: '隱藏彩蛋：兩手攤開、一上一下輪流搖（像網路上的 6 7 迷因）', fn: castSixSeven },
 ];
-const stance = { key: '', t: 0, cd: 0, lock: '', hist: [], now: 0 };
+const newStance = () => ({ key: '', t: 0, cd: 0, lock: '', hist: [], now: 0 }), stance = newStance();
 // 兩隻手掌（手腕和中指根部的中間）的位置，用手的大小（手腕到中指根部）當單位
 function stancePalms(hands) {
   const P = h => { const w = h.get('wrist'), m = h.get('middle-finger-phalanx-proximal'); return w && m ? { p: w.clone().add(m).multiplyScalar(0.5), s: Math.max(1e-4, w.distanceTo(m)) } : null; };
@@ -9505,7 +9611,7 @@ $('pickSw').onclick = () => {
 
 // ---------- 預覽 ----------
 function toPreview() {
-  mode = 'preview'; resetState(); if (MON.on) monSetup(false); sword.visible = true; opacity = 1; if (typeof tutHide === 'function') tutHide(false);
+  mode = 'preview'; resetState(); shareSet(false); if (MON.on) monSetup(false); sword.visible = true; opacity = 1; if (typeof tutHide === 'function') tutHide(false);
   scene.background = BG; space.scale.setScalar(1); pMat.size = 0.012;
   selectSword(chosen); fitSword(0.12, 1); occOn = false; occ.count = 0;
   $('panel').hidden = false; $('phoneHud').hidden = true; $('phoneCtl').hidden = true;
@@ -9692,6 +9798,8 @@ if (new URLSearchParams(location.search).has('sim')) {
     showHands,
     assign: (pts, now) => assignSlots(pts.map((p, i) => ({ sx: p[0], sy: p[1], id: i })), now).map(h => (h ? h.id : null)),
     resetSlots() { slotMem.fill(null); },
+    // 測試：多人共享模式開／關（跟選單按鈕同一個 shareSet）＋目前狀態
+    share(on) { if (on !== undefined) shareSet(on); return { on: SHARE.on, fb: +FB_D.toFixed(4), far: ROI_FAR, lv: hpLv(), cfgNh: HP_CFG[hpLv()].nh, nh: HP_NH, roi: HP_ROI, ctx: SHARE.ctx.map(x => ({ a: x.a, b: x.b, st: x.duo.st, key: x.duo.key, fuse: x.duo.fuse || null })) }; },
     // 測試：把 MediaPipe 的偵測結果當成手機鏡頭的一幀（跟手機模式同一條路：關節→分左右手→平滑→手勢→連招）
     mpFrame(r, asp, dt = 1 / 30, front = true) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
