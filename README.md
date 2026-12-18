@@ -1650,6 +1650,7 @@
   - 測試（DGX，合併後）：新增 `tests/coop-qr-test.js` 11／0、`tests/newplayer-v0336-test.js` 14／0、`multi-share-test.js` 29／0、`finger-limit-test.js` 67／0、`sword-hukou-test.js` 21／0、`story-v0335-test.js` 10／0、`easy-cast-test.js` 32／0、`hand-perf-test.js`（A、C）41／0；`coop-handfps-test.js` 是量測腳本。真的兩台裝置連線的 `coop-test.js` 沒跑。截圖 `docs/experiments/coop_qr/`、`docs/experiments/newplayer_v0336/`。
   - 沒做的：QR 沒有用兩台裝置真的連線掃過（只確認圖的內容＝加入連結）；選畫質凍住是用放慢 CPU 模擬的，iPhone 實機沒量；中途掃 QR 加入已經開打的房間沒有測。
   - 上版：版本號改 V0.3.36。
+  - 連結確認（2026-12-18）：上版 commit 9d59b89，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.36，線上 `index.html` 有 `coopQrBig`、`QP_GATE`、`detGov`。
 - 2026-12-18 版本 V0.3.35：劇情模式——拿掉要玩家拔劍的段落、木箱上放七瓶酒、城門冰封重做（而且城門以前根本沒出現）。
   - 使用者：「故事模式中不要有玩家需要拿劍的部分，那個部分取消掉；酒瓶要真的放在木箱上，我要看到酒瓶，而且大概要七個；門需要有明確被冰封（冰要從底下往上爬，而且要很誇張的大塊冰塊塞在門上的感覺）」。
   - 拔劍（`index.html` `storySteps`）：第一幕「拔劍劈開枯木」改成直接劈開（`{ k: 'fx', f: 'log' }`），第三幕封門後的「拔劍」改成只轉身面向森林（`{ k: 'turn' }`）。步驟總數不變（57）。台詞三處跟著改（「一劍劈開」「收起符文劍」「拿著劍衝出去」）。第四幕森林防守玩家想拔劍還是可以，只是不再要求。
