@@ -135,7 +135,17 @@ body.vr #flipBtn{display:none}
 #skMini{position:fixed;top:calc(34px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));z-index:3;width:min(44vw,250px);max-height:calc(100vh - 150px);overflow-y:auto;box-sizing:border-box;background:rgba(14,12,10,.72);border:1px solid var(--line);border-radius:3px;color:var(--ink);font-size:12px;line-height:1.45;padding:6px 8px;pointer-events:none}
 #skMini[hidden]{display:none}#skMini h4{margin:0 0 3px;font-size:12px;color:var(--gold);font-weight:700}#skMini div{margin:0 0 4px}#skMini b{color:#fff2d0;font-weight:600}
 .gestRow{display:flex;align-items:center;gap:8px;margin:4px 0;text-align:left}.gestRow span{flex:1;font-size:14px}.gestRow select{font:inherit;font-size:14px;min-height:34px;max-width:52%;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px}
-#gestMsg .e{color:#ff9a8a}#gestMsg .w{color:#ffd88a}#gestMsg{font-size:13px;text-align:left;margin:6px 0}
+#gestMsg .e,#kbMsg .e{color:#ff9a8a}#gestMsg .w,#kbMsg .w{color:#ffd88a}#gestMsg,#kbMsg{font-size:13px;text-align:left;margin:6px 0}
+/* V0.3.24 快速鍵設置 */
+.kbFind{display:flex;gap:6px;margin:4px 0}.kbFind select,.kbFind input{font:inherit;font-size:14px;min-height:36px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px;box-sizing:border-box}.kbFind select{flex:0 0 38%;min-width:0}.kbFind input{flex:1;min-width:0;padding:0 8px}
+#kbList{max-height:210px;overflow-y:auto;border:1px solid var(--line);margin:4px 0}#kbList button{display:block;width:100%;text-align:left;min-height:40px;height:auto;padding:5px 8px;font-size:14px;line-height:1.35;border:0;border-bottom:1px solid rgba(107,90,58,.45);background:transparent;color:var(--ink);font-weight:400;letter-spacing:0}
+#kbList button small{display:block;color:var(--ink2);font-size:12px}#kbList button.on{background:rgba(200,168,96,.18)}#kbList button i{font-style:normal;color:var(--gold);font-size:12px;margin-left:6px}#kbList .more{font-size:12px;color:var(--ink2);padding:6px 8px}
+#kbEdit{border:1px solid var(--line);padding:8px;margin:6px 0;background:rgba(20,16,12,.5)}#kbHead{font-size:14px;line-height:1.5}#kbHead b{color:var(--gold)}
+.kbSeq{display:flex;flex-wrap:wrap;gap:4px;min-height:34px;align-items:center;margin:6px 0;padding:4px;border:1px dashed var(--line)}.kbSeq span{font-size:13px;padding:3px 7px;border:1px solid var(--gold);border-radius:2px;color:var(--ink)}.kbSeq em{font-style:normal;color:var(--ink2);font-size:13px}
+.kbPal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.kbPal button{min-height:40px;height:auto;padding:3px 2px;font-size:13px;line-height:1.25;font-weight:400;letter-spacing:0}.kbPal button.end{border-color:var(--gold);color:var(--gold)}
+.kbBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.kbBtns button{flex:1;min-height:40px;font-size:14px;padding:0 8px}
+#kbConfirm{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#kbConfirm[hidden]{display:none}#kbConfirm>div{background:var(--bg);border:1px solid var(--gold);padding:14px;max-width:420px;width:100%;box-sizing:border-box}#kbConfirm p{margin:0 0 8px;font-size:15px;line-height:1.6;text-align:left;color:var(--ink)}
+#kbRec{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:var(--panel);border:1px solid var(--gold);padding:8px 10px;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;font-size:14px;color:var(--ink)}#kbRec[hidden]{display:none}#kbRec button{flex:none;min-height:40px;font-size:14px;padding:0 10px}
 /* V0.3.20 練習場「森林模式（練習版）」：右邊一排快速鍵（怪物選單、移動、無敵、生成位置、清除）＋左邊可捲動的怪物選單；按鈕 ≥44px；開技能表（z-index 6 全螢幕）時被蓋住 */
 #sbBar{position:fixed;right:calc(6px + env(safe-area-inset-right));top:50%;transform:translateY(-62%);z-index:3;display:flex;flex-direction:column;gap:6px;width:96px}
 #sbBar[hidden],#sbList[hidden]{display:none}
@@ -425,6 +435,8 @@ body.monster.ar #ver:not(.new){display:none}
   <div id="prMsg" class="hint"></div>
 </div>
 <div id="skMini" hidden></div>
+<div id="kbConfirm" hidden><div><p id="kbCfTxt"></p><div class="kbBtns"><button id="kbCfOk" class="primary">確定</button><button id="kbCfNo" class="sub">取消</button></div></div></div>
+<div id="kbRec" hidden><span id="kbRecTxt"></span><button id="kbRecStop" class="sub">取消錄製</button></div>
 <div id="sbBar" hidden><button id="sbMenu" type="button">怪物選單</button><button id="sbMove" type="button">怪物移動：開</button><button id="sbInv" type="button">怪物無敵：關</button><button id="sbPos" type="button">位置：腳下</button><button id="sbClear" type="button">清除全部</button></div>
 <div id="sbList" hidden></div>
 <div id="tFade"></div>
@@ -493,10 +505,24 @@ body.monster.ar #ver:not(.new){display:none}
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>手部辨識</b><br><select id="setHandPerf"><option value="quality">品質優先（預設）</option><option value="balance">平衡</option><option value="eco">省電</option></select><br><small>鏡頭模式辨識手勢的負擔。<b>品質優先</b>：每一張鏡頭畫面都辨識、最多同時追很多隻手、遠方的小手也另外放大辨識。<b>平衡</b>：最多 2 隻手（一個人玩）；裝置跑不動時自動隔一張辨識；畫面上沒有手時放慢。<b>省電</b>：最多 2 隻手、固定每秒約 15 次、沒有手時更慢、遠方很小的手不另外放大（比較省記憶體）。手機發燙、畫面卡再調；馬上生效。</small></span></div>
     <h3>手勢</h3>
     <label class="setRow"><input type="checkbox" id="setEasy"><span><b>簡易施法</b><br><small>握拳再張開，隨機出現一顆元素球。</small></span></label>
-    <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢都可以換成別的手勢（張開、握拳是基本動作，不能換）。設定存在這支手機裡。</p>
+    <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢，連張開（放招）、握拳（拔劍、引爆）都可以換成別的手勢（換張開、握拳會先跳確認）。設定存在這支手機裡。</p>
     <div id="gestList"></div>
     <div id="gestMsg"></div>
     <div class="qBtns" style="display:flex;gap:8px;flex-wrap:wrap"><button id="gestSave" class="primary">儲存手勢</button><button id="gestReset" class="sub">一鍵還原預設</button></div>
+    <h3>快速鍵設置</h3>
+    <p class="hint" style="text-align:left;margin:2px 0 6px">每一招的手勢順序都能自己重排。先選招式，再點下面的手勢按鈕排出新順序（最後一定是放招的「張開」），或在鏡頭模式按「錄製」對鏡頭比一遍。存好之後，那一招只能用新順序放。</p>
+    <div class="kbFind"><select id="kbCat" aria-label="招式分類"></select><input id="kbQ" type="search" placeholder="搜尋招式名稱或手勢" aria-label="搜尋招式"></div>
+    <div id="kbList"></div>
+    <div id="kbEdit" hidden>
+      <div id="kbHead"></div>
+      <div id="kbSeq" class="kbSeq"></div>
+      <div id="kbPal" class="kbPal"></div>
+      <div class="kbBtns"><button id="kbBack" class="sub">退一格</button><button id="kbClear" class="sub">清空</button><button id="kbRecBtn" class="sub">錄製</button></div>
+      <p id="kbRecNo" class="hint" style="text-align:left;margin:4px 0 0;font-size:12px">要錄製：在鏡頭模式裡按「技能表」→「設定」再來這裡。</p>
+      <div id="kbMsg"></div>
+      <div class="kbBtns"><button id="kbSave" class="primary">儲存這招</button><button id="kbUndo" class="sub">這招還原預設</button></div>
+    </div>
+    <div class="kbBtns"><button id="kbAll" class="sub">全部還原預設（招式順序＋手勢）</button></div>
     <h3>舒適與無障礙</h3>
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setShake"><span><b>畫面震動</b><br><small>爆炸、受傷時鏡頭會晃。容易暈就關掉。</small></span></label>
@@ -1386,7 +1412,7 @@ function updG(g, h, dt, i = -1) {
   }
   g.lostT = 0;
   const c = classify(h, g) || { fist: false, sword: false, open: false, fistE: 0, swordE: 0, openE: 0 };
-  if (GREV && c.pe) c.pe = gestPe(c.pe);   // V0.3.12 換手勢：實際手勢 → 角色
+  if (GREV && c.pe) { const pe0 = c.pe; c.pe = gestPe(pe0); gestBase(c, pe0); }   // V0.3.12 換手勢：實際手勢 → 角色；V0.3.24 張開、握拳換過的話，拔劍／引爆用的原始判定也跟著換
   g.raw = c;
   // V0.1.20 左右手（決定法線哪一面是掌心）：手往後仰時 MediaPipe 常把右手認成左手（3D 測試手後仰 30° 有 3/4 認錯），掌心、手背就整個翻過來（元素球跑到手背那面）。
   //   改成「記住這隻手是左手還是右手」：剛出現 0.4 秒內很快決定，之後要連續約 1.5 秒都說反了才會改；每幀的證據＝模型的左右手標籤＋手指往哪一面彎（手指總是往掌心那面彎）
@@ -1686,12 +1712,14 @@ const POSE_NAME = { open: '張開', fist: '握拳', sword: '火訣', point: '比
 // ---------- V0.3.12 換手勢（使用者：「增加自訂手勢功能 能把不同的法術換手勢」）----------
 // 遊戲裡的招式都用「角色」寫（火訣＝sword、冰訣＝mr…、數字 1／3／4＝point／three／four、手槍＝gun）。玩家可以把每個角色換成別的「實際手勢」：
 //   辨識器照樣認實際手勢（classify 不動），認完在 updG 裡把實際手勢換成角色（gestPe）；被換走的原手勢沒有角色用 → 當作沒有手勢。
-//   張開、握拳是拔劍、放招、引爆的基本動作，不能換。存在手機本機 localStorage 'runeGestures'（{ 角色: 實際手勢 }），沒設定＝跟以前完全一樣。
-const GEST_ROLES = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun'];
-const GEST_ROLE_NAME = { sword: '火訣（火系起手式）', mr: '冰訣（冰系起手式）', rock: '雷訣（雷系起手式）', thumb: '風訣（風系起手式）', call: '土訣（土系起手式）', point: '數字 1（比一）', three: '數字 3（三）', four: '數字 4（四）', gun: '手槍（上膛）' };
-const GEST_PHYS = { sword: '食指＋中指併攏', mr: '中指＋無名指', rock: '食指＋小指', thumb: '比讚', call: '拇指＋小指', point: '比一', three: '三（食中無名）', four: '四（拇指收起）', gun: '手槍（拇指＋食指）', v: 'YA（食中分開）', ok: 'OK', ring: '無名指＋小指', pinky: '只伸小指', thumbdown: '倒讚' };
+//   存在手機本機 localStorage 'runeGestures'（{ 角色: 實際手勢 }），沒設定＝跟以前完全一樣。
+//   V0.3.24 快速鍵設置（使用者：「可以讓玩家自訂手勢去施放魔法（可以修改手勢）」）：張開（放招、收尾）、握拳（拔劍、引爆、招式裡的握拳）也能換（設定頁會先跳確認）。
+//     換了之後辨識器的「握拳／張開」原始判定（c.fist、c.fistE、c.open、c.openE：拔劍、握拳召喚、收劍、引爆用）也改看新手勢的分數（gestBase），原本的握拳／張開就不算了。
+const GEST_ROLES = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun', 'open', 'fist'];
+const GEST_ROLE_NAME = { sword: '火訣（火系起手式）', mr: '冰訣（冰系起手式）', rock: '雷訣（雷系起手式）', thumb: '風訣（風系起手式）', call: '土訣（土系起手式）', point: '數字 1（比一）', three: '數字 3（三）', four: '數字 4（四）', gun: '手槍（上膛）', open: '張開（放招、收尾）', fist: '握拳（拔劍、引爆）' };
+const GEST_PHYS = { sword: '食指＋中指併攏', mr: '中指＋無名指', rock: '食指＋小指', thumb: '比讚', call: '拇指＋小指', point: '比一', three: '三（食中無名）', four: '四（拇指收起）', gun: '手槍（拇指＋食指）', v: 'YA（食中分開）', ok: 'OK', ring: '無名指＋小指', pinky: '只伸小指', thumbdown: '倒讚', open: '張開手掌', fist: '握拳' };
 // 可以選的實際手勢：YA、無名指＋小指不給選——3D 手實測（tests/gesture-remap-test.js）換上去 0/4，都被認成火訣（食指＋中指，手指組合太像）
-const GEST_PICK = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun', 'ok', 'pinky', 'thumbdown'];
+const GEST_PICK = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun', 'ok', 'pinky', 'thumbdown', 'open', 'fist'];   // V0.3.24：張開、握拳也能選（例如張開、握拳互換）
 const GEST_BASE_NAME = { ...POSE_NAME };
 const GMAP = {};   // 角色 → 實際手勢（只存有換的）
 let GREV = null;   // 實際手勢 → 角色（'none'＝原手勢被換走、沒人用）；null＝都沒換
@@ -1702,8 +1730,10 @@ function gestCheck(map) {
   const err = [], warn = [], by = {};
   for (const r of GEST_ROLES) { const p = map[r] || r; (by[p] = by[p] || []).push(r); }
   for (const [p, rs] of Object.entries(by)) if (rs.length > 1) err.push(`${rs.map(r => GEST_ROLE_NAME[r].replace(/（.*/, '')).join('、')} 都用「${GEST_PHYS[p]}」，請換成不同的手勢`);
-  const live = new Set([...Object.keys(by), 'open', 'fist']), moved = new Set(GEST_ROLES.filter(r => map[r] && map[r] !== r).map(r => map[r]));   // 預設的組合不提醒（已經上線測過）
+  const live = new Set(Object.keys(by)), moved = new Set(GEST_ROLES.filter(r => map[r] && map[r] !== r).map(r => map[r]));   // 預設的組合不提醒（已經上線測過）
   for (const [a, b] of GEST_CONFUSE) if (live.has(a) && live.has(b) && (moved.has(a) || moved.has(b))) warn.push(`「${GEST_PHYS[a] || POSE_NAME[a]}」和「${GEST_PHYS[b] || POSE_NAME[b]}」很像，容易認錯`);
+  // V0.3.24：快速鍵設置裡的招式用到「不是角色的手勢」（倒讚、OK、只伸小指），這個手勢又被換給某個角色用 → 那一招永遠比不出來
+  if (typeof SKSEQ !== 'undefined') for (const [k, q] of Object.entries(SKSEQ)) for (const p of new Set(q)) if (!GEST_ROLES.includes(p) && by[p]) { const sk = SKILLS.find(x => x.seq0.join(',') === k); err.push(`「${GEST_PHYS[p]}」已經用在快速鍵「${sk ? sk.name : k}」裡，不能再給${GEST_ROLE_NAME[by[p][0]].replace(/（.*/, '')}用（先改那一招的順序）`); }
   return { err, warn };
 }
 function gestApplyNames() {
@@ -1846,9 +1876,43 @@ const SKILLS = [
   { name: ULT_NAME, seq: ULT_SEQ, kind: 'ult', el: 0 },
   ...MULTI,
 ].sort((x, y) => y.seq.length - x.seq.length);   // 長的連招優先比對
-// 沒有任何招式用到的手勢不判斷（不然會把相近的手勢搶走、打斷連招）
-const POSE_ON = new Set(['point', 'gun', ...SKILLS.flatMap(sk => sk.seq)]);
-const POSE_ON0 = [...POSE_ON];
+SKILLS.forEach((sk, j) => { sk.ord = j; sk.seq0 = sk.seq; });   // V0.3.24：seq0＝原本的順序（快速鍵設置的 key）、ord＝原本的排列（重排時一樣長的照原順序）
+// ---- V0.3.24 快速鍵設置：每一招的手勢順序都能自己改（使用者選：整串順序自訂、完全任意、點選＋鏡頭錄製兩種輸入）----
+//   存在 localStorage 'runeSkillSeq'：{ 原本順序（逗號接起來）: [角色, ...] }。步驟用「角色」寫（火訣、比一、張開…），跟「手勢」設定（角色 → 實際手勢）疊加不會打架。
+//   改過的招式：舊順序釋放（只能用新順序放）；SKILLS 重新照長度排、招式樹重建。動態長連招（genSkill）不在表裡，不能改（但會檢查不能跟它撞）。
+const SKSEQ = {}, SKSEQ_PICK = ['sword', 'mr', 'rock', 'thumb', 'call', 'point', 'three', 'four', 'gun', 'thumbdown', 'ok', 'pinky', 'fist', 'open'];
+function skSeqLoad() { try { const j = JSON.parse(localStorage.getItem('runeSkillSeq') || '{}'); const keys = new Set(SKILLS.map(sk => sk.seq0.join(',')));
+  for (const [k, q] of Object.entries(j)) if (keys.has(k) && Array.isArray(q) && q.length >= 2 && q.length <= MAX_SEQ && q.every(p => SKSEQ_PICK.includes(p)) && q[q.length - 1] === 'open') SKSEQ[k] = q.slice(); } catch (e) {} }
+// 沒有任何招式用到的手勢不判斷（不然會把相近的手勢搶走、打斷連招）；起手式、數字、握拳、張開一定要認（長連招、拔劍、引爆用）
+const POSE_ON = new Set(); let POSE_ON0 = [];
+function skSeqApply(init) {
+  for (const sk of SKILLS) { const o = SKSEQ[sk.seq0.join(',')]; sk.seq = o ? o.slice() : sk.seq0; sk.custom = !!o; }
+  SKILLS.sort((x, y) => y.seq.length - x.seq.length || x.ord - y.ord);   // 長的連招優先比對（沒改過時跟原本順序完全一樣）
+  const eff = new Set(SKILLS.map(sk => sk.seq.join(','))); SKSEQ_REL.clear(); for (const k of Object.keys(SKSEQ)) if (!eff.has(k)) SKSEQ_REL.add(k);   // 被釋放的舊順序：長連招也不能再用它放出同一招（見 matchSkill）
+  POSE_ON0 = [...new Set(['point', 'gun', 'three', 'four', 'open', 'fist', ...Object.values(START), ...SKILLS.flatMap(sk => sk.seq)])];
+  if (init) { POSE_ON.clear(); for (const p of POSE_ON0) POSE_ON.add(p); return; }
+  SK_TREE = null; START_SET = null; for (const c of C) { c.hint = []; } gestApply();
+}
+const SKSEQ_REL = new Set();
+// 檢查某一招的新順序 q（角色陣列）：err＝不能存、warn＝可以存但要注意。map＝其他招式目前的自訂（預設用已存的）
+function skSeqCheck(sk, q, map = SKSEQ) {
+  const err = [], warn = [], N = p => POSE_NAME[p] || p;
+  if (q.length < 2) err.push(`至少要 2 個手勢（最後一個是「${N('open')}」）`);
+  if (q.length > MAX_SEQ) err.push(`最多 ${MAX_SEQ} 個手勢`);
+  if (q[q.length - 1] !== 'open') err.push(`最後一步一定要是放招手勢「${N('open')}」`);
+  if (q.slice(0, -1).includes('open')) err.push(`「${N('open')}」只能放在最後（比到它就會放招）`);
+  for (let j = 1; j < q.length; j++) if (q[j] === q[j - 1]) { err.push(`同一個手勢不能連續兩次（「${N(q[j])}」）：連著比會被當成同一步`); break; }
+  for (const p of new Set(q)) if (!GEST_ROLES.includes(p) && GMAP && Object.entries(GMAP).some(([r, x]) => x === p && r !== p)) err.push(`「${GEST_PHYS[p]}」在「手勢」設定裡已經換給別的角色用了，這裡不能用`);
+  if (err.length) return { err, warn };
+  const key = q.join(','), eff = x => (x === sk ? key : (map[x.seq0.join(',')] || x.seq0).join(','));
+  const dup = SKILLS.find(x => x !== sk && eff(x) === key);
+  if (dup) err.push(`跟「${dup.name}」的順序一模一樣，請換別的順序（或先改那一招）`);
+  else if (!SKILLS.some(x => x.seq0.join(',') === key)) { const g = parseLong(q.map(p => ({ p, d: 1 }))), gs = g && genSkill(g.els, g.digits, g.fist); if (gs && gs.seq.join(',') === key) err.push(`跟長連招「${gs.name}」一樣（屬性起手式＋數字自動組出來的招式），請換別的順序`); }
+  if (!err.length) { const body = q.slice(0, -1).join(',') + ',', lg = SKILLS.filter(x => x !== sk && eff(x).startsWith(body));
+    if (lg.length) warn.push(`這個順序也是「${lg[0].name}」${lg.length > 1 ? `等 ${lg.length} 招` : ''}的開頭：比到一半時提示會一起列出那些招（可以存）`); }
+  return { err, warn };
+}
+skSeqLoad(); skSeqApply(true);
 // V0.3.12 換手勢：換上去的實際手勢要打開辨識；建好「實際手勢 → 角色」對照表
 function gestApply() {
   POSE_ON.clear(); for (const p of POSE_ON0) POSE_ON.add(p);
@@ -1862,6 +1926,14 @@ function gestPe(pe) {   // 辨識器的分數（實際手勢）→ 角色的分�
   if (!GREV || !pe) return pe; const o = {};
   for (const p in pe) { const r = GREV.has(p) ? GREV.get(p) : p; if (r === 'none') continue; if (!(o[r] >= pe[p])) o[r] = pe[p]; }
   return o;
+}
+// V0.3.24：握拳、張開換成別的手勢 → 拔劍、握拳召喚、收劍、引爆看的 c.fist／c.fistE、c.open／c.openE 改用新手勢的分數（pe0＝換角色之前、辨識器給實際手勢的分數）
+//   分數 0.8 以上算滿分（清楚的手勢約 0.8～0.95），0.5 以上算有比（跟原本 fistE ≥ 0.5 一樣）
+function gestBase(c, pe0) {
+  const pf = GMAP.fist || 'fist', po = GMAP.open || 'open'; if (pf === 'fist' && po === 'open') return;
+  const sc = p => Math.min(1, (pe0[p] || 0) / 0.8), f = sc(pf), o = sc(po);
+  if (pf !== 'fist') { c.fistE = f; c.fist = f >= 0.5; }
+  if (po !== 'open') { c.openE = o; c.open = o >= 0.5; }
 }
 gestApply();
 const PK_EL = ['fire', 'shard', 'spark', 'streak', 'rock'], SND_EL = ['ignite', 'frost', 'zap', 'whoosh', 'rumble'];
@@ -2921,7 +2993,8 @@ function matchSkill(seq0, now, scan) {
     walk(seq.length - 1, R, 0, null);
   }
   // 表裡沒有的長連招（3～5 種屬性、或更多數字）：照規則當場組出來；比表裡對到的還長才用
-  const g = parseLong(seq), gs = g && genSkill(g.els, g.digits, g.fist);
+  const g = parseLong(seq); let gs = g && genSkill(g.els, g.digits, g.fist);
+  if (gs && SKSEQ_REL.size && SKSEQ_REL.has(gs.seq.join(','))) gs = null;   // V0.3.24：改過順序的招式，舊順序不能再用長連招的規則組出同一招
   if (gs && (!best || gs.seq.length > best.seq.length)) best = gs;
   return best;
 }
@@ -2972,6 +3045,11 @@ function easyBusy(i, c, hands) {
   if (G[o].sword && tip && G[i].pose.center.distanceTo(tip) < R) return true;
   return !!(G[o].fist && G[o].pose && G[i].pose.center.distanceTo(G[o].pose.center) < R * 1.5);
 }
+// V0.3.24 快速鍵設置的「錄製」：鏡頭模式裡照平常的步驟紀錄（c.seq），停夠久（STEP_STRONG）的手勢才記，比到放招手勢結束
+const REC = { on: false, cb: null };
+const recSteps = q => { const o = []; q.forEach((x, j) => { if (j < q.length - 1 && x.d < STEP_STRONG) return; if (o[o.length - 1] !== x.p) o.push(x.p); }); return o; };
+function recShow(q) { const t = $('kbRecTxt'); if (t) t.textContent = '錄製中：' + (q.length ? recSteps(q).map(p => POSE_NAME[p]).join('→') + '…' : '依序比出手勢') + `，最後比「${POSE_NAME.open}」結束`; }
+function recDone(q) { const st = recSteps(q); if (st[st.length - 1] !== 'open') st.push('open'); REC.on = false; const cb = REC.cb; REC.cb = null; if (cb) cb(st); }
 function comboStep(c, ps) {
   const now = c.time;
   if (ps !== c.lastPs) {
@@ -2986,6 +3064,8 @@ function comboStep(c, ps) {
       if (prev && prev.p === ps) prev.t1 = null; else c.seq.push({ p: ps, t0, t1: null });
       if (c.seq.length > 24) c.seq.shift();
       // 張開手掌＝收尾：有對上的招式就發動；不管有沒有對上，這段紀錄都清掉、重新開始
+      if (ps === 'open' && REC.on) { recDone(cleanSeq(c.seq, now)); c.seq.length = 0; c.hint = []; return null; }   // V0.3.24 錄製快速鍵：比到放招手勢＝錄完，不放招
+      if (REC.on) recShow(cleanSeq(c.seq, now));
       if (ps === 'open') { let sk = matchSkill(c.seq, now); if (!sk && SETTINGS.easyCast) sk = easyCastPick(c, now);   /* 簡易施法：沒對上任何招式的「握拳→張開」＝隨機基礎元素球 */ if (simPhone) fireLog.push('seq:' + c.seq.map(x => x.p + '@' + ((x.t1 ?? now) - x.t0).toFixed(2)).join(' ')); c.seq.length = 0; c.hint = []; if (sk) return sk; }
     }
   }
@@ -9572,6 +9652,13 @@ if (new URLSearchParams(location.search).has('sim')) {
     dbg(src) { return eval(src); },
     occ3(on) { SIM_OCC3 = !!on; },   // 測試用（V0.3.23）：模擬模式也跑鏡頭模式的遮擋（手心／手背照偵測的，不強制）
     patchTest(on) { SIM_PATCH = !!on; for (const g of G) { g.dors = on ? 1 : 0; g.back = !!on; } },   // 測試用：所有手當成手背朝鏡頭，並跑手背遮罩   // 測試用：在遊戲內部取值
+    // V0.3.24 測試用：照連招的真流程（comboStep：步驟紀錄 → 張開收尾 → 招式樹比對）餵一串「角色」手勢，每個停 hold 秒（'手勢@秒數' 另外指定）、中間閃 0.08 秒沒有手勢；回傳放出的招式名稱（null＝沒放）
+    feedSeq(names, i = 0, hold = 0.6) { const c = C[i], dt = 1 / 30; c.seq.length = 0; c.hint = []; c.lastPs = 'none'; let out = null;
+      const run = (p, T) => { for (let t = 0; t < T; t += dt) { c.time += dt; const sk = comboStep(c, p); if (sk && !out) out = sk; } };
+      for (const x of names) { const [p, h2] = String(x).split('@'); run(p, h2 ? +h2 : hold); run('none', 0.08); }   // 'gun@0.15'：這一步只停 0.15 秒
+      c.seq.length = 0; c.hint = []; return out ? out.name : null; },
+    rec(on) { if (on) { REC.on = true; REC.cb = st => { REC.last = st; }; REC.last = null; } else REC.on = false; return { on: REC.on, last: REC.last || null }; },
+    gestBase: (pe, fist, open) => { const c = { pe: { ...pe }, fist, fistE: fist ? 1 : 0, open, openE: open ? 1 : 0 }; const pe0 = c.pe; if (GREV) { c.pe = gestPe(pe0); gestBase(c, pe0); } return { pe: c.pe, fist: c.fist, fistE: +c.fistE.toFixed(2), open: c.open, openE: +c.openE.toFixed(2) }; },
     matchPoses(names) { const sk = matchSkill(names.map((p2, j) => ({ p: p2, t0: j, t1: j + 0.6 })), 999); return sk ? { name: sk.name, n: sk.seq.length, kind: sk.kind, rep: sk.rep || 1, boost: sk.boost || 1, size: sk.size || 1, gen: !!sk.gen } : null; },
     castName(name, x, y, dx = 0.12) {
       const sk = Array.isArray(name) ? matchSkill(name.map((p2, j) => ({ p: p2, t0: j, t1: j + 0.6 })), 999) : SKILLS.find(q => q.name === name); if (!sk) return 'no:' + name;
@@ -9925,7 +10012,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); return; }
+  if (set) { $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -10484,7 +10571,14 @@ function gestUI() {
   for (const r of GEST_ROLES) {
     const row = document.createElement('label'), sp = document.createElement('span'), sel = document.createElement('select'); row.className = 'gestRow'; sp.textContent = GEST_ROLE_NAME[r]; sel.dataset.r = r;
     for (const p of GEST_PICK) { const o = document.createElement('option'); o.value = p; o.textContent = GEST_PHYS[p] + (p === r ? '（預設）' : ''); sel.appendChild(o); }
-    sel.value = GEST_EDIT[r] || r; sel.onchange = () => { if (sel.value === r) delete GEST_EDIT[r]; else GEST_EDIT[r] = sel.value; gestMsgShow(); };
+    sel.value = GEST_EDIT[r] || r;
+    sel.onchange = () => { const v = sel.value, apply = () => { if (v === r) delete GEST_EDIT[r]; else GEST_EDIT[r] = v; gestMsgShow(); };
+      if (r !== 'open' && r !== 'fist') return apply();
+      // V0.3.24：張開、握拳是基本動作 → 換之前先確認（說明哪些動作會跟著變）
+      const nm = GEST_PHYS[v], txt = r === 'fist'
+        ? `把「握拳」換成「${nm}」：拔劍（一手握拳當劍柄）、握拳引爆元素球、招式裡的「握拳」步驟，全部都要改比「${nm}」${v === 'fist' ? '' : '，原本的握拳就不算了'}。確定要換嗎？`
+        : `把「張開」換成「${nm}」：放招（每一招最後的張開）、張開手收劍和握拳召喚劍前的張開，全部都要改比「${nm}」${v === 'open' ? '' : '，原本的張開手掌就不算了'}。確定要換嗎？`;
+      kbAsk(txt + '（確定後還要按「儲存手勢」才會生效）', apply, () => { sel.value = GEST_EDIT[r] || r; }); };
     row.append(sp, sel); box.appendChild(row);
   }
   gestMsgShow();
@@ -10497,17 +10591,66 @@ function gestMsgShow(extra) {
 function gestCommit(map, note) {
   for (const k of Object.keys(GMAP)) delete GMAP[k]; Object.assign(GMAP, map);
   try { if (Object.keys(GMAP).length) localStorage.setItem('runeGestures', JSON.stringify(GMAP)); else localStorage.removeItem('runeGestures'); } catch (e) {}
-  gestApply(); gestHP(); if (!$('skMini').hidden) skMiniRender(); gestUI(); gestMsgShow(note);
+  gestApply(); gestHP(); if (!$('skMini').hidden) skMiniRender(); gestUI(); gestMsgShow(note); kbList(); if (KB.sk) kbEditShow();
 }
 $('gestSave').onclick = () => { if (gestMsgShow().length) return; gestCommit({ ...GEST_EDIT }, '已儲存。'); };
 $('gestReset').onclick = () => gestCommit({}, '已還原成預設手勢。');
+// ---------- V0.3.24 快速鍵設置：選招式（分類＋搜尋）→ 點手勢按鈕排新順序／鏡頭錄製 → 檢查衝突 → 存 ----------
+const KB = { sk: null, ed: [] }, KB_CATS = ['單屬性', '融合', '數字招式', '奧義', '組合技', '已自訂', '全部'];
+const kbCatOf = sk => (sk.kind === 'ult' || sk.kind === 'ougi' ? '奧義' : sk.combo ? '組合技' : sk.numSk ? '數字招式' : sk.multiEl ? '融合' : '單屬性');
+const kbSeqTxt = q => q.map(p => POSE_NAME[p] || p).join('→');
+function kbAsk(txt, ok, no) { $('kbCfTxt').textContent = txt; $('kbConfirm').hidden = false;
+  $('kbCfOk').onclick = () => { $('kbConfirm').hidden = true; ok && ok(); }; $('kbCfNo').onclick = () => { $('kbConfirm').hidden = true; no && no(); }; }
+function skSeqSave() { try { if (Object.keys(SKSEQ).length) localStorage.setItem('runeSkillSeq', JSON.stringify(SKSEQ)); else localStorage.removeItem('runeSkillSeq'); } catch (e) {} }
+function kbList() {
+  const box = $('kbList'); if (!box) return; const cat = $('kbCat').value || '單屬性', q = $('kbQ').value.trim();
+  const all = SKILLS.filter(sk => (q ? (sk.name.includes(q) || kbSeqTxt(sk.seq).includes(q)) : cat === '全部' || (cat === '已自訂' ? sk.custom : kbCatOf(sk) === cat))).sort((x, y) => x.seq0.length - y.seq0.length || x.ord - y.ord);
+  box.innerHTML = ''; const MAXN = 60;
+  for (const sk of all.slice(0, MAXN)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = sk.seq0.join(','); b.classList.toggle('on', sk === KB.sk);
+    b.textContent = sk.name; if (sk.custom) { const i = document.createElement('i'); i.textContent = '已自訂'; b.appendChild(i); }
+    const sm = document.createElement('small'); sm.textContent = kbSeqTxt(sk.seq); b.appendChild(sm);
+    b.onclick = () => { KB.sk = sk; KB.ed = sk.seq.slice(); for (const x of box.querySelectorAll('button')) x.classList.toggle('on', x === b); kbEditShow(); }; box.appendChild(b); }
+  const d = document.createElement('div'); d.className = 'more';
+  d.textContent = !all.length ? (q ? '找不到這個招式' : '這個分類沒有招式') : all.length > MAXN ? `共 ${all.length} 招，只列前 ${MAXN} 招；請用搜尋找（例如輸入「火」「爆」）` : `共 ${all.length} 招`; box.appendChild(d);
+}
+function kbEditShow(note) {
+  const sk = KB.sk; $('kbEdit').hidden = !sk; if (!sk) return;
+  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  $('kbHead').innerHTML = `<b>${esc(sk.name)}</b>（${kbCatOf(sk)}）<br>原本：${esc(kbSeqTxt(sk.seq0))}` + (sk.custom ? `<br>目前：${esc(kbSeqTxt(sk.seq))}` : '');
+  $('kbSeq').innerHTML = KB.ed.length ? KB.ed.map(p => `<span>${esc(POSE_NAME[p] || p)}</span>`).join('') : '<em>還沒排：點下面的手勢，一個一個排</em>';
+  const pal = $('kbPal'); if (!pal.childElementCount || pal.dataset.n !== SKSEQ_PICK.map(p => POSE_NAME[p]).join()) { pal.innerHTML = ''; pal.dataset.n = SKSEQ_PICK.map(p => POSE_NAME[p]).join();
+    for (const p of SKSEQ_PICK) { const b = document.createElement('button'); b.type = 'button'; b.dataset.p = p; b.textContent = POSE_NAME[p] + (p === 'open' ? '（放招）' : ''); if (p === 'open') b.className = 'end';
+      b.onclick = () => { const e = KB.ed; if (p === 'open') { if (e[e.length - 1] !== 'open') e.push('open'); } else if (e[e.length - 1] === 'open') e.splice(e.length - 1, 0, p); else e.push(p); kbEditShow(); }; pal.appendChild(b); } }
+  const cam = mode === 'phone'; $('kbRecBtn').hidden = !cam; $('kbRecNo').hidden = cam;
+  const { err, warn } = skSeqCheck(sk, KB.ed), same = KB.ed.join(',') === sk.seq.join(',');
+  $('kbMsg').innerHTML = [...err.map(t => `<div class="e">不能存：${esc(t)}</div>`), ...warn.map(t => `<div class="w">提醒：${esc(t)}</div>`), note ? `<div>${esc(note)}</div>` : ''].join('');
+  $('kbSave').disabled = err.length > 0 || same; $('kbUndo').disabled = !sk.custom; return err;
+}
+function kbCommit(note) { skSeqSave(); skSeqApply(); kbList(); kbEditShow(note); if (!$('skMini').hidden) skMiniRender(); }
+function kbUI() { const c = $('kbCat'); if (!c.options.length) { for (const t of KB_CATS) { const o = document.createElement('option'); o.value = o.textContent = t; c.appendChild(o); } c.value = '單屬性'; } kbList(); kbEditShow(); }
+$('kbCat').onchange = () => { $('kbQ').value = ''; kbList(); };
+$('kbQ').oninput = () => kbList();
+$('kbBack').onclick = () => { KB.ed.pop(); kbEditShow(); };
+$('kbClear').onclick = () => { KB.ed = []; kbEditShow(); };
+$('kbSave').onclick = () => { const sk = KB.sk; if (!sk || kbEditShow().length) return; const k = sk.seq0.join(',');
+  if (KB.ed.join(',') === k) delete SKSEQ[k]; else SKSEQ[k] = KB.ed.slice(); kbCommit(`已儲存：${sk.name}＝${kbSeqTxt(KB.ed)}`); };
+$('kbUndo').onclick = () => { const sk = KB.sk; if (!sk) return; const k = sk.seq0.join(','), dup = SKILLS.find(x => x !== sk && x.seq.join(',') === k);
+  if (dup) return kbEditShow(`原本的順序已經被「${dup.name}」拿去用了，先改那一招才能還原這招。`);
+  delete SKSEQ[k]; KB.ed = sk.seq0.slice(); kbCommit('這招已還原成原本的順序。'); };
+$('kbAll').onclick = () => kbAsk('全部還原預設：所有招式的手勢順序，還有「手勢」裡換過的手勢（含張開、握拳）都會變回原本的設定。確定嗎？', () => {
+  for (const k of Object.keys(SKSEQ)) delete SKSEQ[k]; KB.sk = null; skSeqSave(); skSeqApply(); gestCommit({}, '已全部還原成預設。'); kbList(); kbEditShow(); });
+$('kbRecBtn').onclick = () => { if (mode !== 'phone' || !KB.sk) return;
+  REC.cb = st => { $('kbRec').hidden = true; $('skills').hidden = false; KB.ed = st; kbEditShow(`錄到：${kbSeqTxt(st)}。沒問題就按「儲存這招」，不對就再按「錄製」重錄。`); };
+  for (const c of C) { c.seq.length = 0; c.hint = []; } REC.on = true; $('skills').hidden = true; cancelAnimationFrame(demo.raf); $('kbRec').hidden = false; recShow([]); };
+$('kbRecStop').onclick = () => { REC.on = false; REC.cb = null; $('kbRec').hidden = true; $('skills').hidden = false; kbEditShow('已取消錄製。'); };
 // ---------- V0.3.12 鏡頭模式右上角的技能速查表（開關記在 localStorage 'runeSkMini'，預設開） ----------
 let SKMINI_ON = true; try { SKMINI_ON = localStorage.getItem('runeSkMini') !== '0'; } catch (e) {}
 function skMiniRender() {
   const P = p => PN(p), seqTxt = k => k.split('').map(d => P(NUMG[d])).join('→');
   $('skMini').innerHTML = `<h4>起手式</h4><div>${[0, 1, 2, 3, 4].map(e => `<b>${EL_NAME[e]}</b> ${P(START[e])}`).join('<br>')}</div>`
-    + `<h4>起手式之後</h4><div>張開＝${'球'}<br>${P('fist')}→張開＝原地爆<br>${Object.entries(NUM_BASE).map(([k, b]) => `${seqTxt(k)}→張開＝${b[2]}`).join('<br>')}</div>`
-    + `<h4>其他</h4><div>兩個起手式→張開＝融合<br>起手式→${P('gun')}＝上膛，${P('point')}＝開槍</div>`;
+    + `<h4>起手式之後</h4><div>${P('open')}＝球<br>${P('fist')}→${P('open')}＝原地爆<br>${Object.entries(NUM_BASE).map(([k, b]) => `${seqTxt(k)}→${P('open')}＝${b[2]}`).join('<br>')}</div>`
+    + `<h4>其他</h4><div>兩個起手式→${P('open')}＝融合<br>起手式→${P('gun')}＝上膛，${P('point')}＝開槍</div>`
+    + (() => { const cs = SKILLS.filter(sk => sk.custom).sort((x, y) => x.ord - y.ord); return cs.length ? `<h4>自訂快速鍵</h4><div>${cs.slice(0, 8).map(sk => `${sk.name}：${sk.seq.map(P).join('→')}`).join('<br>')}${cs.length > 8 ? `<br>…還有 ${cs.length - 8} 招` : ''}</div>` : ''; })();   // V0.3.24
 }
 function skMiniSet(on) { SKMINI_ON = on; try { localStorage.setItem('runeSkMini', on ? '1' : '0'); } catch (e) {} skMiniShow(); }
 function skMiniShow() { const cam = mode === 'phone' && !MON.on; $('skMiniBtn').hidden = !cam; $('skMiniBtn').textContent = '右上技能表：' + (SKMINI_ON ? '開' : '關'); if (cam && SKMINI_ON) skMiniRender(); $('skMini').hidden = !(cam && SKMINI_ON); }
