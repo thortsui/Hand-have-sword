@@ -26,7 +26,7 @@ async function partA(b) {
   const opts = await p.evaluate(() => [...document.getElementById('setHandPerf').options].map(o => o.value + ':' + o.textContent));
   ok('選單三個選項：品質優先（預設）／平衡／省電', opts.join() === 'quality:品質優先（預設）,balance:平衡,eco:省電', opts);
   ok('預設＝品質優先（沒存過設定）', (await D('hpLv()')) === 'quality' && (await D('SETTINGS.handPerf')) === 'quality');
-  ok('品質優先＝原本的做法：numHands＝MAXH、不降頻、第二個辨識器開', await D('HP_NH === MAXH && HP_ROI === true && hpGap(HP_CFG.quality, 40, true) === 0 && TRACK.numHands === MAXH'));
+  ok('品質優先：不降頻；V0.3.37 單人只找 2 隻手、不建第二個辨識器（多人共享才是 MAXH＋第二個辨識器，見 tests/numhands-test.js）', await D('HP_NH === 2 && HP_ROI === false && HP_CFG.quality.nh === MAXH && hpGap(HP_CFG.quality, 40, true) === 0 && TRACK.numHands === MAXH'));
   const g = JSON.parse(await D(`JSON.stringify({ b10: hpGap(HP_CFG.balance, 10, false), b40: hpGap(HP_CFG.balance, 40, false), b200: hpGap(HP_CFG.balance, 200, false), bIdle: hpGap(HP_CFG.balance, 10, true), e5: hpGap(HP_CFG.eco, 5, false), e200: hpGap(HP_CFG.eco, 200, false), eIdle: hpGap(HP_CFG.eco, 5, true) })`));
   const near = (a, c) => Math.abs(a - c) < 0.2;
   ok('平衡：辨識 10 ms → 隔 20 ms（鏡頭每 33 ms 一張，等於不降）；40 ms／200 ms → 最多隔 66.7 ms（每秒 15 次）；沒有手 → 100 ms', near(g.b10, 20) && near(g.b40, 66.7) && near(g.b200, 66.7) && near(g.bIdle, 100), g);
@@ -34,12 +34,12 @@ async function partA(b) {
   for (const lv of ['balance', 'eco']) {
     await p.evaluate(v => { const s = document.getElementById('setHandPerf'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, lv); await p.waitForTimeout(300);
     const st = await p.evaluate(() => JSON.parse(localStorage.getItem('runeSettings') || '{}').handPerf);
-    ok(`選「${lv}」→ 馬上生效（numHands 2）＋存檔`, st === lv && (await D('hpLv()')) === lv && (await D('HP_NH')) === 2 && (await D('HP_ROI')) === (lv !== 'eco'), { st });
+    ok(`選「${lv}」→ 馬上生效（numHands 2）＋存檔`, st === lv && (await D('hpLv()')) === lv && (await D('HP_NH')) === 2 && (await D('HP_ROI')) === false /* V0.3.37：單人都不建第二個辨識器 */, { st });
     await load();
     ok(`重新載入後還是「${lv}」（選單、建辨識器用的 numHands）`, (await D('hpLv()')) === lv && (await D('HP_NH')) === 2 && (await p.evaluate(() => JSON.parse(localStorage.getItem('runeSettings')).handPerf)) === lv);
   }
   await load('&hp=quality');
-  ok('網址 ?hp=quality 蓋過存檔（測試用，不存）', (await D('hpLv()')) === 'quality' && (await D('HP_NH === MAXH')) && (await p.evaluate(() => JSON.parse(localStorage.getItem('runeSettings')).handPerf)) === 'eco');
+  ok('網址 ?hp=quality 蓋過存檔（測試用，不存）', (await D('hpLv()')) === 'quality' && (await D('HP_NH === 2')) /* V0.3.37 */ && (await p.evaluate(() => JSON.parse(localStorage.getItem('runeSettings')).handPerf)) === 'eco');
   await p.evaluate(() => { const s = document.getElementById('setHandPerf'); s.value = 'quality'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(200);
   ok('改回品質優先 → 存檔', (await p.evaluate(() => JSON.parse(localStorage.getItem('runeSettings')).handPerf)) === 'quality');
   ok('console 錯誤 0', errs.length === 0, errs.slice(0, 5));
@@ -50,13 +50,13 @@ async function partA(b) {
 async function partB(b) {
   const POSES = ['open', 'fist', 'sword', 'point', 'four', 'three', 'rock', 'thumb'], ANG = [['正面', {}], ['平面轉 30°', { rz: 30 }]];
   // [選項, rig 的 numHands, 每幾張辨識一次]：平衡的自動降頻兩種情況都測（不降、隔一張）
-  for (const [lv, nh, skip, dual] of [['quality', 10, 1, 0], ['balance', 2, 1, 0], ['balance', 2, 2, 0], ['eco', 2, 2, 0]]) {
+  for (const [lv, nh, skip, dual] of [['quality', 2, 1, 0], ['balance', 2, 1, 0], ['balance', 2, 2, 0], ['eco', 2, 2, 0]]) {   // V0.3.37：品質優先在單人也是 numHands 2（以前 10）
     const tag = `手勢 ${lv}${skip > 1 ? '（隔一張）' : ''}`, ok = mkOk(tag), pg = await b.newPage({ viewport: { width: 1000, height: 500 } }), errs = []; watch(pg, errs);
     await pg.goto(`http://127.0.0.1:${PORT}/tests/hand-rig.html?model=gr&nh=${nh}${dual ? '&dual=' + dual : ''}&game=${encodeURIComponent('hp=' + lv)}&t=` + Date.now(), { timeout: 120000 });
     await pg.waitForFunction(() => window.ready && document.getElementById('game').contentWindow.__sim, null, { timeout: 180000 });
     await pg.evaluate(() => { const S = document.getElementById('game').contentWindow.__sim; S.phoneLike(true); S.monster(true); S.dbg('MON.queue = []; MON.breakT = 1e9;'); });
     const cfg = await pg.evaluate(() => { const S = document.getElementById('game').contentWindow.__sim; return { lv: S.dbg('hpLv()'), nh: S.dbg('HP_NH'), maxh: S.dbg('MAXH'), rigNh: window.NH, rigDual: window.DUAL }; });
-    ok('遊戲和 3D 手測試頁用同一組設定', cfg.lv === lv && cfg.rigNh === nh && cfg.rigDual === dual && (lv === 'quality' ? cfg.nh === cfg.maxh : cfg.nh === 2), cfg);
+    ok('遊戲和 3D 手測試頁用同一組設定', cfg.lv === lv && cfg.rigNh === nh && cfg.rigDual === dual && cfg.nh === 2, cfg);
     const out = await pg.evaluate(async ([POSES, ANG, skip]) => { const S = document.getElementById('game').contentWindow.__sim, wrong = []; let okN = 0, tot = 0;
       for (const [an, ao] of ANG) for (const p of POSES) { resetGame(); let r;
         for (let i = 0; i < 12; i++) { applyPose(window.POSES[p], { y: -0.01, ...ao }); if (i % skip !== skip - 1) continue; r = await detectA(); S.mpFrame(r, 640 / 480, skip / 30, true); }
@@ -88,7 +88,7 @@ async function partC(b, start, wkFirst) {   // wkFirst：網址加 ?wkfirst=1，
     if (k > 0) { await p.evaluate(v => { const s = document.getElementById('setHandPerf'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, lv); await p.waitForTimeout(4000); for (let n = 0; n < 40 && (await D('!!WK.hpPend || (WK.st === "on" && !!WK.roiPend)')); n++) await p.waitForTimeout(500); }   // 等 setOptions／第二個辨識器收掉或建回來（Worker 那邊做完會回報）
     const r = await rate(8); res.info[`鏡頭${wkFirst ? '（Worker 優先）' : ''} ${start} → 第 ${k + 1} 段 ${lv}`] = r;
     ok(`${k ? '切到' : '起始'}「${lv}」：辨識有在跑（8 秒內 ≥ 3 次）`, r.次數 >= 3, r);
-    ok(`「${lv}」numHands／第二個辨識器的開關正確`, (lv === 'quality' ? r.nh >= 8 : r.nh === 2) && r.roi === (lv !== 'eco') && (lv !== 'eco' || !r.roiMain), { nh: r.nh, roi: r.roi, roiMain: r.roiMain, wk: r.wk });
+    ok(`「${lv}」numHands／第二個辨識器的開關正確（V0.3.37：單人一律 2 隻手、不建第二個辨識器）`, r.nh === 2 && r.roi === false && !r.roiMain, { nh: r.nh, roi: r.roi, roiMain: r.roiMain, wk: r.wk });
   }
   if (wkFirst) { const w = await snap(); ok('切換三個選項之後辨識還在 Worker 裡（沒有被當成卡住換回主執行緒）', w.wk === 'on', { wk: w.wk, why: w.why, msW: w.msW }); }
   ok('console 錯誤 0', errs.length === 0, errs.slice(0, 5));
