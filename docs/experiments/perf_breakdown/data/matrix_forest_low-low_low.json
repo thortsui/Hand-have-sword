@@ -1,0 +1,5977 @@
+{
+ "tag": "matrix_forest_low-low_low",
+ "mode": "forest",
+ "q": "low",
+ "fq": "low",
+ "gpu": "low",
+ "date": "2026-12-18T15:43:12.921Z",
+ "T": {
+  "t0": 1797608579011,
+  "load": 919,
+  "ready": 1041,
+  "click": 3554,
+  "enter": {
+   "模式切到 phone（鏡頭開好、辨識器建好）": 3822,
+   "預熱遮罩開始": 3822,
+   "看到手": 4225,
+   "預熱遮罩結束（可以玩）": 4764,
+   "第一次辨識有結果": 4764,
+   "Worker 開始比對": 7424,
+   "辨識換到 Worker": 9769,
+   "背景著色器編完": 10353
+  }
+ },
+ "st0": {
+  "mode": "phone",
+  "wk": "on",
+  "why": "",
+  "vw": 960,
+  "vh": 1280,
+  "bw": 420,
+  "bh": 560,
+  "MOBILE": true,
+  "LOWFX": true,
+  "QUAL": "low",
+  "FXQUAL": "low",
+  "FXQ_ON": true,
+  "FX_STYLE": "classic",
+  "card": true,
+  "MAXH": 8,
+  "nh": 8,
+  "roi": true,
+  "hp": "quality",
+  "DET_K": 0.7,
+  "warm": {
+   "t0": 7331,
+   "n": 208,
+   "obj": 2560,
+   "prog": 94,
+   "draw": 91,
+   "step": 307,
+   "ticks": 37,
+   "max": 132,
+   "maxAt": "sim:m:slime@3→sim",
+   "real": "0隻/+0支",
+   "ms": 904,
+   "bg": 2518,
+   "miss": 0
+  },
+  "shadow": false,
+  "vr": true,
+  "ar": true
+ },
+ "runs": [
+  {
+   "n": 306,
+   "total": {
+    "mean": 1.72,
+    "med": 1.5,
+    "p95": 3.2,
+    "max": 4.9
+   },
+   "period": {
+    "mean": 16.666,
+    "med": 16.7,
+    "p95": 18,
+    "max": 18.9
+   },
+   "fps": 60.001,
+   "over20": 0,
+   "over34": 0,
+   "gpuN": 305,
+   "gpuTotal": {
+    "mean": 2.217,
+    "med": 0.726,
+    "p95": 7.874
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.158,
+     "med": 0.672,
+     "p95": 7.809
+    },
+    "render:main": {
+     "mean": 0.058,
+     "med": 0.054,
+     "p95": 0.09
+    }
+   },
+   "calls": 48,
+   "tris": 41671,
+   "allocMBps": 5.826,
+   "heapMB": 166.38,
+   "ib": {
+    "n": 125,
+    "sync": 0.694,
+    "done": 0.789,
+    "doneP95": 1.3
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.064,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 1,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.059,
+     "self": 0.048,
+     "inclMed": 0.1,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.011,
+     "self": 0.011,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.105,
+     "self": 0.105,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 0.8,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.009,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 0.152,
+     "self": 0.032,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 0.9,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "monHudTick": {
+     "incl": 0.022,
+     "self": 0.022,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.046,
+     "self": 0.022,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 0.688,
+     "self": 0.687,
+     "inclMed": 0.6,
+     "inclP95": 1.3,
+     "max": 2.5,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 0.261,
+     "self": 0.257,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 1,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 0.287,
+     "self": 0.287,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 1.2,
+     "calls": 0.408
+    },
+    "handsFromResult": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.408
+    },
+    "assignSlots": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "promotePair": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "smoothHands": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.408
+    },
+    "debounceHands": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "classify": {
+     "incl": 0.053,
+     "self": 0.053,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.408
+    },
+    "tickState": {
+     "incl": 0.107,
+     "self": 0.054,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 0.7,
+     "calls": 0.408
+    },
+    "tickStance": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "tickDuo": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "tickEnch": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "tickFire": {
+     "incl": 0.015,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "updateDots": {
+     "incl": 0.027,
+     "self": 0.027,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.408
+    },
+    "updateOcc": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "updatePatch": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.408
+    },
+    "vrhPose": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.408
+    },
+    "updateVrHands": {
+     "incl": 0.035,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 0.408
+    },
+    "hudText": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.408
+    }
+   },
+   "label": "沒有拿球",
+   "thr": 1,
+   "sec": 5.1,
+   "detHz": 24.49,
+   "state": {
+    "det": 274,
+    "t": 22523.799999952316,
+    "msW": 39.05902972840145,
+    "msR": 36.60113583390251,
+    "rt": 40.23405637186387,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 0,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 133,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 2.102,
+    "layout": 0,
+    "style": 0,
+    "task": 2.498,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 53.5
+   },
+   "proc": {
+    "browser": 1.3,
+    "renderer": 37,
+    "GPU": 74.8,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 10.8
+   }
+  },
+  {
+   "n": 306,
+   "total": {
+    "mean": 13.567,
+    "med": 12.9,
+    "p95": 21.2,
+    "max": 36.4
+   },
+   "period": {
+    "mean": 18.602,
+    "med": 18.5,
+    "p95": 25.9,
+    "max": 43.9
+   },
+   "fps": 53.758,
+   "over20": 117,
+   "over34": 1,
+   "gpuN": 306,
+   "gpuTotal": {
+    "mean": 2.652,
+    "med": 0.922,
+    "p95": 9.052
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.582,
+     "med": 0.853,
+     "p95": 8.977
+    },
+    "render:main": {
+     "mean": 0.069,
+     "med": 0.065,
+     "p95": 0.099
+    }
+   },
+   "calls": 48,
+   "tris": 41671,
+   "allocMBps": 4.185,
+   "heapMB": 144.48,
+   "ib": {
+    "n": 94,
+    "sync": 4.523,
+    "done": 4.645,
+    "doneP95": 6.5
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.092,
+     "self": 0.092,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.7,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.256,
+     "self": 0.116,
+     "inclMed": 0,
+     "inclP95": 1,
+     "max": 1.8,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.7,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.01,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.035,
+     "self": 0.035,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.306,
+     "self": 0.255,
+     "inclMed": 0.3,
+     "inclP95": 0.6,
+     "max": 1.1,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.076,
+     "self": 0.076,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.5,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.027,
+     "self": 0.027,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.831,
+     "self": 0.831,
+     "inclMed": 0.4,
+     "inclP95": 2.5,
+     "max": 4,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.055,
+     "self": 0.055,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.081,
+     "self": 0.022,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.6,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 1.142,
+     "self": 0.182,
+     "inclMed": 0.8,
+     "inclP95": 2.9,
+     "max": 4.5,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.4,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.4,
+     "calls": 1
+    },
+    "monHudTick": {
+     "incl": 0.162,
+     "self": 0.162,
+     "inclMed": 0.2,
+     "inclP95": 0.4,
+     "max": 1.4,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.287,
+     "self": 0.114,
+     "inclMed": 0.2,
+     "inclP95": 0.6,
+     "max": 1.4,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.13,
+     "self": 0.13,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.8,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.5,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 6.236,
+     "self": 6.227,
+     "inclMed": 6.1,
+     "inclP95": 9.4,
+     "max": 12.3,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.034,
+     "self": 0.034,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.7,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 2.225,
+     "self": 2.179,
+     "inclMed": 2.2,
+     "inclP95": 3.7,
+     "max": 5.7,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 1.427,
+     "self": 1.427,
+     "inclMed": 0,
+     "inclP95": 5.6,
+     "max": 7.9,
+     "calls": 0.31
+    },
+    "handsFromResult": {
+     "incl": 0.099,
+     "self": 0.099,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 1.2,
+     "calls": 0.307
+    },
+    "assignSlots": {
+     "incl": 0.035,
+     "self": 0.035,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.307
+    },
+    "promotePair": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.5,
+     "calls": 0.307
+    },
+    "smoothHands": {
+     "incl": 0.132,
+     "self": 0.132,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.3,
+     "calls": 0.307
+    },
+    "debounceHands": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 0.307
+    },
+    "classify": {
+     "incl": 0.359,
+     "self": 0.359,
+     "inclMed": 0,
+     "inclP95": 1.6,
+     "max": 2.9,
+     "calls": 0.307
+    },
+    "tickState": {
+     "incl": 0.719,
+     "self": 0.36,
+     "inclMed": 0,
+     "inclP95": 3.1,
+     "max": 6.2,
+     "calls": 0.307
+    },
+    "tickStance": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 1,
+     "calls": 0.307
+    },
+    "tickDuo": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.307
+    },
+    "tickEnch": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.307
+    },
+    "tickFire": {
+     "incl": 0.111,
+     "self": 0.068,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.8,
+     "calls": 0.307
+    },
+    "updateDots": {
+     "incl": 0.18,
+     "self": 0.18,
+     "inclMed": 0,
+     "inclP95": 0.8,
+     "max": 1.7,
+     "calls": 0.307
+    },
+    "updateOcc": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 0.307
+    },
+    "updatePatch": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 0.307
+    },
+    "vrhPose": {
+     "incl": 0.109,
+     "self": 0.109,
+     "inclMed": 0,
+     "inclP95": 0.5,
+     "max": 1.4,
+     "calls": 0.307
+    },
+    "updateVrHands": {
+     "incl": 0.227,
+     "self": 0.118,
+     "inclMed": 0,
+     "inclP95": 1.2,
+     "max": 1.8,
+     "calls": 0.307
+    },
+    "hudText": {
+     "incl": 0.033,
+     "self": 0.033,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.307
+    }
+   },
+   "label": "沒有拿球",
+   "thr": 4,
+   "sec": 5.68,
+   "detHz": 16.55,
+   "state": {
+    "det": 385,
+    "t": 29070.299999952316,
+    "msW": 46.777303964341016,
+    "msR": 42.66386007296993,
+    "rt": 58.36898388014425,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 0,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 133,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 15.4,
+    "layout": 0,
+    "style": 0,
+    "task": 17.797,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 31.7
+   },
+   "proc": {
+    "browser": 1.4,
+    "renderer": 136.7,
+    "GPU": 67.7,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 10.9
+   }
+  },
+  {
+   "n": 300,
+   "total": {
+    "mean": 1.866,
+    "med": 1.7,
+    "p95": 3.1,
+    "max": 5.5
+   },
+   "period": {
+    "mean": 16.664,
+    "med": 16.6,
+    "p95": 18.1,
+    "max": 27.2
+   },
+   "fps": 60.01,
+   "over20": 1,
+   "over34": 0,
+   "gpuN": 299,
+   "gpuTotal": {
+    "mean": 2.724,
+    "med": 1.031,
+    "p95": 9.988
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.555,
+     "med": 0.863,
+     "p95": 9.823
+    },
+    "render:main": {
+     "mean": 0.169,
+     "med": 0.163,
+     "p95": 0.21
+    }
+   },
+   "calls": 53,
+   "tris": 41859,
+   "allocMBps": 5.04,
+   "heapMB": 125.365,
+   "ib": {
+    "n": 106,
+    "sync": 0.743,
+    "done": 0.815,
+    "doneP95": 1.3
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.041,
+     "self": 0.017,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.8,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.052,
+     "self": 0.045,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.111,
+     "self": 0.111,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 0.8,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "trail": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickLits": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.024,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 0.233,
+     "self": 0.062,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 1.1,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "monHudTick": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.04,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 0.707,
+     "self": 0.706,
+     "inclMed": 0.6,
+     "inclP95": 1.2,
+     "max": 2.3,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 0.355,
+     "self": 0.348,
+     "inclMed": 0.3,
+     "inclP95": 0.6,
+     "max": 1.2,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 0.266,
+     "self": 0.266,
+     "inclMed": 0,
+     "inclP95": 1,
+     "max": 1.8,
+     "calls": 0.353
+    },
+    "handsFromResult": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.353
+    },
+    "assignSlots": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "promotePair": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "smoothHands": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.353
+    },
+    "debounceHands": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "classify": {
+     "incl": 0.051,
+     "self": 0.051,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 0.353
+    },
+    "tickState": {
+     "incl": 0.095,
+     "self": 0.044,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 0.6,
+     "calls": 0.353
+    },
+    "tickStance": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "tickDuo": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "tickEnch": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "tickFire": {
+     "incl": 0.018,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.353
+    },
+    "updateDots": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.353
+    },
+    "updateOcc": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "updatePatch": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.353
+    },
+    "vrhPose": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.353
+    },
+    "updateVrHands": {
+     "incl": 0.027,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.353
+    },
+    "hudText": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.353
+    }
+   },
+   "label": "手上拿火球",
+   "thr": 1,
+   "sec": 4.99,
+   "detHz": 21.25,
+   "state": {
+    "det": 536,
+    "t": 36487.299999952316,
+    "msW": 49.53341859439547,
+    "msR": 44.903726469339965,
+    "rt": 51.16523235409916,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 1,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 0,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 137,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 2.218,
+    "layout": 0,
+    "style": 0,
+    "task": 2.719,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 28.8
+   },
+   "proc": {
+    "browser": 1.4,
+    "renderer": 38.2,
+    "GPU": 75.6,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.7,
+    "video_capture.mojom.VideoCaptureService": 11.3
+   }
+  },
+  {
+   "n": 302,
+   "total": {
+    "mean": 12.254,
+    "med": 11.9,
+    "p95": 20.7,
+    "max": 34.4
+   },
+   "period": {
+    "mean": 17.728,
+    "med": 17,
+    "p95": 24.9,
+    "max": 40.6
+   },
+   "fps": 56.407,
+   "over20": 72,
+   "over34": 1,
+   "gpuN": 301,
+   "gpuTotal": {
+    "mean": 3.145,
+    "med": 2.006,
+    "p95": 8.228
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.877,
+     "med": 1.701,
+     "p95": 8.007
+    },
+    "render:main": {
+     "mean": 0.268,
+     "med": 0.282,
+     "p95": 0.346
+    }
+   },
+   "calls": 53,
+   "tris": 41859,
+   "allocMBps": 4.57,
+   "heapMB": 127.673,
+   "ib": {
+    "n": 98,
+    "sync": 3.492,
+    "done": 3.74,
+    "doneP95": 5.9
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.071,
+     "self": 0.071,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.9,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.211,
+     "self": 0.064,
+     "inclMed": 0,
+     "inclP95": 0.8,
+     "max": 4.5,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.6,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.029,
+     "self": 0.029,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.24,
+     "self": 0.194,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 2.9,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.076,
+     "self": 0.076,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.8,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.661,
+     "self": 0.661,
+     "inclMed": 0.4,
+     "inclP95": 2.2,
+     "max": 3.4,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.062,
+     "self": 0.062,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 1,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.5,
+     "calls": 8
+    },
+    "trail": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "tickLits": {
+     "incl": 0.107,
+     "self": 0.107,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 2,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.124,
+     "self": 0.014,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 2,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.109,
+     "self": 0.109,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 1,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 1.25,
+     "self": 0.265,
+     "inclMed": 1,
+     "inclP95": 3,
+     "max": 5.5,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.7,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "monHudTick": {
+     "incl": 0.134,
+     "self": 0.134,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 0.7,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.243,
+     "self": 0.096,
+     "inclMed": 0.2,
+     "inclP95": 0.6,
+     "max": 1,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.122,
+     "self": 0.122,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 1.3,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 5.187,
+     "self": 5.179,
+     "inclMed": 4.9,
+     "inclP95": 8.8,
+     "max": 11.9,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.034,
+     "self": 0.034,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 2.552,
+     "self": 2.51,
+     "inclMed": 2.5,
+     "inclP95": 4.4,
+     "max": 9.5,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 1.152,
+     "self": 1.152,
+     "inclMed": 0,
+     "inclP95": 4.6,
+     "max": 10,
+     "calls": 0.325
+    },
+    "handsFromResult": {
+     "incl": 0.113,
+     "self": 0.113,
+     "inclMed": 0,
+     "inclP95": 0.5,
+     "max": 4.1,
+     "calls": 0.325
+    },
+    "assignSlots": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.5,
+     "calls": 0.325
+    },
+    "promotePair": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.325
+    },
+    "smoothHands": {
+     "incl": 0.137,
+     "self": 0.137,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.6,
+     "calls": 0.325
+    },
+    "debounceHands": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.5,
+     "calls": 0.325
+    },
+    "classify": {
+     "incl": 0.396,
+     "self": 0.396,
+     "inclMed": 0,
+     "inclP95": 1.7,
+     "max": 3.3,
+     "calls": 0.325
+    },
+    "tickState": {
+     "incl": 0.641,
+     "self": 0.245,
+     "inclMed": 0,
+     "inclP95": 2.7,
+     "max": 4.5,
+     "calls": 0.325
+    },
+    "tickStance": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.5,
+     "calls": 0.325
+    },
+    "tickDuo": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.9,
+     "calls": 0.325
+    },
+    "tickEnch": {
+     "incl": 0.01,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.6,
+     "calls": 0.325
+    },
+    "tickFire": {
+     "incl": 0.112,
+     "self": 0.08,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.2,
+     "calls": 0.325
+    },
+    "updateDots": {
+     "incl": 0.136,
+     "self": 0.136,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.4,
+     "calls": 0.325
+    },
+    "updateOcc": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.325
+    },
+    "updatePatch": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.325
+    },
+    "vrhPose": {
+     "incl": 0.076,
+     "self": 0.076,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 1.2,
+     "calls": 0.325
+    },
+    "updateVrHands": {
+     "incl": 0.161,
+     "self": 0.085,
+     "inclMed": 0,
+     "inclP95": 0.8,
+     "max": 2.9,
+     "calls": 0.325
+    },
+    "hudText": {
+     "incl": 0.092,
+     "self": 0.092,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 1.2,
+     "calls": 0.325
+    }
+   },
+   "label": "手上拿火球",
+   "thr": 4,
+   "sec": 5.33,
+   "detHz": 18.37,
+   "state": {
+    "det": 648,
+    "t": 42673.700000047684,
+    "msW": 47.633672931165464,
+    "msR": 44.07810381334891,
+    "rt": 54.88657629511666,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 1,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 0,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 137,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 13.7,
+    "layout": 0,
+    "style": 0,
+    "task": 15.596,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 31
+   },
+   "proc": {
+    "browser": 1.1,
+    "renderer": 130.6,
+    "GPU": 59.1,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.5,
+    "video_capture.mojom.VideoCaptureService": 9.5
+   }
+  },
+  {
+   "n": 301,
+   "total": {
+    "mean": 1.663,
+    "med": 1.6,
+    "p95": 2.7,
+    "max": 3.5
+   },
+   "period": {
+    "mean": 16.665,
+    "med": 16.6,
+    "p95": 17.8,
+    "max": 18.4
+   },
+   "fps": 60.006,
+   "over20": 0,
+   "over34": 0,
+   "gpuN": 301,
+   "gpuTotal": {
+    "mean": 3.873,
+    "med": 2.736,
+    "p95": 9.096
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 3.507,
+     "med": 2.336,
+     "p95": 8.753
+    },
+    "render:main": {
+     "mean": 0.366,
+     "med": 0.362,
+     "p95": 0.502
+    }
+   },
+   "calls": 67,
+   "tris": 42523,
+   "allocMBps": 6.642,
+   "heapMB": 127.524,
+   "ib": {
+    "n": 86,
+    "sync": 0.601,
+    "done": 0.664,
+    "doneP95": 1
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.014,
+     "self": 0.014,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.028,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.6,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.039,
+     "self": 0.035,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.082,
+     "self": 0.082,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.4,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.028,
+     "self": 0.028,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.07,
+     "self": 0.033,
+     "inclMed": 0.1,
+     "inclP95": 0.2,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 0.255,
+     "self": 0.092,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 0.8,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "monHudTick": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.037,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.017,
+     "self": 0.017,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 0.652,
+     "self": 0.651,
+     "inclMed": 0.6,
+     "inclP95": 1,
+     "max": 1.4,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 0.345,
+     "self": 0.341,
+     "inclMed": 0.3,
+     "inclP95": 0.6,
+     "max": 1,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 0.174,
+     "self": 0.174,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.2,
+     "calls": 0.286
+    },
+    "fxLit": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.09
+    },
+    "boom": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 1.6,
+     "calls": 0.056
+    },
+    "handsFromResult": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.282
+    },
+    "assignSlots": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "promotePair": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "smoothHands": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.282
+    },
+    "debounceHands": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "classify": {
+     "incl": 0.038,
+     "self": 0.038,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 0.282
+    },
+    "tickState": {
+     "incl": 0.069,
+     "self": 0.032,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.6,
+     "calls": 0.282
+    },
+    "tickStance": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "tickDuo": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "tickEnch": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "tickFire": {
+     "incl": 0.013,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.282
+    },
+    "updateDots": {
+     "incl": 0.014,
+     "self": 0.014,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.282
+    },
+    "updateOcc": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 0.282
+    },
+    "updatePatch": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "vrhPose": {
+     "incl": 0.01,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "updateVrHands": {
+     "incl": 0.016,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.282
+    },
+    "hudText": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.282
+    },
+    "trail": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2.754
+    }
+   },
+   "label": "飛行的球＋爆炸",
+   "thr": 1,
+   "sec": 5.02,
+   "detHz": 17.15,
+   "state": {
+    "det": 758,
+    "t": 49086,
+    "msW": 48.35870724296221,
+    "msR": 44.27230155821019,
+    "rt": 49.20826892134518,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 3,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 4,
+    "mon": 0,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 142,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 1.888,
+    "layout": 0,
+    "style": 0.067,
+    "task": 2.507,
+    "layoutCount": 0,
+    "styleCount": 0.93,
+    "nodes": 1546,
+    "heapMB": 30.4
+   },
+   "proc": {
+    "browser": 1.6,
+    "renderer": 30.9,
+    "GPU": 55.3,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.5,
+    "video_capture.mojom.VideoCaptureService": 9.1
+   }
+  },
+  {
+   "n": 302,
+   "total": {
+    "mean": 13.985,
+    "med": 12.7,
+    "p95": 24.6,
+    "max": 29.7
+   },
+   "period": {
+    "mean": 20.076,
+    "med": 18.8,
+    "p95": 32.5,
+    "max": 38.4
+   },
+   "fps": 49.81,
+   "over20": 126,
+   "over34": 10,
+   "gpuN": 302,
+   "gpuTotal": {
+    "mean": 3.937,
+    "med": 2.585,
+    "p95": 9.145
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 3.585,
+     "med": 2.136,
+     "p95": 8.757
+    },
+    "render:main": {
+     "mean": 0.352,
+     "med": 0.304,
+     "p95": 0.449
+    }
+   },
+   "calls": 66,
+   "tris": 42479,
+   "allocMBps": 5.288,
+   "heapMB": 132.957,
+   "ib": {
+    "n": 95,
+    "sync": 3.861,
+    "done": 3.942,
+    "doneP95": 6.3
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.085,
+     "self": 0.085,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.6,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.01,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.5,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.205,
+     "self": 0.077,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 2.1,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.5,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.227,
+     "self": 0.208,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 2.4,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.064,
+     "self": 0.064,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.624,
+     "self": 0.624,
+     "inclMed": 0.3,
+     "inclP95": 2,
+     "max": 3.2,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.8,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.237,
+     "self": 0.237,
+     "inclMed": 0.2,
+     "inclP95": 0.6,
+     "max": 1.9,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.089,
+     "self": 0.089,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.9,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.523,
+     "self": 0.197,
+     "inclMed": 0.4,
+     "inclP95": 1.1,
+     "max": 2.1,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "trail": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 2.457
+    },
+    "animFire": {
+     "incl": 1.861,
+     "self": 0.586,
+     "inclMed": 1.5,
+     "inclP95": 4.1,
+     "max": 6.3,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "monHudTick": {
+     "incl": 0.133,
+     "self": 0.133,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 1.8,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.233,
+     "self": 0.09,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 2,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.108,
+     "self": 0.108,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 1.4,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.5,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 5.798,
+     "self": 5.791,
+     "inclMed": 5.7,
+     "inclP95": 9.8,
+     "max": 16.6,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.027,
+     "self": 0.027,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 3.197,
+     "self": 3.161,
+     "inclMed": 3,
+     "inclP95": 6.1,
+     "max": 9.2,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 1.234,
+     "self": 1.234,
+     "inclMed": 0,
+     "inclP95": 5,
+     "max": 9.3,
+     "calls": 0.318
+    },
+    "handsFromResult": {
+     "incl": 0.099,
+     "self": 0.099,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 1.5,
+     "calls": 0.318
+    },
+    "assignSlots": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 0.318
+    },
+    "promotePair": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 0.318
+    },
+    "smoothHands": {
+     "incl": 0.129,
+     "self": 0.129,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 2.5,
+     "calls": 0.318
+    },
+    "debounceHands": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 0.318
+    },
+    "classify": {
+     "incl": 0.411,
+     "self": 0.411,
+     "inclMed": 0,
+     "inclP95": 1.9,
+     "max": 3.3,
+     "calls": 0.318
+    },
+    "tickState": {
+     "incl": 0.662,
+     "self": 0.251,
+     "inclMed": 0,
+     "inclP95": 3.2,
+     "max": 4.7,
+     "calls": 0.318
+    },
+    "tickStance": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 1,
+     "calls": 0.318
+    },
+    "tickDuo": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.7,
+     "calls": 0.318
+    },
+    "tickEnch": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 0.318
+    },
+    "tickFire": {
+     "incl": 0.122,
+     "self": 0.078,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.4,
+     "calls": 0.318
+    },
+    "updateDots": {
+     "incl": 0.147,
+     "self": 0.147,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.2,
+     "calls": 0.318
+    },
+    "updateOcc": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.318
+    },
+    "updatePatch": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.8,
+     "calls": 0.318
+    },
+    "vrhPose": {
+     "incl": 0.083,
+     "self": 0.083,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 1.3,
+     "calls": 0.318
+    },
+    "updateVrHands": {
+     "incl": 0.171,
+     "self": 0.088,
+     "inclMed": 0,
+     "inclP95": 0.8,
+     "max": 2.1,
+     "calls": 0.318
+    },
+    "hudText": {
+     "incl": 0.026,
+     "self": 0.026,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 0.318
+    },
+    "fxLit": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.8,
+     "calls": 0.096
+    },
+    "boom": {
+     "incl": 0.127,
+     "self": 0.117,
+     "inclMed": 0,
+     "inclP95": 1.3,
+     "max": 3.9,
+     "calls": 0.063
+    }
+   },
+   "label": "飛行的球＋爆炸",
+   "thr": 4,
+   "sec": 6.05,
+   "detHz": 15.71,
+   "state": {
+    "det": 866,
+    "t": 55993,
+    "msW": 48.82524371426514,
+    "msR": 44.80837142505122,
+    "rt": 65.83863289994412,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 3,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 2,
+    "mon": 0,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 142,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 15.572,
+    "layout": 0,
+    "style": 0.396,
+    "task": 18.966,
+    "layoutCount": 0,
+    "styleCount": 0.96,
+    "nodes": 1546,
+    "heapMB": 35.8
+   },
+   "proc": {
+    "browser": 1.5,
+    "renderer": 131.6,
+    "GPU": 55.9,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 9.6
+   }
+  },
+  {
+   "n": 306,
+   "total": {
+    "mean": 2.282,
+    "med": 2.2,
+    "p95": 3.8,
+    "max": 5.9
+   },
+   "period": {
+    "mean": 16.663,
+    "med": 16.7,
+    "p95": 17.9,
+    "max": 19.1
+   },
+   "fps": 60.012,
+   "over20": 0,
+   "over34": 0,
+   "gpuN": 306,
+   "gpuTotal": {
+    "mean": 2.591,
+    "med": 1.012,
+    "p95": 9.749
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.524,
+     "med": 0.953,
+     "p95": 9.679
+    },
+    "render:main": {
+     "mean": 0.067,
+     "med": 0.063,
+     "p95": 0.096
+    }
+   },
+   "calls": 85,
+   "tris": 43901,
+   "allocMBps": 6.483,
+   "heapMB": 139.857,
+   "ib": {
+    "n": 112,
+    "sync": 0.753,
+    "done": 0.804,
+    "doneP95": 1.3
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.046,
+     "self": 0.014,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.9,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.047,
+     "self": 0.043,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.5,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.101,
+     "self": 0.101,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.7,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.01,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 0.15,
+     "self": 0.032,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 0.8,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrMon": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 5
+    },
+    "monBarTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 5
+    },
+    "monHudTick": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.182,
+     "self": 0.143,
+     "inclMed": 0.2,
+     "inclP95": 0.3,
+     "max": 0.7,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 1.138,
+     "self": 1.137,
+     "inclMed": 1.1,
+     "inclP95": 1.9,
+     "max": 2.9,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 0.286,
+     "self": 0.283,
+     "inclMed": 0.3,
+     "inclP95": 0.5,
+     "max": 1,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 0.277,
+     "self": 0.277,
+     "inclMed": 0,
+     "inclP95": 1,
+     "max": 1.4,
+     "calls": 0.366
+    },
+    "handsFromResult": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.366
+    },
+    "assignSlots": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "promotePair": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "smoothHands": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.366
+    },
+    "debounceHands": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "classify": {
+     "incl": 0.062,
+     "self": 0.062,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.4,
+     "calls": 0.366
+    },
+    "tickState": {
+     "incl": 0.105,
+     "self": 0.042,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 0.6,
+     "calls": 0.366
+    },
+    "tickStance": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "tickDuo": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "tickEnch": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "tickFire": {
+     "incl": 0.023,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 1.2,
+     "calls": 0.366
+    },
+    "updateDots": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.366
+    },
+    "updateOcc": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 0.366
+    },
+    "updatePatch": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    },
+    "vrhPose": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.366
+    },
+    "updateVrHands": {
+     "incl": 0.03,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.366
+    },
+    "hudText": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.366
+    }
+   },
+   "label": "5 隻怪、沒有拿球",
+   "thr": 1,
+   "sec": 5.09,
+   "detHz": 21.98,
+   "state": {
+    "det": 1076,
+    "t": 66033.79999995232,
+    "msW": 47.50079092415921,
+    "msR": 43.584675040395794,
+    "rt": 49.09903110820873,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 5,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 175,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 2.629,
+    "layout": 0,
+    "style": 0,
+    "task": 3.043,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 42.7
+   },
+   "proc": {
+    "browser": 1.3,
+    "renderer": 36.2,
+    "GPU": 76.7,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.7,
+    "video_capture.mojom.VideoCaptureService": 10.8
+   }
+  },
+  {
+   "n": 307,
+   "total": {
+    "mean": 17.244,
+    "med": 16.5,
+    "p95": 25.9,
+    "max": 44.5
+   },
+   "period": {
+    "mean": 21.729,
+    "med": 21.6,
+    "p95": 30,
+    "max": 50.8
+   },
+   "fps": 46.021,
+   "over20": 189,
+   "over34": 1,
+   "gpuN": 307,
+   "gpuTotal": {
+    "mean": 2.924,
+    "med": 1.225,
+    "p95": 8.185
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.846,
+     "med": 1.145,
+     "p95": 8.113
+    },
+    "render:main": {
+     "mean": 0.078,
+     "med": 0.075,
+     "p95": 0.108
+    }
+   },
+   "calls": 85,
+   "tris": 43901,
+   "allocMBps": 5.066,
+   "heapMB": 133.373,
+   "ib": {
+    "n": 124,
+    "sync": 3.906,
+    "done": 4.128,
+    "doneP95": 5.8
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.091,
+     "self": 0.091,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.7,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 1
+    },
+    "handsFromResult": {
+     "incl": 0.127,
+     "self": 0.127,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1,
+     "calls": 0.407
+    },
+    "assignSlots": {
+     "incl": 0.025,
+     "self": 0.025,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 0.407
+    },
+    "promotePair": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.407
+    },
+    "detectPhone": {
+     "incl": 0.255,
+     "self": 0.08,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 5.7,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 1
+    },
+    "smoothHands": {
+     "incl": 0.173,
+     "self": 0.173,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.1,
+     "calls": 0.407
+    },
+    "debounceHands": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.7,
+     "calls": 0.407
+    },
+    "classify": {
+     "incl": 0.588,
+     "self": 0.588,
+     "inclMed": 0,
+     "inclP95": 2.3,
+     "max": 3.4,
+     "calls": 0.407
+    },
+    "tickState": {
+     "incl": 0.962,
+     "self": 0.374,
+     "inclMed": 0,
+     "inclP95": 3.4,
+     "max": 4.8,
+     "calls": 0.407
+    },
+    "tickStance": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.407
+    },
+    "tickDuo": {
+     "incl": 0.024,
+     "self": 0.024,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 0.407
+    },
+    "tickEnch": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.407
+    },
+    "tickFire": {
+     "incl": 0.178,
+     "self": 0.129,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.7,
+     "calls": 0.407
+    },
+    "updateDots": {
+     "incl": 0.221,
+     "self": 0.221,
+     "inclMed": 0,
+     "inclP95": 0.8,
+     "max": 1.9,
+     "calls": 0.407
+    },
+    "updateOcc": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.407
+    },
+    "updatePatch": {
+     "incl": 0.017,
+     "self": 0.017,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.407
+    },
+    "vrhPose": {
+     "incl": 0.122,
+     "self": 0.122,
+     "inclMed": 0,
+     "inclP95": 0.5,
+     "max": 1,
+     "calls": 0.407
+    },
+    "updateVrHands": {
+     "incl": 0.234,
+     "self": 0.112,
+     "inclMed": 0,
+     "inclP95": 0.8,
+     "max": 1.5,
+     "calls": 0.407
+    },
+    "hudText": {
+     "incl": 0.022,
+     "self": 0.022,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.407
+    },
+    "gyroTick": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.4,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.241,
+     "self": 0.22,
+     "inclMed": 0.2,
+     "inclP95": 0.6,
+     "max": 1.1,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.096,
+     "self": 0.096,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.8,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.025,
+     "self": 0.025,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.777,
+     "self": 0.777,
+     "inclMed": 0.4,
+     "inclP95": 2.4,
+     "max": 4.3,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.043,
+     "self": 0.043,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.064,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.6,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 1.053,
+     "self": 0.175,
+     "inclMed": 0.7,
+     "inclP95": 2.6,
+     "max": 4.5,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "vrMon": {
+     "incl": 0.235,
+     "self": 0.235,
+     "inclMed": 0.1,
+     "inclP95": 0.5,
+     "max": 20.9,
+     "calls": 5
+    },
+    "monBarTick": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 5
+    },
+    "monHudTick": {
+     "incl": 0.152,
+     "self": 0.152,
+     "inclMed": 0.2,
+     "inclP95": 0.4,
+     "max": 0.7,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 1.276,
+     "self": 0.864,
+     "inclMed": 1.2,
+     "inclP95": 2,
+     "max": 24.3,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.108,
+     "self": 0.108,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.8,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 9.104,
+     "self": 9.096,
+     "inclMed": 8.9,
+     "inclP95": 13.2,
+     "max": 19.3,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.029,
+     "self": 0.029,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 2.103,
+     "self": 2.065,
+     "inclMed": 2,
+     "inclP95": 3.5,
+     "max": 6.5,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 1.591,
+     "self": 1.591,
+     "inclMed": 0,
+     "inclP95": 4.8,
+     "max": 8.4,
+     "calls": 0.404
+    }
+   },
+   "label": "5 隻怪、沒有拿球",
+   "thr": 4,
+   "sec": 6.66,
+   "detHz": 18.61,
+   "state": {
+    "det": 1216,
+    "t": 73566.20000004768,
+    "msW": 37.522872680617226,
+    "msR": 35.657698364845864,
+    "rt": 50.07151832007833,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 5,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 175,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 19.186,
+    "layout": 0,
+    "style": 0,
+    "task": 21.46,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 36.2
+   },
+   "proc": {
+    "browser": 1.2,
+    "renderer": 135.5,
+    "GPU": 66.2,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 10.4
+   }
+  },
+  {
+   "n": 300,
+   "total": {
+    "mean": 2.133,
+    "med": 2,
+    "p95": 3.4,
+    "max": 5.1
+   },
+   "period": {
+    "mean": 16.665,
+    "med": 16.7,
+    "p95": 17.6,
+    "max": 18.4
+   },
+   "fps": 60.007,
+   "over20": 0,
+   "over34": 0,
+   "gpuN": 300,
+   "gpuTotal": {
+    "mean": 3.095,
+    "med": 1.706,
+    "p95": 8.958
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.84,
+     "med": 1.436,
+     "p95": 8.705
+    },
+    "render:main": {
+     "mean": 0.255,
+     "med": 0.253,
+     "p95": 0.302
+    }
+   },
+   "calls": 93,
+   "tris": 44095,
+   "allocMBps": 6.922,
+   "heapMB": 140.928,
+   "ib": {
+    "n": 107,
+    "sync": 0.679,
+    "done": 0.707,
+    "doneP95": 1.1
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.039,
+     "self": 0.014,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 1,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.037,
+     "self": 0.033,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.6,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.087,
+     "self": 0.087,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.6,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.007,
+     "self": 0.007,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "trail": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickLits": {
+     "incl": 0.01,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.014,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 0.188,
+     "self": 0.056,
+     "inclMed": 0.2,
+     "inclP95": 0.4,
+     "max": 1,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrMon": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 5
+    },
+    "monBarTick": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 5
+    },
+    "monBurnTick": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.217
+    },
+    "monHudTick": {
+     "incl": 0.022,
+     "self": 0.022,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.174,
+     "self": 0.118,
+     "inclMed": 0.2,
+     "inclP95": 0.3,
+     "max": 0.5,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.017,
+     "self": 0.017,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 0.981,
+     "self": 0.98,
+     "inclMed": 0.9,
+     "inclP95": 1.5,
+     "max": 2.3,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 0.33,
+     "self": 0.326,
+     "inclMed": 0.3,
+     "inclP95": 0.6,
+     "max": 1.4,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 0.244,
+     "self": 0.244,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 1.3,
+     "calls": 0.357
+    },
+    "handsFromResult": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.357
+    },
+    "assignSlots": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "promotePair": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "smoothHands": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.357
+    },
+    "debounceHands": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "classify": {
+     "incl": 0.057,
+     "self": 0.057,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.357
+    },
+    "tickState": {
+     "incl": 0.091,
+     "self": 0.034,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 0.6,
+     "calls": 0.357
+    },
+    "tickStance": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "tickDuo": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "tickEnch": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "tickFire": {
+     "incl": 0.019,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.357
+    },
+    "updateDots": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.357
+    },
+    "updateOcc": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 0.357
+    },
+    "updatePatch": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "vrhPose": {
+     "incl": 0.014,
+     "self": 0.014,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 0.357
+    },
+    "updateVrHands": {
+     "incl": 0.024,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.357
+    },
+    "hudText": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.357
+    },
+    "emit": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 0.017
+    }
+   },
+   "label": "5 隻怪＋手上拿火球",
+   "thr": 1,
+   "sec": 5,
+   "detHz": 21.4,
+   "state": {
+    "det": 1374,
+    "t": 80982.39999985695,
+    "msW": 44.453639197581424,
+    "msR": 41.49156179666745,
+    "rt": 45.4475624945578,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 1,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 5,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 176,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 2.434,
+    "layout": 0,
+    "style": 0,
+    "task": 2.825,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 43.7
+   },
+   "proc": {
+    "browser": 1.2,
+    "renderer": 33.6,
+    "GPU": 69.4,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 10
+   }
+  },
+  {
+   "n": 304,
+   "total": {
+    "mean": 18.896,
+    "med": 18.6,
+    "p95": 27.1,
+    "max": 34.5
+   },
+   "period": {
+    "mean": 23.615,
+    "med": 23.1,
+    "p95": 32.5,
+    "max": 41.6
+   },
+   "fps": 42.346,
+   "over20": 240,
+   "over34": 11,
+   "gpuN": 304,
+   "gpuTotal": {
+    "mean": 3.125,
+    "med": 1.389,
+    "p95": 8.539
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.932,
+     "med": 1.157,
+     "p95": 8.289
+    },
+    "render:main": {
+     "mean": 0.193,
+     "med": 0.191,
+     "p95": 0.251
+    }
+   },
+   "calls": 93,
+   "tris": 44095,
+   "allocMBps": 5.117,
+   "heapMB": 155.388,
+   "ib": {
+    "n": 135,
+    "sync": 3.787,
+    "done": 4.305,
+    "doneP95": 6.3
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.091,
+     "self": 0.091,
+     "inclMed": 0.1,
+     "inclP95": 0.2,
+     "max": 0.7,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.339,
+     "self": 0.104,
+     "inclMed": 0,
+     "inclP95": 1.2,
+     "max": 5.4,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.4,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.246,
+     "self": 0.222,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 0.9,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.081,
+     "self": 0.081,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.6,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.765,
+     "self": 0.765,
+     "inclMed": 0.4,
+     "inclP95": 2.3,
+     "max": 3.2,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.074,
+     "self": 0.074,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.5,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.028,
+     "self": 0.028,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.8,
+     "calls": 8
+    },
+    "trail": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "tickLits": {
+     "incl": 0.121,
+     "self": 0.121,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.9,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.141,
+     "self": 0.017,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 1.4,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.116,
+     "self": 0.116,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.9,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 1.429,
+     "self": 0.286,
+     "inclMed": 1.1,
+     "inclP95": 3,
+     "max": 4.6,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.4,
+     "calls": 1
+    },
+    "vrMon": {
+     "incl": 0.16,
+     "self": 0.16,
+     "inclMed": 0.1,
+     "inclP95": 0.5,
+     "max": 0.9,
+     "calls": 5
+    },
+    "monBarTick": {
+     "incl": 0.033,
+     "self": 0.033,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 5
+    },
+    "monHudTick": {
+     "incl": 0.155,
+     "self": 0.155,
+     "inclMed": 0.2,
+     "inclP95": 0.4,
+     "max": 1,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 1.153,
+     "self": 0.794,
+     "inclMed": 1.1,
+     "inclP95": 1.9,
+     "max": 2.9,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.112,
+     "self": 0.112,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.8,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.024,
+     "self": 0.024,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 9.337,
+     "self": 9.322,
+     "inclMed": 9,
+     "inclP95": 13.3,
+     "max": 18.4,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.034,
+     "self": 0.034,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 2.853,
+     "self": 2.809,
+     "inclMed": 2.7,
+     "inclP95": 4.5,
+     "max": 6.5,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 1.712,
+     "self": 1.712,
+     "inclMed": 0,
+     "inclP95": 5,
+     "max": 6.7,
+     "calls": 0.447
+    },
+    "handsFromResult": {
+     "incl": 0.156,
+     "self": 0.156,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.8,
+     "calls": 0.447
+    },
+    "assignSlots": {
+     "incl": 0.039,
+     "self": 0.039,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 0.447
+    },
+    "promotePair": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.5,
+     "calls": 0.447
+    },
+    "smoothHands": {
+     "incl": 0.197,
+     "self": 0.197,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.8,
+     "calls": 0.447
+    },
+    "debounceHands": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 0.447
+    },
+    "classify": {
+     "incl": 0.664,
+     "self": 0.664,
+     "inclMed": 0,
+     "inclP95": 2.2,
+     "max": 4.7,
+     "calls": 0.447
+    },
+    "tickState": {
+     "incl": 1.098,
+     "self": 0.434,
+     "inclMed": 0,
+     "inclP95": 3.3,
+     "max": 6.9,
+     "calls": 0.447
+    },
+    "tickStance": {
+     "incl": 0.013,
+     "self": 0.013,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 1,
+     "calls": 0.447
+    },
+    "tickDuo": {
+     "incl": 0.024,
+     "self": 0.024,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.447
+    },
+    "tickEnch": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.5,
+     "calls": 0.447
+    },
+    "tickFire": {
+     "incl": 0.241,
+     "self": 0.189,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 1.9,
+     "calls": 0.447
+    },
+    "updateDots": {
+     "incl": 0.232,
+     "self": 0.232,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 1.8,
+     "calls": 0.447
+    },
+    "updateOcc": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.447
+    },
+    "updatePatch": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.447
+    },
+    "vrhPose": {
+     "incl": 0.136,
+     "self": 0.136,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 0.9,
+     "calls": 0.447
+    },
+    "updateVrHands": {
+     "incl": 0.276,
+     "self": 0.14,
+     "inclMed": 0,
+     "inclP95": 0.9,
+     "max": 1.9,
+     "calls": 0.447
+    },
+    "hudText": {
+     "incl": 0.128,
+     "self": 0.128,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 1.2,
+     "calls": 0.447
+    }
+   },
+   "label": "5 隻怪＋手上拿火球",
+   "thr": 4,
+   "sec": 7.17,
+   "detHz": 18.84,
+   "state": {
+    "det": 1523,
+    "t": 89004.5,
+    "msW": 44.71921724696536,
+    "msR": 39.20673339797756,
+    "rt": 60.52357565354577,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 1,
+    "shots": 0,
+    "lfx": 0,
+    "parts": 0,
+    "fx3d": 0,
+    "mon": 5,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 176,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 20.968,
+    "layout": 0,
+    "style": 0,
+    "task": 23.333,
+    "layoutCount": 0,
+    "styleCount": 0,
+    "nodes": 1546,
+    "heapMB": 58.2
+   },
+   "proc": {
+    "browser": 1.2,
+    "renderer": 134.9,
+    "GPU": 66.9,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 10.6
+   }
+  },
+  {
+   "n": 300,
+   "total": {
+    "mean": 2.411,
+    "med": 2.2,
+    "p95": 4,
+    "max": 6.3
+   },
+   "period": {
+    "mean": 16.664,
+    "med": 16.6,
+    "p95": 18,
+    "max": 18.5
+   },
+   "fps": 60.01,
+   "over20": 0,
+   "over34": 0,
+   "gpuN": 299,
+   "gpuTotal": {
+    "mean": 2.963,
+    "med": 1.642,
+    "p95": 8.501
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 2.742,
+     "med": 1.414,
+     "p95": 8.32
+    },
+    "render:main": {
+     "mean": 0.221,
+     "med": 0.214,
+     "p95": 0.309
+    }
+   },
+   "calls": 124,
+   "tris": 44875,
+   "allocMBps": 9.12,
+   "heapMB": 148.14,
+   "ib": {
+    "n": 109,
+    "sync": 0.614,
+    "done": 0.662,
+    "doneP95": 0.8
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "detectPhone": {
+     "incl": 0.034,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.6,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "gyroTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.04,
+     "self": 0.036,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.086,
+     "self": 0.086,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.9,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.026,
+     "self": 0.026,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.079,
+     "self": 0.034,
+     "inclMed": 0.1,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 0.307,
+     "self": 0.125,
+     "inclMed": 0.3,
+     "inclP95": 0.6,
+     "max": 2.1,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "vrMon": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 5
+    },
+    "monBarTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 5
+    },
+    "monHudTick": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 0.18,
+     "self": 0.133,
+     "inclMed": 0.2,
+     "inclP95": 0.3,
+     "max": 1.2,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 1.048,
+     "self": 1.046,
+     "inclMed": 1,
+     "inclP95": 1.6,
+     "max": 2.5,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 0.435,
+     "self": 0.431,
+     "inclMed": 0.4,
+     "inclP95": 0.8,
+     "max": 1.4,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 0.227,
+     "self": 0.227,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 0.9,
+     "calls": 0.367
+    },
+    "fxLit": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.097
+    },
+    "boom": {
+     "incl": 0.019,
+     "self": 0.017,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.8,
+     "calls": 0.063
+    },
+    "handsFromResult": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "assignSlots": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "promotePair": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "smoothHands": {
+     "incl": 0.018,
+     "self": 0.018,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.367
+    },
+    "debounceHands": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "classify": {
+     "incl": 0.055,
+     "self": 0.055,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.5,
+     "calls": 0.367
+    },
+    "tickState": {
+     "incl": 0.093,
+     "self": 0.038,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 0.8,
+     "calls": 0.367
+    },
+    "tickStance": {
+     "incl": 0.001,
+     "self": 0.001,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "tickDuo": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "tickEnch": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "tickFire": {
+     "incl": 0.016,
+     "self": 0.011,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.367
+    },
+    "updateDots": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.367
+    },
+    "updateOcc": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 0.367
+    },
+    "updatePatch": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "vrhPose": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.367
+    },
+    "updateVrHands": {
+     "incl": 0.025,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.2,
+     "calls": 0.367
+    },
+    "hudText": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 0.367
+    },
+    "trail": {
+     "incl": 0.003,
+     "self": 0.003,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.1,
+     "calls": 1.013
+    },
+    "monBurnTick": {
+     "incl": 0.012,
+     "self": 0.012,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.1,
+     "calls": 1.367
+    },
+    "emit": {
+     "incl": 0,
+     "self": 0,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0,
+     "calls": 0.127
+    }
+   },
+   "label": "5 隻怪＋飛行的球＋爆炸",
+   "thr": 1,
+   "sec": 5,
+   "detHz": 22,
+   "state": {
+    "det": 1651,
+    "t": 94970.79999995232,
+    "msW": 44.343463367269855,
+    "msR": 40.141511064973216,
+    "rt": 45.240646382005046,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 1,
+    "lfx": 0,
+    "parts": 5,
+    "fx3d": 4,
+    "mon": 5,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 176,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 2.696,
+    "layout": 0,
+    "style": 0.074,
+    "task": 3.324,
+    "layoutCount": 0,
+    "styleCount": 0.95,
+    "nodes": 1546,
+    "heapMB": 51
+   },
+   "proc": {
+    "browser": 1.7,
+    "renderer": 38.9,
+    "GPU": 70.5,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 9.9
+   }
+  },
+  {
+   "n": 301,
+   "total": {
+    "mean": 20.305,
+    "med": 19.9,
+    "p95": 28.7,
+    "max": 39.4
+   },
+   "period": {
+    "mean": 26.278,
+    "med": 26,
+    "p95": 36.9,
+    "max": 50.7
+   },
+   "fps": 38.055,
+   "over20": 264,
+   "over34": 24,
+   "gpuN": 301,
+   "gpuTotal": {
+    "mean": 3.942,
+    "med": 1.97,
+    "p95": 9.341
+   },
+   "gpu": {
+    "render:forest": {
+     "mean": 3.674,
+     "med": 1.677,
+     "p95": 8.978
+    },
+    "render:main": {
+     "mean": 0.268,
+     "med": 0.213,
+     "p95": 0.34
+    }
+   },
+   "calls": 122,
+   "tris": 44783,
+   "allocMBps": 5.46,
+   "heapMB": 146.481,
+   "ib": {
+    "n": 126,
+    "sync": 3.622,
+    "done": 3.736,
+    "doneP95": 5.2
+   },
+   "items": {
+    "pauseUi": {
+     "incl": 0.084,
+     "self": 0.084,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 1,
+     "calls": 1
+    },
+    "detPause": {
+     "incl": 0.008,
+     "self": 0.008,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "handsFromResult": {
+     "incl": 0.126,
+     "self": 0.126,
+     "inclMed": 0,
+     "inclP95": 0.5,
+     "max": 1.1,
+     "calls": 0.422
+    },
+    "assignSlots": {
+     "incl": 0.039,
+     "self": 0.039,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 0.422
+    },
+    "promotePair": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.422
+    },
+    "detectPhone": {
+     "incl": 0.268,
+     "self": 0.097,
+     "inclMed": 0.1,
+     "inclP95": 1,
+     "max": 1.7,
+     "calls": 1
+    },
+    "headTick": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "smoothHands": {
+     "incl": 0.151,
+     "self": 0.151,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.5,
+     "calls": 0.422
+    },
+    "debounceHands": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 0.422
+    },
+    "classify": {
+     "incl": 0.563,
+     "self": 0.563,
+     "inclMed": 0,
+     "inclP95": 1.9,
+     "max": 3.1,
+     "calls": 0.422
+    },
+    "tickState": {
+     "incl": 0.932,
+     "self": 0.369,
+     "inclMed": 0,
+     "inclP95": 2.9,
+     "max": 3.9,
+     "calls": 0.422
+    },
+    "tickStance": {
+     "incl": 0.01,
+     "self": 0.01,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 0.422
+    },
+    "tickDuo": {
+     "incl": 0.021,
+     "self": 0.021,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.3,
+     "calls": 0.422
+    },
+    "tickEnch": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 0.422
+    },
+    "tickFire": {
+     "incl": 0.159,
+     "self": 0.124,
+     "inclMed": 0,
+     "inclP95": 0.6,
+     "max": 1.3,
+     "calls": 0.422
+    },
+    "updateDots": {
+     "incl": 0.167,
+     "self": 0.167,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.1,
+     "calls": 0.422
+    },
+    "updateOcc": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 0.422
+    },
+    "updatePatch": {
+     "incl": 0.022,
+     "self": 0.022,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 0.422
+    },
+    "vrhPose": {
+     "incl": 0.108,
+     "self": 0.108,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 0.8,
+     "calls": 0.422
+    },
+    "updateVrHands": {
+     "incl": 0.197,
+     "self": 0.089,
+     "inclMed": 0,
+     "inclP95": 0.7,
+     "max": 1.4,
+     "calls": 0.422
+    },
+    "hudText": {
+     "incl": 0.026,
+     "self": 0.026,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.6,
+     "calls": 0.422
+    },
+    "gyroTick": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.4,
+     "calls": 1
+    },
+    "vrAreaTick": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "storyTick": {
+     "incl": 0.009,
+     "self": 0.009,
+     "inclMed": 0,
+     "inclP95": 0.1,
+     "max": 0.3,
+     "calls": 1
+    },
+    "vrTick": {
+     "incl": 0.249,
+     "self": 0.226,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 1.4,
+     "calls": 1
+    },
+    "updateHum": {
+     "incl": 0.074,
+     "self": 0.074,
+     "inclMed": 0,
+     "inclP95": 0.3,
+     "max": 1.3,
+     "calls": 1
+    },
+    "perfTick": {
+     "incl": 0.015,
+     "self": 0.015,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "bookTick": {
+     "incl": 0.774,
+     "self": 0.774,
+     "inclMed": 0.4,
+     "inclP95": 2.3,
+     "max": 3,
+     "calls": 1
+    },
+    "tetherRing": {
+     "incl": 0.019,
+     "self": 0.019,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 8
+    },
+    "satUpd": {
+     "incl": 0.016,
+     "self": 0.016,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 8
+    },
+    "tickLits": {
+     "incl": 0.199,
+     "self": 0.199,
+     "inclMed": 0.2,
+     "inclP95": 0.5,
+     "max": 1.4,
+     "calls": 1
+    },
+    "tickDomes": {
+     "incl": 0.118,
+     "self": 0.118,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 0.7,
+     "calls": 1
+    },
+    "tickFx3d": {
+     "incl": 0.479,
+     "self": 0.162,
+     "inclMed": 0.4,
+     "inclP95": 0.9,
+     "max": 1.8,
+     "calls": 1
+    },
+    "tickPalmSeals": {
+     "incl": 0.005,
+     "self": 0.005,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 1
+    },
+    "animFire": {
+     "incl": 1.951,
+     "self": 0.585,
+     "inclMed": 1.6,
+     "inclP95": 3.7,
+     "max": 5.3,
+     "calls": 1
+    },
+    "newbieTick": {
+     "incl": 0.002,
+     "self": 0.002,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.2,
+     "calls": 1
+    },
+    "tickMonP": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.5,
+     "calls": 1
+    },
+    "vrMon": {
+     "incl": 0.15,
+     "self": 0.15,
+     "inclMed": 0.1,
+     "inclP95": 0.5,
+     "max": 0.8,
+     "calls": 5
+    },
+    "monBarTick": {
+     "incl": 0.045,
+     "self": 0.045,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.8,
+     "calls": 5
+    },
+    "emit": {
+     "incl": 0.023,
+     "self": 0.023,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 4.6,
+     "calls": 0.262
+    },
+    "monBurnTick": {
+     "incl": 0.117,
+     "self": 0.095,
+     "inclMed": 0,
+     "inclP95": 0.4,
+     "max": 4.8,
+     "calls": 1.694
+    },
+    "monHudTick": {
+     "incl": 0.137,
+     "self": 0.137,
+     "inclMed": 0.1,
+     "inclP95": 0.4,
+     "max": 0.6,
+     "calls": 1
+    },
+    "tickMon": {
+     "incl": 1.252,
+     "self": 0.795,
+     "inclMed": 1.2,
+     "inclP95": 2.2,
+     "max": 6.8,
+     "calls": 1
+    },
+    "updateSwordVisual": {
+     "incl": 0.117,
+     "self": 0.117,
+     "inclMed": 0.1,
+     "inclP95": 0.3,
+     "max": 1,
+     "calls": 1
+    },
+    "fxWarmBg": {
+     "incl": 0.006,
+     "self": 0.006,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.5,
+     "calls": 1
+    },
+    "shadowMap.render": {
+     "incl": 0.02,
+     "self": 0.02,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 2
+    },
+    "render:forest": {
+     "incl": 9.615,
+     "self": 9.608,
+     "inclMed": 9.6,
+     "inclP95": 13.8,
+     "max": 18.3,
+     "calls": 1
+    },
+    "Skeleton.update": {
+     "incl": 0.028,
+     "self": 0.028,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 0.4,
+     "calls": 1
+    },
+    "render:main": {
+     "incl": 4.019,
+     "self": 3.978,
+     "inclMed": 3.9,
+     "inclP95": 6.3,
+     "max": 9.2,
+     "calls": 1
+    },
+    "wkSend": {
+     "incl": 1.544,
+     "self": 1.544,
+     "inclMed": 0,
+     "inclP95": 4.5,
+     "max": 8.1,
+     "calls": 0.419
+    },
+    "fxLit": {
+     "incl": 0.029,
+     "self": 0.029,
+     "inclMed": 0,
+     "inclP95": 0.2,
+     "max": 2.1,
+     "calls": 0.116
+    },
+    "boom": {
+     "incl": 0.17,
+     "self": 0.154,
+     "inclMed": 0,
+     "inclP95": 1.8,
+     "max": 4.8,
+     "calls": 0.076
+    },
+    "trail": {
+     "incl": 0.004,
+     "self": 0.004,
+     "inclMed": 0,
+     "inclP95": 0,
+     "max": 0.3,
+     "calls": 0.794
+    }
+   },
+   "label": "5 隻怪＋飛行的球＋爆炸",
+   "thr": 4,
+   "sec": 7.9,
+   "detHz": 16.07,
+   "state": {
+    "det": 1793,
+    "t": 103734.89999985695,
+    "msW": 52.30161364933996,
+    "msR": 45.54661986602369,
+    "rt": 69.39713948760989,
+    "hps": 64.57265547413355,
+    "wk": "on",
+    "why": "",
+    "hands": 1,
+    "ball": 0,
+    "shots": 1,
+    "lfx": 0,
+    "parts": 5,
+    "fx3d": 2,
+    "mon": 5,
+    "dpr": 1.5,
+    "FXQ": 0.75,
+    "cw": 589,
+    "ch": 1278,
+    "progs": 108,
+    "tex": 21,
+    "geo": 176,
+    "skip": 0
+   },
+   "cdp": {
+    "script": 22.212,
+    "layout": 0,
+    "style": 0.381,
+    "task": 25.98,
+    "layoutCount": 0,
+    "styleCount": 0.87,
+    "nodes": 1546,
+    "heapMB": 49.3
+   },
+   "proc": {
+    "browser": 1.5,
+    "renderer": 134.8,
+    "GPU": 60.9,
+    "network.mojom.NetworkService": 0,
+    "device.mojom.XRDeviceService": 0,
+    "audio.mojom.AudioService": 0.6,
+    "video_capture.mojom.VideoCaptureService": 10.3
+   }
+  }
+ ],
+ "inst": {
+  "info": "{\"tq\":true,\"gpu\":\"ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)\"}",
+  "ok": [
+   "pauseUi",
+   "detPause",
+   "detectPhone",
+   "headTick",
+   "debounceHands",
+   "smoothHands",
+   "tickState",
+   "tickFire",
+   "updateDots",
+   "updateOcc",
+   "updatePatch",
+   "updateVrHands",
+   "hudText",
+   "vrTick",
+   "updateHum",
+   "perfTick",
+   "animFire",
+   "tickMon",
+   "updateSwordVisual",
+   "fxWarmBg",
+   "camFit",
+   "camFitUndo",
+   "handsFromResult",
+   "assignSlots",
+   "promotePair",
+   "wkSend",
+   "gloveStep",
+   "roiPass",
+   "fitOrtho",
+   "hfFix",
+   "detSource",
+   "detShrink",
+   "classify",
+   "vrhPose",
+   "tickLits",
+   "tickFx3d",
+   "tickDomes",
+   "tickPalmSeals",
+   "tickEnch",
+   "tickDuo",
+   "tickStance",
+   "trail",
+   "emit",
+   "bookTick",
+   "shadowLights",
+   "vrMon",
+   "vrAreaTick",
+   "storyTick",
+   "gyroTick",
+   "tickMonP",
+   "monBarTick",
+   "monBurnTick",
+   "drawHud",
+   "fxLit",
+   "headPush",
+   "satUpd",
+   "tetherRing",
+   "boom",
+   "hudFollow",
+   "newbieTick",
+   "monHudTick",
+   "sbTick"
+  ],
+  "fail": [
+   "vrHudTick:none"
+  ]
+ },
+ "lock": "{\"dpr\":1.5,\"FXQ\":0.75,\"cw\":589,\"ch\":1278}",
+ "errs": []
+}
