@@ -53,8 +53,9 @@ async function runMenu(b) {
   await tap('#pauseBtn'); await p.waitForTimeout(500);
   const pz1 = await p.evaluate(() => window.__pause.get());
   ok('A 按暫停 → 暫停', pz1.on === true, { on: pz1.on, why: pz1.why });
-  await p.waitForTimeout(1500); await tap('#pauseGo'); await p.waitForTimeout(600);
-  ok('A 按繼續 → 恢復，模式還開著', (await p.evaluate(() => window.__pause.get())).on === false && (await sh()).on);
+  await p.waitForTimeout(1500); await p.evaluate(() => { window.__clk = []; const r = document.getElementById('pauseGo').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); __clk.push('pre:' + (e && (e.id || e.className)) + '@' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width)); for (const t of ['pointerdown', 'mousedown', 'mouseup', 'click']) addEventListener(t, ev => __clk.push(t + ':' + (ev.target.id || ev.target.className || ev.target.tagName) + '@' + Math.round(ev.clientX) + ',' + Math.round(ev.clientY) + (ev.defaultPrevented ? '!' : '')), true); }); await tap('#pauseGo'); await p.waitForFunction(() => !window.__pause.get().on, null, { timeout: 8000 }).catch(() => {});   // 只點一次；DGX 一格很慢，最多等 8 秒
+  const pz2 = await p.evaluate(() => window.__pause.get()), sh2 = await sh();
+  ok('A 按繼續 → 恢復，模式還開著', pz2.on === false && sh2.on, { blk: await p.evaluate(() => window.__uiBlock), vis: await p.evaluate(() => document.visibilityState + '/' + document.hasFocus()), clk: await p.evaluate(() => window.__clk), pz: pz2, share: sh2.on, box: await p.evaluate(() => { const r = document.getElementById('pauseGo').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { hid: document.getElementById('pauseBox').hidden, top: e && (e.id || e.className) }; }) });
   await p.evaluate(() => document.getElementById('endBtn').click()); await p.waitForTimeout(1500);
   const s2 = await sh();
   ok('A 結束 → 模式關、手部辨識回到省電（2 隻手）、body.share 拿掉', !s2.on && s2.lv === 'eco' && s2.nh === 2 && !s2.cls && s2.far === 0, s2);

@@ -11219,8 +11219,9 @@ function coopSwordTouch(y) {
 //   ⑤ 被白色轉場遮罩蓋住（開場 #tFade、劇情 #stFade 不透明度 > 0.35，且遮罩疊在它上面）
 //   動畫一跑完就開放，不另外加長延遲。程式自己呼叫的 el.click()（不是使用者按的）不擋。用手勢觸發 UI 的地方：遊戲沒有用手勢去按 DOM 按鈕（手勢只控制書、招式），不適用。
 const UI_SEL = 'button, a[href], input, select, textarea, label, summary, [role="button"]', UI_FADES = ['tFade', 'stFade'];
-const UI_BLOCK = { n: 0, last: null };
+const UI_BLOCK = { n: 0, last: null }; window.__uiBlock = UI_BLOCK;   // 測試用：看閘門擋了誰、為什麼
 function uiNotReady(el) {
+  if (el.closest('#pauseBox:not([hidden])')) return '';   // V0.3.31：暫停框不受閘門限制。遊戲暫停、畫面沒在更新時，淡入動畫的時間會停住，不透明度卡在 0.9 以下 →「繼續」一直被擋（DGX 測到約 1/4；原因回報 fade）
   let op = 1, zTop = 0;
   for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
     if (e.hidden || e.classList.contains('uiwait')) return e.hidden ? 'hidden' : 'wait';
