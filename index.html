@@ -746,9 +746,13 @@ const space = new THREE.Group(); scene.add(space);
 // 「落點」：森林模式的範圍招式（流星雨、元素柱、漩渦、原地爆…）照原本的寫法在手邊那一小塊「虛擬座標」裡跑，
 // 但實際畫出來、判定打中的位置都搬到森林裡的落點（放大 G 倍、直立在地上）。ANC＝目前正在執行的招式用的落點（沒有＝null，一切照舊）
 let ANC = null; const ancs = [], ancTmp = new THREE.Vector3();
+// V0.3.41 特效在地圖上（使用者：「特效的攻擊要在地圖上而不是畫面上，所有模式都是」「爆炸／範圍招式像貼在畫面前」）：
+// 森林這類 VR 模式，scene／space 每格都被搬到鏡頭前面（手那一層），放在 space 裡的東西轉頭時會跟著畫面走。
+// 打出去之後的爆炸（非落點）放進「世界錨」群組 WLK；落點（ancs）也一樣：記下產生那一格的世界矩陣 W，每格 g＝space 反矩陣 × W（wlTick）→ 世界座標不動
+let WLK = null, wlCur = null; const wlks = [], _wlI = new THREE.Matrix4();
 let CAST_TAG = null;   // V0.1.20：現在產生的特效屬於哪一次施法（特效再產生的特效也跟著同一個；手上的法陣等它們都結束才淡掉）
 { const add0 = space.add.bind(space), rem0 = space.remove.bind(space); space.add0 = add0;
-  space.add = function (...o) { if (ANC) { ANC.g.add(...o); return this; } return add0(...o); };   // 招式執行中新加的東西 → 放進落點那一組
+  space.add = function (...o) { if (ANC) { ANC.g.add(...o); return this; } if (WLK) { WLK.g.add(...o); return this; } return add0(...o); };   // 招式執行中新加的東西 → 放進落點那一組
   space.remove = function (...o) { for (const x of o) { if (x && x.parent && x.parent !== space) x.parent.remove(x); else rem0(x); } return this; }; }
 const ancP = p => (ANC ? p.clone().applyMatrix4(ANC.g.matrix) : p);   // 虛擬座標 → 真正的位置
 
@@ -2427,7 +2431,7 @@ function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
   if (kind === 'smoke' && !EL[el].smoke) return null;
   if (FXQ < 1 && kind !== 'orbit' && kind !== 'cloud' && Math.random() > FXQ) return null;   // 畫面慢時少發一點粒子
   if (parts.length >= FP_N * (0.4 + 0.6 * FXQ)) return null;
-  const q = { p: (V3_POOL.pop() || new V3()).copy(p), v: (V3_POOL.pop() || new V3()).copy(v), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); if (ANC) q.a3 = ANC; parts.push(q); return q;
+  const q = { p: (V3_POOL.pop() || new V3()).copy(p), v: (V3_POOL.pop() || new V3()).copy(v), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); if (ANC) q.a3 = ANC; else if (WLK) q.a3 = WLK; parts.push(q); return q;
 }
 function partCol(t, out, o, el) { const P = EL[el].pt, x = clamp(t, 0, 0.999) * 3, i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[o + k] = P[i][k] + (P[i + 1][k] - P[i][k]) * f; }
 function rate(obj, key, r, dt, fn) { obj[key] = (obj[key] || 0) + r * dt; while (obj[key] >= 1) { obj[key]--; fn(); } }
@@ -2949,6 +2953,7 @@ function ballOrb(i, el) { const sol = camOrb(); let b = balls[i]; if (!b || b.us
 const rf = () => Math.random();
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function boom(pos, big = 1, el = 0) {
+  if (MON.vr && !ANC && !WLK) { WLK = wlGet(); try { return boom(pos, big, el); } finally { WLK = null; } }   // V0.3.41：森林等 VR 模式：爆炸留在世界座標（轉頭不跟著畫面走）
   if (BUFF.el >= 0 && el === BUFF.el) big *= 1.5;   // 寶箱怪的強化：範圍 1.5 倍
   const S0 = fxS() * big * FX_K, S = Math.min(S0, fxS() / FX_BOOST * FX_K * 2.6); pos = keepIn(pos.clone(), 0.7 * S);   // V0.1.27：大爆炸有上限（超大火球在手上引爆時以前整個畫面變橘色）
   shake(Math.min(1, 0.35 * big)); flash(pos, Math.min(0.35 * S, 0.35 * fxS() * FX_K * 2.4), 0.05, el === 4 ? 0xffd8a8 : EL[el].glow);   // 先一道很短的星芒閃光（V0.1.27：0.05 秒、≤0.35·S，不再是白圓盤）
@@ -3300,7 +3305,7 @@ function vrArea(spot, sk, fn) {
   const Gs = Rv * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
   g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
   g.position.copy(spot).multiplyScalar(-Gs).applyQuaternion(g.quaternion).add(space.worldToLocal(new V3(wx, wy, wz))); g.updateMatrix(); space.add0(g);
-  const a = { vk: (VR_VK[sk.kind] ?? 1) * (innerHeight > innerWidth ? 0.7 : 1) /* 直式畫面視角窄：再縮 */ * (FX_CLASSIC ? (VR_VK_CLASSIC[sk.kind] ?? 1) * (sk.kind === 'ougi' && sk.sub == null ? (sk.el === 4 ? 3.4 : sk.el === 2 ? 1.3 : 1) : 1) /* 強化奧義不放大（萬雷天牢・冰晶雷暴以前冰晶白霧蓋滿） */ /* 萬雷天牢、星隕大地在森林以前小到看不見 */ : 1), g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rv * vrConv / Gs, gy: spot.y - wy * vrConv / Gs }; /* gy：落點的地面（虛擬座標的 y；以前特效對到怪物身體中心高度 → 平放地上的特效懸空） */ ancs.push(a); vrRing(wx, wz, Rw, el); coopFx({ k: 'area', x: +wx.toFixed(2), z: +wz.toFixed(2), R: +Rw.toFixed(2), el }); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
+  const a = { vk: (VR_VK[sk.kind] ?? 1) * (innerHeight > innerWidth ? 0.7 : 1) /* 直式畫面視角窄：再縮 */ * (FX_CLASSIC ? (VR_VK_CLASSIC[sk.kind] ?? 1) * (sk.kind === 'ougi' && sk.sub == null ? (sk.el === 4 ? 3.4 : sk.el === 2 ? 1.3 : 1) : 1) /* 強化奧義不放大（萬雷天牢・冰晶雷暴以前冰晶白霧蓋滿） */ /* 萬雷天牢、星隕大地在森林以前小到看不見 */ : 1), g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rv * vrConv / Gs, gy: spot.y - wy * vrConv / Gs, W: space.matrixWorld.clone().multiply(g.matrix) /* V0.3.41：落點的世界矩陣（wlTick 每格抵銷鏡頭移動，轉頭時落點留在原地） */ }; /* gy：落點的地面（虛擬座標的 y；以前特效對到怪物身體中心高度 → 平放地上的特效懸空） */ ancs.push(a); vrRing(wx, wz, Rw, el); coopFx({ k: 'area', x: +wx.toFixed(2), z: +wz.toFixed(2), R: +Rw.toFixed(2), el }); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
   const prev = ANC; ANC = a; try { return fn(); } finally { ANC = prev; }
 }
 // ---------- 新招式、奧義、三／四屬性招式：用既有的 3D 特效（爆炸、爆發、元素柱、流星、漩渦、衝擊波）排出新的編排 ----------
@@ -3931,7 +3936,7 @@ function animFire(dt, t) {
   // 飛行中的球
   for (let n = shots.length - 1; n >= 0; n--) {
     const f = shots[n]; try {   // 單一顆飛行球出錯：收掉、移出清單（以前沒接，同一顆每格再丟一次，畫面停住）；catch 在這個迴圈最下面
-    f.age += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null; EDGE_FX = false;
+    f.age += dt; ANC = f.a3 || null; WLK = null; CAST_TAG = f.tag || null; EDGE_FX = false;
     if (f.gid === undefined) { f.gid = shotFrame; const w = wardEl(); if (w >= 0) { if (w === f.el) f.big = Math.max(f.big || 1, 1.4); else f.imb = w; } }   // 結界還在：丟出去的攻擊帶上結界的元素
     if (MON.vr && !f.v3 && !f.meteor && !f.no3 && !f.a3) vrShot3(f);
     let D = f.D, end = f.age >= f.life, hitCam = false;
@@ -3974,6 +3979,7 @@ function animFire(dt, t) {
     if (end) {
       if (f.edge) { EDGE_FX = true; fireLog.push('edge:' + f.pos.x.toFixed(3) + ',' + f.pos.y.toFixed(3)); }   // V0.3.14：撞邊爆炸的特效標起來（camFit 推進畫面）
       f.m.userData.kill(); shots.splice(n, 1); if (f.v3 && STORY.on) stShot(f);
+      if (MON.vr && !f.a3) WLK = wlGet();   // V0.3.41：森林：命中之後的爆炸、融合、反應都留在世界座標（命中點）
       if (f.fuse) { const nm = f.fuse; withBoost(DUO_BOOST, () => { const S2 = fxS() * 1.6; fuseInstant(nm, keepIn(f.pos.clone(), 0.35 * S2), S2); }); fireLog.push('fuse:' + nm); }
       else if (hitCam) { if (f.imb != null) react(f.el, f.imb, f.pos.clone()); else boom(f.pos, 2.2, f.el); flash(f.pos, 4 * (k || 1), 0.5, EL[f.el].glow); }   // 撞上鏡頭：整個畫面一閃
       else if (f.imb != null) react(f.el, f.imb, f.pos.clone());
@@ -3984,7 +3990,7 @@ function animFire(dt, t) {
     }
     } catch (er) { console.warn('飛行球出錯，已移除：', er); fireLog.push('shot-err'); try { f.m.userData.kill(); } catch (e2) {} const q = shots.indexOf(f); if (q >= 0) shots.splice(q, 1); }   // 對應上面的 try：出錯的球直接移除，其他球和後面的畫面照常
   }
-  ANC = null; CAST_TAG = null; EDGE_FX = false; shotCollide();
+  ANC = null; WLK = null; CAST_TAG = null; EDGE_FX = false; shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
   for (let n = booms.length - 1; n >= 0; n--) {
     const x = booms[n]; x.age += dt; const u = x.age / x.dur;
@@ -4133,10 +4139,10 @@ function duoAxisBlock(i, dir) {
 }
 // ---------- 持續型特效（流星雨、結界、元素柱、環繞球、漩渦、終極大招、雙手融合）：每個都持續好幾秒，不是一瞬間 ----------
 const lfx = [];
-function addLfx(f) { f.t = 0; if (SHARE.in) f.sx = SHARE.in;   /* 共享模式：這個特效是哪一組雙手技放的（之後每格在那一組的情境裡更新） */ if (ANC) f.a3 = ANC; if (CAST_TAG && !f.tag) f.tag = CAST_TAG; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
+function addLfx(f) { f.t = 0; if (SHARE.in) f.sx = SHARE.in;   /* 共享模式：這個特效是哪一組雙手技放的（之後每格在那一組的情境裡更新） */ if (ANC) f.a3 = ANC; else if (WLK) f.wl = WLK; if (CAST_TAG && !f.tag) f.tag = CAST_TAG; f.em = f.em || {}; f.boost = f.boost || FX_BOOST; lfx.push(f); fireLog.push('lfx:' + f.name); return f; }
 function animLfx(dt, t) {
   for (let n = lfx.length - 1; n >= 0; n--) {
-    const f = lfx[n]; f.t += dt; ANC = f.a3 || null; CAST_TAG = f.tag || null;
+    const f = lfx[n]; f.t += dt; ANC = f.a3 || null; WLK = f.wl || null; CAST_TAG = f.tag || null;
     FX_BOOST = f.boost || 1;   // 這個特效建立時的威力（之後爆開、扣血也一樣大）
     // 單一特效出錯（upd／end 丟例外）：把它收掉、移出清單就好。以前沒接，同一個特效每格再丟一次，後面的畫面（renderer.render）永遠畫不到，整個遊戲停住
     try {
@@ -4145,7 +4151,7 @@ function animLfx(dt, t) {
     } catch (er) { console.warn('特效出錯，已移除：', f.name, er); fireLog.push('lfx-err:' + f.name); try { if (f.kill) f.kill(f); } catch (e2) {} const q = lfx.indexOf(f); if (q >= 0) lfx.splice(q, 1); }
     FX_BOOST = 1;
   }
-  ANC = null; CAST_TAG = null;
+  ANC = null; WLK = null; CAST_TAG = null;
 }
 function clearLfx() { for (const f of lfx) if (f.kill) f.kill(f); lfx.length = 0; ultOverlay(0, 0); }
 const hhK = () => (ortho.top - ortho.bottom) / 2 * (k || 1), hwK = () => ortho.right * (k || 1);
@@ -4169,6 +4175,7 @@ function frontPoint(i, spot, dist = 1) {
 const groundY = p => (ANC && ANC.gy != null ? ANC.gy : phoneLike() ? scrB() + hhK() * 0.05 : Math.max(0, p.y - 1.0));
 // V0.1.28 PC：只畫 3D 爆炸本體（不加星芒白閃、不加技能光），傷害另外算；classic 森林的隕石落地用
 function boomNoFlash(pos, big, el) {
+  if (MON.vr && !ANC && !WLK) { WLK = wlGet(); try { return boomNoFlash(pos, big, el); } finally { WLK = null; } }   // V0.3.41：同 boom
   if (!fx3dHas(el, 'createExplosion')) return visOnly(() => boom(pos, big, el));
   const S = Math.min(fxS() * big * FX_K, fxS() / FX_BOOST * FX_K * 2.6);
   const gnd = MON.vr ? { floor: 0, ground: true } : {};   // V0.3.1（使用者：允許地面效果）：森林裡隕石落地＝爆炸中心就在地面 → 1 號／2 號特效留焦痕、電紋（fx3dFace 只繞垂直軸轉，本物件的 y＝世界的上）
@@ -4891,7 +4898,7 @@ function ent3d(e) {
   if (!FX3D_ON || !FX3X.storm || typeof FX3X.storm[ENT3D(e)] !== 'function') return;
   const sc = entScale() * (e.kind === 'cloud' ? 0.5 : 0.55) * (ANC ? (FX_CLASSIC ? 1.25 : 0.6) : 1);   // V0.1.28 classic：森林的雙元素龍捲寬約畫面 10～12%   // 龍捲：模組高 2（中心在原點）→ 遊戲裡從手的位置往上 1.1 倍
   e.fx3up = e.kind === 'cloud' ? 0 : sc;
-  e.anc = !!ANC; if (ANC && ANC.gy != null) { e.pos.y = e.tgt.y = ANC.gy; e.fx3up = e.kind === 'cloud' ? sc * (FX_CLASSIC ? -0.15 : 0.55) /* classic：雲體壓低到入鏡 */ : sc * 1.25; }   // V0.1.27 PC：森林落點：龍捲底部貼地（以前中心在地面下、只露出上半截像火桶）；雷雲在目標上空（雲底高過怪物頭）
+  e.anc = !!ANC; if (ANC) e.a3 = ANC; if (ANC && ANC.gy != null) { e.pos.y = e.tgt.y = ANC.gy; e.fx3up = e.kind === 'cloud' ? sc * (FX_CLASSIC ? -0.15 : 0.55) /* classic：雲體壓低到入鏡 */ : sc * 1.25; }   // V0.1.27 PC：森林落點：龍捲底部貼地（以前中心在地面下、只露出上半截像火桶）；雷雲在目標上空（雲底高過怪物頭）
   const st = { pos: e.pos.clone().addScaledVector(WUP, e.fx3up), fade: 0.01, camera };
   const ve = e.vEl ?? e.el; e.fx3 = fx3dAdd(FX3X.storm[ENT3D(e)]({ mobile: LOWFX }), st.pos, sc, { max: 999, state: st, lit: e.kind === 'cloud' || ve === 4 ? [2.6, { dark: true, a: 0.45 }] : ve === 0 ? [2.4, { el: 0, a: 0.3, dim: 0.2 }] : [2.2, { dark: true, a: 0.2 }] });
 }
@@ -4986,8 +4993,9 @@ function wardEl() { for (let n = lfx.length - 1; n >= 0; n--) if (lfx[n].name ==
 function freeEnt(F, pos) {   // 撞出來的龍捲、雷雲：不跟著手，原地留 6 秒
   if (ents.length >= (MON.vr ? 6 : 3)) { boom(pos, 1.6, F.el); return; }   // V0.1.31：森林最多同時 6 個（使用者：手夠快可以同時打 4～5 個龍捲）
   const e = { kind: F.kind, el: F.el, name: F.name, pos: pos.clone(), tgt: pos.clone(), follow: false, age: 0, life: 6, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs: 1, glow: null, boost: FX_BOOST };
-  if (F.kind === 'cloud') { e.glow = new THREE.Mesh(glowGeo, spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
-  ents.push(e); ent3d(e); sfx(F.kind === 'cloud' ? 'zap' : 'whoosh');
+  const w0 = WLK; if (MON.vr && !ANC) WLK = e.wl = WLK || wlGet();   // V0.3.41：森林：放出去的龍捲、雷雲留在世界座標（轉頭不跟著畫面走）
+  try { if (F.kind === 'cloud') { e.glow = new THREE.Mesh(glowGeo, spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
+  ents.push(e); ent3d(e); } finally { WLK = w0; } sfx(F.kind === 'cloud' ? 'zap' : 'whoosh');
 }
 function react(a, b, pos) {
   const F = FUSE[FKEY(a, b)];
@@ -5226,11 +5234,11 @@ function animDuo(dt, t) {
   }
 }
 // 龍捲與雷雲：跟著手（還沒推出去），或往推的方向移動，時間到就慢慢散掉
-function animEnts(dt, t) { animEnts0(dt, t); FX_BOOST = 1; }
+function animEnts(dt, t) { try { animEnts0(dt, t); } finally { FX_BOOST = 1; ANC = null; WLK = null; } }
 function animEnts0(dt, t) {
   let S, es;
   for (let n = ents.length - 1; n >= 0; n--) {
-    const e = ents[n]; e.age += dt; FX_BOOST = e.boost || 1; S = fxS(); es = entScale();
+    const e = ents[n]; e.age += dt; FX_BOOST = e.boost || 1; ANC = e.a3 || null; WLK = e.wl || null; S = fxS(); es = entScale();   // V0.3.41：落點／世界錨裡的龍捲、雷雲：劈下來的雷、粒子也放回同一組（以前放在 space、跟著畫面走）
     if (e.follow) { const T = hlPairT(e.tgt);   /* V0.3.37：同上 */ if (e.tgtP) e.pos.add(T).sub(e.tgtP); (e.tgtP || (e.tgtP = new V3())).copy(T); e.pos.lerp(T, 1 - Math.exp(-dt / 0.1)); } else { e.tgtP = null; e.pos.addScaledVector(e.vel, dt); }   // V0.3.13：跟著手的風暴先整個跟手搬，再照原本速度靠過去
     if (phoneLike() && !e.anc && !MON.vr) {   /* V0.3.13：只夾手機畫面（正交）；森林是 VR 鏡頭，以前也照手機畫面夾 → 跟著手的龍捲／雷雲跑到畫面外 4 手長 */ const kd = k || 1, hh = (ortho.top - ortho.bottom) / 2 * kd, hw = ortho.right * kd, yT = ortho.top * kd, yB = ortho.bottom * kd;   // 雲要整團看得到；龍捲是從底部往上長（V0.1.27 PC：森林落點裡不夾，否則龍捲被拉到地底下）
       if (e.kind === 'cloud') { e.pos.x = clamp(e.pos.x, -hw + 0.4 * es, hw - 0.4 * es); e.pos.y = clamp(e.pos.y, yT - hh * 1.2, yT - 0.6 * es); }   // V0.1.27：雲整團留在畫面裡（以前在畫面最上緣，亮背景只看到一條閃電）
@@ -7759,7 +7767,7 @@ function monFxUpd(m, dt) {   // 身上屬性的外觀
 }
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
   if (!MON.on || MON.over) return;
-  if (ANC) { p = ancP(p); r = ancR(r); }
+  if (ANC) { p = ancP(p); r = ancR(r); } else if (WLK) { p = p.clone().applyMatrix4(WLK.g.matrix); r *= WLK.G; }   // V0.3.41：世界錨裡的座標 → 現在的 space 座標
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
   if (vrDeep(p)) { for (const m of MON.list.slice()) { if (!m.l3) continue; const mr = m.wr * vrConv * 1.15, d = p.distanceTo(m.l3); if (d < r + mr) monHurt(m, dmg * (d < r * 0.5 + mr ? 1 : 0.6), el, true); } return; }
   for (const m of MON.list.slice()) { const d = Math.hypot(m.x - x, m.y - y); if (d < R + m.r) monHurt(m, dmg * (d < R * 0.5 + m.r ? 1 : 0.6), el, true); }
@@ -8530,7 +8538,7 @@ function vrTick(dt) {
   { const sH = ortho.top - ortho.bottom, sc = 2 * VR_D * Math.tan(c.fov * Math.PI / 360) / sH; scene.quaternion.copy(c.quaternion); scene.scale.setScalar(sc);
     scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D * VR_HAND_K).applyQuaternion(c.quaternion).add(c.position);   // 這一層再往外推 VR_HAND_K 倍、大小不放大：手和手上的魔法看起來比較遠（V0.1.8）
     scene.updateMatrix(); scene.matrixWorld.copy(scene.matrix); space.updateMatrix(); space.matrixWorld.multiplyMatrices(scene.matrixWorld, space.matrix);
-    vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); }
+    vrConv = (k || 1) / sc; space.worldToLocal(vrEye.copy(c.position)); wlTick(); }
   if (SHADOW.on) shadowLights(dt);
   const lp = VR.lamp, want = Math.min(9, litE * 12); lp.intensity += (want - lp.intensity) * Math.min(1, dt * (want > lp.intensity ? 14 : 12)); if (litW > 0) lp.color.setRGB(0.85 + 0.15 * litC.r / litW, 0.85 + 0.15 * litC.g / litW, 0.85 + 0.15 * litC.b / litW);   /* V0.1.27 PC（B4）：技能光對整個森林（天空、地面）的染色只留 15% 元素色（天火隕石以前整片天空變橘）；強度邏輯不變 */   // V0.1.27：上限 9、顏色往白混 50%、約 0.25 秒退掉（雷系以前整片森林染紫） if (litW > 0) lp.position.set(litP.x / litW, Math.max(1.2, litP.y / litW + 0.8), litP.z / litW);
   storyTick(dt);   // 劇情模式（V0.1.32）：進度、第三人稱鏡頭
@@ -8578,6 +8586,17 @@ function vrRing(x, z, R, el) {
   { const m = new THREE.Mesh(VR_RING_G, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false })); m.userData.op = 1; g.add(m); }
   g.position.set(x, 0.05, z); g.scale.setScalar(R * 0.3); VR.scene.add(g); (VR.rings || (VR.rings = [])).push({ g, R, age: 0, life: 3.6 });
 }
+// V0.3.41 世界錨：WLK＝這一格（鏡頭沒動就共用）命中爆炸放的群組；一開始跟 space 重合（g＝單位矩陣），之後每格抵銷鏡頭移動
+function wlGet() {
+  if (wlCur && wlCur.g.parent && wlCur.W.equals(space.matrixWorld)) return wlCur;
+  const g = new THREE.Group(); space.add0(g); wlCur = { g, G: 1, W: space.matrixWorld.clone(), age: 0, wl: true }; wlks.push(wlCur); return wlCur;
+}
+function wlFix(a) { a.g.matrix.multiplyMatrices(_wlI, a.W); a.g.matrix.decompose(a.g.position, a.g.quaternion, a.g.scale); a.G = a.g.scale.x; }   // G：粒子大小、傷害半徑跟著換算
+function wlTick() {   // vrTick 算完 space.matrixWorld 之後呼叫
+  if (!ancs.length && !wlks.length) return; _wlI.copy(space.matrixWorld).invert();
+  for (const a of ancs) if (a.W) wlFix(a);
+  for (const a of wlks) wlFix(a);
+}
 function vrAreaTick(dt) {
   for (let n = (VR.rings || []).length - 1; n >= 0; n--) { const r = VR.rings[n]; r.age += dt; const u = r.age / r.life, e = Math.min(1, r.age / 0.25);
     r.g.scale.setScalar(r.R * (0.3 + 0.7 * (1 - (1 - e) ** 3))); r.g.rotation.y += dt * 0.4; for (const m of r.g.children) m.material.opacity = m.userData.op * Math.min(1, (1 - u) * 2.5);
@@ -8587,6 +8606,11 @@ function vrAreaTick(dt) {
     if (a.age > 1.5 && !a.g.children.length && !lfx.some(f => f.a3 === a) && !shots.some(f => f.a3 === a)) {
       if (!used) { used = new Set(); for (const q of parts) if (q.a3) used.add(q.a3); }   // 效能：還有粒子在用的落點，整批粒子只掃一次（以前每個落點各掃一次全部粒子）
       if (!used.has(a)) { space.remove(a.g); ancs.splice(n, 1); } } }
+  let usedW = null;
+  for (let n = wlks.length - 1; n >= 0; n--) { const a = wlks[n]; a.age += dt;   // 世界錨用完（沒有子物件、特效、粒子、持續法術在用）就收掉
+    if (a.age > 1.5 && !a.g.children.length && !lfx.some(f => f.wl === a) && !ents.some(e => e.wl === a)) {
+      if (!usedW) { usedW = new Set(); for (const q of parts) if (q.a3 && q.a3.wl) usedW.add(q.a3); }
+      if (!usedW.has(a)) { space.remove(a.g); wlks.splice(n, 1); if (wlCur === a) wlCur = null; } } }
 }
 // 陀螺儀：進森林模式時偵測手機有沒有（iPhone 要先按「允許」）；有的話轉動手機就能轉視角（跟拖曳可以一起用）
 const GYRO = { asked: false, has: null, yaw: null, pitch: 0, ly: null, lp: 0, msg: '', want: false };   // want：玩家要不要用陀螺儀轉視角（預設關，按「陀螺儀」按鈕切換，會記住）
