@@ -25,7 +25,7 @@ async function run(kind) {
   if (!(await p.evaluate(() => document.getElementById('qPick').hidden))) { await click('#qpSkip'); await p.waitForTimeout(300); }
   await p.waitForTimeout(1500);
   const order = await p.evaluate(() => [...document.querySelectorAll('#tBtns button:not([hidden])')].map(x => x.id + ':' + x.textContent));
-  ok('開場按鈕順序與文字', order.join() === 'tStart:開始遊戲,tNet:連線模式,tCoop:其他模式,tCam:鏡頭模式,tSet:設定', order);
+  ok('開場按鈕順序與文字（2026-12-20：設定移到左下角，不在按鈕列）', order.join() === 'tStart:開始遊戲,tNet:連線模式,tCoop:其他模式,tCam:鏡頭模式' && (await p.evaluate(() => !document.getElementById('tSet').closest('#tBtns') && /設定/.test(document.getElementById('tSet').textContent))), order);
   await shot('1-title');
   await p.locator('#tCoop').click({ force: true }); await p.waitForTimeout(1200);
   ok('按其他模式 → 開場收起', !(await vis('#tBtns')));

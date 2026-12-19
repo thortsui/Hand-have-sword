@@ -134,7 +134,7 @@ body.vr #flipBtn{display:none}
 #title.btns #tBtns button{opacity:1;transform:none;animation:tFloat 3.2s ease-in-out infinite}
 #title.btns #tBtns button:nth-child(2){transition-delay:.18s;animation-delay:-1s}#title.btns #tBtns button:nth-child(3){transition-delay:.36s;animation-delay:-2s}#title.btns #tBtns button:nth-child(4){transition-delay:.45s;animation-delay:-2.6s}#title.btns #tBtns button:nth-child(5){transition-delay:.54s;animation-delay:-.5s}#title.btns #tBtns button:nth-child(6){transition-delay:.66s;animation-delay:-1.5s}
 /* V0.3.14 開場多了「鏡頭模式」（5 個按鈕）：手機橫拿等矮螢幕改兩欄，不超出畫面 */
-@media (max-height:520px){#tBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;width:min(76vw,540px);justify-items:center}#tBtns #tMsg{grid-column:1/3}#tBtns button{min-height:46px;font-size:17px}#tBtns button.sub{grid-column:1/3;width:40%;min-height:44px}#title h1{font-size:36px}}
+@media (max-height:520px){#tBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;width:min(76vw,540px);justify-items:center}#tBtns #tMsg{grid-column:1/3}#tBtns button{min-height:46px;font-size:17px}#title h1{font-size:36px}}
 /* V0.3.12 練習場（實心）＋設定；鏡頭模式右上角的技能速查表（可開關） */
 #prPick{z-index:5}#prMsg{color:#ffd6c0;min-height:1em}
 #skMini{position:fixed;top:calc(34px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));z-index:3;width:min(44vw,250px);max-height:calc(100vh - 150px);overflow-y:auto;box-sizing:border-box;background:rgba(14,12,10,.72);border:1px solid var(--line);border-radius:3px;color:var(--ink);font-size:12px;line-height:1.45;padding:6px 8px;pointer-events:none}
@@ -266,6 +266,14 @@ body.pzable #tut{top:calc(60px + env(safe-area-inset-top))}
 }
 #tMsg{color:#ffd6c0;text-shadow:0 1px 3px #000;font-size:14px;min-height:1em;text-align:center;max-width:420px}
 canvas.anime{filter:saturate(1.3) brightness(1.03) contrast(1.06)}   /* 開場動漫風：整個畫面高飽和（只在開場） */
+/* 2026-12-20 使用者：「一開始的設定移到左下角」→ 開場「設定」不在按鈕列，改放左下角（顧 safe-area）；跟按鈕列一樣 .btns 才浮出來（UI 閘門照舊擋淡入中的點擊）。
+   開場的 padding-bottom 加高，窄螢幕（手機直拿、iPhone SE 橫拿）按鈕列才不會壓到它。左下原本的 #tQual 一直是 hidden（畫質移到設定裡），不衝突 */
+#title{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+#title.btns{max-width:none;margin:0}   /* 通用的 .btns（按鈕群組：寬 360 置中）跟開場的狀態 class 撞名 → 開場整層被縮成 360 寬置中；按鈕列本來就置中看不出來，左下角的設定會跑到中間 */
+#tSet{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;pointer-events:auto;min-height:44px;height:44px;min-width:44px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;font-size:15px;letter-spacing:.1em;background:rgba(20,16,12,.72);color:#f0e4c8;border-color:rgba(200,168,96,.6);box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .7s,transform .9s cubic-bezier(.2,1.4,.4,1)}
+#tSet svg{width:18px;height:18px;flex:none}
+#title.btns #tSet{opacity:1;transform:none}
+#title.go #tSet{visibility:hidden}
 #tFade{position:fixed;inset:0;z-index:3;background:#fff8ec;opacity:0;pointer-events:none}
 #panelBack[hidden]{display:none}
 /* ---------- 選單面板 ---------- */
@@ -292,6 +300,7 @@ button.mode.primary small{color:#3A2C14}
 .links{display:flex;gap:8px;max-width:440px;margin:10px auto 0}
 .links button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px}
 .links button small{font-size:11.5px;font-weight:400;color:var(--ink2)}
+.links #armBtn{flex:1.8}   /* 2026-12-20 頁面檢查：手機直拿「選劍・技能表／目前：符文金劍」被擠成 4 行 → 這顆比較寬 */
 .btn-ic{width:18px;height:18px;display:block;margin:auto}
 .hint{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.6}
 .swname{font-size:19px;font-weight:700;color:var(--ink);margin:2px 0 0;font-family:var(--ft-title)}
@@ -336,6 +345,13 @@ body.monster.ar #ver:not(.new){display:none}
 #swPane p{margin:0}
 #skSet{flex:1;overflow-y:auto;width:100%;max-width:460px;text-align:left;font-size:15px}
 #skSet h3,#skHelp h3{margin:12px 0 6px;font-family:var(--ft-title);font-size:15px;color:var(--gold);font-weight:700;letter-spacing:.06em}
+/* 2026-12-20 設定分三區（使用者：「畫質效能類放在上面，操作類在中間，自訂技能放在最下面」）：區塊大標題 .setSec，區內小標題照舊 h3 */
+#skSet h2.setSec{margin:18px 0 8px;padding:0 0 5px;font-family:var(--ft-title);font-size:18px;font-weight:700;color:var(--ink);letter-spacing:.16em;border-bottom:1px solid rgba(200,168,96,.55)}
+#skSet h2.setSec:first-child{margin-top:4px}
+#skSet h2.setSec+h3{margin-top:6px}
+#skSet h3{font-size:14px;color:var(--ink2)}
+#skSet select,#skSet .kbFind input{min-height:44px;font-size:15px;box-sizing:border-box;max-width:100%}   /* 頁面檢查：下拉選單原本只有 19～36px 高（手指不好按）→ 一律 ≥ 44px */
+#skSet #setFxStyle,#skSet #setHandPerf{margin:4px 0 2px;padding:4px 8px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px;font:inherit;font-size:15px}
 .setRow{margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:3px;border:1px solid rgba(107,90,58,.45);background:rgba(255,255,255,.03);cursor:pointer;min-height:44px;box-sizing:border-box}
 .setRow input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--gold)}
 .setRow small{color:var(--ink2);line-height:1.5}
@@ -355,6 +371,20 @@ body.monster.ar #ver:not(.new){display:none}
 #skList button.on{border-color:var(--gold);background:rgba(200,168,96,.18)}
 #skClose{margin-top:8px;width:min(80vw,300px);flex:none}
 @media (max-height:520px) and (orientation:landscape){#skills{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:14px;align-items:start;justify-items:center}#skills h1{grid-column:1/3;font-size:18px;margin:0 0 2px}#skTabs{grid-column:1/3}#skDemo{grid-column:1;grid-row:3;width:min(46vw,380px);height:min(46vh,190px)}#skCap{grid-column:1;grid-row:4;margin:4px 0}#skList,#skHelp,#skSet{grid-column:2;grid-row:3/5;height:100%;max-height:100%;align-self:stretch}#skHelp,#skSet{grid-column:1/3}#swPane{grid-column:1/3;grid-row:3/5}#skClose{grid-column:1/3;grid-row:5}}
+/* 2026-12-20 開頁「加載中…」（使用者：「剛剛開啟遊戲時可以有個加載頁面（加載中...）」）：打開網頁到開場按鈕能按之前蓋住整個畫面，開場按鈕浮出來時淡出。
+   z-index 29：在選畫質面板 #qPick（30）、錯誤框（99）下面，新玩家照樣先看到選畫質；不在 UI 閘門的遮罩清單裡，淡出時 pointer-events:none */
+#boot{position:fixed;inset:0;z-index:29;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#2b2015 0,#140f0a 55%,#0b0907 100%);transition:opacity .6s ease-out}
+#boot.out{opacity:0;pointer-events:none}
+#boot[hidden]{display:none}
+#boot .bootIn{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(70vw,260px)}
+#boot .bootT{font-family:var(--ft-title);font-weight:700;font-size:30px;color:#fff6e0;letter-spacing:.32em;text-indent:.32em;text-shadow:0 0 18px rgba(255,190,90,.35);white-space:nowrap}
+#boot .bootMsg{font-size:15px;color:var(--ink2);letter-spacing:.2em;text-indent:.2em}
+#boot .bootMsg i{font-style:normal;animation:bootDot 1.2s infinite both}
+#boot .bootMsg i:nth-child(2){animation-delay:.2s}#boot .bootMsg i:nth-child(3){animation-delay:.4s}
+@keyframes bootDot{0%,20%{opacity:.15}50%{opacity:1}100%{opacity:.15}}
+#boot .bootBar{width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+#boot .bootBar i{display:block;height:100%;width:6%;background:var(--gold);transition:width .5s ease-out}
+@media (prefers-reduced-motion:reduce){#boot .bootMsg i{animation:none;opacity:.8}}
 </style>
 <script>
 // 載入檢查（一般 script，主程式壞掉也會跑）：把錯誤直接顯示在畫面上，方便截圖回報
@@ -380,6 +410,15 @@ body.monster.ar #ver:not(.new){display:none}
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite"><div class="bootIn"><div class="bootT">手出法隨</div><div class="bootMsg">加載中<span aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></div><div class="bootBar"><i id="bootBar"></i></div></div></div>
+<script>
+// 2026-12-20 加載頁：__boot.set(0～1) 推進度條、__boot.done() 淡出（開場按鈕浮出來、沒有開場的 ?notitle／?sim、直接開連機大廳或設定時）。保險：30 秒一定收掉
+(function () { var el = document.getElementById('boot'), bar = document.getElementById('bootBar'), B = window.__boot = { p: 0.06, end: false, t0: performance.now(), tEnd: 0,
+  set: function (v) { if (B.end || !(v > B.p)) return; B.p = Math.min(1, v); bar.style.width = (B.p * 100).toFixed(0) + '%'; },
+  done: function () { if (B.end) return; B.end = true; B.tEnd = performance.now(); bar.style.width = '100%'; el.classList.add('out'); setTimeout(function () { el.hidden = true; }, 700); } };
+  var creep = setInterval(function () { if (B.end) return clearInterval(creep); B.set(B.p + (0.5 - B.p) * 0.06); }, 400);   // 還沒到下一階段前慢慢往前爬（最多到一半），畫面不會看起來卡住
+  setTimeout(B.done, 30000); })();
+</script>
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
@@ -390,7 +429,7 @@ body.monster.ar #ver:not(.new){display:none}
   <div class="btns modes">
     <button id="xrBtn" disabled hidden>檢查裝置中…</button>
     <button id="camBtn" class="mode"><b>手機鏡頭模式</b><small>手機立在前方，練習手勢與招式</small></button>
-    <button id="shareBtn" class="mode"><b>多人共享模式</b><small>好幾個人站遠一點、共用同一個鏡頭和畫面；每隻手各自施法，任意兩隻手都能合出雙手技</small></button>
+    <button id="shareBtn" class="mode" hidden><b>多人共享模式</b><small>好幾個人站遠一點、共用同一個鏡頭和畫面；每隻手各自施法，任意兩隻手都能合出雙手技</small></button>
     <button id="arBtn" class="mode"><b>AR 對外模式</b><small>後鏡頭拍到的現實裡出現怪物</small></button>
     <button id="vrBtn" class="mode"><b>VR 森林模式</b><small>走進黃昏森林，迎擊林道來的怪物</small></button>
     <button id="sbBtn" class="mode"><b>森林模式（練習版）</b><small>不自動出怪；從怪物選單手動召喚，可設定移動、無敵、生成位置</small></button>
@@ -403,7 +442,7 @@ body.monster.ar #ver:not(.new){display:none}
   <p class="hint" id="camHint">把手機立好、兩手都入鏡再開始。</p>
   <div id="msg"></div>
 </div>
-<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tNet">連線模式</button><button id="tCoop">其他模式</button><button id="tCam">鏡頭模式</button><button id="tSet" class="sub">設定</button><button id="tRestart" type="button" hidden>重新開始</button></div><div id="tQual" class="qual" hidden></div></div>
+<div id="title" hidden><h1>手出法隨</h1><div id="tBtns"><div id="tMsg"></div><button id="tStart" class="primary">開始遊戲</button><button id="tNet">連線模式</button><button id="tCoop">其他模式</button><button id="tCam">鏡頭模式</button><button id="tRestart" type="button" hidden>重新開始</button></div><button id="tSet" class="sub" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>設定</button><div id="tQual" class="qual" hidden></div></div>
 <div id="qPick" hidden role="dialog" aria-modal="true" aria-labelledby="qpH">
   <div class="qpBox">
     <div class="qpHead">
@@ -503,20 +542,25 @@ body.monster.ar #ver:not(.new){display:none}
     <p class="hint">左右滑，或按兩側箭頭換劍</p>
   </div>
   <div id="skSet" hidden>
-    <h3>畫面</h3>
-    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>特效畫質「高」（精美版）才用這個風格。切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
+    <h2 class="setSec" id="setSecPerf">畫質效能</h2>
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>建模畫質（模型與貼圖）</b><br><small>畫質越高，人物、怪物、街道、森林的模型與貼圖越精細，也越吃效能。預設「低」；選中／高／極高會先下載那一級的模型（顯示大小），下載過的存在手機裡，下次不用再下載。</small><div id="setQual" class="qual" style="margin-top:6px"></div><button type="button" id="qpOpenBtn" class="sub" style="margin-top:8px;min-height:44px">開啟「選畫質下載」畫面（比較圖）</button></span></div>
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>特效畫質</b><br><small>招式特效可以跟建模分開調（例如建模低＋特效高）。低＝快速版、球是三片交叉的圖（最省）；中＝快速版（動漫平塗）；高＝精美版（光暈、粒子，最吃效能）。沒下載過的特效會先下載。</small><div id="setFxQual" class="qual" style="margin-top:6px"></div></span></div>
+    <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>特效畫質「高」（精美版）才用這個風格。切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
-    <label class="setRow"><input type="checkbox" id="setCamSkel"><span><b>鏡頭模式：顯示手部骨骼</b><br><small>在鏡頭畫面的手上畫出骨骼線和關節點。關掉只是不畫，手勢辨識和特效照常。只影響鏡頭模式。</small></span></label>
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>手部辨識</b><br><select id="setHandPerf"><option value="quality">品質優先（預設）</option><option value="balance">平衡</option><option value="eco">省電</option></select><br><small>鏡頭模式辨識手勢的負擔。<b>品質優先</b>：每一張鏡頭畫面都辨識、最多同時追很多隻手、遠方的小手也另外放大辨識。<b>平衡</b>：最多 2 隻手（一個人玩）；裝置跑不動時自動隔一張辨識；畫面上沒有手時放慢。<b>省電</b>：最多 2 隻手、固定每秒約 15 次、沒有手時更慢、遠方很小的手不另外放大（比較省記憶體）。手機發燙、畫面卡再調；馬上生效。</small></span></div>
-    <h3>手勢</h3>
+    <h2 class="setSec" id="setSecCtl">操作設定</h2>
+    <h3>施法</h3>
+    <label class="setRow"><input type="checkbox" id="setBookSpell"><span><b>施法優先・張開手翻書</b><br><small>開啟後：手在魔法書上也照樣施法、丟球；翻頁一律要手放在書上、五指完全張開、沒在施法。也可以用手指滑螢幕翻頁。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setEasy"><span><b>簡易施法</b><br><small>握拳再張開，隨機出現一顆元素球。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setShare"><span><b>多人共用</b><br><small>好幾個人站遠一點（約 2 公尺）、共用同一個鏡頭和畫面：每隻手各自施法，任意兩隻手的球靠在一起就能合出雙手技。開啟後鏡頭、森林、練習版、AR、御劍、劇情都用這種偵測（比較吃效能）；連機模式不受影響（每人用自己的手機）。下次進模式生效。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setHint"><span><b>提示精簡</b><br><small>施法提示只列下一步的 2 個選項，隱藏雙手狀態。</small></span></label>
+    <h3>畫面與聲音</h3>
+    <label class="setRow"><input type="checkbox" id="setCamSkel"><span><b>鏡頭模式：顯示手部骨骼</b><br><small>在鏡頭畫面的手上畫出骨骼線和關節點。關掉只是不畫，手勢辨識和特效照常。只影響鏡頭模式。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setShake"><span><b>畫面震動</b><br><small>爆炸、受傷時鏡頭會晃。容易暈就關掉。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setCb"><span><b>色盲輔助</b><br><small>元素與狀態加上形狀記號，不只靠顏色分辨。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setMusic"><span><b>音樂</b><br><small>有怪物的模式播放配樂；Boss 出現或怪物很多時換成戰鬥曲。</small></span></label>
-    <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢，連張開（放招）、握拳（拔劍、引爆）都可以換成別的手勢（換張開、握拳會先跳確認）。設定存在這支手機裡。</p>
-    <div id="gestList"></div>
-    <div id="gestMsg"></div>
-    <div class="qBtns" style="display:flex;gap:8px;flex-wrap:wrap"><button id="gestSave" class="primary">儲存手勢</button><button id="gestReset" class="sub">一鍵還原預設</button></div>
+    <h2 class="setSec" id="setSecSkill">自訂技能</h2>
     <h3>快速鍵設置</h3>
     <p class="hint" style="text-align:left;margin:2px 0 6px">每一招的手勢順序都能自己重排。先選招式，再點下面的手勢按鈕排出新順序（最後一定是放招的「張開」），或在鏡頭模式按「錄製」對鏡頭比一遍。存好之後，那一招只能用新順序放。</p>
     <div class="kbFind"><select id="kbCat" aria-label="招式分類"></select><input id="kbQ" type="search" placeholder="搜尋招式名稱或手勢" aria-label="搜尋招式"></div>
@@ -530,13 +574,12 @@ body.monster.ar #ver:not(.new){display:none}
       <div id="kbMsg"></div>
       <div class="kbBtns"><button id="kbSave" class="primary">儲存這招</button><button id="kbUndo" class="sub">這招還原預設</button></div>
     </div>
+    <h3>手勢重新指定</h3>
+    <p class="hint" style="text-align:left;margin:2px 0 6px">每個起手式、數字手勢，連張開（放招）、握拳（拔劍、引爆）都可以換成別的手勢（換張開、握拳會先跳確認）。設定存在這支手機裡。</p>
+    <div id="gestList"></div>
+    <div id="gestMsg"></div>
+    <div class="qBtns" style="display:flex;gap:8px;flex-wrap:wrap"><button id="gestSave" class="primary">儲存手勢</button><button id="gestReset" class="sub">一鍵還原預設</button></div>
     <div class="kbBtns"><button id="kbAll" class="sub">全部還原預設（招式順序＋手勢）</button></div>
-    <h3>舒適與無障礙</h3>
-    <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
-    <label class="setRow"><input type="checkbox" id="setShake"><span><b>畫面震動</b><br><small>爆炸、受傷時鏡頭會晃。容易暈就關掉。</small></span></label>
-    <label class="setRow"><input type="checkbox" id="setCb"><span><b>色盲輔助</b><br><small>元素與狀態加上形狀記號，不只靠顏色分辨。</small></span></label>
-    <label class="setRow"><input type="checkbox" id="setBookSpell"><span><b>施法優先・張開手翻書</b><br><small>開啟後：手在魔法書上也照樣施法、丟球；翻頁一律要手放在書上、五指完全張開、沒在施法。也可以用手指滑螢幕翻頁。</small></span></label>
-    <label class="setRow"><input type="checkbox" id="setHint"><span><b>提示精簡</b><br><small>施法提示只列下一步的 2 個選項，隱藏雙手狀態。</small></span></label>
   </div>
   <div id="skHelp" hidden>
     <section><h3>拔劍</h3>
@@ -602,7 +645,7 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: false, easyCast: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（預設關＝原本的翻書方式）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */
@@ -6419,6 +6462,9 @@ function easyAsk() {
     const fin = on => { ok.textContent = t0[0]; no.textContent = t0[1]; SETTINGS.easyCast = on; settingsSave(); done(on ? 'on' : 'off'); const c = $('setEasy'); if (c) c.checked = on; res(); };
     kbAsk('要開啟「簡易施法」嗎？' + NL + '開啟後，只要握拳再張開，手上就會隨機出現一顆元素球，不用記手勢，適合第一次玩。' + NL + '之後可以在「設定」裡隨時開關。', () => fin(true), () => fin(false)); });
 }
+// 2026-12-20 使用者：「多人共用改到設定中，不要當一個模式（開啟後全部是配多人共用）」→ 設定「多人共用」（SETTINGS.share）開著：鏡頭、森林、練習版、AR、御劍、劇情都用多人共享的偵測；
+//   連機（COOP.on）每人自己的手機，不套用。舊的 #shareBtn（SHARE.want）留著給測試用，選單上已經藏起來
+const shareWant = () => !!(SHARE.want || SETTINGS.share) && !(typeof COOP !== 'undefined' && COOP.on);
 async function startCamMode(mon, ar = false, vr = false, yj = false) {
   if (camStarting || EASY_ASKING) return;
   EASY_ASKING = true; try { await easyAsk(); } finally { EASY_ASKING = false; }
@@ -6436,11 +6482,12 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
     if (TITLE && TITLE.wait) await TITLE.wait;   // V0.3.0：開場的「走進麵包店」演完才切進劇情
     MON.on = mon; MON.ar = ar; MON.vr = vr; MON.yj = !!yj;   // 再設一次：「載入中…」時開關技能表會跑 toPreview → monSetup(false)，把 AR／森林旗標清掉，載完變成一般鏡頭打怪
     monSetup(mon);
-    mode = 'phone'; perfGraceReset(); resetState(); shareSet(SHARE.want && !mon); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
+    mode = 'phone'; perfGraceReset(); resetState(); shareSet(shareWant()); k = 0; occOn = true; slotMem.fill(null); lastDet = performance.now() / 1000;
     scene.background = null; renderer.setClearColor(0x000000, 0);
     $('panel').hidden = true; $('phoneHud').hidden = false; $('phoneCtl').hidden = false; $('phoneHud').classList.toggle('debug', DEBUG); if (MON.vr) tutShow('vr'); else tutHide(false); if (MON.yj) toast('比劍訣停一下＝召出飛劍。劍訣指向敵人，飛劍就飛過去', 6000); $('tutBtn').hidden = !MON.vr;   // V0.1.16：手機鏡頭、AR 模式不放魔法書（只有森林有）
     showHands(true); sword.rotation.set(0, 0, 0); fxWarmStart();   // V0.1.33：進模式先把法術特效的著色器編好（放招不再頓一下）
     if (!MOBILE) listCams();
+    if (SHARE.on && !SHARE.want && !STORY.want && !MON.yj) toast('多人共用：開（每隻手各自施法；任意兩隻手的球靠在一起＝雙手技）', 5000);   // 2026-12-20 設定的多人共用
   } catch (e) {
     stopCam(); video.hidden = true; monSetup(false); shareSet(false);
     const n = e && e.name;
@@ -10558,7 +10605,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
+  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -10592,6 +10639,7 @@ function skRender() {
 }
 function skLoop(now) { if ($('skills').hidden) return; drawDemo(now); demo.raf = requestAnimationFrame(skLoop); }
 function openSkills(tab) {
+  window.__boot.done();   // 加載頁：直接開設定／技能表時收掉
   const menu = mode === 'preview';   // 遊戲中打開：不能換劍，所以沒有「選劍」分頁
   $('skTabs').querySelector('[data-t=pick]').hidden = !menu;
   if (typeof tab === 'string') skTab = tab; if (!menu && skTab === 'pick') skTab = 'one';
@@ -10764,7 +10812,7 @@ function bookFit() {   // 大小、位置：畫面下方中間，寬度不超過
 }
 // V0.3.0 使用者：「翻書的優先級在法術後，出法術優先；要完全手張開才會觸發翻書」（也可以用手指在螢幕上滑來翻）
 //   這隻手要：五指完全張開（open）穩定 0.15 秒、沒有正在比的連招、沒拿球、沒握劍、剛施法完 1 秒內也不算
-//   設定「施法優先・張開手翻書」（SETTINGS.bookSpellFirst，預設關）開啟才用；關的時候回傳 legacy（原本的條件）
+//   設定「施法優先・張開手翻書」（SETTINGS.bookSpellFirst，2026-12-20 起預設開）開啟才用；關的時候回傳 legacy（原本的條件）
 // 2026-12-11（使用者：「翻書判定的弱化」——「首要在範圍內，而且沒有任何的判斷，只有在手張開的時候才會觸發翻書，而且範圍框也縮小」）：
 //   上面這個條件改成一律都要（以前只有設定開啟時才要；關的時候食指撥、握拳、OK 什麼手型都會翻）。設定「施法優先」現在只管「手在書上還能不能施法」。
 //   另外不能有兩手的架式正在判斷（stance.lock）
@@ -10899,7 +10947,7 @@ $('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(d
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
 $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.target.value); } catch (er) {} location.reload(); };
 // V0.1.27 PU：舒適與無障礙設定（存 localStorage 'runeSettings'，全域 SETTINGS）
-for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關'], ['setMusic', 'music', '音樂：開', '音樂：關']])   // V0.3.17 setCamSkel
+for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setShare', 'share', '多人共用：開（下次進模式生效）', '多人共用：關（下次進模式生效）'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關'], ['setMusic', 'music', '音樂：開', '音樂：關']])   // V0.3.17 setCamSkel
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; if (k === 'camSkel' && !camSkelOn()) { dots.forEach(d => (d.visible = false)); skel.forEach(l => (l.visible = false)); } settingsSave();   /* camSkel：關掉馬上藏（開的話下一格 updateDots 就畫回來） */ toast(SETTINGS[k] ? on : off, 1500); };
 $('setHandPerf').onchange = e => { SETTINGS.handPerf = HP_LV.includes(e.target.value) ? e.target.value : 'quality'; settingsSave(); hpApply(); toast('手部辨識：' + HP_NAME[hpLv()], 1500); };   // 任務 handperf：馬上套用，不用重新載入
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
@@ -11321,7 +11369,7 @@ const coopMult = () => { const c = CLS[COOP.cls] || CLS.villager; return DMG_SWO
 function coopMsg(t) { $('coopMsg').textContent = t || ''; }
 async function coopNet() { if (!COOP.net) COOP.net = await import('./net.js?v=' + APP_VER); return COOP.net; }
 // 大廳
-$('coopBtn').onclick = () => { $('panel').hidden = true; if (TITLE && TITLE.use && !TITLE.test) { TITLE.on = false; $('title').hidden = true; renderer.setClearColor(0x000000, 0); }   /* V0.3.24 從開場「連線模式」進來：開場收起來（大廳是不透明的，背景不用再畫街景） */
+$('coopBtn').onclick = () => { window.__boot.done(); $('panel').hidden = true; if (TITLE && TITLE.use && !TITLE.test) { TITLE.on = false; $('title').hidden = true; renderer.setClearColor(0x000000, 0); }   /* V0.3.24 從開場「連線模式」進來：開場收起來（大廳是不透明的，背景不用再畫街景） */
   $('coopLobby').hidden = false; $('coopStep1').hidden = false; $('coopRoom').hidden = true; coopMsg('');
   try { $('coopName').value = localStorage.getItem('hhsName') || $('coopName').value; } catch (e) {} };
 $('coopBack').onclick = () => { COOP.op = (COOP.op || 0) + 1; COOP.busy = false; if (!COOP.role) coopQuit(false);   /* 連機修正：「開房中…／連線中…」時按返回 → 取消那次開房／加入（以前房間會在背景偷偷開著） */ $('coopLobby').hidden = true; if (TITLE && TITLE.use && !TITLE.test) titleShow(); else $('panel').hidden = false; };
@@ -11598,13 +11646,13 @@ function coopSwordTouch(y) {
     tFade.style.opacity = A.fade.toFixed(3);
     renderer.setClearColor(0x000000, 1); renderer.render(A.scene, A.cam); TITLE.anime = 2;
   };
-  const revealBtns = () => { if (TITLE.shown) return; TITLE.shown = true; tEl.classList.add('show'); setTimeout(() => tEl.classList.add('btns'), 500); };
+  const revealBtns = () => { window.__boot.done(); if (TITLE.shown) return; TITLE.shown = true; tEl.classList.add('show'); setTimeout(() => tEl.classList.add('btns'), 500); };
   async function titleInit() {
     TITLE.loading = true;
     try {
       await QP_GATE;   // V0.3.36：新玩家選完畫質才開始建開場街景
       await FX_READY;   // V0.3.22 先特效、再建模（開場街景＋主角也排在特效後面）
-      await stLoad();   // 城鎮、人形模組（劇情也要用，先偷偷載好）
+      window.__boot.set(0.6); await stLoad(); window.__boot.set(0.8);   // 城鎮、人形模組（劇情也要用，先偷偷載好）
       const loadChar = STORY.charMod.loadChar || null;   // V0.3.1 寫實人物（stLoad 已載；V0.3.2 城鎮的老闆也換）
       const town = STORY.mod.buildTown({ mobile: LOWFX, createAvatar: STORY.avMod.createAvatar, glbUrl: streetGlb, loadChar, detail: QLV });
       const { buildTitle } = await import('./fx3d/title.js?v=' + APP_VER);
@@ -11613,11 +11661,12 @@ function coopSwordTouch(y) {
       if (!TITLE.test && tEl.hidden === false) TITLE.on = true;
       // 2～3 秒後才飄出按鈕（從開場畫面出現算起）
       setTimeout(revealBtns, 2600);
-    } catch (e) { console.warn('title', e); TITLE.use = false; tEl.hidden = true; $('panel').hidden = false; }
+    } catch (e) { console.warn('title', e); TITLE.use = false; tEl.hidden = true; $('panel').hidden = false; window.__boot.done(); }
     TITLE.loading = false; titleLate();
   }
   // V0.3.22 先玩鏡頭模式：特效一載完，開場還沒好 → 先飄出鏡頭模式＋設定（early）；開場好了（或 8 秒保險）其他按鈕再淡入（late）
   function titleLate() { if (!tEl.classList.contains('early')) return; tEl.classList.remove('early'); tEl.classList.add('late'); setTimeout(() => tEl.classList.remove('late'), 900); }
+  if (!TITLE.use) window.__boot.done(); else QP_GATE.then(() => window.__boot.set(0.25));   // 加載頁：沒有開場（?notitle／?sim）直接收掉
   if (TITLE.use) FX_READY.then(() => { if (TITLE.api || TITLE.shown) return; tEl.classList.add('early'); revealBtns(); });
   if (TITLE.use) {
     $('panel').hidden = true; tEl.hidden = false; tFade.style.opacity = 0;
