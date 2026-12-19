@@ -2,7 +2,8 @@
 //   具體：「爆炸／範圍招式像貼在畫面前」——不會落在地上或怪物身上，轉頭時跟著畫面走）
 // 測什麼（森林 VR 模式，?sim、不開鏡頭）：
 //   A 直接爆炸：在鏡頭前 8 公尺、離地 1 公尺的世界座標點 boom() → 3D 爆炸物件的世界座標離這個點多遠
-//   B 丟球打怪：前方 8 公尺放一隻史萊姆（不會走），從手的位置丟一顆球 → 命中爆炸的世界座標離怪物身體多遠
+//   B 丟球打怪：前方 8 公尺放一隻史萊姆（不會走），從手的位置丟一顆球 → 命中爆炸的世界座標離球最後的位置多遠（≤ 一格飛行距離）；
+//     史萊姆會跳，跳低時球從頭上飛過、落在 22 公尺外地上（改前改後都一樣，跟這次無關）→ 那就量地上那一點；連續丟同位置會觸發融合反應（也是在命中點）
 //   C 範圍招式（落點，爆裂・nova）：特效群組在怪物那裡（水平距離）、貼地
 //   每一項之後「轉頭 40°＋抬頭 10°＋往旁邊走 1 公尺」→ 這一次產生的特效物件（3D 模組、閃光、粒子）世界座標要不變（≤ 2 公分），而且都不是鏡頭（VR.cam）的子物件
 //   對照：同一個位置放一個「掛在 space（手那一層）」的空物件 → 它轉頭後會移多少（＝改前爆炸跟著畫面走的距離）
@@ -15,7 +16,7 @@ const root = path.join(__dirname, '..');
 const LVS = (process.argv[2] || 'low,high').split(','), SHOT = process.argv[3] || '', TAG = process.env.TAG || 'after';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html'); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
-const LIM_MOVE = 0.02, LIM_BOOM = 0.3, LIM_HIT = 1.6, LIM_AREA = 2.5;   // 公尺
+const LIM_MOVE = 0.02, LIM_BOOM = 0.3, LIM_HIT = 0.8, LIM_AREA = 2.5;   // 公尺
 
 // 頁面裡的量測工具（遊戲模組內部 eval）
 const TOOLS = `window.__FW = (() => {
@@ -29,7 +30,9 @@ const TOOLS = `window.__FW = (() => {
     snap() {
       scene.updateMatrixWorld(true);
       const objs = []; scene.traverse(o => { if (base.has(o) || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; objs.push(o); });
-      const out = objs.map(o => ({ id: o.uuid, p: o.getWorldPosition(new V()).toArray(), cam: camChild(o) }));
+      const hand = new Set(); for (const q of palmSeals) q.h.obj.traverse(o => hand.add(o));   // 手心法印：本來就跟著手（不算）
+      const grp = o => { for (let q = o; q; q = q.parent) { if (typeof wlks !== 'undefined' && wlks.some(a => a.g === q)) return 'wl'; if (ancs.some(a => a.g === q)) return 'anc'; if (q.parent === space) return 'space:' + (q.name || q.type); } return 'other'; };
+      const out = objs.filter(o => !hand.has(o)).map(o => ({ id: o.uuid, p: o.getWorldPosition(new V()).toArray(), cam: camChild(o), g: grp(o), nm: o.name || o.type }));
       const parts3 = []; for (const q of parts) { if (q.__fwBase) continue; const p = q.p.clone(); if (q.a3) p.applyMatrix4(q.a3.g.matrix); p.applyMatrix4(space.matrixWorld); parts3.push({ id: q.__fwId || (q.__fwId = Math.random().toString(36).slice(2)), p: p.toArray() }); }
       const c = ctl ? ctl.getWorldPosition(new V()).toArray() : null;
       return { out, parts: parts3, ctl: c };
@@ -58,14 +61,15 @@ srv.listen(0, async () => {
     const reset = () => D(`clearFire(); clearLfx(); for (const e of fx3dLive.slice()) fx3dKill(e); for (const e of ents) killEnt(e); ents.length = 0; fireLog.length = 0; VR.yaw = 0; VR.pitch = -0.05; VR.px = 0; VR.pz = 0; vrTick(1e-4); 0`);
     const turn = () => D(`VR.yaw += 0.7; VR.pitch += 0.17; VR.px += 1; vrTick(1e-4); 0`);
     const cmp = (s1, s2) => { const m2 = new Map(s2.out.map(o => [o.id, o])), p2 = new Map(s2.parts.map(o => [o.id, o])); let worst = 0, n = 0, cam = 0;
-      for (const o of s1.out) { const q = m2.get(o.id); if (!q) continue; n++; if (q.cam || o.cam) cam++; worst = Math.max(worst, Math.hypot(...o.p.map((v, i) => v - q.p[i]))); }
+      let who = null; const gs = {}; for (const o of s1.out) { const q = m2.get(o.id); if (!q) continue; n++; gs[o.g] = (gs[o.g] || 0) + 1; if (q.cam || o.cam) cam++; const d = Math.hypot(...o.p.map((v, i) => v - q.p[i])); if (d > worst) { worst = d; who = o.g + '/' + o.nm; } }
       let wp = 0, np = 0; for (const o of s1.parts) { const q = p2.get(o.id); if (!q) continue; np++; wp = Math.max(wp, Math.hypot(...o.p.map((v, i) => v - q.p[i]))); }
       const ctl = s1.ctl && s2.ctl ? Math.hypot(...s1.ctl.map((v, i) => v - s2.ctl[i])) : null;
-      return { n, worst: +worst.toFixed(4), np, wp: +wp.toFixed(4), cam, ctl: ctl == null ? null : +ctl.toFixed(2) }; };
+      return { n, worst: +worst.toFixed(4), who, gs, np, wp: +wp.toFixed(4), cam, ctl: ctl == null ? null : +ctl.toFixed(2) }; };
     const shot = async name => { if (!SHOT) return; fs.mkdirSync(SHOT, { recursive: true }); await pg.waitForTimeout(120); await pg.screenshot({ path: path.join(SHOT, `${TAG}_${lv}_${name}.png`) }); };
 
     // A 直接爆炸（每個元素）
-    for (const el of [0, 1, 2, 3, 4]) {
+    const ONLYB = +(process.env.ONLYB || 0);   // 除錯：只跑丟球 N 次（看命中率）
+    for (const el of ONLYB ? [] : [0, 1, 2, 3, 4]) {
       await reset(); await D(`__FW.mark(); __FW.markParts(); 0`);
       const r = await D(`(() => { const c = VR.cam, T = new THREE.Vector3(c.position.x - Math.sin(VR.yaw) * 8, 1, c.position.z - Math.cos(VR.yaw) * 8), L = space.worldToLocal(T.clone()); __FW.ctl(L); boom(L, 1.5, ${el}); for (let i = 0; i < 3; i++) animFire(1 / 30, 1 + i / 30); const p = __FW.fx3dLast(); return { T: T.toArray(), p, d: p ? Math.hypot(p[0] - T.x, p[1] - T.y, p[2] - T.z) : null }; })()`);
       const s1 = await D(`__FW.snap()`); await turn(); const s2 = await D(`__FW.snap()`); const c = cmp(s1, s2);
@@ -73,15 +77,18 @@ srv.listen(0, async () => {
       ok(lv, `A 爆炸 el${el}：轉頭後世界座標不變`, c.n > 0 && c.worst <= LIM_MOVE && c.wp <= LIM_MOVE && c.cam === 0, c);
     }
     // B 丟球打怪
-    for (const el of [0, 2]) {
+    for (const el of ONLYB ? Array.from({ length: ONLYB }, (_, i) => i % 5) : [0, 2]) {
       await reset(); await D(`__FW.mark(); __FW.markParts(); 0`);
       const setup = await D(`(() => { const pk = MON.packing; MON.packing = true; let m; try { m = monSpawn('slime'); } finally { MON.packing = pk; } m.w.x = 0; m.w.z = -8; m.sp = 0; m.entT = 0; window.__FWm = m; for (let i = 0; i < 20; i++) { tickMon(1 / 30); m.w.x = 0; m.w.z = -8; } return { l3: !!m.l3, hp: m.hp }; })()`);
       if (!setup.l3) { ok(lv, `B 丟球 el${el}`, false, { err: '怪物沒有 l3', setup }); continue; }
       await D(`(() => { const m = __FWm, c = VR.cam, S = space.worldToLocal(new THREE.Vector3(c.position.x + 0.15, c.position.y - 0.35, c.position.z - 0.9)), d = m.l3.clone().sub(S).normalize(); __sim.shoot3(S.x, S.y, S.z, d.x, d.y, d.z, ${el}); return 0; })()`);
-      let hit = null; for (let n = 0; n < 150 && !hit; n++) hit = await D(`(() => { __sim.monTick(1 / 30); const m = __FWm; m.w.x = 0; m.w.z = -8; return fireLog.includes('boom') ? 1 : null; })()`);
+      for (let n = 0; n < 6; n++) await D(`(() => { __sim.monTick(1 / 30); const m = __FWm; m.w.x = 0; m.w.z = -8; return 0; })()`);
+      const fl = await D(`(() => { const f = shots[shots.length - 1]; if (!f) return null; const w = () => { scene.updateMatrixWorld(true); return f.m.getWorldPosition(new THREE.Vector3()); }; __sim.monTick(1e-4); const a = w(); VR.yaw += 0.35; vrTick(1e-4); __sim.monTick(1e-4); const b2 = w(); VR.yaw -= 0.35; vrTick(1e-4); __sim.monTick(1e-4); const c = w(); return { d: a.distanceTo(b2), back: a.distanceTo(c), v3: !!f.v3 }; })()`);
+      ok(lv, `B 丟球 el${el}：飛行中轉頭，球的世界座標不變`, fl && fl.v3 && fl.d <= LIM_MOVE * 3, fl && { d: +fl.d.toFixed(3), back: +fl.back.toFixed(3) });
+      let hit = null; for (let n = 0; n < 150 && !hit; n++) hit = await D(`(() => { const f = shots[shots.length - 1]; if (f) { scene.updateMatrixWorld(true); window.__FWlast = f.m.getWorldPosition(new THREE.Vector3()); } __sim.monTick(1 / 30); const m = __FWm; m.w.x = 0; m.w.z = -8; return shots.length ? null : 1; })()`);
       for (let i = 0; i < 3; i++) await D(`animFire(1 / 30, 5 + ${i} / 30); 0`);
-      const r = await D(`(() => { const m = __FWm, p = __FW.fx3dLast(), W = [m.w.x, m.wy || 0.5, m.w.z]; return { W, p, wr: m.wr, d: p ? Math.hypot(p[0] - W[0], p[1] - W[1], p[2] - W[2]) : null }; })()`);
-      ok(lv, `B 丟球 el${el}：命中爆炸在怪物身上`, hit && r.d != null && r.d <= LIM_HIT, { hit: !!hit, d: r.d == null ? null : +r.d.toFixed(2), wr: r.wr && +r.wr.toFixed(2) });
+      const r = await D(`(() => { const m = __FWm, p = __FW.fx3dLast(), W = __FWlast.toArray(); return { W: W.map(v => +v.toFixed(2)), p: p && p.map(v => +v.toFixed(2)), mon: m.hp < m.maxHp, log: fireLog.filter(x => /boom|react|fuse/.test(x)).slice(-3), d: p ? Math.hypot(p[0] - W[0], p[1] - W[1], p[2] - W[2]) : null }; })()`);
+      ok(lv, `B 丟球 el${el}：命中爆炸在球最後的位置（撞到怪物或地面）`, hit && r.d != null && r.d <= LIM_HIT, { d: r.d == null ? null : +r.d.toFixed(2), 球: r.W, 爆炸: r.p, 打到怪: r.mon, log: r.log });
       if (el === 0) await shot('B_hit');
       const s1 = await D(`__FW.snap()`); await D(`VR.yaw += 0.35; vrTick(1e-4); 0`); if (el === 0) await shot('B_hit_turned'); await D(`VR.yaw -= 0.35; vrTick(1e-4); 0`);
       await turn(); const s2 = await D(`__FW.snap()`); const c = cmp(s1, s2);
@@ -89,7 +96,7 @@ srv.listen(0, async () => {
       await D(`(() => { const m = __FWm; const j = MON.list.indexOf(m); if (j >= 0) MON.list.splice(j, 1); m.hp = 0; monFree(m); return 0; })()`);
     }
     // C 範圍招式（落點）
-    for (const el of [0, 1, 4]) {
+    for (const el of ONLYB ? [] : [0, 1, 4]) {
       await reset(); await D(`__FW.mark(); __FW.markParts(); 0`);
       await D(`(() => { const pk = MON.packing; MON.packing = true; let m; try { m = monSpawn('slime'); } finally { MON.packing = pk; } m.w.x = 2; m.w.z = -10; m.sp = 0; window.__FWm = m; for (let i = 0; i < 10; i++) { tickMon(1 / 30); m.w.x = 2; m.w.z = -10; } return 0; })()`);
       const nm = await D(`SKILLS.find(s => s.kind === 'nova' && s.el === ${el}).name`);

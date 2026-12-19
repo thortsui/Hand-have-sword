@@ -3942,6 +3942,7 @@ function animFire(dt, t) {
     let D = f.D, end = f.age >= f.life, hitCam = false;
     if (HOMING && !f.meteor && !f.v3 && f.age > 0.08) homing(f, dt);
     if (f.v3) {   // 森林：在立體空間裡往前飛，越遠看起來越小；會稍微轉向前方的怪物；打到怪物、落地、飛太遠就爆
+      if (f.wP) { space.worldToLocal(f.pos.copy(f.wP)); f.vel.copy(space.worldToLocal(vrW.copy(f.wP).add(f.wV))).sub(f.pos); }   // V0.3.41：飛行中也在世界座標（上一格記下的世界位置、速度 → 這一格的 space 座標；轉頭時球不跟著畫面走）
       let best = null, bc = 0.95; for (const m of MON.list) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
       const sp0 = f.vel.length();
       if (best) { f.vel.normalize().lerp(tv.subVectors(best.l3, f.pos).normalize(), Math.min(1, 5 * dt)).normalize().multiplyScalar(sp0); }   // 稍微轉向前方的怪物
@@ -3950,6 +3951,7 @@ function animFire(dt, t) {
       const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * Math.min(2.4, 1 + f.age / 0.25 * 1.4);   // 離手後 0.25 秒內長到 2.4 倍，之後大小固定（真的變遠才變小，不是把圖縮小）
       space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 62) end = true;
       if (STORY.on && STORY.tgt && !STORY.done && vrW.distanceTo(STORY.tgt) < 0.6) { end = true; f.stHit = true; }   // V0.1.37 劇情教學：丟中要丟的東西   /* V0.1.23 怪物從 45～55 公尺出現：球要飛得到（原本 48） */
+      (f.wP || (f.wP = new V3())).copy(vrW); (f.wV || (f.wV = new V3())).copy(space.localToWorld(tv.copy(f.pos).add(f.vel))).sub(vrW);
       if (f.sh) { const hgt = Math.max(0, vrW.y), sr = D / vrConv * 0.7 * (1 + hgt * 0.12); f.sh.position.set(vrW.x, 0.04, vrW.z); f.sh.scale.setScalar(sr); f.sh.material.opacity = 0.42 / (1 + hgt * 0.45); f.sh.visible = true; }   // 地上的影子：跟著球跑，球越高影子越大越淡
     } else if (f.cp) {   // 手機：鏡頭座標 → 畫面（越近越大）
       f.cp.addScaledVector(f.dir, f.speed * dt);
@@ -3973,9 +3975,11 @@ function animFire(dt, t) {
     if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
     f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : f.m.userData.is3d && f.dir && f.dir.lengthSq() > 1e-6 ? f.dir.clone().negate() : WUP, dt, 1.1);   // 3D 物件：朝鏡頭飛時也用真正的飛行方向
     if ((f.tel ?? f.el) !== 4 && (!f.m.userData.is3d || f.rib)) { const ud = f.m.userData; if (!ud.rib) { const rb = ud.rib = makeRibbon(f.tel ?? f.el), k0 = ud.kill; ud.kill = () => { k0(); killRibbon(rb); }; } ribUpd(ud.rib, f.pos, D, t); }   // 火、冰、雷、風：帶狀拖尾
+    if (f.v3 && !f.a3) WLK = wlGet();   // V0.3.41：森林飛行中的拖尾粒子也留在世界座標
     if (!f.noTrail) trail(f.em, f.pos, D, f.tel ?? f.el, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); f.curD = D;   // V0.1.27：f.tel＝拖尾的元素（融合彈：每一發都拖質元素的尾巴，傷害元素 f.el 照舊）
     if (f.imb != null) trail(f.em2 || (f.em2 = {}), f.pos, D * 0.75, f.imb, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);   // 附加的元素也拖出自己的尾巴
     if (f.fuse) { const e2 = (FUSE_ELS[f.fuse] || [])[1]; if (e2 != null) trail(f.em3 || (f.em3 = {}), f.pos, D * 0.75, e2, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); }
+    WLK = null;
     if (end) {
       if (f.edge) { EDGE_FX = true; fireLog.push('edge:' + f.pos.x.toFixed(3) + ',' + f.pos.y.toFixed(3)); }   // V0.3.14：撞邊爆炸的特效標起來（camFit 推進畫面）
       f.m.userData.kill(); shots.splice(n, 1); if (f.v3 && STORY.on) stShot(f);
