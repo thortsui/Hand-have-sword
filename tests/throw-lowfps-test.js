@@ -10,7 +10,7 @@
 //   不該丟：靜止 3 秒；慢慢挪手 0.1／0.15／0.2 m/s 連續走 2.4 秒（往右、往左上）；比手勢＋換手勢（張開→握拳 0.33 秒→張開、張開→比一 0.6 秒→張開，手腕順便轉 15°）；
 //           掉手重現（消失 0.2／0.4／0.55 秒再出現；手停著、或消失期間慢慢飄 0.15 m/s；出現的位置另外偏 2 公分＝重新抓到手時的偏差）
 //   該丟：正常大揮 1.2 m/s 走 30 公分；慢揮 0.3 m/s 走 20 公分；中速 0.6 m/s 走 20 公分；方向 右／左／上／右下
-//   該丟的成功＝揮動開始後到揮完 0.6 秒內丟出、方向跟揮的方向夾角 < 60°
+//   該丟的成功＝揮動開始後到揮完 0.6 秒內丟出、方向跟揮的方向夾角 < 60°（V0.3.40 起：揮之前先停 SW_T0＝1.5 秒，V0.3.39 的數字是 0.3 秒）
 const path = require('path'), http = require('http'), fs = require('fs');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
 const root = path.join(__dirname, '..'), PORT = +(process.argv[2] || 8871), OUT = process.argv[3] || '', QS = process.argv[4] || '', QUICK = process.env.QUICK === '1';
@@ -40,7 +40,7 @@ const PAGE = () => {
     return r; }
   D(`window.__tl = () => { const i = lastHands.findIndex(x => vis(x)); const c = i >= 0 ? C[i] : null, p = i >= 0 ? palmSpot(i) : null;
       return { i, st: c ? c.st : '-', hs: i >= 0 ? (G[i].scale || 1) * (G[i].vs || 1) : 0, p: p ? [p.x, p.y] : null, tU: c ? c.tU || 0 : 0, ps: i >= 0 ? G[i].ps : '-',
-        thr: fireLog.filter(x => x === 'throw' || x === 'grow-throw').length, boom: fireLog.filter(x => String(x).startsWith('boom')).length, lt: lastThrow && lastThrow.dir }; };
+        thr: fireLog.filter(x => x === 'throw' || x === 'grow-throw').length, jr: c ? c.tJr || 0 : 0, tr: c && c.tR ? c.tR / ((G[i].scale || 1) * (G[i].vs || 1)) : 0, boom: fireLog.filter(x => String(x).startsWith('boom')).length, lt: lastThrow && lastThrow.dir }; };
     window.__tlBall = () => { for (let i = 0; i < MAXH; i++) if (vis(lastHands[i])) { const c = C[i], p = palmSpot(i); c.st = 'ball'; c.el = 0; c.age = 1; c.lostT = 0; c.hist.length = 0; c.anc = null; c.multi = 1; c.mix = 0; c.zh = []; c.fistHold = 0; if (p) { c.pos.copy(p); c.tgt.copy(p); } } }; 0`);
   const post = () => D(`space.scale.setScalar(1 / (k || 1)); 0`);
   const reset = () => { D(`clearFire(); clearLfx(); resetState(); SHARE.on && shareSet(false); k = 0.45; space.scale.setScalar(1 / k); for (const f of filt) f.clear(); HBASE.length = 0; lastRaw.fill(null); gateN.fill(0); handAge.length = 0; handGone.length = 0; 0`); window.__sim.resetSlots(); window.__sim.fireReset(); window.__sim.hl({ reset: true }); };
@@ -49,7 +49,7 @@ const PAGE = () => {
   function run(traj, { fps = 60, hz = 30, J = 0, dur = 3, sd = 1, cal, x0 = 0.5, y0 = 0.55, trace = false }) {
     reset(); seed = sd * 7919 + 13; const F = 1 / fps, CAM = 1 / 30, lat = 1 / hz;
     const warm = 0.8 + 6 / hz;   // 至少 6 筆辨識結果（防誤判 0.5 秒＋平滑）
-    let fly = null, lastCap = -1, ballOn = false, thrAt = -1, dir = null, mxU = 0, nDet = 0; const tr = [];
+    let fly = null, lastCap = -1, ballOn = false, thrAt = -1, dir = null, mxU = 0, nDet = 0, jr = 0, tR = 0; const tr = [];
     const toScr = q => (q ? [{ cx: x0 + q.x / cal.kx, cy: y0 + q.y / cal.ky, sh: q.sh, rz: q.rz }] : []);
     for (let n = 0; n < Math.round((dur + warm) / F); n++) { const t = (n + 1) * F, tt = t - warm;
       if (!ballOn && tt >= 0) { window.__tlBall(); window.__sim.fireReset(); ballOn = true; }
@@ -57,10 +57,10 @@ const PAGE = () => {
       if (fly && fly.arr <= t + 1e-9) { r = fly.r; r.capT = fly.cap; fly = null; }
       if (!fly) { const cap = Math.floor(t / CAM + 1e-9) * CAM; if (cap > lastCap + 1e-9) { lastCap = cap; fly = { cap, arr: t + lat - 1e-6, r: mpResult(toScr(traj(Math.max(0, cap - warm))), J, cal) }; } }
       window.__sim.hlFrame(r, ASP, F, true); post(); if (r) nDet++;
-      if (ballOn && r) { const s = window.__tl(); if (trace) { const q = traj(Math.max(0, r.capT - warm)); tr.push([+tt.toFixed(3), q && +q.x.toFixed(3), q && +q.y.toFixed(3), s.p && +(s.p[0] / s.hs).toFixed(3), s.p && +(s.p[1] / s.hs).toFixed(3), +s.tU.toFixed(2), s.st, D(`(() => { const i = lastHands.findIndex(x => vis(x)); return i >= 0 && lastHands[i].gated ? 1 : 0; })()`)]); } if (s.st === 'ball') mxU = Math.max(mxU, s.tU); if (thrAt < 0 && s.thr > 0) { thrAt = tt; dir = s.lt; } }
+      if (ballOn && r) { const s = window.__tl(); if (trace) { const q = traj(Math.max(0, r.capT - warm)); tr.push([+tt.toFixed(3), q && +q.x.toFixed(3), q && +q.y.toFixed(3), s.p && +(s.p[0] / s.hs).toFixed(3), s.p && +(s.p[1] / s.hs).toFixed(3), +s.tU.toFixed(2), s.st, D(`(() => { const i = lastHands.findIndex(x => vis(x)); return i >= 0 && lastHands[i].gated ? 1 : 0; })()`)]); } if (s.st === 'ball') { mxU = Math.max(mxU, s.tU); jr = s.jr; tR = s.tr; } if (thrAt < 0 && s.thr > 0) { thrAt = tt; dir = s.lt; } }
     }
     const s = window.__tl();
-    return { thrAt, dir, mxU: Math.round(mxU * 100) / 100, st: s.st, boom: s.boom, nDet, tr: trace ? tr : undefined };
+    return { thrAt, dir, mxU: Math.round(mxU * 100) / 100, jr: +(jr * 1000).toFixed(1), tR: +(tR * 1000).toFixed(0), st: s.st, boom: s.boom, nDet, tr: trace ? tr : undefined };
   }
   // 校正：畫面座標 → 遊戲公尺（掌心位移 ÷ hs）
   function calib() { const at = (cx, cy) => { reset(); const F = 1 / 30; let o; for (let n = 0; n < 40; n++) { window.__sim.hlFrame(mpResult([{ cx, cy }], 0, { kx: 1, ky: 1 }), ASP, F, true); post(); } o = window.__tl(); return o; };
@@ -83,13 +83,14 @@ const PAGE = () => {
   // 情境（遊戲公尺；y 往上為正——畫面座標 y 往下，cal.ky 是負的就自動反過來）
   const S = [];
   const lin = (vx, vy, v, L, t0 = 0.3) => `t => { const T = ${L / v}, u = Math.max(0, Math.min(t - ${t0}, T)) * ${v} - ${L / 2}; return { x: ${vx} * u, y: ${vy} * u }; }`;   // 以畫面中間為中點，從 −L/2 走到 +L/2
+  const SW_T0 = +(process.env.SW_T0 || 1.5);   // V0.3.40：揮之前先拿著球停 1.5 秒（玩的時候通常會停一下；抖動估計要約 1 秒才穩，以前 0.3 秒）
   const D2 = [[1, 0, '右'], [-1, 0, '左'], [0, 1, '上'], [0.707, -0.707, '右下']], DIRS = QUICK ? [D2[0], D2[2]] : D2;
   S.push({ id: 'still', kind: 'no', name: '靜止', src: `t => ({ x: 0, y: 0 })`, dur: 3 });
   for (const v of [0.1, 0.15, 0.2]) for (const [vx, vy, nm] of [[1, 0, '右'], [-0.707, 0.707, '左上']]) S.push({ id: `slow${v}-${nm}`, kind: 'no', name: `慢慢挪手 ${v} m/s`, src: lin(vx, vy, v, v * 2.4, 0.3), dur: 2.9 });   // 連續挪 2.4 秒
   S.push({ id: 'gest', kind: 'no', name: '換手勢', dur: 3.2, src: `t => { const g = (a, b) => t >= a && t < b; const sh = g(0.3, 0.63) || g(1.8, 2.13) ? 'fist' : g(1.0, 1.6) || g(2.5, 3.1) ? 'point' : 'open', rz = sh === 'open' ? 0 : 0.26; return { x: 0, y: 0, sh, rz }; }` });
   for (const gone of QUICK ? [0.4] : [0.2, 0.4, 0.55]) for (const drift of [0, 0.15]) S.push({ id: `drop${gone}-${drift}`, kind: 'no', name: `掉手 ${gone}s${drift ? '＋飄' : ''}`, dur: 2.2,
     src: `t => { if (t >= 0.5 && t < ${0.5 + gone}) return null; const u = Math.max(0, Math.min(t, ${0.5 + gone}) - 0.5) * ${drift}; return t >= ${0.5 + gone} ? { x: u + 0.014, y: 0.014 } : { x: 0, y: 0 }; }` });
-  for (const [v, L, nm] of [[1.2, 0.3, '大揮'], [0.6, 0.2, '中速'], [0.3, 0.2, '慢揮']]) for (const [vx, vy, dn] of DIRS) S.push({ id: `sw${v}-${dn}`, kind: 'yes', name: nm, v, L, dir: [vx, vy], src: lin(vx, vy, v, L, 0.3), dur: 0.3 + L / v + 0.8, end: 0.3 + L / v + 0.6 });
+  for (const [v, L, nm] of [[1.2, 0.3, '大揮'], [0.6, 0.2, '中速'], [0.3, 0.2, '慢揮']]) for (const [vx, vy, dn] of DIRS) S.push({ id: `sw${v}-${dn}`, kind: 'yes', name: nm, v, L, dir: [vx, vy], t0: SW_T0, src: lin(vx, vy, v, L, SW_T0), dur: SW_T0 + L / v + 0.8, end: SW_T0 + L / v + 0.6 });
 
   if (process.env.TRACE) {   // 單一情境逐筆印出：TRACE=情境id:hz:fps:J(公尺):種子（例如 sw0.6-右:6:60:0.04:2）；每筆＝[時間, 真值 x, y, 遊戲掌心 x, y（÷hs）, 出框比, 球狀態, 這一筆被防誤判擋住]
     const [id, hz, fps, J, sd] = process.env.TRACE.split(':'), sc = S.find(x => x.id === id);
@@ -104,8 +105,8 @@ const PAGE = () => {
       return R; }, { S, hz, fps, J, seeds, cal });
     for (const r of out) { const sc = S.find(x => x.id === r.id); let ok;
       if (sc.kind === 'no') ok = r.thrAt < 0;
-      else { const gy = cal.ky < 0 ? -1 : 1; ok = r.thrAt >= 0.3 && r.thrAt <= sc.end && !!r.dir && (r.dir[0] * sc.dir[0] + r.dir[1] * sc.dir[1]) / Math.hypot(r.dir[0], r.dir[1]) > 0.5; }
-      rows.push({ hz, fps, J, id: r.id, kind: sc.kind, name: sc.name, sd: r.sd, ok, thrAt: r.thrAt, mxU: r.mxU, st: r.st }); }
+      else { const gy = cal.ky < 0 ? -1 : 1; ok = r.thrAt >= sc.t0 && r.thrAt <= sc.end && !!r.dir && (r.dir[0] * sc.dir[0] + r.dir[1] * sc.dir[1]) / Math.hypot(r.dir[0], r.dir[1]) > 0.5; }
+      rows.push({ hz, fps, J, id: r.id, kind: sc.kind, name: sc.name, sd: r.sd, ok, thrAt: r.thrAt, mxU: r.mxU, jr: r.jr, tR: r.tR, st: r.st }); }
     const sub = rows.filter(x => x.hz === hz && x.fps === fps && x.J === J), no = sub.filter(x => x.kind === 'no'), yes = sub.filter(x => x.kind === 'yes');
     console.log(`HZ ${hz} FPS ${fps} J ${J * 100}cm：誤丟 ${no.filter(x => !x.ok).length}/${no.length}（${no.filter(x => !x.ok).map(x => x.id).join(',')}）　漏丟 ${yes.filter(x => !x.ok).length}/${yes.length}（${yes.filter(x => !x.ok).map(x => x.id).join(',')}）　${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
@@ -122,6 +123,8 @@ const PAGE = () => {
   console.log('== 頻率 × 抖動（誤丟％／漏丟％）'); for (const hz of HZ) console.log(`  ${hz} Hz：` + JS.map(J => `${J * 100}cm ${tab.byHzJ[hz + '/' + J * 100].mis}/${tab.byHzJ[hz + '/' + J * 100].miss}`).join('　'));
   console.log('== 頻率 × 畫面 FPS（誤丟％／漏丟％）'); for (const hz of HZ) console.log(`  ${hz} Hz：` + FPS.map(f => `${f}fps ${tab.byHzFps[hz + '/' + f].mis}/${tab.byHzFps[hz + '/' + f].miss}`).join('　'));
   console.log('== 情境 × 頻率（失敗％：不該丟＝誤丟、該丟＝漏丟）'); for (const g in tab.byScene) console.log(`  ${g}：` + HZ.map(h => `${h}Hz ${tab.byScene[g][h]}`).join('　'));
+  // V0.3.40：量到的掌心抖動（jr，毫米，最後一筆）、框半徑（毫米）：靜止＋慢慢挪手的平均
+  console.log('== 量到的抖動 jr／框半徑 tR（毫米，靜止＋慢慢挪手）'); for (const hz of HZ) console.log(`  ${hz} Hz：` + JS.map(J => { const s2 = rows.filter(x => x.hz === hz && x.J === J && (x.id === 'still' || x.id.startsWith('slow'))); const m = k => (s2.length ? (s2.reduce((a, x) => a + x[k], 0) / s2.length).toFixed(1) : '-'); return `${J * 100}cm ${m('jr')}/${m('tR')}`; }).join('　'));
   console.log('errors:', errs.length, errs.slice(0, 3));
   if (OUT) fs.writeFileSync(OUT, JSON.stringify({ qs: QS, cal, tab, rows }, null, 0));
   await b.close(); srv.close();

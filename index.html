@@ -1495,7 +1495,8 @@ function badFrame(h, Fm, dt) {
   let move = 0; for (let j = 0; j < 4; j++) { tv.copy(f[j].x).addScaledVector(f[j].dx, dt); if (phoneLike()) tv.z = f[j].x.z; move += dirV(tv, r[j]).length() / 4; }
   const l0 = dirV(f[1].x, f[3].x).normalize(), l1 = dirV(r[1], r[3]).normalize();
   const ang = Math.acos(clamp(l0.dot(l1), -1, 1));
-  return (move > 0.6 * hs || ang > 40 * Math.PI / 180) ? { ang } : null;
+  const kb = BADF_FIX ? clamp(SM_RDT / 0.05, 1, BADF_KMAX) : 1;   // V0.3.40：辨識慢時一筆之間手本來就會多走（見 BADF_FIX）
+  return (move > 0.6 * hs * kb || ang > 40 * Math.PI / 180 * Math.min(kb, 2)) ? { ang } : null;
 }
 // 防誤判（V0.1.7）：新偵測到的手要「連續被判定成手」0.5 秒，才會出現在畫面上、才能觸發技能（背景裡一閃而過的誤判不會變成手）。
 //   已經算進來的手如果只是短暫追丟（0.25 秒內又找回來），不用重新等 0.5 秒；不見超過 0.25 秒就重新計時（一閃一閃的誤判累積不起來）
@@ -1506,7 +1507,12 @@ function debounceHands(hs, dt) {
     handGone[i] = (handGone[i] || 0) + dt; if (handGone[i] >= (C[i] && C[i].st !== 'none' ? 0.6 : HAND_GRACE) - 1e-6) handAge[i] = 0;   /* 手上拿著球／正在施法的手：追丟 0.6 秒內回來不用重新等 0.5 秒。以前 0.25 秒就重新計時，手回來還要隱形 0.5 秒，球的「消失 0.6 秒才散掉」寬限實際只剩 0.25 秒 */ return h;
   });
 }
-function smoothHands(hands, dt) {
+// V0.3.40（使用者：辨識慢又抖時揮動丟不出去，選「改手部平滑、全部重測」）：badFrame 的門檻（偏離預測 0.6 手長、轉 40°）是照每秒 30 次定的；
+//   辨識每秒 6 次時兩筆差 0.17 秒，揮動一開始（從靜止起動）一筆就走 10 公分，被當成偵測錯誤擋一筆、再整個重設 → 揮動被抹平、慢半拍。
+//   改成門檻 ×（真的間隔 ÷ 0.05 秒），最多 BADF_KMAX＝5 倍（3 倍時每秒 4 次的大揮還是會被擋一筆、晚 0.25 秒才丟）；轉動門檻最多 ×2。間隔 ≤ 0.05 秒（每秒 20 次以上，含每秒 30 次時偶爾慢一格）完全不變。網址 ?badf=0 換回舊門檻（對照用）
+let BADF_FIX = new URLSearchParams(location.search).get('badf') !== '0', BADF_KMAX = 5, SM_RDT = 1 / 30;
+function smoothHands(hands, dt, rdt = dt) {
+  SM_RDT = rdt > 0 ? rdt : dt;
   dt = Math.max(dt, 1 / 120);
   return hands.map((h, i) => {
     const Fm = filt[i];
@@ -3087,8 +3093,27 @@ const GROW_K = 1.3, GROW_T = 0.35;   // 遠近判斷：手在 0.35 秒內變大 
 //   THROW_FIX：網址 ?throwfix=0 ＝舊判斷（對照用）；1＝只改真的間隔；2＝真的間隔＋連續時間追＋追丟重現（預設）
 let TETHER_LAG = 1 / 60, TETHER_LAGK = 0.65; const _tv1 = new V3(), _tv2 = new V3();   // let：測試（tests/throw-lowfps-test.js）用 __sim.dbg 調
 let THROW_FIX = (() => { const v = new URLSearchParams(location.search).get('throwfix'); return v === '0' ? 0 : v === '1' ? 1 : 2; })(), FIRE_RDT = 1 / 30, FIRE_T = 0;   // FIRE_T：辨識結果的時鐘（每筆加真的間隔）
+// V0.3.40（使用者：手抖得厲害時慢慢移也誤丟，選「抖得厲害時把框放大」）：即時量掌心抖動 → 抖動大才把框加大，抖動小時跟以前一樣。
+//   量法（jitTick）：每一筆辨識結果的掌心，跟「用前兩筆等速外插」的位置差（殘差 r）；手在動的時候外插也準，殘差主要是抖動。
+//   只在手慢（0.3 秒內的平均速度 < JIT_VG m/s）時更新（揮動的加速度不算進去），單筆最多算現在估計的 3 倍（一次跳動不會一下子拉高），時間常數 JIT_TAU 秒。
+//   jr＝殘差的平均（手大小換算的公尺）；框半徑 ＝ TETHER_R ＋ JIT_K × max(0, jr − JIT_0)（乘上手大小、倍數 kk）
+//   JIT_0＝15 毫米：抖動 1 公分時量到 12～15 毫米 → 框不變（抖動 0～1 公分時該丟成功率不變）；抖動 2 公分 ≈ 20～28、4 公分 ≈ 22～45 毫米 → 框加大 1～6 公分（最多 JIT_MAX）
+//   K＝2 是模擬掃過 1.5／2／3／4、上限 2.5／3.5／6 公分選的（再大，慢挪 0.2 m/s 的誤丟也降不多，揮動卻更難丟）。網址 ?jit=0 關掉（對照用）
+let JIT_K = new URLSearchParams(location.search).get('jit') === '0' ? 0 : 2, JIT_0 = 0.015, JIT_VG = 0.3, JIT_TAU = 1.0, JIT_MAX = 0.06;   // let：測試（tests/throw-lowfps-test.js）用 __sim.dbg 調
+function jitTick(o, p, hs, now) {
+  const H = o.jH || (o.jH = []), n = H.length;
+  if (n && now - H[n - 1][0] > 0.4) H.length = 0;   // 追丟過：重新開始（估計值保留）
+  const m = H.length;
+  if (m >= 2) { const [t1, x1, y1, z1] = H[m - 1], [t2, x2, y2, z2] = H[m - 2], f = (now - t1) / Math.max(1e-3, t1 - t2);
+    const rx = p.x - (x1 + (x1 - x2) * f), ry = p.y - (y1 + (y1 - y2) * f), rz = phoneLike() ? 0 : p.z - (z1 + (z1 - z2) * f), r = Math.hypot(rx, ry, rz) / hs;
+    let old = null; for (const e of H) if (now - e[0] >= 0.3) old = e; else break;
+    if (old && Math.hypot(p.x - old[1], p.y - old[2], phoneLike() ? 0 : p.z - old[3]) / hs / (now - old[0]) < JIT_VG) {
+      const j = o.tJr || 0, e = Math.min(r, 3 * Math.max(j, 0.005)); o.tJr = j + (e - j) * (1 - Math.exp(-(now - t1) / JIT_TAU)); } }
+  H.push([now, p.x, p.y, p.z]); while (H.length > 2 && now - H[0][0] > 0.6) H.shift();
+}
 function tether(o, p, hs, dt, kk = 1, now = null) {   // now：辨識結果的時間（FIRE_T）；有給就用「跟上一次看到手差幾秒」當 dt（手追丟一陣子又出現＝這段時間慢慢走過去，不是一格瞬移）
-  o.tR = TETHER_R * hs * kk;
+  if (THROW_FIX >= 2 && now != null) jitTick(o, p, hs, now);
+  o.tR = (TETHER_R + Math.min(JIT_MAX, JIT_K * Math.max(0, (o.tJr || 0) - JIT_0))) * hs * kk;   // V0.3.40：抖得厲害時框加大（見 jitTick）
   if (!o.anc) { o.anc = p.clone(); o.tU = 0; o.tP = p.clone(); o.tT = now; return null; }
   if (THROW_FIX >= 2 && now != null && o.tT != null) {
     const gap = now - o.tT; dt = clamp(gap, 1e-3, 0.6);
@@ -10012,7 +10037,7 @@ renderer.setAnimationLoop(ms => {
       const now = performance.now() / 1000, ddt = Math.min(0.1, now - lastDet), lastDetP = lastDet; lastDet = now;
       if (!DETP.on) detGovNote(now * 1000);   // V0.3.36：記下這一次辨識結果的時間（算每秒辨識幾次）
       hlPre();   // V0.3.37：先把補間加在劍上的位移拿掉，判定看到的是真的位置
-      const hands = debounceHands(smoothHands(det, ddt), ddt), det2 = det.map((h, i) => (vis(hands[i]) ? h : h && { ...h, visible: false }));   // 還沒滿 0.5 秒的手：不畫、不算
+      const hands = debounceHands(smoothHands(det, ddt, now - lastDetP), ddt), det2 = det.map((h, i) => (vis(hands[i]) ? h : h && { ...h, visible: false }));   // 還沒滿 0.5 秒的手：不畫、不算
       tickState(ddt, hands); tickFire(ddt, hands, now - lastDetP);   // 手勢判定、施法、丟球速度：只吃真的辨識結果，每筆一次、dt＝真的間隔（V0.3.37 補間不進這裡）
       if (HL.on) hlPush(hands, det2, now);   // V0.3.37：記下這一筆，畫的部分改在下面每一格做（hlShow）
       else { updateDots(hands); updateOcc(hands); updatePatch(hands, det2); updateVrHands(hands); }   // ?handlerp=0：跟以前一樣，只有辨識結果回來的那一格更新畫出來的手
@@ -10182,7 +10207,7 @@ if (new URLSearchParams(location.search).has('sim')) {
       if (mode !== 'sim') { mode = 'sim'; resetState(); sword.rotation.set(0, 0, 0); }
       simPhone = true; simT += dt;
       if (r) { const rdt = simT - (HL.simLast == null ? simT - 1 / 30 : HL.simLast), ddt = Math.min(0.1, rdt); HL.simLast = simT; HL.cap = r.capT != null ? r.capT : simT; hlPre();
-        const det = assignSlots(handsFromResult(r, asp, front), simT); promotePair(det); const hs = smoothHands(det, ddt);
+        const det = assignSlots(handsFromResult(r, asp, front), simT); promotePair(det); const hs = smoothHands(det, ddt, rdt);
         tickState(ddt, hs); tickFire(ddt, hs, rdt);
         if (HL.on) hlPush(hs, det, simT); else { updateDots(hs); updateOcc(hs); if (SIM_PATCH || SIM_OCC3 || MON.vr) updatePatch(hs, det); updateVrHands(hs); } }
       if (HL.on) hlShow(simT);
