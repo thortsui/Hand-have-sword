@@ -65,7 +65,7 @@ srv.listen(0, async () => {
       let wp = 0, np = 0; for (const o of s1.parts) { const q = p2.get(o.id); if (!q) continue; np++; wp = Math.max(wp, Math.hypot(...o.p.map((v, i) => v - q.p[i]))); }
       const ctl = s1.ctl && s2.ctl ? Math.hypot(...s1.ctl.map((v, i) => v - s2.ctl[i])) : null;
       return { n, worst: +worst.toFixed(4), who, gs, np, wp: +wp.toFixed(4), cam, ctl: ctl == null ? null : +ctl.toFixed(2) }; };
-    const shot = async name => { if (!SHOT) return; fs.mkdirSync(SHOT, { recursive: true }); await pg.waitForTimeout(120); await pg.screenshot({ path: path.join(SHOT, `${TAG}_${lv}_${name}.png`) }); };
+    const shot = async name => { if (!SHOT) return; fs.mkdirSync(SHOT, { recursive: true }); await pg.addStyleTag({ content: '#title, #panel, #toast { display: none !important; }' }); await pg.waitForTimeout(150); await pg.screenshot({ path: path.join(SHOT, `${TAG}_${lv}_${name}.png`) }); };
 
     // A 直接爆炸（每個元素）
     const ONLYB = +(process.env.ONLYB || 0);   // 除錯：只跑丟球 N 次（看命中率）
