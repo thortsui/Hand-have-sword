@@ -1649,6 +1649,7 @@
   - 測試（DGX）：512 題手勢改前改後都是 474；新增 `bgm-test.js` 14／0、`hand-lerp-test.js` 37／0、`numhands-test.js` 60／0；`fx-anchor-test.js` 670 通過、超標 0；`cam-orb-test.js` 403／0；`hand-perf-test.js` A,C 41／0、B 12／0（有 6 個斷言配合「單人 2 隻手」改寫）；`multi-share` 29／0、`finger-limit` 67／0、`sword-hukou` 21／0、`story-v0335` 10／0、`easy-cast` 32／0、`newplayer-v0336` 14／0、`coop-qr` 11／0、`perf-panel` 5／0。細節 `docs/experiments/hand_smooth/RESULT.md`。
   - 沒驗證的：手機實機完全沒測（配樂的循環接點、音量、切換時機都沒有人在實機聽過；辨識器提早在選單建立後，低記憶體手機在選單當掉的風險沒量）；補間沒涵蓋御劍飛劍、指尖連招光點、魔法書手部偵測、連機送給隊友的手；劍和球的方向仍只在辨識那一格更新。
   - 上版：版本號改 V0.3.38。
+  - 連結確認（2026-12-19）：上版 commit cfab956，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.38，線上 `index.html` 有 `bgmTick`、`hlShow`、`hpCfg`；`assets/music/bgm_calm.m4a`、`bgm_battle.m4a`、`bgm_calm.mp3` 都回 200。
 - 2026-12-19 版本 V0.3.37：實機效能小面板（`?perf=1`）、怪物零件共用材質、低／中畫質森林拿掉看不到的那層天空；效能分項報告與森林繪製調查。
   - 使用者：「目前效能實在是糟糕，仔細尋找原因……各消耗多少 %，是 GPU 還是 CPU」「森林不就是一個純的 3D 建模嗎？為什麼每次繪製都要花這麼長的時間？……遠的景色做成一張圖片」。
   - 效能分項（`docs/experiments/perf_breakdown/REPORT.md`，筆電內顯、主執行緒放慢 4 倍、建模低＋特效低）：鏡頭模式手部辨識的模型推論佔 70.7%、森林模式 49.5%；森林第二大是送繪圖指令（23.2%，CPU），顯示卡畫畫面只佔 3～3.5%。iPhone 實機沒量。
