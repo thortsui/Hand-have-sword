@@ -42,9 +42,8 @@ async function runMenu(b) {
   const s0 = await sh();
   ok('A 進模式前：關、手部辨識＝省電（2 隻手）', !s0.on && s0.lv === 'eco' && s0.nh === 2, s0);
   await tap('#tCoop'); await p.waitForTimeout(1200);
-  ok('A 其他模式選單裡有「多人共享模式」', await vis('#shareBtn') && /多人共享模式/.test(await p.evaluate(() => document.getElementById('shareBtn').textContent)));
-  await p.evaluate(() => document.getElementById('shareBtn').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
-  await tap('#shareBtn'); await inGame(); await p.waitForTimeout(2500);
+  ok('A 2026-12-20 其他模式選單不再顯示「多人共享模式」（改成設定「多人共用」；按鈕留著藏起來）', !(await vis('#shareBtn')) && !!(await p.evaluate(() => document.getElementById('shareBtn'))));
+  await p.evaluate(() => document.getElementById('shareBtn').click());   // 藏起來的舊按鈕照樣能用程式按（SHARE.want），後面的測試不變 await inGame(); await p.waitForTimeout(2500);
   const s1 = await sh();
   ok('A 進得去：模式開、body.share、HUD 顯示多人共享', s1.on && s1.cls && /多人共享/.test(s1.hud), { on: s1.on, hud: s1.hud });
   ok('A 手部辨識強制品質優先（最多 ≥8 隻手、遠方的手開著）', s1.lv === 'quality' && s1.nh >= 8 && s1.roi === true && s1.far === 1, s1);

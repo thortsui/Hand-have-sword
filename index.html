@@ -272,7 +272,7 @@ canvas.anime{filter:saturate(1.3) brightness(1.03) contrast(1.06)}   /* 開場�
 #title.btns{max-width:none;margin:0}   /* 通用的 .btns（按鈕群組：寬 360 置中）跟開場的狀態 class 撞名 → 開場整層被縮成 360 寬置中；按鈕列本來就置中看不出來，左下角的設定會跑到中間 */
 #tSet{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;pointer-events:auto;min-height:44px;height:44px;min-width:44px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;font-size:15px;letter-spacing:.1em;background:rgba(20,16,12,.72);color:#f0e4c8;border-color:rgba(200,168,96,.6);box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .7s,transform .9s cubic-bezier(.2,1.4,.4,1)}
 #tSet svg{width:18px;height:18px;flex:none}
-#title.btns #tSet{opacity:1;transform:none}
+#title.btns #tSet{opacity:1;transform:none;transition-delay:.54s}   /* 跟按鈕列一起浮出來、排在最後（原本在按鈕列第 5 顆的延遲） */
 #title.go #tSet{visibility:hidden}
 #tFade{position:fixed;inset:0;z-index:3;background:#fff8ec;opacity:0;pointer-events:none}
 #panelBack[hidden]{display:none}
