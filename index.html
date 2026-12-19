@@ -11726,6 +11726,34 @@ ${P.r.c[1] ? ln('其他繪製', P.r.c) + '\n' : ''}解析度 ×${dprCur.toFixed(
     requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
+// ---------- 遊戲內 FPS 小字（使用者：「遊戲內添加 fps 值（小小的在左上角）」）----------
+//   所有模式進入遊戲後（mode === 'phone'，選單收起）左上角顯示「60 FPS」；開場、選單、設定不顯示。?perf=1 已經有效能面板就不重複；?nofps 關掉（截圖用）。
+//   跟效能面板一樣不碰主迴圈：自己用 requestAnimationFrame 數格數，每 0.5 秒才改一次文字和位置（不是每格改 DOM）。
+//   左上角被怪物血量框（#monHud）、練習版清單、上方提示佔住時，自動放到它右邊或下面（每 0.5 秒量一次那幾個元素的框）。
+if (!new URLSearchParams(location.search).has('nofps') && new URLSearchParams(location.search).get('perf') !== '1') {
+  const el = document.createElement('div'); el.id = 'fpsHud'; el.hidden = true;
+  el.style.cssText = 'position:fixed;left:calc(6px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));z-index:3;font:11px/1.3 ui-monospace,Menlo,Consolas,monospace;color:var(--ink2);background:rgba(14,12,10,.6);padding:2px 6px;border-radius:2px;pointer-events:none;white-space:nowrap;letter-spacing:.03em';
+  document.body.appendChild(el);
+  const OBS = ['monHud', 'sbList', 'phoneHud', 'tut', 'skMini', 'pauseBtn', 'stTimer', 'stSkip', 'ver'], F = { f: 0, t0: performance.now(), dx: 0, dy: 0 };
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const place = () => {   // 先試左上角；撞到就試「怪物框右邊」「怪物框下面」「上方提示下面」，都不行就留在左上角
+    const r = el.getBoundingClientRect(), x0 = r.left - F.dx, y0 = r.top - F.dy, w = r.width, h = r.height;
+    const obs = OBS.map(i => { const e = $(i); return e && e.getBoundingClientRect(); }).filter(b => b && b.width > 0 && b.height > 0);
+    const m = $('monHud').getBoundingClientRect(), p = $('phoneHud').getBoundingClientRect(), c = [[x0, y0]];
+    if (m.width > 0) c.push([m.right + 4, m.top], [m.left, m.bottom + 3]);
+    if (p.width > 0) c.push([x0, p.bottom + 3]);
+    const ok = c.find(([x, y]) => x + w <= innerWidth && y + h <= innerHeight && !obs.some(b => hit({ left: x, top: y, right: x + w, bottom: y + h }, b))) || c[0];
+    const dx = Math.round(ok[0] - x0), dy = Math.round(ok[1] - y0);
+    if (dx !== F.dx || dy !== F.dy) { F.dx = dx; F.dy = dy; el.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : ''; }
+  };
+  const loop = () => { F.f++; const now = performance.now();
+    if (now - F.t0 >= 500) { const on = mode === 'phone' && $('panel').hidden;
+      if (on) { el.textContent = Math.round(F.f * 1000 / (now - F.t0)) + ' FPS'; if (el.hidden) el.hidden = false; place(); }
+      else if (!el.hidden) el.hidden = true;
+      F.f = 0; F.t0 = now; }
+    requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
 window.__runeOK = true;
 let swReg = () => {};   // 註冊 Service Worker（只做一次）
 if (!new URLSearchParams(location.search).has('sim')) QP_GATE.then(() => setTimeout(() => prepDetector().then(() => swReg(), () => swReg()), 300));   // V0.3.36：新玩家選完畫質才開始（見 QP_GATE）   // 背景先載入辨識器
