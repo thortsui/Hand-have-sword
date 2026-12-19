@@ -1495,7 +1495,7 @@ function badFrame(h, Fm, dt) {
   let move = 0; for (let j = 0; j < 4; j++) { tv.copy(f[j].x).addScaledVector(f[j].dx, dt); if (phoneLike()) tv.z = f[j].x.z; move += dirV(tv, r[j]).length() / 4; }
   const l0 = dirV(f[1].x, f[3].x).normalize(), l1 = dirV(r[1], r[3]).normalize();
   const ang = Math.acos(clamp(l0.dot(l1), -1, 1));
-  const kb = BADF_FIX ? clamp(SM_RDT / 0.05, 1, BADF_KMAX) : 1;   // V0.3.40：辨識慢時一筆之間手本來就會多走（見 BADF_FIX）
+  const kb = BADF_FIX ? clamp(1 + (SM_RDT - 0.07) * 25, 1, BADF_KMAX) : 1;   // V0.3.40：辨識慢時一筆之間手本來就會多走（見 BADF_FIX）
   return (move > 0.6 * hs * kb || ang > 40 * Math.PI / 180 * Math.min(kb, 2)) ? { ang } : null;
 }
 // 防誤判（V0.1.7）：新偵測到的手要「連續被判定成手」0.5 秒，才會出現在畫面上、才能觸發技能（背景裡一閃而過的誤判不會變成手）。
@@ -1509,7 +1509,8 @@ function debounceHands(hs, dt) {
 }
 // V0.3.40（使用者：辨識慢又抖時揮動丟不出去，選「改手部平滑、全部重測」）：badFrame 的門檻（偏離預測 0.6 手長、轉 40°）是照每秒 30 次定的；
 //   辨識每秒 6 次時兩筆差 0.17 秒，揮動一開始（從靜止起動）一筆就走 10 公分，被當成偵測錯誤擋一筆、再整個重設 → 揮動被抹平、慢半拍。
-//   改成門檻 ×（真的間隔 ÷ 0.05 秒），最多 BADF_KMAX＝5 倍（3 倍時每秒 4 次的大揮還是會被擋一筆、晚 0.25 秒才丟）；轉動門檻最多 ×2。間隔 ≤ 0.05 秒（每秒 20 次以上，含每秒 30 次時偶爾慢一格）完全不變。網址 ?badf=0 換回舊門檻（對照用）
+//   改成門檻 × (1 + (真的間隔 − 0.07 秒) × 25)：每秒 15 次以上 ×1（完全不變）、10 次 ×1.75、6 次 ×3.4、4 次 ×5（上限 BADF_KMAX；3 倍時每秒 4 次的大揮還是會被擋一筆、晚 0.25 秒才丟）；轉動門檻最多 ×2。
+//   起點 0.07 秒：一開始用「間隔 ÷ 0.05」（每秒 15 次就 ×1.33），512 題的 SKIP=2（每秒 15 次）兩次都少 2～4 題 → 改成每秒 15 次以上不動網址 ?badf=0 換回舊門檻（對照用）
 let BADF_FIX = new URLSearchParams(location.search).get('badf') !== '0', BADF_KMAX = 5, SM_RDT = 1 / 30;
 function smoothHands(hands, dt, rdt = dt) {
   SM_RDT = rdt > 0 ? rdt : dt;
