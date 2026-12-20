@@ -1647,7 +1647,7 @@
   - 其他模式滾輪補 Boss 戰的示意動圖 assets/ui/modes/bossBtn.webp（用 Boss 遊戲截圖做的淡入淡出輪播，124 KB）；沒有它時滾輪預先載入會 404，save-pause 測試的「console 錯誤 0」會失敗。
   - 整合（batch-1220）：合併 boss-golem 時 lods.json／make_lods.py／fx3d/lod.js／index.html 有衝突，兩邊都保留；index.html 傷害入口順序＝先 DMG_HELD（拿在手上不扣血）→ 殭屍分流 → Boss 分流；V0.3.44 的陶笛開場曲、0.15 秒手勢停留、直拿介面、殭屍塞滿都保留。tests/portrait-ui-test.js 加 golem（Boss 模式直式／橫式四種尺寸）。
   - 測試（本機無頭 Chromium，一次一個）：boss 50/1（唯一未過是極高載入位元組數：這台筆電有觸控＋無頭視窗 900×506 被當成手機，極高貼圖縮到 1024 → 6.28 MB ≠ 8.37 MB，是環境；低／高完整、中載入全過）、zombie-horde 四級 48/0、zombie-mode low 21/0、dmg-release-only 全部通過、bgm-title 13/0、bgm 14/0、step-min 19/0、portrait-ui 111/0＋golem 20/0、other-wheel 52/0、early-access 20/0、settings-ui 78/0、save-pause 手機 100/0＋電腦 100/0（補 bossBtn.webp 前各 99/1）、skill-tree 20,000 組 diff 0／hdiff 0、forest-practice 47/0、fps-hud 手機 12/0＋電腦 12/0、coop 雙方 0 錯誤（跟 V0.3.44 同樣跑法比對無退步）、dual-twohand 123/0、story-throw PASS、ui-ready 31/1（⑤ 淡入計時，跟 V0.3.44 一樣）、ui-v0324 36/6（舊問題，同 V0.3.44）。實機未測。
-  - 上版：版本號改 V0.3.45。連結確認：尚未上線。
+  - 上版：版本號改 V0.3.45。2026-12-21 推上 main（commit 77bef32）。連結確認：https://thortsui.github.io/Hand-have-sword/ 版本顯示 V0.3.45（#ver 與 APP_VER），巨人 `rune_golem_l/原/_u.glb`、殭屍 `rune_zombie_l/_u.glb`、`fx3d/boss.js`、`bossBtn.webp`、`lods.json` 線上都是 200。
 - 2026-12-20 版本 V0.3.44：這版合併 5 項——手勢停留時間改回 0.15 秒（設定可調）、開場曲改陶笛＋退出模式停配樂、手機直拿搖桿不重疊＋暫停框加設定、只有丟出去或捏爆才有傷害、殭屍模式塞滿街道。
   - 「手勢要停多久才算連招的一步」改回 0.15 秒（原本 0.25 秒），而且設定裡可以調。
   - 設定「操作設定 → 施法」新增「手勢停留時間」：0.10～0.40 秒、每 0.05 秒一格，預設 0.15 秒；改了馬上生效、存在 localStorage（runeSettings.stepMin），重新開還在。測試網址可加 `?step=0.25`。
