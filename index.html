@@ -603,7 +603,7 @@ body.monster.ar #ver:not(.new){display:none}
     <label class="setRow"><input type="checkbox" id="setShake"><span><b>畫面震動</b><br><small>爆炸、受傷時鏡頭會晃。容易暈就關掉。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setFlash"><span><b>減少閃光</b><br><small>大招與受傷不再全畫面閃白，改成暗場淡入。Quest 3 預設開啟。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setCb"><span><b>色盲輔助</b><br><small>元素與狀態加上形狀記號，不只靠顏色分辨。</small></span></label>
-    <label class="setRow"><input type="checkbox" id="setMusic"><span><b>音樂</b><br><small>有怪物的模式播放配樂；Boss 出現或怪物很多時換成戰鬥曲。</small></span></label>
+    <label class="setRow"><input type="checkbox" id="setMusic"><span><b>音樂</b><br><small>開場選單播陶笛主題曲；有怪物的模式播放配樂，Boss 出現或怪物很多時換成戰鬥曲。</small></span></label>
     <h2 class="setSec" id="setSecSkill">自訂技能</h2>
     <h3>快速鍵設置</h3>
     <p class="hint" style="text-align:left;margin:2px 0 6px">每一招的手勢順序都能自己重排。先選招式，再點下面的手勢按鈕排出新順序（最後一定是放招的「張開」），或在鏡頭模式按「錄製」對鏡頭比一遍。存好之後，那一招只能用新順序放。</p>
@@ -5553,23 +5553,31 @@ function sfx(name) {
 }
 // ---------- V0.3.38 配樂（使用者 2026-12-18～19：照他哼的三段旋律做的兩首；「所有的音樂的交替要用淡出和淡入」；選取樣版、所有有怪物的模式播）----------
 //   平常曲 bgm_calm、Boss／激烈戰鬥曲 bgm_battle（assets/music/，來源與授權見那裡的 README）。
-//   什麼時候播：手機模式、有怪物的模式（森林、連機、御劍、AR、練習版；劇情只有第四幕森林防守）而且還沒結算。鏡頭模式（沒有怪物）、開場、劇情對話不播。設定「音樂」可關。
+//   什麼時候播：手機模式、有怪物的模式（森林、連機、御劍、AR、練習版；劇情只有第四幕森林防守）而且還沒結算。鏡頭模式（沒有怪物）、劇情對話不播；開場／選單播開場曲 bgm_title（見下面 2026-12-20）。設定「音樂」可關。
 //   什麼時候換戰鬥曲：場上有活著的 Boss（boss／eboss），或活著的怪物 ≥ 9 隻 → 馬上換；沒有 Boss 而且怪物 ≤ 5 隻連續 4 秒 → 換回平常曲（中間留緩衝，不會來回切）。
 //   怎麼換：等功率交叉淡化（舊的照 cos 淡出、新的照 sin 淡入，中間音量不會凹下去）。平常→戰鬥 1.5 秒，戰鬥曲從 5.3 秒處進（跳過沒有主旋律的前奏，淡入完剛好接上）；戰鬥→平常 3.5 秒；離開模式 1.5 秒淡出。
 //   檔案第一次進有怪物的模式才下載、解碼（兩首共 2.8 MB；網址帶 ?v= → Service Worker 會存，之後離線也有）。用解碼後的緩衝循環（<audio loop> 播壓縮檔接點會有小空隙）。
 //   暫停時整個 AudioContext 已經 suspend（pauseSet），音樂跟著停、繼續時接著播。不碰主迴圈：掛在每格都會叫的 updateHum 前面。
-const BGM = { st: 0, buf: {}, src: {}, g: {}, master: null, cur: '', calmT: 0, lastT: 0 };
-const BGM_URL = { calm: 'assets/music/bgm_calm', battle: 'assets/music/bgm_battle' }, BGM_FMT = ['.m4a?v=m3', '.mp3?v=m3'],   // 先試 AAC（iPhone、Chrome 都能解）；解不了（沒有 AAC 解碼器的瀏覽器，例如開源版 Chromium）改抓 MP3
-  BGM_VOL = 0.5, BGM_AT = { calm: 0, battle: 5.3 };
-function bgmLoad() {
-  if (BGM.st || !actx) return; BGM.st = 1;
+// 2026-12-20 使用者：「模式退出之後音樂要停止」「選擇模式之前最外面的主選頁面的音樂改成這個，主要的樂器使用陶笛」→ 加開場曲 bgm_title（陶笛主奏，旋律＝使用者錄的那段；docs/experiments/bgm_title/）。
+//   以前退出模式回開場後音樂一直播：bgmTick 只在手機／頭盔模式的主迴圈（updateHum）裡叫，回到開場（mode 'preview'）就沒人叫、淡出永遠不會發生。
+//   現在開場／選單（mode 'preview'、'armory'：開場、其他模式滾輪選單、連線大廳、設定、選劍）每格也叫 bgmTick → 所有退出路徑（暫停後按結束、Esc、結算的離開、
+//   劇情結局的離開、連機被踢、AR 切換）都走 toPreview → mode 變回 'preview' → 模式配樂 2 秒淡出、開場曲淡入。進模式時開場曲淡出、換成模式配樂（還沒載好就先淡出開場曲）。
+//   開場曲只等第一次點畫面／按鍵（瀏覽器自動播放限制：AudioContext 要在使用者操作裡才能開始）；檔案也是那時才下載（0.7 MB）。分頁切到背景時開場的 AudioContext 暫停。
+const BGM = { st: 0, ts: 0, buf: {}, src: {}, g: {}, master: null, cur: '', calmT: 0, lastT: 0 };   // st：模式配樂（平常＋戰鬥）載入狀態；ts：開場曲（0 沒載、1 載入中、2 好了、3 失敗）
+const BGM_URL = { title: 'assets/music/bgm_title', calm: 'assets/music/bgm_calm', battle: 'assets/music/bgm_battle' }, BGM_FMT = ['.m4a?v=m3', '.mp3?v=m3'],   // 先試 AAC（iPhone、Chrome 都能解）；解不了（沒有 AAC 解碼器的瀏覽器，例如開源版 Chromium）改抓 MP3
+  BGM_VOL = 0.5, BGM_AT = { title: 0, calm: 0, battle: 5.3 };
+function bgmLoad(grp = 'mode') {   // grp 'title'＝開場曲；'mode'＝平常＋戰鬥兩首
+  const k = grp === 'title' ? 'ts' : 'st'; if (BGM[k] || !actx) return; BGM[k] = 1;
   const dec = b => new Promise((ok, no) => { const pr = actx.decodeAudioData(b, ok, no); if (pr && pr.catch) pr.catch(() => {}); });   // 新舊兩種寫法都接（新版另外回傳的 Promise 失敗時不要變成沒人接的錯誤）
   const one = (u, n = 0) => fetch(u + BGM_FMT[n]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(dec).catch(e => { if (n + 1 < BGM_FMT.length) return one(u, n + 1); throw e || new Error('decode'); });
-  Promise.all(Object.entries(BGM_URL).map(([k, u]) => one(u).then(buf => { BGM.buf[k] = buf; })))
-    .then(() => { BGM.master = actx.createGain(); BGM.master.gain.value = BGM_VOL; BGM.master.connect(actx.destination); BGM.st = 2; }).catch(e => { BGM.st = 3; console.warn('配樂載入失敗（遊戲照常，只是沒有音樂）', e); });
+  Promise.all((grp === 'title' ? ['title'] : ['calm', 'battle']).map(n => one(BGM_URL[n]).then(buf => { BGM.buf[n] = buf; })))
+    .then(() => { if (!BGM.master) { BGM.master = actx.createGain(); BGM.master.gain.value = BGM_VOL; BGM.master.connect(actx.destination); } BGM[k] = 2; }).catch(e => { BGM[k] = 3; console.warn('配樂載入失敗（遊戲照常，只是沒有音樂）', e); });
 }
+const bgmMenu = () => mode === 'preview' || mode === 'armory';   // 開場／選單（還沒進任何模式）
 function bgmWant() {
-  if (SETTINGS.music === false || mode !== 'phone' || !MON.on || MON.over) return '';
+  if (SETTINGS.music === false) return '';
+  if (bgmMenu()) return document.hidden ? '' : 'title';
+  if (mode !== 'phone' || !MON.on || MON.over) return '';
   if (STORY.on) { const s = STORY.steps[STORY.i]; if (!s || s.k !== 'battle') return ''; }
   let n = 0, boss = false; for (const m of MON.list) if (m.hp > 0) { n++; if (m.type === 'boss' || m.type === 'eboss') boss = true; }
   const now = performance.now() / 1000;
@@ -5577,13 +5585,16 @@ function bgmWant() {
   if (BGM.cur === 'battle') { if (n > 5) { BGM.calmT = 0; return 'battle'; } if (!BGM.calmT) BGM.calmT = now; if (now - BGM.calmT < 4) return 'battle'; }
   return 'calm';
 }
+// 第一次點畫面／按鍵（還在開場）就把 AudioContext 開起來 → 開場曲開始；之後被瀏覽器暫停（分頁切回來、iPhone 來電）也是點一下就恢復。遊戲中不碰（暫停時 AudioContext 是故意停的）
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { if (bgmMenu() && SETTINGS.music !== false && (!actx || actx.state !== 'running')) initAudio(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!actx || !bgmMenu()) return; try { if (document.hidden) actx.suspend(); else { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) {} });   // 開場時切到背景：音樂停（主迴圈不跑，淡出排不上去 → 直接暫停）
 function bgmFade(g, to, D, t) {   // 從現在的音量等功率淡到 to（0 或 1）
   const v0 = g.gain.value, N = 32, c = new Float32Array(N);
   for (let i = 0; i < N; i++) { const p = i / (N - 1); c[i] = to ? v0 + (1 - v0) * Math.sin(p * Math.PI / 2) : v0 * Math.cos(p * Math.PI / 2); }
   try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v0, t); g.gain.setValueCurveAtTime(c, t, D); } catch (e) { g.gain.value = to; }
 }
 function bgmSwitch(to) {
-  const t = actx.currentTime, from = BGM.cur, D = to === 'battle' ? 1.5 : to === 'calm' ? (from === 'battle' ? 3.5 : 2) : 1.5; BGM.cur = to;
+  const t = actx.currentTime, from = BGM.cur, D = to === 'battle' ? 1.5 : to === 'calm' ? (from === 'battle' ? 3.5 : 2) : to === 'title' ? 2 : 1.5; BGM.cur = to;
   if (from && BGM.src[from]) { const s0 = BGM.src[from], g0 = BGM.g[from]; bgmFade(g0, 0, D, t); try { s0.stop(t + D + 0.05); } catch (e) {} s0.onended = () => { try { g0.disconnect(); } catch (e) {} }; BGM.src[from] = null; BGM.g[from] = null; }
   if (to) { const s1 = actx.createBufferSource(), g1 = actx.createGain(); s1.buffer = BGM.buf[to]; s1.loop = true; g1.gain.value = 0; s1.connect(g1).connect(BGM.master);
     s1.start(t, from ? BGM_AT[to] % s1.buffer.duration : 0); bgmFade(g1, 1, D, t); BGM.src[to] = s1; BGM.g[to] = g1; }
@@ -5591,12 +5602,13 @@ function bgmSwitch(to) {
 }
 function bgmTick() {
   if (!actx) return; const want = bgmWant();
-  if (want && !BGM.st) bgmLoad();
-  if (BGM.st !== 2 || want === BGM.cur) return;
+  if (want) bgmLoad(want === 'title' ? 'title' : 'mode');
+  const to = !want || (want === 'title' ? BGM.ts : BGM.st) === 2 ? want : '';   // 要的那首還沒載好：先把正在播的淡出（例如剛進模式、模式配樂第一次下載中 → 開場曲不會一直播）
+  if (to === BGM.cur || !BGM.master) return;
   const now = performance.now(); if (now - BGM.lastT < 300) return; BGM.lastT = now;   // 剛換完 0.3 秒內不再換（淡化曲線還沒排好）
-  bgmSwitch(want);
+  bgmSwitch(to);
 }
-window.__bgm = { get: () => ({ st: BGM.st, cur: BGM.cur, want: bgmWant(), vol: Object.fromEntries(Object.entries(BGM.g).map(([k, g]) => [k, g ? +g.gain.value.toFixed(3) : null])), dur: Object.fromEntries(Object.entries(BGM.buf).map(([k, b]) => [k, +b.duration.toFixed(2)])) }) };
+window.__bgm = { get: () => ({ st: BGM.st, ts: BGM.ts, cur: BGM.cur, want: bgmWant(), vol: Object.fromEntries(Object.entries(BGM.g).map(([k, g]) => [k, g ? +g.gain.value.toFixed(3) : null])), dur: Object.fromEntries(Object.entries(BGM.buf).map(([k, b]) => [k, +b.duration.toFixed(2)])) }) };
 function updateHum() {
   bgmTick();
   if (!hum) return;
@@ -10288,6 +10300,7 @@ ${i ? '右' : '左'}：` + (r && r.m ? `${r.m.top ? '模型 ' + r.m.top + ' ' : 
     if (MON.vr) { vrTick(dt); renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); renderer.autoClear = true; }
     else renderer.render(scene, MON.on ? monCam() : camera);
   } else {
+    bgmTick();   // 2026-12-20：開場／選單也要叫（以前只有遊戲中叫 → 退出模式後模式配樂停不掉）；開場曲在這裡開始、換掉
     if (TITLE && TITLE.on && TITLE.api && mode === 'preview') titleFrame(dt);   // V0.3.0 開場動畫（主選單背景）
     else { preview(t, mode === 'armory'); updateSwordVisual(t); renderer.render(scene, camera); }
   }
