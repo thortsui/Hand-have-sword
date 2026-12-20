@@ -435,6 +435,7 @@ body.monster.ar #ver:not(.new){display:none}
     <button id="sbBtn" class="mode"><b>森林模式（練習版）</b><small>不自動出怪；從怪物選單手動召喚，可設定移動、無敵、生成位置</small></button>
     <button id="storyBtn" class="mode"><b>劇情模式</b><small>五幕故事：為了門後的她，在同一個黃昏裡老去</small></button>
     <button id="yjBtn" class="mode"><b>御劍模式</b><small>召出飛劍，手一揮就斬向敵人</small></button>
+    <button id="zbBtn" class="mode"><b>殭屍模式</b><small>站在皮卡後斗，用法術炸飛追來的殭屍群（原型）</small></button>
     <button id="coopBtn" class="mode"><b>連機模式</b><small>1～8 人合作守住城牆</small></button>
   </div>
   <div class="links"><button id="armBtn" class="sub">選劍・技能表</button><button id="howBtn" class="sub">怎麼玩</button><button id="panelBack" class="sub" hidden>返回</button></div>
@@ -3342,13 +3343,13 @@ const VR_AK = { ougi: [1.0, 1], combo: [0.9, 0.9], chain: [0.7, 0.6], ring: [0.8
 function vrArea(spot, sk, fn) {
   const el = sk.el, AK = VR_AK[sk.kind] || [0.5, 0.5];
   const c = VR.cam, sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw); let best = null, bd = 1e9;
-  for (const m of MON.list) if (m.hp > 0 && m.w && !m.under && Number.isFinite(m.wr) && Number.isFinite(m.w.x) && Number.isFinite(m.w.z)) { const dx = m.w.x - c.position.x,   /* V0.1.28 PC：跳過位置／大小是 NaN 的怪物（被凍住後偶爾出現，整個落點群組變 NaN → 萬雷天牢在森林整招看不到） */ dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
+  for (const m of (ZB.on ? zbPick() : MON.list)) if (m.hp > 0 && m.w && !m.under && Number.isFinite(m.wr) && Number.isFinite(m.w.x) && Number.isFinite(m.w.z)) { const dx = m.w.x - c.position.x,   /* V0.1.28 PC：跳過位置／大小是 NaN 的怪物（被凍住後偶爾出現，整個落點群組變 NaN → 萬雷天牢在森林整招看不到） */ dz = m.w.z - c.position.z, d = Math.hypot(dx, dz) || 1; if ((-sn * dx - cs * dz) / d > 0.7071 && d < 60 && d < bd) { bd = d; best = m; } }
   const wx = best ? best.w.x : c.position.x - sn * 10, wz = best ? best.w.z : c.position.z - cs * 10, wy = best ? best.wr * (VR_FOOT[best.type] || 1) : 0.5, Rw = 6 * (best ? best.wr : VR_MON);
   const Rv = Math.min(Rw, (best ? bd : 10) * 0.6);   // V0.1.27：特效看起來的半徑最多＝到鏡頭距離 × 0.6（近的怪物：冰刺、爆炸不會衝到鏡頭前）；傷害範圍照舊
   const Gs = Rv * vrConv / (AK[0] * (k || 1)), g = new THREE.Group();
   g.quaternion.copy(scene.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP, VR.yaw)); g.scale.setScalar(Gs);   // 直立在地上、面向玩家
   g.position.copy(spot).multiplyScalar(-Gs).applyQuaternion(g.quaternion).add(space.worldToLocal(new V3(wx, wy, wz))); g.updateMatrix(); space.add0(g);
-  const a = { vk: (VR_VK[sk.kind] ?? 1) * (innerHeight > innerWidth ? 0.7 : 1) /* 直式畫面視角窄：再縮 */ * (FX_CLASSIC ? (VR_VK_CLASSIC[sk.kind] ?? 1) * (sk.kind === 'ougi' && sk.sub == null ? (sk.el === 4 ? 3.4 : sk.el === 2 ? 1.3 : 1) : 1) /* 強化奧義不放大（萬雷天牢・冰晶雷暴以前冰晶白霧蓋滿） */ /* 萬雷天牢、星隕大地在森林以前小到看不見 */ : 1), g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rv * vrConv / Gs, gy: spot.y - wy * vrConv / Gs, W: space.matrixWorld.clone().multiply(g.matrix) /* V0.3.41：落點的世界矩陣（wlTick 每格抵銷鏡頭移動，轉頭時落點留在原地） */ }; /* gy：落點的地面（虛擬座標的 y；以前特效對到怪物身體中心高度 → 平放地上的特效懸空） */ ancs.push(a); vrRing(wx, wz, Rw, el); coopFx({ k: 'area', x: +wx.toFixed(2), z: +wz.toFixed(2), R: +Rw.toFixed(2), el }); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
+  const a = { vk: (VR_VK[sk.kind] ?? 1) * (innerHeight > innerWidth ? 0.7 : 1) /* 直式畫面視角窄：再縮 */ * (FX_CLASSIC ? (VR_VK_CLASSIC[sk.kind] ?? 1) * (sk.kind === 'ougi' && sk.sub == null ? (sk.el === 4 ? 3.4 : sk.el === 2 ? 1.3 : 1) : 1) /* 強化奧義不放大（萬雷天牢・冰晶雷暴以前冰晶白霧蓋滿） */ /* 萬雷天牢、星隕大地在森林以前小到看不見 */ : 1), g, G: Gs, spot: spot.clone(), age: 0, minR: AK[1] * Rw * vrConv, sp: 0.8 * Rv * vrConv / Gs, gy: spot.y - wy * vrConv / Gs, W: space.matrixWorld.clone().multiply(g.matrix) /* V0.3.41：落點的世界矩陣（wlTick 每格抵銷鏡頭移動，轉頭時落點留在原地） */ }; /* gy：落點的地面（虛擬座標的 y；以前特效對到怪物身體中心高度 → 平放地上的特效懸空） */ ancs.push(a); vrRing(wx, wz, Rw, el); if (ZB.on) zbAreaLater(wx, wz, Rw); coopFx({ k: 'area', x: +wx.toFixed(2), z: +wz.toFixed(2), R: +Rw.toFixed(2), el }); fireLog.push('area3d:' + (best ? best.type : 'front') + '@' + Math.round(best ? bd : 10) + 'm');
   const prev = ANC; ANC = a; try { return fn(); } finally { ANC = prev; }
 }
 // ---------- 新招式、奧義、三／四屬性招式：用既有的 3D 特效（爆炸、爆發、元素柱、流星、漩渦、衝擊波）排出新的編排 ----------
@@ -3986,7 +3987,7 @@ function animFire(dt, t) {
     if (HOMING && !f.meteor && !f.v3 && f.age > 0.08) homing(f, dt);
     if (f.v3) {   // 森林：在立體空間裡往前飛，越遠看起來越小；會稍微轉向前方的怪物；打到怪物、落地、飛太遠就爆
       if (f.wP) { space.worldToLocal(f.pos.copy(f.wP)); f.vel.copy(space.worldToLocal(vrW.copy(f.wP).add(f.wV))).sub(f.pos); }   // V0.3.41：飛行中也在世界座標（上一格記下的世界位置、速度 → 這一格的 space 座標；轉頭時球不跟著畫面走）
-      let best = null, bc = 0.95; for (const m of MON.list) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
+      let best = null, bc = 0.95; for (const m of (ZB.on ? zbAim() : MON.list)) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
       const sp0 = f.vel.length();
       if (best) { f.vel.normalize().lerp(tv.subVectors(best.l3, f.pos).normalize(), Math.min(1, 5 * dt)).normalize().multiplyScalar(sp0); }   // 稍微轉向前方的怪物
       else f.vel.addScaledVector(tv.set(0, -1, 0).applyQuaternion(tq.copy(scene.quaternion).invert()), 4.9 * vrConv * dt);   // 重力（一半，魔法飛得比石頭飄）→ 拋物線
@@ -6471,8 +6472,8 @@ async function startCamMode(mon, ar = false, vr = false, yj = false) {
   if (camStarting) return;   // 一個模式還在載入時又按另一個：兩邊會互相關掉對方的鏡頭（一個報 aborted、一個永遠載入中）→ 載入中不接受第二次
   initAudio(); msg('');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg('需要用 https 網址開啟，才能使用鏡頭。'); return; }
-  const btn = SHARE.want ? $('shareBtn') : STORY.want ? $('storyBtn') : yj ? $('yjBtn') : (vr && PRACTICE.kind === 'sandbox' && !PRACTICE.pick) ? $('sbBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
-  const all = [camBtn, $('shareBtn'), $('arBtn'), $('vrBtn'), $('sbBtn'), $('yjBtn'), $('storyBtn')]; camStarting = true; for (const b of all) b.disabled = true;
+  const btn = SHARE.want ? $('shareBtn') : STORY.want ? $('storyBtn') : ZB.want ? $('zbBtn') : yj ? $('yjBtn') : (vr && PRACTICE.kind === 'sandbox' && !PRACTICE.pick) ? $('sbBtn') : vr ? $('vrBtn') : ar ? $('arBtn') : camBtn;
+  const all = [camBtn, $('shareBtn'), $('arBtn'), $('vrBtn'), $('sbBtn'), $('yjBtn'), $('storyBtn'), $('zbBtn')]; camStarting = true; for (const b of all) b.disabled = true;
   const label = btn.innerHTML; btn.textContent = '載入中…';   // V0.1.27 PU：模式卡片有兩行（名稱＋說明），存 innerHTML 才還原得回來
   const progT = setInterval(() => { btn.textContent = !landmarker && mpProg > 0 && mpProg < 1 ? `載入中… ${Math.round(mpProg * 100)}%` : '載入中…'; }, 200);
   try {
@@ -6892,6 +6893,7 @@ function stanceItem(s) {
 // ---------- 怪物模式：玩家畫面縮小放在正中間，怪物從四周慢慢走過來，用魔法打倒它們 ----------
 // 座標：怪物用「畫面單位」（跟 ortho 相機一樣，1 = 玩家畫面的高度），特效在 space 裡（公尺）→ 比對時除以 k 換算
 const MZ = 0.72, MON_CLIP = 0.18;   // 偵測範圍＝鏡頭整張（佔畫面 72%）；顯示的玩家框＝左右、上面各裁掉 18%（約佔 46%）   // 玩家畫面縮成原本的一半，四周空出來給怪物
+const ZB = { on: false, want: false, mod: null, modP: null, W: null, save: null, best: 0, kills: 0, pend: [], inv: 0 };   // 2026-12-20 殭屍模式（原型；fx3d/zombie.js，接線在 prStart 後面「殭屍模式」那段）
 const MON = { on: false, ar: false, vr: false, yj: false, list: [], hp: 10, maxHp: 10, score: 0, kills: 0, wave: 0, queue: [], spawnT: 0, breakT: 0, over: false, hurtT: 0, best: 0, hudTx: '' };
 try { MON.best = +localStorage.getItem('runeMonBest') || 0; } catch (e) {}
 // r：半徑（U 倍）、hp、sp：速度（U／秒）、dmg：碰到玩家扣幾格血、pts：分數
@@ -7819,12 +7821,14 @@ function monFxUpd(m, dt) {   // 身上屬性的外觀
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
   if (!MON.on || MON.over) return;
   if (ANC) { p = ancP(p); r = ancR(r); } else if (WLK) { p = p.clone().applyMatrix4(WLK.g.matrix); r *= WLK.G; }   // V0.3.41：世界錨裡的座標 → 現在的 space 座標
+  if (ZB.on && !WARM.on) { zbBlast(p, r); return; }   // 殭屍模式：打到的殭屍整群炸飛
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
   if (vrDeep(p)) { for (const m of MON.list.slice()) { if (!m.l3) continue; const mr = m.wr * vrConv * 1.15, d = p.distanceTo(m.l3); if (d < r + mr) monHurt(m, dmg * (d < r * 0.5 + mr ? 1 : 0.6), el, true); } return; }
   for (const m of MON.list.slice()) { const d = Math.hypot(m.x - x, m.y - y); if (d < R + m.r) monHurt(m, dmg * (d < R * 0.5 + m.r ? 1 : 0.6), el, true); }
 }
 function monTouch(p, r) {   // 飛行中的球碰到怪物 → 當場爆炸
   if (!MON.on || MON.over) return false;
+  if (ZB.on && !WARM.on) return zbTouch(ANC ? ancP(p) : p, ANC ? ancR(r) : r);
   if (ANC) return MON.list.some(m => m.hp > 0 && monNear(m, p, r));
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
   if (vrDeep(p)) return MON.list.some(m => m.hp > 0 && monNear(m, p, r));
@@ -7832,6 +7836,7 @@ function monTouch(p, r) {   // 飛行中的球碰到怪物 → 當場爆炸
 }
 function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持續扣血
   if (!MON.on || MON.over) return;
+  if (ZB.on && !WARM.on) { zbSeg(ANC ? ancP(a) : a, ANC ? ancP(b) : b, ANC ? ancR(r) : r); return; }
   if (ANC) { const A = ancP(a), B = ancP(b), R3 = ancR(r), ab = B.clone().sub(A), L3 = ab.lengthSq() || 1e-9;   // 落點裡的光束：立體的線段距離
     for (const m of MON.list.slice()) { if (!m.l3) continue; const u = clamp(m.l3.clone().sub(A).dot(ab) / L3, 0, 1); if (A.clone().addScaledVector(ab, u).distanceTo(m.l3) < R3 + m.wr * vrConv) monHurt(m, dps * dt, el, false); } return; }
   const kd = monKd(), ax = a.x / kd, ay = a.y / kd, bx = b.x / kd, by = b.y / kd, R = r / kd, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1e-9;
@@ -7842,6 +7847,7 @@ function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持�
 }
 const PDMG = { fire: 1, spark: 0.6, shard: 1, rock: 1, streak: 0.7, orbit: 1, ember: 0.3, steam: 0.4, snow: 0.3, sand: 0.7 };   // 碰到特效粒子也會受傷（每種粒子的威力）
 function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的 n 隻怪物
+  if (ZB.on && !WARM.on) { zbChain(ANC ? ancP(from) : from, n); return; }
   const kd = monKd(), x = from.x / kd, y = from.y / kd;
   const ts = MON.list.filter(m => m.hp > 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
   for (const m of ts) { const p = monLocal(m); boltBurst(() => [[from, p], [from, p]], 0.3, 0xb89cff, 2, 12, 0.12, 0.02); monHurt(m, dmg, 2, true, true); }
@@ -8159,7 +8165,7 @@ function monWaveStart() {
 }
 function monBanner(t) { if (WARM.on) return; const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 // V0.1.27 PU：開場一句話依模式換（≤12 字、不用驚嘆號）
-function monStartLine() { return SANDBOX.on ? '從怪物選單召喚怪物' : COOP.on ? '守住身後的城牆' : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
+function monStartLine() { return ZB.on ? '殭屍追上來了' : SANDBOX.on ? '從怪物選單召喚怪物' : COOP.on ? '守住身後的城牆' : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
 // V0.1.27 PU 改（舊版做法見 old/V0.1.26/index.html）：戰鬥 HUD 不用 emoji、改成血條——左上：暗紅血條＋白色殘影條（魂系）＋數字、波數／分數、本波強化圖示；
 //   Boss（史萊姆王、元素魔像）：畫面固定位置的大血條＋名字＋弱點元素圖示；連機：城牆血條＋自己的擋怪條。森林／AR 沒有鏡頭框 → 受傷時畫面四周暗紅暈影。
 const HUD_SVG = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#C8A860" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -8195,6 +8201,7 @@ function monHudTick() {
 function monClear() { for (const m of MON.list) { m.hp = 0;   /* 清掉的怪血量歸零：還在飛的飛劍（御劍）才知道目標沒了會飛回來，以前「再戰一次」後飛劍照樣打中舊的怪、新的一輪多拿分數 */ monFree(m); } MON.list.length = 0; for (const o of MON.lbl || []) monLblFree(o); MON.lbl = []; for (const f of MONP) monPFree(f); MONP.length = 0;   /* V0.1.27 PM：DOM 反應字、飛行中的敵方火球一起收 */ for (const z of MON.zaps || []) zapFree(z); MON.zaps = []; MON.gath = []; mfxClear(); }
 function monReset() {
   monClear(); Object.assign(MON, { hp: MON.maxHp, score: 0, kills: 0, wave: 0, queue: [], over: false, breakT: 3, hurtT: 0, hudTx: '', freezeT: 0, shieldT: 0 });
+  if (ZB.on) zbReset();
   $('monOver').hidden = true; $('monFrame').classList.remove('hurt'); HUDS.hp = -1; monBanner(monStartLine());   // V0.1.27 PU：開場橫幅依模式換說法（森林沒有「中間的畫面」）
 }
 // ---------- VR 森林模式 ----------
@@ -8584,7 +8591,7 @@ function vrTick(dt) {
   const sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw), sp = 3.4 * dt;   // 前方＝(-sin, -cos)、右方＝(cos, -sin)
   VR.px = clamp(VR.px + (-sn * -jy + cs * jx) * sp, -VR.lim, VR.lim); VR.pz = clamp(VR.pz + (-cs * -jy - sn * jx) * sp, -VR.lim, VR.lim);
   const c = VR.cam; if (c.aspect !== innerWidth / innerHeight) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
-  c.position.set(VR.px, VR_EYE, VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭＝玩家的眼睛（身高 170 公分 → 1.58 公尺），預設稍微往下看
+  c.position.set(VR.px, VR_EYE + (VR.eyeUp || 0), VR.pz); c.rotation.set(VR.pitch, VR.yaw, 0, 'YXZ'); c.updateMatrixWorld(true);   // 鏡頭＝玩家的眼睛（身高 170 公分 → 1.58 公尺），預設稍微往下看
   // 手、特效那個場景整個搬進森林：原本「螢幕那一層」放在鏡頭前面 VR_D 公尺、跟鏡頭垂直，大小剛好蓋滿畫面；離開這一層的東西（往前丟的魔法）就有真的遠近
   { const sH = ortho.top - ortho.bottom, sc = 2 * VR_D * Math.tan(c.fov * Math.PI / 360) / sH; scene.quaternion.copy(c.quaternion); scene.scale.setScalar(sc);
     scene.position.set(0, -(ortho.top + ortho.bottom) / 2 * sc, -VR_D * VR_HAND_K).applyQuaternion(c.quaternion).add(c.position);   // 這一層再往外推 VR_HAND_K 倍、大小不放大：手和手上的魔法看起來比較遠（V0.1.8）
@@ -9546,8 +9553,9 @@ $('storyBtn').onclick = async () => { VR.arPass = false; if (GYRO.want) gyroStar
 function monSetup(on) {
   if (on && PRACTICE.kind !== 'sandbox') SANDBOX.on = false;   // V0.3.20：只有練習版才是練習版（保險）
   if (!on) storyStop();
-  MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
-  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim') && !SANDBOX.on) newbieStart(); }   /* V0.3.20 練習版不跑新手教學 */ else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
+  if (!on || !(MON.vr && ZB.want)) zbStop();
+  MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); if (on && MON.vr && ZB.want) zbBegin(); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
+  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim') && !SANDBOX.on && !ZB.on) newbieStart(); }   /* V0.3.20 練習版不跑新手教學 */ else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
 }
 function monOver() {
   if (STORY.on) { storyDie(); return; }   // 劇情模式：倒下＝時間回溯
@@ -9867,6 +9875,7 @@ function tickMon(dt) {
   newbieTick(dt);
   // 2026-12-11（使用者：「前面的教學中不要有怪物的生成」，所有開局教學）：新手教學（各模式）進行中、劇情模式還沒到森林防守（第一幕起的教學、對話）時，
   //   波次完全不前進（不倒數、不出場）。以前只靠 MON.breakT=1e9 擋，但預熱收尾、連機房主進森林（breakT=3）都會把它改掉 → 教學框還在就出怪
+  if (ZB.on) zbTick(dt); else   // 殭屍模式：不出森林的怪物波次，改跑殭屍群
   if (SANDBOX.on) sbTick(dt); else   // V0.3.20 練習版：不自動出怪（不倒數、不出波次），只出手動召喚的
   if (coopIsClient() || tutNoMon()) {} else
   if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
@@ -11276,6 +11285,96 @@ async function prStart(kind) {
 $('prForest').onclick = () => prStart('forest');
 $('prSandbox').onclick = () => prStart('sandbox');   // V0.3.20 森林模式（練習版）
 $('sbBtn').onclick = () => prStart('sandbox');   // V0.3.22 練習版搬到其他模式選單（結束回其他模式選單）
+// ---------- 2026-12-20 殭屍模式（原型；畫面、殭屍群、炸飛物理在 fx3d/zombie.js）----------
+// 使用者：「在現代的城市裡面，有源源不斷的殭屍湧向你，你在車上（不斷倒退），殭屍在後面追，你的隨便的法術都能炸飛一群殭屍…擠成一團（城市的街道上（直線））」
+// 進入照 VR 森林（prStart：陀螺儀、startCamMode(true, true, true)）；monSetup 看到 ZB.want → 森林藏起來、換成城市街道＋皮卡（zbBegin），結束時還原（zbStop）。
+//   玩家站在後斗（眼睛再高 0.9 公尺＝VR.eyeUp）、只能在後斗裡走（VR.lim 0.6）、面向車尾（-z）＝森林原本的前方。
+// 命中：monBlast／monTouch／monSeg／monChain 在殭屍模式改走下面（space 座標 → 世界座標）：離開手那一層（vrDeep）用立體距離，還在手那一層用「畫面上重疊」（跟森林一樣）。
+//   範圍比森林大（半徑 ×1.6、至少 2.5 公尺）；範圍招式（vrArea）落點挑最近的殭屍，0.35 秒後在落點保底再炸一次（有些招式靠粒子傷害，殭屍不吃粒子）。
+// 血量：殭屍抓到車尾＝扣 1（MON.hp 上限 10），車尾那群一起被甩下車；分數＝炸飛數 × 10 ＋ 開了幾公尺；最高分存 localStorage runeZbBest。
+function zbLoad() { return ZB.modP || (ZB.modP = import('./fx3d/zombie.js?v=' + APP_VER).then(m => (ZB.mod = m)).catch(e => { ZB.modP = null; throw e; })); }
+async function zbStart() {
+  if (camStarting) return;
+  PRACTICE.kind = 'zombie'; SANDBOX.on = false; VR.arPass = false; if (GYRO.want) gyroStart();   // 陀螺儀要在點擊裡就開（iPhone）
+  try { await zbLoad(); } catch (e) { msg('殭屍模式載入失敗：' + (e.message || e)); PRACTICE.kind = null; return; }
+  ZB.want = true; try { await startCamMode(true, true, true); } finally { ZB.want = false; }
+  prAfter();
+}
+$('zbBtn').onclick = () => zbStart();
+function zbHud(on) { monHudBuild(); const w = $('hudWave'); if (w && w.parentNode) w.parentNode.innerHTML = on ? '<b id="hudWave"></b> 公尺' : '第 <b id="hudWave"></b> 波'; HUDS.key = ''; }
+function zbBegin() {
+  if (!ZB.mod || !VR.scene) return;
+  const sc = VR.scene;
+  if (!ZB.W) ZB.W = ZB.mod.createZombieWorld(sc, { qlv: QLV, mobile: LOWFX }); else if (ZB.W.root.parent !== sc) sc.add(ZB.W.root);
+  const hide = VR.forest ? [VR.forest.root] : sc.children.filter(o => o !== ZB.W.root && o !== VR.cam && o !== VR.lamp && o !== BOOK.g);   // 舊森林（forest2 沒載到）沒有 root：整批藏
+  ZB.save = { bg: sc.background, fog: sc.fog, lim: VR.lim, hide: hide.filter(o => o.visible) };
+  for (const o of ZB.save.hide) o.visible = false;
+  ZB.W.root.visible = true; sc.background = ZB.W.background; sc.fog = ZB.W.fog;
+  VR.lim = 0.6; VR.eyeUp = ZB.W.bedY; VR.px = VR.pz = 0; VR.pitch = -0.3;   /* 一開始往下看一點：看得到車尾板（知道自己在車上） */
+  try { ZB.best = +(localStorage.getItem('runeZbBest') || 0) || 0; } catch (e) {}
+  ZB.on = true; zbHud(true);
+}
+function zbStop() {
+  if (!ZB.on) return; ZB.on = false;
+  const sc = VR.scene, s = ZB.save;
+  if (ZB.W) { ZB.W.reset(); ZB.W.root.visible = false; }
+  if (s) { for (const o of s.hide) o.visible = true; if (sc) { sc.background = s.bg; sc.fog = s.fog; } VR.lim = s.lim; }
+  VR.eyeUp = 0; ZB.save = null; ZB.pend.length = 0; zbHud(false);
+}
+function zbReset() { if (ZB.W) ZB.W.reset(); ZB.kills = 0; ZB.pend.length = 0; MON.wave = 0; }
+function zbTick(dt) {
+  const W = ZB.W; if (!W || WARM.on) return;
+  for (let n = ZB.pend.length - 1; n >= 0; n--) { const q = ZB.pend[n]; if ((q.t -= dt) <= 0) { ZB.pend.splice(n, 1); zbHitWorld(q.x, 0.8, q.z, q.R, q.x, q.z, 1.2); } }
+  W.tick(dt, { px: VR.px, pz: VR.pz, onGrab: zbGrab });
+  MON.wave = Math.floor(W.S.dist); MON.kills = ZB.kills; MON.score = ZB.kills * 10 + Math.floor(W.S.dist);
+}
+function zbGrab() {
+  if (MON.over) return;
+  MON.hp = Math.max(0, MON.hp - 1); MON.hurtT = 0.45; shake(0.5); sfx('boom'); monHurtDir([0, -0.8, false]);
+  if (MON.hp <= 0) zbOver();
+}
+function zbOver() {
+  MON.over = true; MON.score = ZB.kills * 10 + Math.floor(ZB.W.S.dist); const sc = MON.score;
+  if (sc > ZB.best) { ZB.best = sc; try { localStorage.setItem('runeZbBest', sc); } catch (e) {} }
+  $('monOverT').textContent = '被殭屍追上了'; $('monOver').classList.add('lost');
+  $('monRes').innerHTML = `<span><b>${ZB.kills}</b>炸飛</span><span><b>${Math.floor(ZB.W.S.dist)}</b>公尺</span><span><b>${sc}</b>分數</span><span><b>${ZB.best}</b>最高</span>`;
+  $('monOver').hidden = false; $('bossBar').hidden = true; $('monBanner').classList.remove('go'); sfx('fade');
+}
+function zbScore(n) { if (!n) return; ZB.kills += n; if (n >= 12 && !WARM.on) monBanner(`一次炸飛 ${n} 隻`); }
+const ZB_P = new V3(), ZB_Q = new V3(), ZB_C = new V3(), ZB_D = new V3();
+const zbW = (p, out) => out.copy(p).applyMatrix4(space.matrixWorld);   // space 座標 → 世界座標（VR.scene 的公尺）
+const zbBody = (y, y0) => Math.max(0, Math.abs(y0 - y) - 0.55);   // 身體當成垂直的膠囊（中心離地 1 公尺、上下各 0.55）
+function zbHitWorld(x, y, z, R, cx, cz, pw = 1) {
+  const n = ZB.W.hit((zx, zy, zz) => { const d = Math.hypot(zx - x, zbBody(zy, y), zz - z); return d < R ? 1 - 0.5 * d / R : 0; }, cx, cz, pw); zbScore(n); return n;
+}
+function zbScreen(Pw, Rw, maxD) {   // 還在手那一層：畫面上重疊就算（tan 空間：x／深度）
+  const inv = VR.cam.matrixWorldInverse, pc = ZB_C.copy(Pw).applyMatrix4(inv), dp = Math.max(0.3, -pc.z), tx = pc.x / dp, ty = pc.y / dp, tr = Rw / dp;
+  return (x, y, z) => { const v = ZB_D.set(x, y, z).applyMatrix4(inv), dz = -v.z; if (dz < 0.5 || dz > maxD) return 0; const d = Math.hypot(v.x / dz - tx, v.y / dz - ty), lim = tr + 0.45 / dz; return d < lim ? 1 - 0.5 * d / lim : 0; };
+}
+function zbBlast(p, r) {
+  const Pw = zbW(p, ZB_P), Rm = r / vrConv * 1.6;
+  if (vrDeep(p)) { zbHitWorld(Pw.x, Pw.y, Pw.z, Math.max(2.5, Rm), Pw.x, Pw.z, 1); return; }
+  zbScore(ZB.W.hit(zbScreen(Pw, Rm, 200), undefined, undefined, 1));
+}
+function zbTouch(p, r) {
+  if (!vrDeep(p)) return false;   // 球還在手邊：不算碰到（飛出去才算）
+  const Pw = zbW(p, ZB_P), R = r / vrConv + 0.45, x = Pw.x, y = Pw.y, z = Pw.z;
+  return ZB.W.any((zx, zy, zz) => (Math.hypot(zx - x, zbBody(zy, y), zz - z) < R ? 1 : 0));
+}
+function zbSeg(a, b, r) {
+  const A = zbW(a, ZB_P).clone(), B = zbW(b, ZB_Q), R = r / vrConv * 1.6 + 0.45, AB = B.clone().sub(A), L2 = AB.lengthSq() || 1e-9;
+  if (vrDeep(a) || vrDeep(b)) {   // 光束射進街道：立體的線段距離
+    zbScore(ZB.W.hit((x, y, z) => { const u = clamp(((x - A.x) * AB.x + (y - A.y) * AB.y + (z - A.z) * AB.z) / L2, 0, 1), d = Math.hypot(A.x + AB.x * u - x, zbBody(y, A.y + AB.y * u), A.z + AB.z * u - z); return d < R ? 1 : 0; }, undefined, undefined, 0.8)); return;
+  }
+  // 手那一層的劍、光束：畫面上的線段碰到就算（劍只砍 6 公尺內的，不然整條街一揮就清光）
+  const inv = VR.cam.matrixWorldInverse, a2 = A.applyMatrix4(inv), b2 = B.clone().applyMatrix4(inv), da = Math.max(0.3, -a2.z), db = Math.max(0.3, -b2.z), ax = a2.x / da, ay = a2.y / da, bx = b2.x / db, by = b2.y / db, vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1e-9, tr = (r / vrConv) / Math.min(da, db), maxD = DMG_SWORD ? 6 : 200;
+  zbScore(ZB.W.hit((x, y, z) => { const v = ZB_D.set(x, y, z).applyMatrix4(inv), dz = -v.z; if (dz < 0.5 || dz > maxD) return 0; const tx = v.x / dz, ty = v.y / dz, u = clamp(((tx - ax) * vx + (ty - ay) * vy) / l2, 0, 1); return Math.hypot(ax + vx * u - tx, ay + vy * u - ty) < tr + 0.45 / dz ? 1 : 0; }, undefined, undefined, 0.8));
+}
+function zbChain(from, n) { const Pw = zbW(from, ZB_P); let k = 0; for (const o of ZB.W.nearest(Math.max(3, n * 2), Pw.x, Pw.z)) if (ZB.W.launch(o.i, Pw.x, Pw.z, 1)) k++; zbScore(k); }   // 雷的連鎖：最近的幾隻（數量 ×2）
+function zbPick() { if (!ZB.W || !VR.cam) return []; const c = VR.cam.position; return ZB.W.nearest(24, c.x, c.z).map(o => ({ hp: 1, w: { x: o.x, z: o.z }, wr: 0.9, type: 'zb' })); }   // 給 vrArea 挑落點的假怪物（wr 0.9 → 落點圈半徑 5.4 公尺，比森林大）
+function zbAim() { if (!ZB.W) return []; const c = VR.cam.position; return ZB.W.nearest(40, c.x, c.z).map(o => ({ hp: 1, l3: space.worldToLocal(new V3(o.x, 0.9, o.z)) })); }   // 丟出去的球稍微轉向前方的殭屍（跟森林轉向怪物一樣）
+function zbAreaLater(x, z, Rw) { ZB.pend.push({ t: 0.35, x, z, R: Math.max(4, Rw * 1.3) }); }
+window.__zb = { st: () => (ZB.W ? Object.assign(ZB.W.stats(), { on: ZB.on, kills: ZB.kills, hp: MON.hp, score: MON.score, over: MON.over }) : { on: ZB.on }), load: zbLoad, W: () => ZB.W };   // 測試用（tests/zombie-mode-test.js）
 $('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
 $('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
 $('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 用後鏡頭當背景），所以結束再用另一種方式開；怪物波數會重來
