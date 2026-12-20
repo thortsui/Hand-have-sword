@@ -839,6 +839,9 @@ def level_files(all_chars=False):
     hd = os.path.join(MODELS, "hand")
     if os.path.exists(os.path.join(hd, "hand_real.glb")) and os.path.exists(os.path.join(hd, "hand_anime.glb")):
         res.append(("hand/hand", "hand", {lv: os.path.join(hd, "hand_anime.glb" if lv in "lm" else "hand_real.glb") for lv in "lmhu"}))
+    # 2026-12-20 Boss 模式「魔紋石巨人」（src_monsters/export_rune_golem.py 直接產生四級，不經過這裡減面）：lazy＝選畫質時不預先下載（只有進 Boss 模式才抓）
+    if all(os.path.exists(os.path.join(MODELS, f)) for f in ("rune_golem_l.glb", "rune_golem_m.glb", "rune_golem.glb", "rune_golem_u.glb")):
+        res.append(("rune_golem", "lazy", {"l": os.path.join(MODELS, "rune_golem_l.glb"), "m": os.path.join(MODELS, "rune_golem_m.glb"), "h": os.path.join(MODELS, "rune_golem.glb"), "u": os.path.join(MODELS, "rune_golem_u.glb")}))
     return res
 
 
@@ -857,10 +860,14 @@ def cmd_stats(args):
             b = open(p, "rb").read()
             ent[lv] = [os.path.relpath(p, MODELS).replace("\\", "/"), len(b), hashlib.sha1(b).hexdigest()[:10]]
             tr[lv] = tri_count(glb_read(p)[0]); sz[lv] = len(b); tot[lv] = tot.get(lv, 0) + len(b)
-        for lv in "lmhu":
-            for f in order[lv]:
-                if f in sz:
-                    eff[lv] += sz[f]; break
+        if cat == "lazy":
+            ent["lazy"] = 1   # fx3d/lod.js need()／download() 跳過（不算進選畫質的下載量）
+            tot = {k: tot[k] - sz.get(k, 0) for k in tot}
+        else:
+            for lv in "lmhu":
+                for f in order[lv]:
+                    if f in sz:
+                        eff[lv] += sz[f]; break
         man["models"][key] = ent
         cell = lambda d, lv, f: (f(d[lv]) if lv in d else "—")
         lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (key, *[cell(tr, lv, lambda v: "{:,}".format(v)) for lv in "lmhu"],
