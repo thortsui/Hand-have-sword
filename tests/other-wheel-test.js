@@ -21,7 +21,7 @@ const URL0 = `http://127.0.0.1:${PORT}/index.html`;
 const res = { ok: [], bad: [] };
 const ok = (name, cond, extra) => { const s = name + (extra !== undefined ? ' ' + JSON.stringify(extra) : ''); (cond ? res.ok : res.bad).push(s); console.log(cond ? '✓' : '✗', s); };
 const OLD = { runeQPick: 'skip', runeEasyAsk: 'off', runeTutOff: '1' };
-const WANT = ['arBtn', 'vrBtn', 'sbBtn', 'yjBtn'];
+const WANT = ['arBtn', 'vrBtn', 'sbBtn', 'yjBtn', 'bossBtn'];   // 2026-12-20 加 Boss 戰（正式模式，不是搶先體驗）
 async function ctxOf(b, kind, ls) {
   const V = VIEW[kind], mob = kind !== 'desktop';
   const ctx = await b.newContext({ viewport: { width: V[0], height: V[1] }, deviceScaleFactor: 1, permissions: ['camera'], serviceWorkers: 'block', ...(mob ? { hasTouch: true, isMobile: true, userAgent: UA } : {}) });

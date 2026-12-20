@@ -20,7 +20,7 @@ srv.listen(0, async () => {
   const port = srv.address().port, b = await chromium.launch({ args: ARGS });
   const rows = [];
   const ok = (lv, name, cond, extra) => { rows.push({ lv, name, ok: !!cond, extra }); console.log(cond ? '✓' : '✗', lv, name, extra !== undefined ? JSON.stringify(extra) : ''); };
-  for (const lv of [...FULL, ...LOADONLY]) {
+  for (const lv of (process.env.ONLYB ? [] : [...FULL, ...LOADONLY])) {
     const full = FULL.includes(lv);
     const ctx = await b.newContext({ viewport: { width: 900, height: 506 }, serviceWorkers: 'block' });
     const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message.slice(0, 200)));
@@ -31,7 +31,9 @@ srv.listen(0, async () => {
     const shot = async name => { if (!SHOT) return; fs.mkdirSync(SHOT, { recursive: true }); await pg.addStyleTag({ content: '#title, #panel, #toast, #fpsHud { display: none !important; }' }); await D(`(() => { renderer.autoClear = false; renderer.clear(); renderer.render(VR.scene, VR.cam); renderer.render(scene, VR.cam); return 0; })()`); await pg.waitForTimeout(150); await pg.screenshot({ path: path.join(SHOT, `boss_${lv}_${name}.png`) }); };
     // 丟球：從手的位置（眼睛右下前方）朝世界座標 T 丟（森林的立體飛行球，跟玩家丟出去一樣走 shots → monTouch → boom → monBlast）
     const throwAt = (T, el, maxF = 150) => D(`(() => { const c = VR.cam.getWorldPosition(new THREE.Vector3()), T = new THREE.Vector3(${T}), S0 = new THREE.Vector3(c.x + 0.15, c.y - 0.35, c.z - 0.9), S = space.worldToLocal(S0.clone()), dW = T.clone().sub(S0); dW.y += dW.length() * 0.06; const tL = space.worldToLocal(S0.clone().add(dW)); const d = tL.sub(S).normalize();
-      __sim.shoot3(S.x, S.y, S.z, d.x, d.y, d.z, ${el}); let n = 0; for (; n < ${maxF} && (shots.length || n < 3); n++) { vrTick(1 / 30); __sim.monTick(1 / 30); } return Object.assign(__boss.st(), { frames: n, left: shots.length }); })()`);
+      __sim.shoot3(S.x, S.y, S.z, d.x, d.y, d.z, ${el}); const f = shots[shots.length - 1]; let n = 0, minO = 1e9, last = null; for (; n < ${maxF} && (shots.length || n < 3); n++) { vrTick(1 / 30); __sim.monTick(1 / 30);
+        if (f.wP && shots.includes(f)) { last = f.wP.toArray().map(v => +v.toFixed(2)); for (const o of BOSS.W.dbg.orbs()) if (!o.held) minO = Math.min(minO, f.wP.distanceTo(new THREE.Vector3(...o.P))); } }
+      return Object.assign(__boss.st(), { frames: n, left: shots.length, end: last, minO: +minO.toFixed(2), age: +f.age.toFixed(2) }); })()`);
     // A1 進場（跟按鈕同一條路：BOSS.want＋monSetup(true)）
     const en = await D(`(async () => { await bossLoad(); __sim.phoneLike(true); BOSS.want = true; try { __sim.vr(true); } finally { BOSS.want = false; } vrTick(1e-4);
       return { on: BOSS.on, root: BOSS.W.root.visible, forest: VR.forest ? VR.forest.root.visible : null, eye: +VR.cam.position.y.toFixed(2), lim: VR.lim, fog: VR.scene.fog === BOSS.W.fog, lv: BOSS.data.lv, bytes: BOSS.data.bytes, hud: $('hudWave').parentNode.textContent, music: bgmWant() }; })()`);
@@ -51,8 +53,8 @@ srv.listen(0, async () => {
     ok(lv, 'A3 丟出去的火球打中火法陣：破陣、扣血（7＋跪下 3）', s.broken === 1 && s.hp === 90 && s.labels.includes('破陣'), { broken: s.broken, hp: s.hp, frames: s.frames, labels: s.labels });
     ok(lv, 'A4 全破 → 硬直跪下', s.phase === 'kneel' && s.kneels === 1, { phase: s.phase, kneels: s.kneels });
     s = await tick(8); await D(`$('monBanner').hidden = true; 0`); await shot('4_kneel');
-    s = await tick(120);
-    ok(lv, 'A4b 跪下 3.6 秒後進下一輪（第 2 輪、法陣重新亮）', s.round === 2 && s.phase === 'fight' && s.lit.length >= 1, { round: s.round, phase: s.phase, lit: s.lit.length });
+    const r0 = s.round; s = await tick(120);
+    ok(lv, 'A4b 跪下 3.6 秒後進下一輪（輪數 +1、法陣重新亮）', s.round === r0 + 1 && s.phase === 'fight' && s.lit.length >= 1, { r0, round: s.round, phase: s.phase, lit: s.lit.length });
     // A5 錯誤屬性：冰法陣被火球打 →「無效」、不扣血
     await D(`(() => { BOSS.W.dbg.light([[0, 1]]); BOSS.W.dbg.hold(); return 0; })()`);
     const hp5 = (await D(`__boss.st()`)).hp, c0 = await D(`BOSS.W.dbg.circle(0)`);
@@ -81,7 +83,7 @@ srv.listen(0, async () => {
     s = ob.length ? await throwAt(ob[0].P.join(','), 0, 60) : await D(`__boss.st()`);
     await tick(5);
     const hpC = await D(`MON.hp`);
-    ok(lv, 'A8 打掉來球（火打雷球）：空中起反應「超載」、玩家不扣血', s.rx.intercept >= 1 && hpC === 10 && s.labels.includes('超載'), { rx: s.rx, hp: hpC, orb: ob, labels: s.labels, frames: s.frames });
+    ok(lv, 'A8 打掉來球（火打雷球）：空中起反應「超載」、玩家不扣血', s.rx.intercept >= 1 && hpC === 10 && s.labels.includes('超載'), { rx: s.rx, hp: hpC, orb: ob, labels: s.labels, frames: s.frames, end: s.end, minO: s.minO, age: s.age });
     // A9 反應 (3)：雙球合擊——預兆（連線、地面圈）→ 相撞 → 合擊（扣 3）
     await D(`(() => { MON.hp = MON.maxHp; BOSS.W.dbg.combo(1, 2); return 0; })()`);
     s = await tick(52);
@@ -127,24 +129,24 @@ srv.listen(0, async () => {
   }
   // B 真的按按鈕進去（假鏡頭）→ 按「結束」回開場
   if (!SKIPB) for (const lv of FULL.slice(0, 1)) {
-    const ctx = await b.newContext(PHONE), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+    const ctx = await b.newContext(PHONE), p = await ctx.newPage(), errs = [], warns = []; p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') warns.push(m.text().slice(0, 160)); });
     await p.goto(`http://127.0.0.1:${port}/index.html?q=${lv}`, { waitUntil: 'load', timeout: 180000 });
     await p.waitForFunction(() => window.__runeOK && !document.getElementById('title').hidden, null, { timeout: 120000 });
     for (let t = 0; t < 40 && await p.evaluate(() => document.getElementById('qPick').hidden); t++) await p.waitForTimeout(250);
     if (!(await p.evaluate(() => document.getElementById('qPick').hidden))) { await p.evaluate(() => document.getElementById('qpSkip').click()); await p.waitForTimeout(300); }
     await p.waitForTimeout(1200);
     await p.evaluate(() => document.getElementById('tCoop').click()); await p.waitForTimeout(1200);
-    const seen = await p.evaluate(() => (window.__mw && window.__mw.list ? window.__mw.list().map(b => b.id) : [...document.querySelectorAll('#panel .btns.modes > button.mode:not([hidden])')].map(b => b.id)).includes('bossBtn'));
+    const seen = await p.evaluate(() => [...document.querySelectorAll('#mwView .mwItem')].map(e => e.dataset.for).includes('bossBtn'));   // 其他模式滾輪裡有 Boss 戰
     await p.evaluate(() => document.getElementById('bossBtn').click());
     let entered = true; try { await p.waitForFunction(() => document.getElementById('panel').hidden && !document.getElementById('phoneCtl').hidden, null, { timeout: 240000 }); } catch (e) { entered = false; }
     try { await p.waitForFunction(() => { const w = document.getElementById('warmBox'); return !w || w.hidden; }, null, { timeout: 300000 }); } catch (e) {}
-    await p.waitForTimeout(6000);
+    await p.waitForFunction(() => window.__boss && window.__boss.st().round >= 1, null, { timeout: 90000 }).catch(() => {});   // 軟體繪圖＋手部辨識很慢（一秒只有幾格），等到第一輪
     const st = await p.evaluate(() => (window.__boss ? window.__boss.st() : null));
-    ok(lv, 'B 從其他模式按「Boss 戰」進得去（假鏡頭），法陣亮起', seen && entered && st && st.on && st.round >= 1, { seen, entered, on: st && st.on, round: st && st.round, lit: st && st.lit });
+    ok(lv, 'B 從其他模式按「Boss 戰」進得去（假鏡頭），法陣亮起', seen && entered && st && st.on && st.round >= 1, { seen, entered, on: st && st.on, round: st && st.round, lit: st && st.lit, phase: st && st.phase, warm: st && st.warm, skills: st && st.skills, monOn: st && st.monOn, mode: st && st.mode, over: st && st.over, t: st && st.t, warns: warns.slice(-6) });
     if (SHOT) await p.screenshot({ path: path.join(SHOT, `boss_${lv}_phone_real.png`) });
     await p.evaluate(() => document.getElementById('endBtn').click()); await p.waitForTimeout(2500);
-    const back = await p.evaluate(() => ({ title: !document.getElementById('title').hidden, on: window.__boss.st().on }));
-    ok(lv, 'B 按「結束」：回開場、Boss 模式關閉', back.title && !back.on, back);
+    const back = await p.evaluate(() => ({ title: !document.getElementById('title').hidden, panel: !document.getElementById('panel').hidden, on: window.__boss.st().on }));
+    ok(lv, 'B 按「結束」：回選單（從其他模式進去的回其他模式選單、跟其他模式一樣）、Boss 模式關閉', (back.title || back.panel) && !back.on, back);
     ok(lv, 'B 沒有頁面錯誤', errs.length === 0, errs.slice(0, 3));
     await ctx.close();
   }

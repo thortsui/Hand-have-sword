@@ -49,20 +49,21 @@ let _runeTex = null, _dotTex = null;
 function runeTex() {
   if (_runeTex) return _runeTex;
   const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), c = N / 2;
+  g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.arc(c, c, 118, 0, Math.PI * 2); g.fill();   // 淡淡的底（遠處也看得出是一片法陣）
   g.strokeStyle = '#fff'; g.lineCap = 'round';
   const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke(); };
-  ring(122, 3); ring(112, 1.5); ring(70, 2); ring(60, 1);
+  ring(120, 8); ring(106, 3); ring(70, 5); ring(58, 2);
   for (let i = 0; i < 24; i++) {   // 外圈符文刻痕（直線組合，不用文字）
     const a = i / 24 * Math.PI * 2, r0 = 86, r1 = 106, s = Math.sin(a), co = Math.cos(a), t = (i * 7) % 4;
-    g.lineWidth = 2; g.beginPath(); g.moveTo(c + co * r0, c + s * r0); g.lineTo(c + co * r1, c + s * r1);
+    g.lineWidth = 5; g.beginPath(); g.moveTo(c + co * r0, c + s * r0); g.lineTo(c + co * r1, c + s * r1);
     if (t === 1) { const a2 = a + 0.08; g.lineTo(c + Math.cos(a2) * r1, c + Math.sin(a2) * r1); }
     if (t === 2) { const a2 = a - 0.07; g.moveTo(c + co * 96, c + s * 96); g.lineTo(c + Math.cos(a2) * 96, c + Math.sin(a2) * 96); }
     if (t === 3) { g.moveTo(c + co * 92, c + s * 92); g.lineTo(c + Math.cos(a + 0.06) * 100, c + Math.sin(a + 0.06) * 100); }
     g.stroke();
   }
-  g.lineWidth = 1.5; g.beginPath();   // 內部六芒星（兩個三角形）
+  g.lineWidth = 4; g.beginPath();   // 內部六芒星（兩個三角形）
   for (let k = 0; k < 2; k++) for (let i = 0; i <= 3; i++) { const a = (i / 3 + k / 6) * Math.PI * 2 - Math.PI / 2, x = c + Math.cos(a) * 58, y = c + Math.sin(a) * 58; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); }
-  g.stroke(); ring(18, 3);
+  g.stroke(); ring(18, 6);
   _runeTex = new THREE.CanvasTexture(cv); _runeTex.colorSpace = THREE.SRGBColorSpace; _runeTex.anisotropy = 4; return _runeTex;
 }
 function dotTex() {
@@ -81,8 +82,8 @@ export function createBossWorld(scene, opt = {}) {
   const R = rng(20261220);
   // ---- 場地：暗色岩地、玩家腳下石平台、遠處岩柱；霧 ----
   const background = new THREE.Color(0x2a2c36), fog = new THREE.Fog(0x2a2c36, 35, 150);
-  const hemi = new THREE.HemisphereLight(0xb8c4e0, 0x3a3028, 1.1); root.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.2); sun.position.set(-18, 30, 14); root.add(sun); root.add(sun.target); sun.target.position.set(0, 0, -DIST);
+  const hemi = new THREE.HemisphereLight(0xb8c4e0, 0x3a3028, 1.0); root.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(-18, 30, 14); root.add(sun); root.add(sun.target); sun.target.position.set(0, 0, -DIST);
   const rim = new THREE.DirectionalLight(0x9fb8ff, 0.9); rim.position.set(20, 12, -50); root.add(rim); rim.target.position.set(0, 4, -DIST); root.add(rim.target);
   const stoneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
   const ground = (() => {   // 大圓地面（低多邊形、頂點色深淺）：半徑 160
@@ -111,32 +112,35 @@ export function createBossWorld(scene, opt = {}) {
   const N = {}; golem.traverse(o => { N[o.name] = o; });
   const parts = ['pelvis', 'torso', 'head', 'upperarm_L', 'forearm_L', 'hand_L', 'upperarm_R', 'forearm_R', 'hand_R', 'thigh_L', 'shin_L', 'thigh_R', 'shin_R'];
   const REST = {}; for (const p of parts) if (N[p]) REST[p] = { pos: N[p].position.clone(), rot: N[p].rotation.clone() };
-  const flowU = { uTime: { value: 0 }, uSpeed: { value: 0.35 }, uInt: { value: 2.2 }, uGold: { value: new THREE.Color(1.0, 0.62, 0.22) }, uHit: { value: 0 } };
-  const gmats = new Set(), bodyS = [];
+  const flowU = { uTime: { value: 0 }, uSpeed: { value: 0.35 }, uInt: { value: 1.4 }, uGold: { value: new THREE.Color(1.0, 0.62, 0.22) }, uHit: { value: 0 }, uHeart: { value: new THREE.Vector3(0, 7.75, 3.25) } };
+  const bodyS = [];
+  golem.updateMatrixWorld(true); const gInv = golem.matrixWorld.clone().invert();
   golem.traverse(o => {
-    if (!o.isMesh) return; o.renderOrder = 2; gmats.add(o.material); o.frustumCulled = true;
+    if (!o.isMesh) return; o.renderOrder = 2; o.frustumCulled = true;
     o.geometry.computeBoundingSphere(); const bsp = o.geometry.boundingSphere; bodyS.push({ o, c: bsp.center.clone(), r: bsp.radius * 0.72 });
-  });
-  for (const m of gmats) {   // 魔紋流動：emi 貼圖 R＝紋路、G/B＝相位 cos/sin（METHOD.md v3 規格）
+    // 魔紋流動（METHOD.md v3 規格）：emi 貼圖（UV1）＝金紋遮罩；流動相位＝「靜止姿勢裡離胸口心核的距離 / 3 公尺」，
+    //   每個零件自己的「零件 → 巨人」靜止矩陣（uRest），所以手臂動起來紋路照樣從心口往手腳跑。每個零件一份材質（本來就是一個零件一次繪製，不多花）
+    const m = o.material.clone(); o.material = m; const uRest = { value: gInv.clone().multiply(o.matrixWorld) };
     if (m.emissiveMap) { m.emissiveMap.colorSpace = THREE.NoColorSpace; m.emissiveMap.needsUpdate = true; }
     m.emissive = new THREE.Color(1, 1, 1); m.flatShading = true; m.side = THREE.FrontSide;
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, flowU);
-      sh.fragmentShader = 'uniform float uTime, uSpeed, uInt, uHit; uniform vec3 uGold;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
+      Object.assign(sh.uniforms, flowU, { uRest });
+      sh.vertexShader = 'uniform mat4 uRest; varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRest = ( uRest * vec4( position, 1.0 ) ).xyz;');
+      sh.fragmentShader = 'uniform float uTime, uSpeed, uInt, uHit; uniform vec3 uGold, uHeart; varying vec3 vRest;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
 #ifdef USE_EMISSIVEMAP
-  vec4 emT = texture2D( emissiveMap, vEmissiveMapUv );
-  float ph = atan( emT.b - 0.5, emT.g - 0.5 ) / 6.2831853;
+  float vein = smoothstep( 0.12, 0.55, texture2D( emissiveMap, vEmissiveMapUv ).r );
+  float ph = length( vRest - uHeart ) / 3.0 + 0.12 * sin( vRest.x * 1.3 + vRest.y * 0.7 ) * sin( vRest.z * 1.1 - vRest.y * 0.5 );
   float pp = fract( ph - uTime * uSpeed );
   float band = smoothstep( 0.0, 0.12, pp ) * ( 1.0 - smoothstep( 0.12, 0.38, pp ) );
-  totalEmissiveRadiance = uGold * emT.r * ( 0.25 + 3.0 * band ) * uInt + vec3( uHit * 0.35, uHit * 0.3, uHit * 0.25 );
+  totalEmissiveRadiance = uGold * vein * ( ( 0.18 + 2.2 * band ) * uInt + 3.0 * uHit );   // 被破陣：只有魔紋閃一下（不要整隻變白＝糊光）
 #endif`);
     };
-    m.needsUpdate = true;
-  }
+    m.customProgramCacheKey = () => 'runeGolemFlow'; m.needsUpdate = true;
+  });
   // ---- 法陣（6 片）：平面＋符文環貼圖；法線＝錨點 +Y 往玩家偏一點（肘的平面朝外側，正面看會變成一條線）----
   const circles = CIRCLES.map((name, i) => {
     const a = N[name]; const mat = new THREE.MeshBasicMaterial({ map: runeTex(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), mat); mesh.renderOrder = 34; mesh.visible = false; root.add(mesh);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mat); mesh.renderOrder = 34; mesh.visible = false; root.add(mesh);
     return { i, name, label: CIRCLE_NAME[name], a, mesh, mat, el: -1, lit: false, t: 0, flash: 0, brk: 0, inv: 0, P: new THREE.Vector3(), n: new THREE.Vector3() };
   });
   // ---- 碎岩繞圈（肩、前臂各一圈；掛在零件底下跟著動）----
@@ -349,6 +353,21 @@ export function createBossWorld(scene, opt = {}) {
     for (const b of bodyS) { b.o.localToWorld(_w.copy(b.c)); if (_w.distanceTo(P) < r + b.r) return true; }
     return false;
   }
+  // 丟球輔助瞄準（index.html 的 vrShot3 在 Boss 模式呼叫）：森林的丟球是「瞄前方 22 公尺的地面」，打不到 10 公尺高的肩膀法陣；
+  //   這裡從「丟的水平方向」左右 28° 內挑一個目標（亮著的法陣、飛過來的球；手往上丟＝偏好高的），回傳要瞄的世界座標（來球有預判提前量）。
+  //   from：出手點、dirH：水平方向（單位向量）、latY：手往上／下丟的量（-1～1）、SP：球速（公尺／秒）
+  function pickAim(from, dirH, latY, SP) {
+    updAnchors(); let best = null, bs = 1e9; const pref = 0.15 + 0.4 * Math.max(-1, Math.min(1, latY));
+    const cand = []; for (const c of circles) if (c.lit) cand.push({ P: c.P, v: null, w: 1 }); for (const o of orbs) if (o.alive && !o.held) cand.push({ P: o.g.position, v: o.combo ? null : o.vel, w: 0.6 });
+    for (const t of cand) {
+      const dx = t.P.x - from.x, dz = t.P.z - from.z, dh = Math.hypot(dx, dz) || 1, ha = Math.acos(Math.max(-1, Math.min(1, (dx * dirH.x + dz * dirH.z) / dh)));
+      if (ha > 0.49) continue; const el = Math.atan2(t.P.y - from.y, dh), sc = (ha + 0.5 * Math.abs(el - pref)) * t.w;
+      if (sc < bs) { bs = sc; best = t; }
+    }
+    if (!best) return null; const P = best.P.clone();
+    if (best.v) { const T = P.distanceTo(from) / SP; P.addScaledVector(best.v, T * 0.85); }
+    return P;
+  }
   // 丟出去的球稍微轉向：亮著的法陣、飛過來的球
   function aimTargets() { const out = []; for (const c of circles) if (c.lit) out.push(c.P.clone()); for (const o of orbs) if (o.alive && !o.held) out.push(o.g.position.clone()); return out; }
   function interceptOrb(o, el) {   // 反應 (2)：玩家打掉來球
@@ -363,7 +382,7 @@ export function createBossWorld(scene, opt = {}) {
   function tick(dt, ctx) {
     S.t += dt; S.pt += dt; playerHead.copy(ctx.head);
     const f = frac();
-    flowU.uTime.value = S.t; flowU.uSpeed.value = 0.35 + 0.9 * (1 - f); flowU.uInt.value = (S.phase === 'dead' ? Math.max(0, 2.2 - S.pt) : 2.2 + 1.2 * (1 - f)); flowU.uHit.value = Math.max(0, flowU.uHit.value - dt * 4);
+    flowU.uTime.value = S.t; flowU.uSpeed.value = 0.35 + 0.9 * (1 - f); flowU.uInt.value = (S.phase === 'dead' ? Math.max(0, 1.4 - S.pt * 0.6) : 1.4 + 1.0 * (1 - f)); flowU.uHit.value = Math.max(0, flowU.uHit.value - dt * 4);
     if (S.aura && (S.aura.t -= dt) <= 0) S.aura = null;
     // 階段
     if (S.phase === 'intro') { if (S.pt > 1.6) startRound(); }
@@ -383,16 +402,16 @@ export function createBossWorld(scene, opt = {}) {
       A.t += dt;
       if (A.kind === 'throw') {
         if (A.t >= 1.4 * 0.7 && A.orb && A.orb.held) release(A.orb, playerHead, orbSpeed());
-        if (A.t >= 1.4) { S.act = null; S.throwT = throwGap(); }
+        if (A.t >= 1.4) { S.act = null; S.throwT = S.hold ? 1e9 : throwGap(); }
       } else if (A.kind === 'combo') {
         if (A.t >= 1.6 && A.orb && A.orb.held) {   // 兩顆一起丟向交會點（玩家前方 7 公尺、高 3 公尺）
           const M = S.comboM = new THREE.Vector3(playerHead.x, PLAT_Y + 3, playerHead.z - 7);
           release(A.orb, M, 0); release(A.orb2, M, 0); S.comboOn = true; S.comboT = 0; S.comboDur = 3.2 - 0.8 * (1 - f);
           A.orb.from = A.orb.g.position.clone(); A.orb2.from = A.orb2.g.position.clone();
           tether.visible = true; comboRing.visible = true; comboRing.material.color.copy(col3(A.orb.el)).lerp(col3(A.orb2.el), 0.5); comboRing.position.set(playerHead.x, PLAT_Y + 0.03, playerHead.z);
-          label('雙球合擊', M.clone().add(_v.set(0, 1.6, 0)), '#ff9a7a', 1.5, 1.6);
+          label('雙球合擊', M.clone().add(_v.set(0, 2.2, 0)), '#ff9a7a', 0.9, 1.4);
         }
-        if (A.t >= 1.8) { S.act = null; S.throwT = throwGap() + 1; }
+        if (A.t >= 1.8) { S.act = null; S.throwT = S.hold ? 1e9 : throwGap() + 1; }
       }
     }
     setPose(S.t); applyPose(dt); updAnchors();
@@ -460,14 +479,14 @@ export function createBossWorld(scene, opt = {}) {
     ctx.onHit && ctx.onHit(dmg, o.el, nm, 'orb');
   }
   function reset() {
-    S.hp = MAX_HP; S.round = 0; S.phase = 'intro'; S.pt = 0; S.t = 0; S.act = null; S.aura = null; S.kneels = 0; S.broken = 0; S.wrong = 0; S.thrown = 0; S.hitsTaken = 0; S.won = false; S.winSent = false; S.outcome = '';
+    S.hp = MAX_HP; S.round = 0; S.phase = 'intro'; S.pt = 0; S.t = 0; S.act = null; S.aura = null; S.kneels = 0; S.broken = 0; S.wrong = 0; S.thrown = 0; S.hitsTaken = 0; S.won = false; S.winSent = false; S.outcome = ''; S.hold = false;
     S.rx = { aura: 0, intercept: 0, combo: 0, comboBreak: 0 }; S.labels.length = 0;
     for (const o of orbs.slice()) killOrb(o, false); orbs.length = 0; clearCombo();
     for (const c of circles) { c.lit = false; c.mesh.visible = false; c.brk = 0; }
     golem.position.y = 0; for (const p of parts) { const o = N[p]; if (o) { o.rotation.copy(REST[p].rot); o.position.copy(REST[p].pos); } }
   }
   function stats() {
-    return { phase: S.phase, hp: S.hp, maxHp: S.maxHp, round: S.round, lit: circles.filter(c => c.lit).map(c => ({ name: c.name, el: c.el })), broken: S.broken, wrong: S.wrong, kneels: S.kneels,
+    return { phase: S.phase, t: +S.t.toFixed(2), hp: S.hp, maxHp: S.maxHp, round: S.round, lit: circles.filter(c => c.lit).map(c => ({ name: c.name, el: c.el })), broken: S.broken, wrong: S.wrong, kneels: S.kneels,
       orbs: orbs.filter(o => o.alive).map(o => ({ el: o.el, held: !!o.held, combo: !!o.combo })), comboOn: !!S.comboOn, aura: S.aura ? S.aura.el : -1, rx: Object.assign({}, S.rx), thrown: S.thrown, hitsTaken: S.hitsTaken,
       won: S.won, lv: S.lv, bytes: S.bytes, lastLabel: S.lastLabel, labels: S.labels.slice(-8), act: S.act ? S.act.kind : '' };
   }
@@ -475,10 +494,10 @@ export function createBossWorld(scene, opt = {}) {
   const dbg = {
     light(spec) { for (const c of circles) { c.lit = false; c.mesh.visible = false; } for (const [i, el] of spec) { const c = circles[i]; c.lit = true; c.el = el; c.t = 0; c.mesh.visible = true; c.mat.color.copy(col3(el)); } S.phase = 'fight'; S.act = null; S.throwT = 99; updAnchors(); },
     circle(i) { updAnchors(); const c = circles[i]; return { P: c.P.toArray(), el: c.el, lit: c.lit }; },
-    throwOrb(el, side = 'R') { S.phase = 'fight'; act('throw', side); S.act.orb = spawnHeld(side, el); S.throwT = 99; },
-    combo(e1, e2) { S.phase = 'fight'; act('combo'); S.act.orb = spawnHeld('L', e1); S.act.orb2 = spawnHeld('R', e2); S.act.orb.combo = S.act.orb2.combo = true; S.throwT = 99; },
+    throwOrb(el, side = 'R') { S.phase = 'fight'; S.hold = true; act('throw', side); S.act.orb = spawnHeld(side, el); S.throwT = 99; },
+    combo(e1, e2) { S.phase = 'fight'; S.hold = true; act('combo'); S.act.orb = spawnHeld('L', e1); S.act.orb2 = spawnHeld('R', e2); S.act.orb.combo = S.act.orb2.combo = true; S.throwT = 99; },
     orbs() { return orbs.filter(o => o.alive).map(o => ({ P: o.g.position.toArray(), el: o.el, held: !!o.held, combo: !!o.combo })); },
-    hold() { S.throwT = 1e9; },
+    hold() { S.throwT = 1e9; S.hold = true; },
     setHp(h) { S.hp = h; if (h <= 0) die(); },
     aura(el) { S.aura = el >= 0 ? { el, t: 6 } : null; },
   };
@@ -487,5 +506,5 @@ export function createBossWorld(scene, opt = {}) {
     root.traverse(o => { if (o.geometry && o.geometry !== orbCore && o.geometry !== ringGeo && o.geometry !== rockGeo) o.geometry.dispose(); });
   }
   updAnchors();
-  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, platR: PLAT_R };
+  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, platR: PLAT_R };
 }

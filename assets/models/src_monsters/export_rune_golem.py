@@ -6,7 +6,7 @@
 # 做法（詳見 docs/experiments/boss_golem/GAME.md）：
 #   1. 原建模腳本照跑（同一個隨機種子 → 每一級的大形、岩塊位置、岩種完全一樣），只換三個旋鈕：
 #      chip＝削小切面的刀數倍率、bevel＝一段式倒角開關、min_piece＝小於這個大小（公尺）的碎石不生成
-#   2. UV0＝原本的混岩圖集 UV（UVAtlas）；UV1＝全身獨立攤開（UVEmi），烘一張 emi 圖：R＝金紋遮罩、G/B＝流動相位 cos/sin（METHOD.md v3 規格）
+#   2. UV0＝原本的混岩圖集 UV（UVAtlas）；UV1＝全身獨立攤開（UVEmi），烘一張 emi 圖：灰階＝金紋遮罩（流動相位在遊戲 shader 用靜止姿勢位置算，見 fx3d/boss.js）
 #   3. 一個材質：顏色圖集＋法線圖集＋粗糙度（ORM 的 G）＋emi（UV1，接在 emissive，遊戲端 fx3d/boss.js 用 shader 解碼）
 #   4. 匯出 glTF：零件 pelvis/torso/head/upperarm/forearm/hand/thigh/shin_L/R、空物件 rc_*/orb_*/eye；+Y 上、面向 +Z、腳底原點
 import bpy, os, math, time, json
@@ -91,7 +91,7 @@ bpy.ops.object.mode_set(mode='OBJECT')
 for o in parts: o.data.uv_layers.active = o.data.uv_layers['UVAtlas']; o.data.uv_layers['UVAtlas'].active_render = True
 print('uv1 done', round(time.time() - t0, 1))
 
-# ---------- 3. 烘 emi：R＝金紋遮罩、G/B＝0.5+0.5·cos/sin(2πφ) ----------
+# ---------- 3. 烘 emi：灰階＝金紋遮罩 ----------
 emi = bpy.data.images.get(NAME + '_emi')
 if emi: bpy.data.images.remove(emi)
 emi = bpy.data.images.new(NAME + '_emi', C['emi'], C['emi'], alpha=False, float_buffer=False); emi.colorspace_settings.name = 'Non-Color'
@@ -128,9 +128,11 @@ for m in mats:
     cg = mnode('ADD', mnode('MULTIPLY', mnode('COSINE', ang), 0.5), 0.5)
     cb = mnode('ADD', mnode('MULTIPLY', mnode('SINE', ang), 0.5), 0.5)
     cc = N.new('ShaderNodeCombineColor')
-    if isinstance(mask, float): cc.inputs[0].default_value = mask
-    else: L.new(mask, cc.inputs[0])
-    L.new(cg, cc.inputs[1]); L.new(cb, cc.inputs[2])
+    # 2026-12-20 改：emi 三個通道都放金紋遮罩（灰階）。原本 G/B 放相位 cos/sin，但存 JPEG 時色度抽樣把 G/B 混進 R → 整隻發金光；
+    #   PNG 又太大（512² 要 600 KB）。相位改成遊戲 shader 用「靜止姿勢的位置離心核的距離」即時算（fx3d/boss.js），跟這裡的公式同一條（少了 0.35·雜訊）。
+    for k in range(3):
+        if isinstance(mask, float): cc.inputs[k].default_value = mask
+        else: L.new(mask, cc.inputs[k])
     em = N.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.0; L.new(cc.outputs[0], em.inputs['Color'])
     L.new(em.outputs[0], out.inputs['Surface'])
     tn = N.new('ShaderNodeTexImage'); tn.image = emi; tn.name = 'bake_emi'
@@ -154,7 +156,7 @@ print('bake done', round(time.time() - t0, 1))
 TMP = os.path.join(bpy.app.tempdir or os.environ.get('TEMP', '.'), 'rg_export'); os.makedirs(TMP, exist_ok=True)
 emi_path = os.path.join(TMP, NAME + '_emi.jpg'); emi.filepath_raw = emi_path; emi.file_format = 'JPEG'; sc.render.image_settings.quality = 92; emi.save()   # PNG 512² 要 600 KB（相位通道有雜訊）→ JPEG
 ep = np.array(emi.pixels[:], dtype=np.float32).reshape(-1, 4)
-print('emi mask mean', round(float(ep[:, 0].mean()), 4), 'covered px', round(float((ep[:, 1] + ep[:, 2] > 0.01).mean()), 3))
+print('emi mask mean', round(float(ep[:, 0].mean()), 4), 'px>0.1', round(float((ep[:, 0] > 0.1).mean()), 4))
 
 # ---------- 4. 匯出材質（一個）：圖集縮到這一級的大小 ----------
 ATL = G['ATLAS_DIR']

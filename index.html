@@ -5137,6 +5137,7 @@ function vrShot3(f) {
   let aim = new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far);
   const tg = STORY.on && STORY.tgt && !STORY.done ? STORY.tgt : null;   // V0.1.37 劇情教學：大致朝目標丟（左右 40° 內）就飛向目標
   if (tg) { const tx = tg.x - hw.x, tz = tg.z - hw.z, tl = Math.hypot(tx, tz) || 1; if ((tx * b.x + tz * b.z) / tl > Math.cos(0.7)) { SP = 9; T = tl / SP; aim = new V3(tg.x, tg.y + 0.5 * 4.9 * T * T, tg.z); f.stAim = true; } }
+  if (!tg && BOSS.on && BOSS.W && !WARM.on) { const t3 = BOSS.W.pickAim(hw, b, lat.y, SP); if (t3) { T = Math.hypot(t3.x - hw.x, t3.z - hw.z) / SP; aim = new V3(t3.x, t3.y + 0.5 * 4.9 * T * T, t3.z); f.bossAim = true; } }   // Boss 模式：大致朝法陣／來球丟（左右 28° 內）就飛向它（巨人 12 公尺高，瞄地面打不到肩膀）
   f.dir = aim.sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = SP * vrConv; f.vel = f.dir.clone().multiplyScalar(f.speed); f.life = f.age + 4; fireLog.push('fly3d');
   f.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.sh.visible = false; VR.scene.add(f.sh);
   const kill0 = f.m.userData.kill; f.m.userData.kill = () => { if (f.sh) { VR.scene.remove(f.sh); f.sh.material.dispose(); f.sh = null; } kill0(); };
@@ -11626,7 +11627,7 @@ function bossTouch(p, r) {
 }
 function bossPick() { return BOSS.W ? [{ hp: 1, w: { x: 0, z: -BOSS.mod.DIST + 2 }, wr: 1.5, type: 'boss' }] : []; }   // 範圍招式的落點：巨人腳前（範圍招式不算傷害，只是畫面）
 function bossAim() { return BOSS.W ? BOSS.W.aimTargets().map(P => ({ hp: 1, l3: space.worldToLocal(P) })) : []; }   // 丟出去的球稍微轉向亮著的法陣、飛過來的球
-window.__boss = { st: () => (BOSS.W ? Object.assign(BOSS.W.stats(), { on: BOSS.on, php: MON.hp, over: MON.over, overT: $('monOverT').textContent, lost: $('monOver').classList.contains('lost'), rel: BOSS.rel }) : { on: BOSS.on }), load: bossLoad, W: () => BOSS.W, start: bossStart };   // 測試用（tests/boss-test.js）
+window.__boss = { st: () => (BOSS.W ? Object.assign(BOSS.W.stats(), { on: BOSS.on, php: MON.hp, over: MON.over, overT: $('monOverT').textContent, lost: $('monOver').classList.contains('lost'), rel: BOSS.rel, warm: WARM.on, skills: !$('skills').hidden, monOn: MON.on, mode }) : { on: BOSS.on }), load: bossLoad, W: () => BOSS.W, start: bossStart };   // 測試用（tests/boss-test.js）
 $('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
 $('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
 $('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 用後鏡頭當背景），所以結束再用另一種方式開；怪物波數會重來
