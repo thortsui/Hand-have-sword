@@ -19,6 +19,7 @@ async function run(kind) {
   const vis = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0 && !e.closest('[hidden]'); }, sel);
   const shot = n => p.screenshot({ path: path.join(SHOT, `${kind}-${n}.png`) });
   const click = sel => p.evaluate(s => document.querySelector(s).click(), sel);
+  const pick = async id => { await p.evaluate(i => { const M = window.__mw; M.step(M.list.findIndex(b => b.id === i) - M.idx); }, id); await p.waitForTimeout(800); await p.locator('#mwGo').click({ force: true }); };   // 滾輪轉到那一格、按「開始」
   await p.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'load' });
   await p.waitForFunction(() => window.__runeOK && document.getElementById('title').classList.contains('btns') && !document.getElementById('title').hidden, null, { timeout: 120000 });
   for (let t = 0; t < 40 && await p.evaluate(() => document.getElementById('qPick').hidden); t++) await p.waitForTimeout(250);
@@ -30,8 +31,11 @@ async function run(kind) {
   await p.locator('#tCoop').click({ force: true }); await p.waitForTimeout(1200);
   ok('按其他模式 → 開場收起', !(await vis('#tBtns')));
   ok('完整模式選單出現', await vis('#panel'));
-  const ids = ['camBtn', 'arBtn', 'vrBtn', 'sbBtn', 'storyBtn', 'yjBtn', 'panelBack'];
-  for (const i of ids) ok('選單裡有 ' + i, await vis('#' + i));
+  // 2026-12-20 其他模式改成滾輪：外面已經有的（鏡頭、劇情）不放進來；格子是 #mwView .mwItem（data-for＝原按鈕 id）
+  const wheel = await p.evaluate(() => [...document.querySelectorAll('#mwView .mwItem')].map(e => e.dataset.for));
+  for (const i of ['arBtn', 'vrBtn', 'sbBtn', 'yjBtn']) ok('滾輪裡有 ' + i, wheel.includes(i));
+  for (const i of ['camBtn', 'storyBtn']) ok('滾輪裡沒有 ' + i + '（開場外面已經有）', !wheel.includes(i));
+  ok('選單裡有 panelBack', await vis('#panelBack'));
   ok('其他模式選單裡沒有連機', !(await vis('#coopBtn')));
   ok('練習場選單沒跳出來', !(await vis('#prPick')));
   await shot('2-other');
@@ -45,7 +49,7 @@ async function run(kind) {
   ok('開場沒有練習場按鈕', !(await p.evaluate(() => !!document.getElementById('tTest'))));
   // 練習版：從其他模式選單開（假鏡頭），要進森林、練習版 UI 出現；結束回其他模式選單
   await p.locator('#tCoop').click({ force: true }); await p.waitForTimeout(1200);
-  await p.locator('#sbBtn').click({ force: true });
+  await pick('sbBtn');
   try { await p.waitForFunction(() => { const b = document.getElementById('sbBar'); return b && !b.hidden; }, null, { timeout: 120000 }); ok('練習版進森林（練習版工具列出現）', true); } catch (e) { ok('練習版進森林（練習版工具列出現）', false, await p.evaluate(() => document.getElementById('msg').textContent)); }
   await p.waitForTimeout(2500); await shot('4-sandbox');
   ok('選單按鈕文字還原', (await p.evaluate(() => document.getElementById('sbBtn').textContent)).includes('練習版'));
@@ -53,9 +57,9 @@ async function run(kind) {
   ok('結束練習版 → 回其他模式選單', await vis('#panel') && !(await vis('#prPick')) && !(await vis('#tBtns')));
   ok('練習版工具列收起', !(await vis('#sbBar')));
   const st = await p.evaluate(() => ['panel','prPick','title','coopLobby','phoneCtl','sbBar','skPanel'].map(i => { const e = document.getElementById(i); return i + ':' + (e ? (e.hidden ? 'h' : 'v') : '-'); }).join(' ')); ok('（狀態）' + st, true);
-  if (!(await vis('#vrBtn'))) { await b.close(); return res; }
+  if (!(await vis('#mWheel'))) { await b.close(); return res; }
   // 之後按 VR 森林模式不能變成練習版
-  await p.locator('#vrBtn').click({ force: true });
+  await pick('vrBtn');
   try { await p.waitForFunction(() => document.getElementById('panel').hidden && !document.getElementById('phoneCtl').hidden, null, { timeout: 120000 }); await p.waitForTimeout(2500); ok('VR 森林模式不是練習版（沒有練習版工具列）', !(await vis('#sbBar'))); } catch (e) { ok('VR 森林模式開得起來', false); }
   await click('#endBtn'); await p.waitForTimeout(1500);
   ok('console 錯誤 0', errs.length === 0, errs.slice(0, 5));

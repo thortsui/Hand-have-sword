@@ -106,7 +106,7 @@ srv.listen(0, async () => {
       await p.evaluate(() => document.getElementById('tCoop').click()); await p.waitForTimeout(1200);
       if (which === 'zbBtn') await p.waitForFunction(() => window.__ea && window.__ea.st.zbBtn === 'ok', null, { timeout: 30000 }).catch(() => {});   // 搶先體驗：進選單才下載，好了才能按
       const seen = await p.evaluate(id => { const e = document.getElementById(id); return !!e && !e.closest('[hidden]'); }, which);
-      await p.locator('#' + which).click({ force: true });
+      await p.evaluate(id => document.getElementById(id).click(), which);   // V0.3.42 其他模式是滾輪選單，原本的按鈕藏在後面（display:none）→ 用程式按（跟滾輪的「開始」同一條路）
       let entered = true; try { await p.waitForFunction(() => document.getElementById('panel').hidden && !document.getElementById('phoneCtl').hidden, null, { timeout: 180000 }); } catch (e) { entered = false; }
       try { await p.waitForFunction(() => { const w = document.getElementById('warmBox'); return !w || w.hidden; }, null, { timeout: 300000 }); } catch (e) {}
       await p.waitForTimeout(9000);

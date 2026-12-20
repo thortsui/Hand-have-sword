@@ -34,7 +34,9 @@ const waitBtns = p => p.waitForFunction(() => window.__runeOK && document.getEle
 const jsClick = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
 const shot = (p, name) => p.screenshot({ path: path.join(SHOT, name + '.png') });
 const zbInfo = p => p.evaluate(() => { const b = document.getElementById('zbBtn'); const vis = [...document.querySelectorAll('#panel .btns.modes > button.mode')].filter(e => !e.hidden).map(e => e.id);
-  return { hidden: b.hidden, shown: !b.closest('[hidden]'), tag: !!b.querySelector('.eaTag'), aria: b.getAttribute('aria-disabled'), small: (b.querySelector('small') || {}).textContent, st: window.__ea.st.zbBtn, vis, mc: window.__mc, early: SETTINGS.early }; });
+  return { hidden: b.hidden, shown: !b.closest('[hidden]'), tag: !!b.querySelector('.eaTag'), aria: b.getAttribute('aria-disabled'), small: (b.querySelector('small') || {}).textContent, st: window.__ea.st.zbBtn, dis: b.disabled, vis, mc: window.__mc, early: SETTINGS.early }; });
+const wheelGo = p => p.evaluate(async () => { const M = window.__mw; if (!M || !document.getElementById('panel').classList.contains('wheel')) return { wheel: false }; const i = M.list.findIndex(b => b.id === 'zbBtn'); if (i < 0) return { wheel: true, inWheel: false, items: M.list.map(b => b.id) };
+  M.tgt = i; M.step(0); await new Promise(r => setTimeout(r, 900)); const g = document.getElementById('mwGo'); return { wheel: true, inWheel: true, go: g.textContent, goDis: g.disabled }; });   // V0.3.42 滾輪選單：轉到殭屍，看「開始」鈕
 const toMenu = async p => { await jsClick(p, '#tCoop'); await p.waitForFunction(() => !document.getElementById('panel').hidden, null, { timeout: 10000 }); await p.waitForTimeout(400); };
 
 (async () => {
@@ -46,7 +48,7 @@ const toMenu = async p => { await jsClick(p, '#tCoop'); await p.waitForFunction(
     ok('① 開場（4 秒）沒有 zombie.js 請求', reqs.length === 0, reqs.length);
     await toMenu(p); await p.waitForTimeout(3000);
     const z0 = await zbInfo(p);
-    ok('① 其他模式選單沒有殭屍（按鈕 hidden、不在可見清單）', z0.hidden && !z0.shown && !z0.vis.includes('zbBtn'), z0);
+    ok('① 其他模式選單沒有殭屍（按鈕 hidden、不在可見清單、滾輪裡沒有）', z0.hidden && !z0.vis.includes('zbBtn') && !(await p.evaluate(() => (window.__mw ? window.__mw.list : []).some(b => b.id === 'zbBtn'))), z0);
     ok('① 進選單 3 秒後仍沒有 zombie.js 請求', reqs.length === 0, reqs.length);
     await shot(p, 'menu-off');
     await jsClick(p, '#panelBack'); await waitBtns(p); await p.waitForTimeout(600);
@@ -70,12 +72,13 @@ const toMenu = async p => { await jsClick(p, '#tCoop'); await p.waitForFunction(
     // ③ 選單
     await toMenu(p);
     const z2 = await zbInfo(p);
-    ok('③ 選單出現殭屍、有「搶先」標籤、可以按', !z2.hidden && z2.shown && z2.tag && z2.aria === 'false' && z2.vis.includes('zbBtn') && !/下載/.test(z2.small), z2);
-    await p.evaluate(() => document.getElementById('zbBtn').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await shot(p, 'menu-on');
+    ok('③ 選單出現殭屍、有「搶先」標籤、可以按', !z2.hidden && !z2.dis && z2.tag && z2.aria === 'false' && z2.vis.includes('zbBtn') && !/下載/.test(z2.small), z2);
+    const w2 = await wheelGo(p); ok('③ 滾輪選單轉得到殭屍、「開始」可以按', !w2.wheel || (w2.inWheel && w2.go === '開始' && !w2.goDis), w2);
+    await p.waitForTimeout(500); await shot(p, 'menu-on');
     // ④ 關掉
     await p.evaluate(() => { const c = document.getElementById('setEarly'); c.checked = false; c.dispatchEvent(new Event('change')); });
     const z3 = await zbInfo(p);
-    ok('④ 關掉 → 按鈕藏起來、modes-changed 第 2 次', z3.hidden && !z3.vis.includes('zbBtn') && z3.mc === 2 && !z3.early, z3);
+    ok('④ 關掉 → 按鈕藏起來、modes-changed 第 2 次', z3.hidden && !z3.vis.includes('zbBtn') && z3.mc === 2 && !z3.early && !(await p.evaluate(() => (window.__mw ? window.__mw.list : []).some(b => b.id === 'zbBtn'))), z3);
     ok('①～④ 頁面錯誤 0', errs.length === 0, errs.slice(0, 5));
     await ctx.close(); }
   // ⑤⑥⑦ 開關已經存成開的
@@ -90,10 +93,11 @@ const toMenu = async p => { await jsClick(p, '#tCoop'); await p.waitForFunction(
     await p.waitForFunction(() => window.__ea.st.zbBtn === 'fail', null, { timeout: 20000 }).catch(() => {});
     const z1 = await zbInfo(p);
     ok('⑤ 進其他模式選單才開始下載（有請求）', reqs.length >= 1, reqs.length);
-    ok('⑥ 下載失敗：按鈕顯示白話訊息可重試', z1.st === 'fail' && /下載失敗.*重試/.test(z1.small) && z1.shown, z1);
-    await jsClick(p, '#zbBtn'); await p.waitForTimeout(300);
+    ok('⑥ 下載失敗：按鈕顯示白話訊息可重試', z1.st === 'fail' && /下載失敗.*重試/.test(z1.small) && !z1.hidden && !z1.dis, z1);
+    const w1 = await wheelGo(p); ok('⑥ 滾輪選單：失敗時「開始」變「重試下載」', !w1.wheel || (w1.inWheel && w1.go === '重試下載' && !w1.goDis), w1); await shot(p, 'menu-fail');
+    block = false; await jsClick(p, '#zbBtn'); await p.waitForTimeout(300);   // 網路恢復後按＝重試
     const st1 = await p.evaluate(() => ({ panel: document.getElementById('panel').hidden, on: window.__zb.st().on, btnTxt: document.getElementById('zbBtn').textContent }));
-    block = false; await p.waitForFunction(() => window.__ea.st.zbBtn === 'ok', null, { timeout: 20000 }).catch(() => {});
+    await p.waitForFunction(() => window.__ea.st.zbBtn === 'ok', null, { timeout: 20000 }).catch(() => {});
     const z2 = await zbInfo(p);
     ok('⑥ 失敗時按按鈕＝重試（不會進模式）；網路恢復後重試成功', !st1.panel && !st1.on && !/載入中/.test(st1.btnTxt) && z2.st === 'ok' && z2.aria === 'false' && !/下載/.test(z2.small), { st1, z2 });
     ok('⑤⑥ modes-changed 沒有亂發（0 次）', z2.mc === 0, z2.mc);
