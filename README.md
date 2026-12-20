@@ -1639,6 +1639,9 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-20（分支 mini-hand-select，未上線、版本號沒改）：設定「手部辨識」加「辨識模型」：新版（預設，迷你關節 Ab_r1＋原版找手掌，4.5 MB）／原版（MediaPipe，8.4 MB）／省電版（As_r2＋原版找手掌，3.8 MB）。
+  - 只下載選到的那個（`assets/mp/*.task.gz`，存在 rune-mp-v1）；遊戲中切換不用重整（`hmApply` 重建辨識器）；迷你版下載失敗退回原版。
+  - 測試（DGX）：新測試 `tests/mini-model-select-test.js` 16/16；512 題 原版 473、新版 499、省電版 478（假手有訓練洩漏，偏樂觀；真人照片新版 +2.7 點）。紀錄 `docs/experiments/mini_hand_select/RESULT.md`。連結確認：尚未上線。
 - 2026-12-20 版本 V0.3.44：「手勢要停多久才算連招的一步」改回 0.15 秒（原本 0.25 秒），而且設定裡可以調。
   - 設定「操作設定 → 施法」新增「手勢停留時間」：0.10～0.40 秒、每 0.05 秒一格，預設 0.15 秒；改了馬上生效、存在 localStorage（runeSettings.stepMin），重新開還在。測試網址可加 `?step=0.25`。
   - 整理紀錄的分輪（0.1 → 0.18 → 門檻）改成只跑比門檻短的輪次：門檻 0.15 時不再多跑 0.18 那輪（不然實際門檻會變成 0.18）。
