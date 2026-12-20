@@ -2516,11 +2516,16 @@ const fpts = new THREE.Mesh(fpGeo, fpMat); fpts.frustumCulled = false; fpts.rend
 const parts = [];
 // 效能：粒子每幀要填的固定顏色放在常數表（以前每顆粒子每一幀都新配一個陣列）；位置、速度向量用完回收重複用（以前每發一顆就 clone 兩個）
 const V3_POOL = [], PC_SLASH = [0.92, 1, 0.98], PC_SNOW = [0.95, 0.97, 1], PC_SHARD = [0.75, 0.92, 1], PC_STREAK = [0.88, 1, 0.96], PC_STEAM = [0.92, 0.94, 0.96], PC_CLOUD = [0.2, 0.2, 0.26], PC_ROCK = [0.26, 0.23, 0.2], PC_DUST = [0.75, 0.78, 0.76], PC_SAND = [0.74, 0.57, 0.36], PC_ELTX = [0, 1, 0, 2, 0];
+// 2026-12-20（使用者規則）：「法術單純結印，或者拿著什麼元素球這種的，不要造成任何的傷害；只有丟出去或者捏爆它才會造成傷害。」（全部模式）
+//   DMG_HELD > 0＝現在跑的是「結印中／拿在手上（跟手）／手上持續特效」→ 共用傷害入口（monHurt、monBlast、monSeg、monChain、monPull）一律不扣血，
+//   這段時間噴出來的粒子也標成不傷害（nd）。丟出去（shots、throwSeal、releaseEnt…）跟握拳引爆（boom、burstEnt、fusedBurst、arcDischarge）不在這個範圍裡 → 照舊扣血。劍不受影響
+let DMG_HELD = 0;
+function heldFx(fn) { DMG_HELD++; try { return fn(); } finally { DMG_HELD--; } }
 function emit(p, v, life, sz, kind, drag = 0, el = 0, x = null) {
   if (kind === 'smoke' && !EL[el].smoke) return null;
   if (FXQ < 1 && kind !== 'orbit' && kind !== 'cloud' && Math.random() > FXQ) return null;   // 畫面慢時少發一點粒子
   if (parts.length >= FP_N * (0.4 + 0.6 * FXQ)) return null;
-  const q = { p: (V3_POOL.pop() || new V3()).copy(p), v: (V3_POOL.pop() || new V3()).copy(v), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); if (ANC) q.a3 = ANC; else if (WLK) q.a3 = WLK; parts.push(q); return q;
+  const q = { p: (V3_POOL.pop() || new V3()).copy(p), v: (V3_POOL.pop() || new V3()).copy(v), age: 0, life, sz, kind, drag, el, rot: Math.random() * 6.28, rs: rnd(2.5) }; if (x) Object.assign(q, x); if (DMG_HELD) q.nd = true; if (ANC) q.a3 = ANC; else if (WLK) q.a3 = WLK; parts.push(q); return q;
 }
 function partCol(t, out, o, el) { const P = EL[el].pt, x = clamp(t, 0, 0.999) * 3, i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[o + k] = P[i][k] + (P[i + 1][k] - P[i][k]) * f; }
 function rate(obj, key, r, dt, fn) { obj[key] = (obj[key] || 0) + r * dt; while (obj[key] >= 1) { obj[key]--; fn(); } }
@@ -3714,7 +3719,7 @@ function castSkill0(i, c, sk, hands) {
   if (sk.kind === 'orb') {
     c.st = 'ball'; c.anc = null; c.el = sk.el; c.el2 = sk.el2; c.multi = (sk.multi || 1) + (BUFF.el >= 0 && (sk.el === BUFF.el || sk.el2 === BUFF.el || (sk.els || []).includes(BUFF.el)) ? 1 : 0); /* 寶箱怪的強化：數量 +1（V0.1.27 修正：後面這幾句以前被寫進註解裡，雙屬性球、重設位置都沒執行） */ c.mix = !!sk.mix; c.age = 0; c.pos.copy(spot); c.tgt.copy(spot); c.fistT = 0; c.hist.length = 0;
     sfx(SND_EL[sk.el]); fireLog.push('spawn');
-    for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), PK_EL[sk.el], 3, sk.el);
+    heldFx(() => { for (let k = 0; k < 30; k++) emit(spot, rv3(0.5 * fxS()), 0.25 + Math.random() * 0.2, 0.04 * fxS(), PK_EL[sk.el], 3, sk.el); });   // 球出現在手上的那一下：不傷害
   } else if (sk.kind === 'nova' && fx3dHas(sk.el, 'createNova')) {   // 3D 爆發：一圈往外擴的立體衝擊波（傷害照舊）
     const S2 = fxS() * 1.9 * FX_K; shake(0.8); if (MON.on) monBlast(spot, 0.25 * S2, 4.5 * FX_BOOST, sk.el); shockwave(spot, sk.el, hs, true);
     nova3d(spot, sk.el, S2);
@@ -4001,7 +4006,7 @@ function animFire(dt, t) {
   const S = fxS();
   for (let i = 0; i < MAXH; i++) {
     const c = C[i];
-    if (c.st === 'ball' || c.st === 'absorb') {
+    if (c.st === 'ball' || c.st === 'absorb') { DMG_HELD++; try {   // 拿在手上的球（含飛進劍身）：不傷害
       const ab = c.st === 'absorb';
       if (ab) c.pos.lerp(c.tgt, 1 - Math.exp(-dt / 0.07));
       else { const a = palmSpot(i); if (a) { if (c.ancP) c.pos.add(a).sub(c.ancP); (c.ancP || (c.ancP = new V3())).copy(a); } else c.ancP = null; c.pos.lerp(HL.vis ? _hlT.copy(c.tgt).add(HL.off[i]) /* V0.3.37：目標（辨識那一格算的掌心）也加上畫出來的手多走的位移，不然球會被拉回上一次辨識的位置 */ : c.tgt, 1 - Math.exp(-dt / 0.03)); }   // V0.3.13 特效錨點：球先跟著這一格的掌心整個搬過去（不落後），再照原本的速度靠向目標（合體時往兩手中間靠的動畫照舊）
@@ -4012,11 +4017,11 @@ function animFire(dt, t) {
       satUpd(i, c, D, t, dt);
       tetherRing(i, c.st === 'ball' && c.anc && duoSt(i) === 'none' ? c : null, EL[c.el].glow);
       trail(c.em, c.pos, D, c.el, dt, S, null, false);
-    } else {
+    } finally { DMG_HELD--; } } else {
       if (balls[i]) balls[i].visible = false; tetherRing(i, null); satUpd(i, null); c.ancP = null;
       if (c.hint.length && c.tip) {   // 連招進行中：指尖冒出下一招元素的光點
         const el = c.hint[0].sk.el;
-        rate(c.em, 'f', 30, dt, () => emit(c.tip, new V3(rnd(0.04), 0.15 + rf() * 0.1, rnd(0.04)).multiplyScalar(S), 0.2 + rf() * 0.2, (el === 0 ? 0.02 : 0.012) * S, ['fire', 'spark', 'spark', 'streak', 'rock'][el], 1, el));
+        heldFx(() => rate(c.em, 'f', 30, dt, () => emit(c.tip, new V3(rnd(0.04), 0.15 + rf() * 0.1, rnd(0.04)).multiplyScalar(S), 0.2 + rf() * 0.2, (el === 0 ? 0.02 : 0.012) * S, ['fire', 'spark', 'spark', 'streak', 'rock'][el], 1, el)));   // 結印中：指尖光點不傷害
       }
     }
   }
@@ -4495,7 +4500,7 @@ function castWard(i, el, spot, hs, del = el) {   // V0.1.27：el＝畫面、del�
 }
 // 怪物碰到結界：被擋住（推回盾的外側）＋掛上結界的元素（每隻每 0.8 秒一次）
 function wardTouch(m, wd) {
-  if (!(m.wardCd > fxT)) { m.wardCd = fxT + 0.8; monHurt(m, 0.3 * FX_BOOST, wd.el, true); const p = monLocal(m); flash(p, monR(m) * 1.1, 0.08, EL[wd.el].glow)   /* V0.1.27：碰結界的閃光縮小（以前 2.5 倍，風結界在亮背景整片洗白） */; for (let k2 = 0; k2 < 10; k2++) emit(p, rv3(monR(m) * 4), 0.3, monR(m) * 0.1, 'spark', 2, wd.el, { nd: true }); }
+  if (!(m.wardCd > fxT)) { m.wardCd = fxT + 0.8; /* 2026-12-20：結界還在手上＝只擋、不扣血（以前每 0.8 秒 0.3＋掛元素）；大力一甩丟出去（throwSeal）才有傷害 */ const p = monLocal(m); flash(p, monR(m) * 1.1, 0.08, EL[wd.el].glow)   /* V0.1.27：碰結界的閃光縮小（以前 2.5 倍，風結界在亮背景整片洗白） */; for (let k2 = 0; k2 < 10; k2++) emit(p, rv3(monR(m) * 4), 0.3, monR(m) * 0.1, 'spark', 2, wd.el, { nd: true }); }
 }
 function wardBlockVR(m) {   // 森林：盾是一面直立的圓盾（朝玩家），怪物走到盾前面就停住
   for (const wd of WARDS) { if (!wd.alive || !wd.W) continue;
@@ -4528,6 +4533,7 @@ function monAim(from, rand = false) {   // 找一隻怪物（rand：隨便一隻
   return new V3(m.x * kd, m.y * kd, 0);
 }
 function monPull(c, rKill, sp, dt) {   // 把怪物往 c 吸（整個畫面），太靠近中心的持續扣血
+  if (DMG_HELD) return;
   if (ANC && MON.vr) { const w = space.localToWorld(ancP(c)), R = 4.5;   // 落點裡的漩渦：把圈內的怪物在森林地面上往中心拉
     for (const m of MON.list) { const dx = w.x - m.w.x, dz = w.z - m.w.z, d = Math.hypot(dx, dz); if (d > R * 1.6 || d < 1e-3) continue; const pull = Math.min(d, sp * 2.2 * dt); m.w.x += dx / d * pull; m.w.z += dz / d * pull; if (d < 1.2) monHurt(m, 2 * dt, -1, false); } return; }
   const kd = monKd(), x = c.x / kd, y = c.y / kd;
@@ -4571,11 +4577,11 @@ function castPillar(i, el, spot, hs, del = el) {   // V0.1.27：del＝傷害元�
 // 環繞球：五顆小球繞著手轉 6 秒，時間到就往外飛出去
 function castOrbit(i, el, spot, hs, el2 = null, del = el) {   // V0.1.27：el2＝融合（雙／多屬性）：五顆一樣的二合一球（形 el2＋質 el）
   const R = FB_D * hs * 2.0, D = FB_D * hs * 0.55, orbs = [0, 1, 2, 3, 4].map((_, j) => el2 != null && !(LOWFX && (FX_CLASSIC || j % 2)) ? makeDuoOrb(el2, el) : makeOrb(el, 33))   /* 手機：二合一球一顆要 ~11 個 draw call → 一半換成質元素的單球 */, ph = phoneLike(); sfx(SND_EL[el]);
-  addLfx({ name: 'orbit', dur: 6, pos: spot.clone(), hand: i, objs: orbs, upd(f, dt, t) {   // hand／objs：鏡頭模式夾在畫面內（camFit）用
+  addLfx({ name: 'orbit', dur: 6, pos: spot.clone(), hand: i, objs: orbs, upd(f, dt, t) { heldFx(() => {   // hand／objs：鏡頭模式夾在畫面內（camFit）用；繞著手轉的時候不傷害（時間到飛出去才算）
     const sp = palmSpot(i); if (sp) f.pos.copy(sp);   // V0.3.13：繞圈中心＝這一格的掌心（以前慢 0.06 秒跟上，轉手時偏 0.5 手長）
     orbs.forEach((m, j) => { const a = t * 3 + j * 1.2566, p = f.pos.clone().add(ph ? new V3(Math.cos(a) * R, Math.sin(a) * R, 0) : new V3(Math.cos(a) * R, Math.sin(a * 0.5) * R * 0.3, Math.sin(a) * R));
       m.userData.pos = p; m.userData.upd(p, D, t + j, WUP, dt); trail(f.em['o' + j] || (f.em['o' + j] = {}), p, D, el, dt, fxS(), null, false); });
-  }, end(f) { for (const m of orbs) { const p = m.userData.pos || f.pos, d = p.clone().sub(f.pos); if (ph) d.z = 0; d.normalize(); shots.push({ m, el: del, tel: el, pos: p.clone(), dir: d, speed: ph ? 2.2 : 8, D, age: 0, life: 0.5, em: {} }); } orbs.length = 0; sfx('throw'); },
+  }); }, end(f) { for (const m of orbs) { const p = m.userData.pos || f.pos, d = p.clone().sub(f.pos); if (ph) d.z = 0; d.normalize(); shots.push({ m, el: del, tel: el, pos: p.clone(), dir: d, speed: ph ? 2.2 : 8, D, age: 0, life: 0.5, em: {} }); } orbs.length = 0; sfx('throw'); },
   kill() { for (const m of orbs) m.userData.kill(); orbs.length = 0; } });
 }
 // 漩渦：手前方的元素粒子一圈圈往中心捲，越捲越亮，2.8 秒後向內塌縮再炸開
@@ -5216,7 +5222,7 @@ function tickDuo(dt, hands) {
     duo.arcAge = (duo.arcAge || 0) + dt;
     if (duo.arcAge > 0.3 && [0, 1].some(i => (C[i].fistLab || 0) >= 0.35 || (C[i].fistHold || 0) >= 0.3)) { arcDischarge(); return; }   // 任一手握拳＝放電
     if (tri) { duo.arcTri = (duo.arcTri || 0) + dt; if (duo.arcTri > 0.3) { duo.st = 'merged'; duo.mT = 0; duo.tri = true; duo.triLost = 0; duo.d0 = p0 && p1 ? duoDist(p0, p1) : 0; for (const l of arcs) l.visible = false; } } else duo.arcTri = 0;
-    if (MON.on) monSeg(C[0].pos, C[1].pos, FXU() * 0.08, 6, 2, dt);   // 怪物模式：碰到電弧會被電
+    // 2026-12-20：兩手之間的電弧＝拿在手上 → 不傷害（以前碰到會被電）；握拳放電（arcDischarge）才扣血
   } else if (duo.st === 'mega' || duo.st === 'ent') {
     const so = duo.solo ?? -1, mine = j => so < 0 || j === so;   // 單手融合出來的：只看施法的那隻手
     const idx = so >= 0 ? [so] : [0, 1];
@@ -5281,6 +5287,7 @@ function drawArcs(A, B, dt) {
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function animDuo(dt, t) {
   const S = fxS();
+  DMG_HELD++; try {   // 2026-12-20：合體集氣、電弧、手上的超大火球／二合一＝拿在手上 → 粒子不傷害（下雪、暴風雪在下面，照舊）
   if (duo.st === 'merged') {   // 合體中：光往中間收，越接近 3 秒越強（集氣）
     const ch = Math.min(1, duo.mT / DUO_AUTO_T), mid = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5), els = duo.key.split(',').map(Number), u = FXU();
     rate(duo, 'cg', 60 + 200 * ch, dt, () => { const el = els[Math.floor(rf() * 2)], d = rv3(1).normalize(); if (phoneLike()) { d.z = 0; d.normalize(); } emit(mid.clone().addScaledVector(d, u * (0.4 + 0.3 * ch)), d.clone().multiplyScalar(-u * (1.2 + ch)), 0.3, u * (0.02 + 0.03 * ch), el === 3 ? 'streak' : 'spark', 0, el, PKC(el)); });
@@ -5302,6 +5309,7 @@ function animDuo(dt, t) {
     if (duo.fuse) for (const e2 of duo.fEls) trail(duo['tf' + e2] || (duo['tf' + e2] = {}), duo.pos, duo.D * 0.8, e2, dt, S, null, false);
     else if (duo.age < 1.5) for (const i of [0, 1]) { const sp = palmSpot(i); if (sp) rate(duo, 'g' + i, 60, dt, () => emit(sp, duo.pos.clone().sub(sp).multiplyScalar(2.5).add(rv3(0.1 * S)), 0.35, 0.02 * S, 'fire', 0, 0)); }
   }
+  } finally { DMG_HELD--; }
   if (SHARE.in) return;   // 共享模式：以下是共用的天氣，不是某一組的
   // 下雪：從上方飄下來（手機：整個畫面；MR：身邊 3 公尺）
   if (snowT > 0) {
@@ -5341,9 +5349,15 @@ function animEnts0(dt, t) {
     if (e.dead || (ending && e.fade <= 0)) { killEnt(e); ents.splice(n, 1); continue; }
     if (e.fx3) { const p3 = e.pos.clone().addScaledVector(WUP, e.fx3up); e.fx3.h.obj.position.copy(p3); e.fx3.state.pos = p3; e.fx3.state.fade = Math.max(0.01, e.fade); }
     if (e.ghost) continue;   // V0.1.27：多重融合裡不畫的風暴（畫面交給融合主體，玩法照舊）
+    if (e.follow) { heldFx(() => animEnt1(e, dt, t, S, es)); continue; }   // 2026-12-20：還跟著手（沒推出去）＝拿在手上 → 粒子、落雷都不傷害；推出去（releaseEnt）、握拳炸開（burstEnt）才算
+    animEnt1(e, dt, t, S, es);
+  }
+}
+function animEnt1(e, dt, t, S, es) {
+  {
     if (e.kind === 'tornado') {
       const H = 1.1 * es, fire = e.el === 0;
-      if (e.fx3) continue;   // 3D 龍捲：畫面由模組畫
+      if (e.fx3) return;   // 3D 龍捲：畫面由模組畫
       if (fire) rate(e.em, 'fs', 120 * e.fade, dt, () => emit(e.pos, new V3(), 0.9 + rf() * 0.3, (0.06 + rf() * 0.04) * es, 'orbit', 0, 0,
         { look: 'fstreak', orbit: { T: e, a: rf() * Math.PI * 2, h: rf() * 0.15 * H, vy: H / 1.0, w: 8 + rf() * 3, r0: 0.05 * es, fun: 0.4 } }));
       rate(e.em, 'o', (fire ? 220 : 200) * e.fade, dt, () => emit(e.pos, new V3(), 1.1 + rf() * 0.4, (fire ? 0.045 + rf() * 0.035 : 0.07 + rf() * 0.04) * es, 'orbit', 0, e.el,
@@ -7818,6 +7832,7 @@ function monGatherTick(dt) {
 // 打到怪物（hit = 一次性的爆炸／碰撞，才有擊退、連鎖；持續傷害只掛屬性）；noChain：連鎖打到的不會再連鎖
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function monHurt(m, dmg, el, hit, noChain) {
+  if (DMG_HELD) return;   // 結印中／拿在手上：不扣血（見 heldFx）
   if (m.hp <= 0 || dmg <= 0) return;
   if (COOP.on) {   // 連機：只看的（重播別人的反應）不扣血；玩家打到的傷害送給房主算；房主自己打的照職業倍率
     if (COOP.visual) return;
@@ -7864,7 +7879,7 @@ function monFxUpd(m, dt) {   // 身上屬性的外觀
   if (m.zapT > 0) m.g.position.x += rnd() * m.g.scale.x * 0.05;   // 被電到的那一下：抖動
 }
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
-  if (!MON.on || MON.over) return;
+  if (!MON.on || MON.over || DMG_HELD) return;
   if (ANC) { p = ancP(p); r = ancR(r); } else if (WLK) { p = p.clone().applyMatrix4(WLK.g.matrix); r *= WLK.G; }   // V0.3.41：世界錨裡的座標 → 現在的 space 座標
   if (ZB.on && !WARM.on) { zbBlast(p, r); return; }   // 殭屍模式：打到的殭屍整群炸飛
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
@@ -7880,7 +7895,7 @@ function monTouch(p, r) {   // 飛行中的球碰到怪物 → 當場爆炸
   return MON.list.some(m => m.hp > 0 && Math.hypot(m.x - x, m.y - y) < R + m.r);
 }
 function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持續扣血
-  if (!MON.on || MON.over) return;
+  if (!MON.on || MON.over || DMG_HELD) return;
   if (ZB.on && !WARM.on) { zbSeg(ANC ? ancP(a) : a, ANC ? ancP(b) : b, ANC ? ancR(r) : r); return; }
   if (ANC) { const A = ancP(a), B = ancP(b), R3 = ancR(r), ab = B.clone().sub(A), L3 = ab.lengthSq() || 1e-9;   // 落點裡的光束：立體的線段距離
     for (const m of MON.list.slice()) { if (!m.l3) continue; const u = clamp(m.l3.clone().sub(A).dot(ab) / L3, 0, 1); if (A.clone().addScaledVector(ab, u).distanceTo(m.l3) < R3 + m.wr * vrConv) monHurt(m, dps * dt, el, false); } return; }
@@ -7892,6 +7907,7 @@ function monSeg(a, b, r, dps, el, dt) {   // 光束、劍：線段碰到就持�
 }
 const PDMG = { fire: 1, spark: 0.6, shard: 1, rock: 1, streak: 0.7, orbit: 1, ember: 0.3, steam: 0.4, snow: 0.3, sand: 0.7 };   // 碰到特效粒子也會受傷（每種粒子的威力）
 function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的 n 隻怪物
+  if (DMG_HELD) return;
   if (ZB.on && !WARM.on) { zbChain(ANC ? ancP(from) : from, n); return; }
   const kd = monKd(), x = from.x / kd, y = from.y / kd;
   const ts = MON.list.filter(m => m.hp > 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
