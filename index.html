@@ -386,7 +386,7 @@ body.monster.ar #ver:not(.new){display:none}
 #skSet h2.setSec+h3{margin-top:6px}
 #skSet h3{font-size:14px;color:var(--ink2)}
 #skSet select,#skSet .kbFind input{min-height:44px;font-size:15px;box-sizing:border-box;max-width:100%}   /* 頁面檢查：下拉選單原本只有 19～36px 高（手指不好按）→ 一律 ≥ 44px */
-#skSet #setFxStyle,#skSet #setHandPerf{margin:4px 0 2px;padding:4px 8px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px;font:inherit;font-size:15px}
+#skSet #setFxStyle,#skSet #setHandPerf,#skSet #setStepMin{margin:4px 0 2px;padding:4px 8px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px;font:inherit;font-size:15px}
 .setRow{margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:3px;border:1px solid rgba(107,90,58,.45);background:rgba(255,255,255,.03);cursor:pointer;min-height:44px;box-sizing:border-box}
 .setRow input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--gold)}
 .setRow small{color:var(--ink2);line-height:1.5}
@@ -457,7 +457,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.43 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.44 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -595,6 +595,7 @@ body.monster.ar #ver:not(.new){display:none}
     <h3>施法</h3>
     <label class="setRow"><input type="checkbox" id="setBookSpell"><span><b>施法優先・張開手翻書</b><br><small>開啟後：手在魔法書上也照樣施法、丟球；翻頁一律要手放在書上、五指完全張開、沒在施法。也可以用手指滑螢幕翻頁。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setEasy"><span><b>簡易施法</b><br><small>握拳再張開，隨機出現一顆元素球。</small></span></label>
+    <div class="setRow" style="cursor:default"><span style="flex:1"><b>手勢停留時間</b><br><select id="setStepMin"><option value="0.1">0.10 秒</option><option value="0.15">0.15 秒（預設）</option><option value="0.2">0.20 秒</option><option value="0.25">0.25 秒</option><option value="0.3">0.30 秒</option><option value="0.35">0.35 秒</option><option value="0.4">0.40 秒</option></select><br><small>連招裡每個手勢要停多久才算一步。越短越快接招；越長越不容易把換手勢途中閃過的手勢誤認成一步。馬上生效。</small></span></div>
     <label class="setRow"><input type="checkbox" id="setShare"><span><b>多人共用</b><br><small>好幾個人站遠一點（約 2 公尺）、共用同一個鏡頭和畫面：每隻手各自施法，任意兩隻手的球靠在一起就能合出雙手技。開啟後鏡頭、森林、練習版、AR、御劍、劇情都用這種偵測（比較吃效能）；連機模式不受影響（每人用自己的手機）。下次進模式生效。</small></span></label>
     <label class="setRow"><input type="checkbox" id="setHint"><span><b>提示精簡</b><br><small>施法提示只列下一步的 2 個選項，隱藏雙手狀態。</small></span></label>
     <h3>畫面與聲音</h3>
@@ -677,7 +678,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.43';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.44';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -691,10 +692,10 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
-  if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */
+  if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */ if (q.has('step')) d.stepMin = +q.get('step');   /* ?step=0.25：測試用（手勢停留時間） */
   return d; })();
 window.SETTINGS = SETTINGS;
 function settingsApply() { const c = document.body.classList; c.toggle('reduce-flash', !!SETTINGS.reduceFlash); c.toggle('cb-assist', !!SETTINGS.colorblind); c.toggle('hint-lite', !!SETTINGS.hintLite); { const e = document.getElementById('skEasyTip'); if (e) e.hidden = !SETTINGS.easyCast; }   /* 簡易施法：說明頁那一行開啟時才顯示 */ try { dispatchEvent(new CustomEvent('rune-settings', { detail: SETTINGS })); } catch (e) {} }
@@ -1853,7 +1854,7 @@ function tickState(dt, hands) {
 }
 
 // ---------- 施法：連招技能（魂系風格的元素球） ----------
-// 做法像無雙的連招：一連串預設手勢，照順序比出來，最後「張開手掌」（停 0.4 秒）才發動。每個手勢至少停 0.25 秒（一閃而過的過渡手勢不算）；
+// 做法像無雙的連招：一連串預設手勢，照順序比出來，最後「張開手掌」（停 0.4 秒）才發動。每個手勢至少停 STEP_MIN 秒（預設 0.15，設定「手勢停留時間」可調；一閃而過的過渡手勢不算）；
 // 張開手掌＝收尾：比對這段紀錄、然後清空；沒張開之前（不管停多久、手有沒有暫時離開畫面）都算同一段連續動作。拿到元素球之後：往哪個方向推就往哪飛（1 秒內移動超過 20 公分），握拳＝原地引爆
 // 手機鏡頭的深度：距離 = 焦距 × 手的真實大小 ÷ 手在畫面上的大小（已知大小推距離），往鏡頭推、往後收也是真的 3D 方向
 const POSES = ['open', 'fist', 'sword', 'point', 'v', 'thumb', 'rock', 'thumbdown', 'gun', 'three', 'four', 'call', 'ok', 'ring', 'pinky', 'mr'];
@@ -2100,7 +2101,12 @@ const EL = [
   { name: '風', sh: [[0.05, 0.2, 0.2], [0.35, 0.75, 0.7], [0.75, 0.97, 0.92], [0.97, 1, 1]], pt: [[0.95, 1, 1], [0.7, 0.95, 0.9], [0.45, 0.75, 0.7], [0.15, 0.3, 0.28]], em: [0.85, 1, 0.95], glow: 0x6fffe0, smoke: null },
   { name: '土', sh: [[0.15, 0.08, 0.03], [0.5, 0.3, 0.12], [0.8, 0.55, 0.25], [1, 0.85, 0.55]], pt: [[0.95, 0.8, 0.55], [0.7, 0.5, 0.28], [0.45, 0.3, 0.15], [0.15, 0.1, 0.05]], em: [1, 0.7, 0.35], glow: 0xc8823a, smoke: [0.5, 0.45, 0.4], sA: 0.18, sO: 0.5 }
 ];
-const STEP_MIN = 0.25, STEP_STRONG = 0.4, COMBO_GAP = 1.5, OPEN_HOLD = 0.4;   // 張開手掌要停 0.4 秒才算收尾（換手勢途中手指會先全部伸開一下，實測閃過 0.17~0.2 秒的張開，不能算）
+// 2026-12-20 使用者：手勢停留時間改回 0.15 秒，而且設定裡可以調（SETTINGS.stepMin，0.10～0.40、間隔 0.05；V0.1.x 曾為了換手勢途中閃過的手勢改成 0.25）
+const stepMinOf = v => { v = Math.round(+v * 20) / 20; return v >= 0.1 && v <= 0.4 ? v : 0.15; };
+let STEP_MIN = stepMinOf(SETTINGS.stepMin);
+// 整理紀錄分幾輪由短到長拿掉閃過的步驟：比 STEP_MIN 短的輪次才留（STEP_MIN＝0.15 時不能再跑 0.18 那輪，不然實際門檻會變成 0.18）
+const stepPasses = () => [0.1, 0.18].filter(m => m < STEP_MIN - 1e-6).concat(STEP_MIN);
+const STEP_STRONG = 0.4, COMBO_GAP = 1.5, OPEN_HOLD = 0.4;   // 張開手掌要停 0.4 秒才算收尾（換手勢途中手指會先全部伸開一下，實測閃過 0.17~0.2 秒的張開，不能算）
 // 丟出去要「明顯的大揮動」：1 秒內移動 ≥ 32 cm、平均 ≥ 0.9 m/s，而且最後 0.1 秒還在快速移動（≥ 1.1 m/s）
 const FIST_HOLD = 0.5, FIST_E = 0.62, FIST_VMAX = 0.9;   // 握拳：維持 0.5 秒才算（引爆、連招裡的握拳都一樣）；引爆另外要、握拳分數 ≥ 0.62、手的速度 < 0.9 m/s（大力揮動時手指模糊常被誤判成握拳）
 const FIRE_HOLD_MIN = 0.4, PUSH_WIN = 1.0, PUSH_D = 0.32, PUSH_VMIN = 1.1, PUSH_AVG = 0.9, DUO_PUSH_K = 1.4, FB_D0 = 0.1, FY = 1.1; let FB_D = FB_D0;   // FB_D：多人共享模式會放大（shareTick），其他模式永遠＝FB_D0
@@ -3245,7 +3251,7 @@ function pushVec(c, hs, kk = 1) {
 // → 「OK 0.23 秒、閃過別的手勢、OK 0.23 秒」會變成一個 0.46 秒的 OK，而不是兩段都太短被丟掉。最後一步（收尾）一定留著
 function cleanSeq(seq, now) {
   let q = seq.map(x => ({ p: x.p, d: (x.t1 ?? now ?? x.t0) - x.t0 }));
-  for (const min of [0.1, 0.18, STEP_MIN]) { const o = [];
+  for (const min of stepPasses()) { const o = [];
     q.forEach((x, i) => { if (x.d < min && i < q.length - 1) return; const l = o[o.length - 1]; if (l && l.p === x.p) l.d += x.d; else o.push({ ...x }); });
     q = o; }
   return q;
@@ -3324,7 +3330,7 @@ function comboHint(seq) {
 let EASY_LAST = -1, EASY_ORB = null;
 function easyCastPick(c, now) {
   let q = c.seq.map(x => ({ p: x.p, t0: x.t0, t1: x.t1 ?? now, d: (x.t1 ?? now) - x.t0 }));
-  for (const min of [0.1, 0.18, STEP_MIN]) { const o = [];   // 跟 cleanSeq 一樣的整理（多留開始、結束時間）
+  for (const min of stepPasses()) { const o = [];   // 跟 cleanSeq 一樣的整理（多留開始、結束時間）
     q.forEach((x, i) => { if (x.d < min && i < q.length - 1) return; const l = o[o.length - 1]; if (l && l.p === x.p) { l.d += x.d; l.t1 = x.t1; } else o.push({ ...x }); });
     q = o; }
   let j = q.length - 1; if (j < 1 || q[j].p !== 'open') return null; j--;
@@ -10742,7 +10748,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEarly').checked = !!SETTINGS.early; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
+  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEarly').checked = !!SETTINGS.early; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); $('setStepMin').value = String(STEP_MIN); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -11086,6 +11092,7 @@ $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.targ
 // V0.1.27 PU：舒適與無障礙設定（存 localStorage 'runeSettings'，全域 SETTINGS）
 for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setShare', 'share', '多人共用：開（下次進模式生效）', '多人共用：關（下次進模式生效）'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關'], ['setMusic', 'music', '音樂：開', '音樂：關']])   // V0.3.17 setCamSkel
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; if (k === 'camSkel' && !camSkelOn()) { dots.forEach(d => (d.visible = false)); skel.forEach(l => (l.visible = false)); } settingsSave();   /* camSkel：關掉馬上藏（開的話下一格 updateDots 就畫回來） */ toast(SETTINGS[k] ? on : off, 1500); };
+$('setStepMin').onchange = e => { STEP_MIN = stepMinOf(e.target.value); SETTINGS.stepMin = STEP_MIN; settingsSave(); toast('手勢停留時間：' + STEP_MIN.toFixed(2) + ' 秒', 1500); };   // 2026-12-20：馬上套用
 $('setHandPerf').onchange = e => { SETTINGS.handPerf = HP_LV.includes(e.target.value) ? e.target.value : 'quality'; settingsSave(); hpApply(); toast('手部辨識：' + HP_NAME[hpLv()], 1500); };   // 任務 handperf：馬上套用，不用重新載入
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
 // V0.3.10 畫質（模型面數）選單：開始畫面左下角（#tQual）和設定分頁（#setQual）用同一個元件
