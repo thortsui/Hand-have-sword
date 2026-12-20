@@ -92,7 +92,7 @@ export function texCap(key, lv = level()) {
   const q = QS.get('texcap');
   if (q !== null) { const n = +q; return n > 0 ? n : 0; }
   if (!PHONE || (lv !== 'high' && lv !== 'ultra')) return 0;
-  return key === 'chars/01-hero' || key.startsWith('hand/') ? 1024 : key.startsWith('street/') ? 512 : 256;   // V0.3.17 手部模型（第一人稱、貼圖 1024²）跟主角一樣 1024＝不縮
+  return key === 'chars/01-hero' || key.startsWith('hand/') || key === 'rune_golem' ? 1024 : key.startsWith('street/') ? 512 : 256;   // 2026-12-20 Boss 巨人：整個畫面的主角、只有一隻 → 1024   // V0.3.17 手部模型（第一人稱、貼圖 1024²）跟主角一樣 1024＝不縮
 }
 function imgInfo(d, mime) {   // 從檔頭讀寬高（不用解碼）；alpha＝PNG 有透明通道
   try {
@@ -339,7 +339,7 @@ export async function need(lv) {
   const c = await cacheOpen(), files = [];
   const seen = new Set();
   for (const key of Object.keys(MAN)) {
-    if (MAN[key].lazy) continue;   // 2026-12-20 lazy＝用到才下載（殭屍模式的模型：搶先體驗、進殭屍模式才抓），切畫質時不整批下載
+    if (MAN[key].lazy) continue;   // 2026-12-20 lazy＝用到才下載，切畫質時不整批下載：殭屍模式的新殭屍（zombie/rune_zombie，進殭屍模式才抓）、Boss 模式的巨人（rune_golem，進 Boss 模式才抓）；getGlb 照常會存進快取
     const f = pick(key, lv); if (seen.has(f.url)) continue; seen.add(f.url);
     if (c) { try { if (await c.match(f.url)) continue; } catch (e) {} }
     files.push(f);
@@ -378,7 +378,7 @@ export async function prune() {
   await ready;
   const c = await cacheOpen(); if (!c || !Object.keys(MAN).length) return;
   const ok = new Map();   // 網址 → key
-  for (const [key, ent] of Object.entries(MAN)) for (const k of Object.keys(ent)) ok.set(BASE + ent[k][0] + '?h=' + ent[k][2], key);
+  for (const [key, ent] of Object.entries(MAN)) for (const k of Object.keys(ent)) if (Array.isArray(ent[k])) ok.set(BASE + ent[k][0] + '?h=' + ent[k][2], key);
   // &tc＝手機縮好貼圖的版本：原檔還在清單上、而且上限跟現在的 texCap 一樣才留（V0.3.16 人物上限 512 → 256，舊的那份刪掉）
   try { for (const r of await c.keys()) { const m = /&tc=(\d+)$/.exec(r.url), base = r.url.replace(/&tc=\d+$/, '');
     if (KTX_FILES.includes(r.url)) continue;

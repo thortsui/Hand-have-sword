@@ -844,6 +844,9 @@ def level_files(all_chars=False):
     zr = {lv: os.path.join(zd, "rune_zombie" + SUF[lv] + ".glb") for lv in "lmhu"}
     if all(os.path.exists(p) for p in zr.values()):
         res.append(("zombie/rune_zombie", "lazy", zr))
+    # 2026-12-20 Boss 模式「魔紋石巨人」（src_monsters/export_rune_golem.py 直接產生四級，不經過這裡減面）：lazy＝選畫質時不預先下載（只有進 Boss 模式才抓）
+    if all(os.path.exists(os.path.join(MODELS, f)) for f in ("rune_golem_l.glb", "rune_golem_m.glb", "rune_golem.glb", "rune_golem_u.glb")):
+        res.append(("rune_golem", "lazy", {"l": os.path.join(MODELS, "rune_golem_l.glb"), "m": os.path.join(MODELS, "rune_golem_m.glb"), "h": os.path.join(MODELS, "rune_golem.glb"), "u": os.path.join(MODELS, "rune_golem_u.glb")}))
     return res
 
 

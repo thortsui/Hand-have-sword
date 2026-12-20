@@ -1639,6 +1639,15 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-20 版本 V0.3.45：Boss 模式「魔紋石巨人」上線；殭屍模式換新外觀「魔紋石化殭屍」。
+  - Boss 模式（分支 boss-golem，外觀 v6 定案）：「其他模式」滾輪多一格「Boss 戰」（正式模式，不是搶先體驗），按下去才下載 fx3d/boss.js 和巨人模型（按鈕顯示「下載巨人模型中…」，失敗可重試）。VR 環視、玩家站石平台，巨人高約 12 公尺、在前方 22 公尺；兩臂 6 處法陣隨機亮、五元素，對應屬性打中才破陣扣血（錯屬性「無效」），全破 → 硬直跪下 → 下一輪；血越低法陣越多、丟球越快越頻繁；三種反應（被打掛屬性後再被別屬性打、打掉來球、雙球合擊＋打掉一顆破解）；勝利／失敗結算、「再戰一次」。傷害照 V0.3.44 規則：只有丟出去的球和捏爆才算（BOSS.rel），劍、光束、雷連鎖、拿在手上的球都不算；丟球會稍微轉向亮著的法陣／來球（pickAim）。配樂一律用戰鬥曲。
+  - 巨人模型四級（低／中／高／極高）：rune_golem_l／_m／（原檔）／_u.glb＝0.46／1.91／3.27／8.37 MB、4,932／23,166／47,402／123,374 三角形；規格與做法見 docs/experiments/boss_golem/GAME.md。
+  - 殭屍新外觀（分支 zombie-horde，搶先體驗）：使用者選的 B「魔紋石化殭屍」，Blender 四級 921／1,924／4,560／10,022 面（0.15／0.27／0.39／0.70 MB），剛體零件烘焙動畫貼圖（VAT：走路／撲抓／亂揮），整群仍 2 次繪製。
+  - 兩個新模型都在 assets/models/lods.json 標 lazy：選畫質／整批下載時跳過（fx3d/lod.js need()），進殭屍模式／Boss 模式才下載，之後一樣存進快取。make_lods.py 兩邊各自的 lazy 寫法合成一套（lazy 不算進每級下載總量）。
+  - 其他模式滾輪補 Boss 戰的示意動圖 assets/ui/modes/bossBtn.webp（用 Boss 遊戲截圖做的淡入淡出輪播，124 KB）；沒有它時滾輪預先載入會 404，save-pause 測試的「console 錯誤 0」會失敗。
+  - 整合（batch-1220）：合併 boss-golem 時 lods.json／make_lods.py／fx3d/lod.js／index.html 有衝突，兩邊都保留；index.html 傷害入口順序＝先 DMG_HELD（拿在手上不扣血）→ 殭屍分流 → Boss 分流；V0.3.44 的陶笛開場曲、0.15 秒手勢停留、直拿介面、殭屍塞滿都保留。tests/portrait-ui-test.js 加 golem（Boss 模式直式／橫式四種尺寸）。
+  - 測試（本機無頭 Chromium，一次一個）：boss 50/1（唯一未過是極高載入位元組數：這台筆電有觸控＋無頭視窗 900×506 被當成手機，極高貼圖縮到 1024 → 6.28 MB ≠ 8.37 MB，是環境；低／高完整、中載入全過）、zombie-horde 四級 48/0、zombie-mode low 21/0、dmg-release-only 全部通過、bgm-title 13/0、bgm 14/0、step-min 19/0、portrait-ui 111/0＋golem 20/0、other-wheel 52/0、early-access 20/0、settings-ui 78/0、save-pause 手機 100/0＋電腦 100/0（補 bossBtn.webp 前各 99/1）、skill-tree 20,000 組 diff 0／hdiff 0、forest-practice 47/0、fps-hud 手機 12/0＋電腦 12/0、coop 雙方 0 錯誤（跟 V0.3.44 同樣跑法比對無退步）、dual-twohand 123/0、story-throw PASS、ui-ready 31/1（⑤ 淡入計時，跟 V0.3.44 一樣）、ui-v0324 36/6（舊問題，同 V0.3.44）。實機未測。
+  - 上版：版本號改 V0.3.45。連結確認：尚未上線。
 - 2026-12-20 版本 V0.3.44：這版合併 5 項——手勢停留時間改回 0.15 秒（設定可調）、開場曲改陶笛＋退出模式停配樂、手機直拿搖桿不重疊＋暫停框加設定、只有丟出去或捏爆才有傷害、殭屍模式塞滿街道。
   - 「手勢要停多久才算連招的一步」改回 0.15 秒（原本 0.25 秒），而且設定裡可以調。
   - 設定「操作設定 → 施法」新增「手勢停留時間」：0.10～0.40 秒、每 0.05 秒一格，預設 0.15 秒；改了馬上生效、存在 localStorage（runeSettings.stepMin），重新開還在。測試網址可加 `?step=0.25`。

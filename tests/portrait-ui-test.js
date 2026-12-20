@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
 const ROOT = path.join(__dirname, '..'), PORT = +(process.argv[2] || 8981), WHICH = process.argv[3] || 'both', SHOT = path.join(ROOT, 'docs/experiments/portrait_ui');
-const MODES = (process.argv[4] || 'forest,sandbox,boss,zombie,story').split(',');
+const MODES = (process.argv[4] || 'forest,sandbox,boss,golem,zombie,story').split(',');
 const TAG = process.env.SHOT_TAG || 'after';
 fs.mkdirSync(SHOT, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.css': 'text/css', '.wasm': 'application/wasm', '.ktx2': 'application/octet-stream', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
@@ -35,7 +35,7 @@ async function open(b, w, h, qs) {
   await p.waitForTimeout(800);
   return { ctx, p, errs };
 }
-const BTN = { forest: 'vrBtn', sandbox: 'sbBtn', boss: 'sbBtn', zombie: 'zbBtn', story: 'storyBtn' };
+const BTN = { forest: 'vrBtn', sandbox: 'sbBtn', boss: 'sbBtn', golem: 'bossBtn', zombie: 'zbBtn', story: 'storyBtn' };   // boss＝練習版的 Boss 怪；golem＝2026-12-20 Boss 模式「魔紋石巨人」
 async function enter(p, m) {
   await p.evaluate(() => document.getElementById('tCoop').click()); await p.waitForTimeout(1200);
   if (m === 'zombie') await p.waitForFunction(() => window.__ea && window.__ea.st.zbBtn === 'ok', null, { timeout: 60000 }).catch(() => {});

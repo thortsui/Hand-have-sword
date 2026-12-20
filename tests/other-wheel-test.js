@@ -21,7 +21,7 @@ const URL0 = `http://127.0.0.1:${PORT}/index.html`;
 const res = { ok: [], bad: [] };
 const ok = (name, cond, extra) => { const s = name + (extra !== undefined ? ' ' + JSON.stringify(extra) : ''); (cond ? res.ok : res.bad).push(s); console.log(cond ? '✓' : '✗', s); };
 const OLD = { runeQPick: 'skip', runeEasyAsk: 'off', runeTutOff: '1' };
-const WANT = ['arBtn', 'vrBtn', 'sbBtn', 'yjBtn'];
+const WANT = ['arBtn', 'vrBtn', 'sbBtn', 'yjBtn', 'bossBtn'];   // 2026-12-20 加 Boss 戰（正式模式，不是搶先體驗）
 async function ctxOf(b, kind, ls) {
   const V = VIEW[kind], mob = kind !== 'desktop';
   const ctx = await b.newContext({ viewport: { width: V[0], height: V[1] }, deviceScaleFactor: 1, permissions: ['camera'], serviceWorkers: 'block', ...(mob ? { hasTouch: true, isMobile: true, userAgent: UA } : {}) });
@@ -96,14 +96,14 @@ async function partBasic(b) {
   await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await settled(p); const k2 = await cur(p);
   ok('③ 方向鍵↑↑ → AR', k2.id === 'arBtn', k2);
   await p.keyboard.press('ArrowUp'); await settled(p); const k3 = await cur(p);
-  ok('③ 循環：第一格再往上＝最後一格（御劍）', k3.id === 'yjBtn', k3);
-  ok('④ 動圖跟著換（御劍）', await imgOk('yjBtn'), await img());
+  ok('③ 循環：第一格再往上＝最後一格（' + WANT[WANT.length - 1] + '）', k3.id === WANT[WANT.length - 1], k3);
+  ok('④ 動圖跟著換（最後一格 ' + WANT[WANT.length - 1] + '）', await imgOk(WANT[WANT.length - 1]), await img());
   // 滑鼠滾輪
   const [vx, vy, vh] = await centerOf(p, '#mwView'); await p.mouse.move(vx, vy);
   await p.mouse.wheel(0, 100); await settled(p); const w1 = await cur(p);
   ok('③ 滑鼠滾輪往下一格 → AR（循環）', w1.id === 'arBtn', w1);
   await p.mouse.wheel(0, -100); await settled(p); const w2 = await cur(p);
-  ok('③ 滑鼠滾輪往上一格 → 御劍', w2.id === 'yjBtn', w2);
+  ok('③ 滑鼠滾輪往上一格 → 最後一格', w2.id === WANT[WANT.length - 1], w2);
   // 拖曳（滑鼠）：往上拖 1.3 格 → 吸附到 +1
   const P = await p.evaluate(() => { const it = window.__mw.items[0]; return it.offsetHeight + 8; });
   await p.mouse.move(vx, vy); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(vx, vy - P * 1.3 * i / 10); await p.waitForTimeout(30); } await p.waitForTimeout(200); await p.mouse.up();
@@ -175,14 +175,14 @@ async function partLayout(b) {
     if (kind !== 'desktop') {   // 觸控拖曳：往上拖 1.4 格
       const [vx, vy] = await centerOf(p, '#mwView'); const P = await p.evaluate(() => window.__mw.items[0].offsetHeight + 8);
       const i0 = WANT.indexOf(id); await touchDrag(p, vx, vy, vy - P * 1.2, 10, 45); await p.waitForTimeout(250); await settled(p); const c = await cur(p);
-      ok(`③ [${kind}] 手指往上慢慢拖 1.2 格 → 下一格、吸附到整數`, c.id === WANT[(i0 + 1) % 4] && Number.isInteger(c.pos), c);
+      ok(`③ [${kind}] 手指往上慢慢拖 1.2 格 → 下一格、吸附到整數`, c.id === WANT[(i0 + 1) % WANT.length] && Number.isInteger(c.pos), c);
       await touchDrag(p, vx, vy, vy + P * 1.2, 10, 45); await p.waitForTimeout(250); await settled(p);
       ok(`③ [${kind}] 手指往下慢慢拖 1.2 格 → 回到原本那格`, (await cur(p)).id === id, await cur(p));
       // 快速甩：在頁面裡用計時器送指標事件（DGX 上 CDP 一來一回太慢，量不到「快」）
       await p.evaluate(([x, y, P]) => new Promise(res => { const v = document.getElementById('mwView'), ev = (t, yy) => v.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: yy, pointerId: 7, pointerType: 'touch', bubbles: true }));
         ev('pointerdown', y); let i = 0; const f = () => { i++; ev('pointermove', y - P * i / 4); if (i < 4) setTimeout(f, 16); else setTimeout(() => { ev('pointerup', y - P); res(); }, 5); }; setTimeout(f, 16); }), [vx, vy, P]);
       await p.waitForTimeout(250); await settled(p); const c2 = await cur(p);
-      ok(`③ [${kind}] 手指快速甩（約 0.07 秒拖 1 格）→ 多走一格（慣性）、吸附到整數`, c2.id === WANT[(i0 + 2) % 4] && Number.isInteger(c2.pos), c2);
+      ok(`③ [${kind}] 手指快速甩（約 0.07 秒拖 1 格）→ 多走一格（慣性）、吸附到整數`, c2.id === WANT[(i0 + 2) % WANT.length] && Number.isInteger(c2.pos), c2);
     }
     ok(`[${kind}] 沒有 console 錯誤`, !errs.length, errs.slice(0, 4));
     await ctx.close();
