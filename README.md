@@ -1639,12 +1639,18 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-20 版本 V0.3.43：設定加「搶先體驗」（藏在設定頁最下面的小字摺疊區），第一個搶先體驗模式＝殭屍模式。
+  - 開關 SETTINGS.early 預設關：關著時殭屍模式按鈕藏起來、fx3d/zombie.js 完全不下載；打開當下才下載（之後開遊戲則等其他模式選單出現才下載），下載中按鈕顯示「下載中…」、失敗可重試（重試網址加 &r= 避開瀏覽器記住的失敗）；按鈕標「搶先」。新模式加進 `EARLY_MODES` 一行＋按鈕 `data-early="1"` 即可。
+  - 殭屍模式（原型）：城市直線街道、站在皮卡後斗面向後方、殭屍群（InstancedMesh，低 110～極高 320 隻）追車、任何招式炸飛一群（範圍森林 1.6 倍）、追上車尾扣血、無盡生存算分（炸飛 ×10＋公尺，最高分 runeZbBest）。外觀是程式產生的動漫風，正式模型等使用者看過再決定。紀錄 `docs/experiments/zombie_mode/README.md`。
+  - 測試（DGX）：early-access 20/20、other-wheel 52/52、settings-ui 78/0、fps-hud 手機／電腦各 12/0、zombie-mode 21/21（從選單按進去）。實機未測。
+  - 上版：版本號改 V0.3.43。
 - 2026-12-20 版本 V0.3.42：「其他模式」選單改成上下滑動的滾輪（像太鼓達人選歌）。
   - 從開場進來時只留開場沒有的模式：AR 對外、VR 森林、森林練習版、御劍（劇情＝開始遊戲、鏡頭、連線在開場；多人共享已在 V0.3.41 改成設定）。
   - 中間一格選中、上下各露一格；觸控／滑鼠拖曳吸附、滾輪、方向鍵、點上下格切換；中間格下方「開始」鈕才進模式；記住上次的模式。按鈕清單動態收集，之後新模式自動出現。
   - 每個模式一段遊戲實際畫面的示意動圖（DGX 錄、4 秒循環 WebP，各約 270～285 KB，`assets/ui/modes/`；重錄工具 `tests/record-mode-gifs.js`、`tools/make_mode_webp.py`）。AR 背景是 Poly Haven CC0 室內照片。
   - 測試（DGX）：other-wheel 52/52、settings-ui 78/0、ui-v0322 手機／電腦各 23/0；ui-ready 三次 29/1、31/1、32/0（負載高時的既有計時項目）。合併後語法檢查通過。實機未測。
   - 上版：版本號改 V0.3.42。
+  - 連結確認（2026-12-20）：上版 commit acbccdb，https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.42，assets/ui/modes/vrBtn.webp 200。
 - 2026-12-20 版本 V0.3.41：特效改放在地圖上、左上 FPS、設定介面整理、加載頁、多人共用改成設定。
   - 特效：森林、練習版、劇情、連機、AR（VR 視角）的命中爆炸、融合反應、飛行中的球與拖尾、落點範圍招式、放出去的龍捲／雷雲改成世界座標（世界錨 WLK），轉頭不再跟著畫面走；跟手的特效不變；鏡頭模式（手機固定）不改。盤點 `docs/experiments/fx_world/AUDIT.md`。
   - 遊戲中左上角小字 FPS（每 0.5 秒更新；`?nofps` 關、`?perf=1` 時不重複）。
