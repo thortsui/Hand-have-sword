@@ -109,6 +109,7 @@ body:has(#monOver:not([hidden])) #monHud{display:none}   /* V0.1.27：結算時�
 #newbie #nbStep{color:var(--gold);font-family:var(--ft-title);font-size:14px;letter-spacing:.04em}
 #newbie button{flex:none;min-height:44px;padding:0 12px;font-size:14px}
 body:has(#newbie:not([hidden])) #bossBar{display:none}
+body:has(#skills:not([hidden])) #newbie{display:none}   /* 2026-12-20 技能表／設定（含從暫停框打開的設定）是全螢幕 z-index 6，新手教學框 z-index 9 會浮在設定上面 → 開著時先藏起來 */
 body.monster:not(.ar) #newbie{bottom:auto;top:calc(124px + env(safe-area-inset-top))}
 @media (max-width:640px){body.monster:not(.ar) #newbie{top:calc(172px + env(safe-area-inset-top))}body.monster.ar #newbie{bottom:calc(210px + env(safe-area-inset-bottom))}}
 /* VR 森林模式：看不到鏡頭畫面（只用來偵測手）；左下角搖桿 */
@@ -164,6 +165,8 @@ body.vr #flipBtn{display:none}
 @media (max-width:420px) and (orientation:portrait){#sbList{bottom:calc(150px + env(safe-area-inset-bottom))}}
 body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset-bottom))}   /* 手機：左下有搖桿（底 84＋高 116），選單停在搖桿上面 */
 @media (max-height:520px) and (orientation:landscape){body:has(#vrStick:not([hidden])) #sbList{left:calc(146px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom))}}   /* 橫拿太矮：改放在搖桿右邊 */
+@media (orientation:portrait){body:has(#vrStick:not([hidden])) #phoneCtl{gap:4px;padding:0 4px}body:has(#vrStick:not([hidden])) #phoneCtl button{padding:0 7px;font-size:13px}}   /* 2026-12-20 手機直拿有搖桿：下面按鈕列縮一點，360 寬也排成一列（搖桿底 84，按鈕列只佔底下 12～56）；還是排不下的話 stickFit 把搖桿抬上去 */
+@media (max-height:520px) and (orientation:landscape){body:has(#vrStick:not([hidden])) #newbie,body:has(#vrStick:not([hidden])) #bossBar{width:min(calc(100vw - 2 * (146px + env(safe-area-inset-left))),560px)}}   /* 2026-12-20 橫拿＋瀏海（左邊 safe-area）：新手教學框、Boss 血條置中縮窄，不壓到左下搖桿 */
 @keyframes tFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #title.go #tBtns{visibility:hidden}
 /* V0.3.22 使用者：「可以讓玩家先玩鏡頭模式」→ 特效載完、開場建模還在載：先只飄出「鏡頭模式」「設定」；開場好了「開始遊戲」「其他模式」再淡入 */
@@ -191,7 +194,7 @@ body:has(#vrStick:not([hidden])) #sbList{bottom:calc(212px + env(safe-area-inset
 #pauseBox button{min-width:160px}
 @keyframes pzIn{from{opacity:0}to{opacity:1}}
 /* 右上角讓出暫停鈕的位置（44px＋間隔）：怪物模式的按鈕列、鏡頭模式的版本號／技能速查表、劇情的「跳過這段」 */
-body.pzable.monster #phoneCtl{right:calc(60px + env(safe-area-inset-right));max-width:calc(100vw - min(46vw,230px) - 80px)}
+body.pzable.monster:not(.ar) #phoneCtl{right:calc(60px + env(safe-area-inset-right));max-width:calc(100vw - min(46vw,230px) - 80px)}   /* 2026-12-20 修：只讓「右上角」那排按鈕讓位。以前沒排除 .ar（AR／森林／練習版／殭屍／劇情：按鈕列在下面置中，left:0），寬度被限制成 100vw−230−80 → 直拿手機只剩約 130px，按鈕一顆顆疊成直排擠到左下角，壓在搖桿上 */
 body.pzable:not(.monster) #ver{right:calc(60px + env(safe-area-inset-right))}
 body.pzable #skMini{top:calc(58px + env(safe-area-inset-top))}
 body.pzable #stSkip,body.pzable #stSkipHalf{right:calc(60px + env(safe-area-inset-right))}
@@ -531,7 +534,7 @@ body.monster.ar #ver:not(.new){display:none}
 <div id="phoneHud" hidden></div>
 <div id="toast" hidden></div>
 <button id="pauseBtn" type="button" hidden aria-label="暫停" title="暫停"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="4.5" height="16" rx="1"/><rect x="14.5" y="4" width="4.5" height="16" rx="1"/></svg></button>
-<div id="pauseBox" hidden role="dialog" aria-modal="true" aria-labelledby="pauseH"><div class="pzIn"><h2 id="pauseH">遊戲已經暫停</h2><button id="pauseGo" type="button" class="primary">繼續</button></div></div>
+<div id="pauseBox" hidden role="dialog" aria-modal="true" aria-labelledby="pauseH"><div class="pzIn"><h2 id="pauseH">遊戲已經暫停</h2><button id="pauseGo" type="button" class="primary">繼續</button><button id="pauseSet" type="button" class="sub">設定</button></div></div>
 <div id="vrStick" hidden><i></i></div>
 <div id="monHud" hidden></div>
 <div id="bossBar" hidden><div class="nm"><span id="bossNm"></span><span class="wk" id="bossWk"></span></div><div class="bar"><i class="lag" id="bossLag"></i><i class="cur" id="bossCur"></i></div></div>
@@ -6608,12 +6611,12 @@ $('endBtn').onclick = () => { const co = COOP.on; stopCam(); video.hidden = true
 //   暫停時：主迴圈整個不推進（遊戲時間、怪物、特效、劇情、手勢施法都停，畫面停在最後一格），MediaPipe 手部辨識停掉（detPause，省電），音效 AudioContext 暫停；
 //   畫面中間「遊戲已經暫停」＋「繼續」，再按「｜｜」或「繼續」就恢復。切到背景（visibilitychange hidden）自動暫停（回來要自己按繼續）。
 //   連機：大家共用同一場戰鬥（房主權威），只停自己的畫面不合理 → 按下只提示「連線中無法暫停」，切背景也不自動暫停。頭盔 WebXR（mode 'xr'）看不到網頁按鈕，不顯示。
-const PAUSE = { on: false, gt: 0, n: 0, why: '' };
+const PAUSE = { on: false, gt: 0, n: 0, why: '', set: false };   // set：從暫停框打開了設定（關掉設定要回暫停框）
 function pauseSet(on, why = '') {
   on = !!on; if (on === PAUSE.on) return PAUSE.on;
   if (on && mode !== 'phone') return false;
   if (on && COOP.on) { if (why === 'btn' && COOP.code && coopQrBig('連線中無法暫停——要加人的話，掃這個 QR code')) return false; toast('連線中無法暫停（大家共用同一場戰鬥）', 2200); return false; }   // V0.3.36：按「｜｜」改成跳出加入房間的 QR（遊戲照常進行）
-  PAUSE.on = on; PAUSE.n++; PAUSE.why = on ? why : '';
+  PAUSE.on = on; PAUSE.n++; PAUSE.why = on ? why : ''; if (!on) PAUSE.set = false;
   $('pauseBox').hidden = !on; const b = $('pauseBtn'); b.setAttribute('aria-label', on ? '繼續' : '暫停'); b.title = on ? '繼續' : '暫停'; document.body.classList.toggle('paused', on);
   try { if (actx) { if (on) actx.suspend(); else actx.resume(); } } catch (e) {}
   if (!on) { lastDet = performance.now() / 1000; VR.keys = {}; VR.jx = VR.jy = 0; }   // 恢復：辨識的時間差、按著的鍵重新算（不會一恢復就跳一大步）
@@ -6621,6 +6624,10 @@ function pauseSet(on, why = '') {
 }
 $('pauseBtn').onclick = () => pauseSet(!PAUSE.on, 'btn');
 $('pauseGo').onclick = () => pauseSet(false);
+// 2026-12-20 使用者：「暫停裡面也需要有設定加回去」→ 暫停框加「設定」：打開跟開場同一個設定面板（技能表的「設定」分頁 openSkills('set')），遊戲保持暫停；
+//   面板「關閉」→ 回到暫停框（skClose 看 PAUSE.set）。設定的開關本來就是改了馬上套用（SETTINGS／shadowApply／hpApply…），恢復遊戲就照新的跑；「多人共用」照舊是下次進模式生效。
+//   面板開著時右上「｜｜」自動藏起來（pauseUi：技能表開著不顯示），所以不會在設定面板底下偷偷恢復遊戲。連機不能暫停，所以這條路碰不到連機。
+$('pauseSet').onclick = () => { if (!PAUSE.on) return; PAUSE.set = true; $('pauseBox').hidden = true; openSkills('set'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'phone' && !COOP.on) pauseSet(true, 'hidden'); });
 function pauseUi() {   // 每格：遊戲中才有暫停鈕（技能表／結算／劇情結局／選畫質這些全螢幕畫面開著時不顯示）；離開遊戲就自動解除暫停
   const want = mode === 'phone' && $('skills').hidden && $('monOver').hidden && ST_UI.end.hidden && $('qPick').hidden, b = $('pauseBtn');
@@ -8641,7 +8648,7 @@ function vrArPass(on) {   // AR＋VR 視角：森林全部藏起來（只留最�
   else { if (!VR.oldKids) { VR.oldKids = sc.children.filter(o => !o.isLight && o !== VR.cam); VR.oldBg = sc.background; VR.oldFog = sc.fog; } for (const o of VR.oldKids) o.visible = !on; sc.background = on ? null : VR.oldBg; sc.fog = on ? null : VR.oldFog; }   // 舊森林（forest2 沒載到時）
 }
 function vrSetup(on) {
-  document.body.classList.toggle('vr', on); $('vrStick').hidden = !on || !MOBILE; VR.jx = VR.jy = 0; VR.keys = {};   // 電腦版不顯示搖桿（用鍵盤）
+  document.body.classList.toggle('vr', on); $('vrStick').hidden = !on || !MOBILE; VR.jx = VR.jy = 0; VR.keys = {}; stickFit();   // 電腦版不顯示搖桿（用鍵盤）
   if (!on) { scene.position.set(0, 0, 0); scene.quaternion.identity(); scene.scale.setScalar(1); scene.updateMatrixWorld(true); }
   document.body.classList.toggle('arpass', on && !!VR.arPass); if (on) { vrBuild(); vrArPass(!!VR.arPass); }
   if (on) { vrBuild(); vrhLoad(); VR.yaw = 0; VR.pitch = -0.12;   /* V0.1.16：一開始稍微往下看就好，書只露出上緣（-0.3 時直拿手機書會蓋住下半個畫面） */ VR.px = 0; VR.pz = 0; GYRO.ly = null; GYRO.vrT = performance.now(); setTimeout(gyroSay, 7200); toast(LOWFX ? '左下搖桿移動，拖曳畫面轉視角' : 'W A S D 移動、Q E 轉向，滑鼠拖曳看四周', 7000); } else { vrHand.count = 0; vrHand.visible = false; vrBoneC.count = 0; vrBoneC.visible = false; for (const H of VRH.pool) if (H && H.ok) H.root.visible = false; }
@@ -8783,6 +8790,19 @@ function gyroTick() {   // 每一幀把手機轉了多少加到視角上
   addEventListener('keyup', e => { delete VR.keys[vrKey(e)]; delete VR.keys[(e.key || '').toLowerCase()]; });
   addEventListener('blur', () => { VR.keys = {}; }); document.addEventListener('visibilitychange', () => { if (document.hidden) VR.keys = {}; });
 }
+// 2026-12-20 保險（使用者：「手機直拿，左下角移動鍵還是會跟其他的設定鍵重疊」）：CSS 已讓下面按鈕列排成一列；萬一還是排成兩列以上（字比較寬的手機、之後多了按鈕），
+//   搖桿自動抬到按鈕列上面（怪物選單 #sbList 跟著抬），不會壓在按鈕上。按鈕列大小變了（ResizeObserver）、轉向／縮放（resize）、進出森林（vrSetup）時重算
+function stickFit() {
+  const st = $('vrStick'), c = $('phoneCtl'), sl = $('sbList'); st.style.bottom = ''; sl.style.bottom = '';
+  if (st.hidden || c.hidden) return;
+  const a = st.getBoundingClientRect(); let top = Infinity;
+  for (const b of c.children) { if (b.hidden) continue; const r = b.getBoundingClientRect(); if (r.width > 0 && r.left < a.right && r.right > a.left) top = Math.min(top, r.top); }
+  if (top >= a.bottom + 8) return;
+  const bot = Math.round(innerHeight - top + 12); st.style.bottom = bot + 'px';
+  if (!matchMedia('(max-height:520px) and (orientation:landscape)').matches) sl.style.bottom = (bot + 128) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(stickFit));
+if (window.ResizeObserver) new ResizeObserver(() => stickFit()).observe($('phoneCtl'));
 // 新手教學（V0.1.11）：開局時（進鏡頭／AR／森林模式）先教 ① 看魔法書 ② 做出第一顆火球 ③ 丟出去；成功丟出第一顆之後怪物才開始來。右上「略過」可以跳過
 const NEWBIE = { on: false, step: 0, t: 0, look: 0, lt0: null };
 const newbieBox = (() => { const d = document.createElement('div'); d.id = 'newbie'; d.hidden = true;
@@ -11099,7 +11119,7 @@ function tutShow(force) {
 function tutHide(remember) { BOOK.on = false; if (BOOK.g) BOOK.g.visible = false; $('tut').hidden = true; $('tutBtn').textContent = '教學'; if (remember) { try { localStorage.setItem('runeTutOff', '1'); } catch (e) {} } }
 $('tutBtn').onclick = () => { if (BOOK.on) tutHide(true); else { try { localStorage.removeItem('runeTutOff'); } catch (e) {} tutShow(true); } };   // 書開著：按＝略過（之後不再自動出現）；書收著：按＝重新打開
 $('skBtn2').onclick = () => openSkills();
-$('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); if (mode === 'preview' || mode === 'armory') toPreview(); };
+$('skClose').onclick = () => { $('skills').hidden = true; cancelAnimationFrame(demo.raf); if (mode === 'preview' || mode === 'armory') toPreview(); if (PAUSE.set) { PAUSE.set = false; if (PAUSE.on) $('pauseBox').hidden = false; } };   // 從暫停框打開的設定：關掉回暫停框
 for (const b of $('skTabs').querySelectorAll('button')) b.onclick = () => { skTab = b.dataset.t; skRender(); };
 $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.target.value); } catch (er) {} location.reload(); };
 // V0.1.27 PU：舒適與無障礙設定（存 localStorage 'runeSettings'，全域 SETTINGS）
