@@ -348,6 +348,13 @@ body.monster.ar #ver:not(.new){display:none}
 /* 2026-12-20 設定分三區（使用者：「畫質效能類放在上面，操作類在中間，自訂技能放在最下面」）：區塊大標題 .setSec，區內小標題照舊 h3 */
 #skSet h2.setSec{margin:18px 0 8px;padding:0 0 5px;font-family:var(--ft-title);font-size:18px;font-weight:700;color:var(--ink);letter-spacing:.16em;border-bottom:1px solid rgba(200,168,96,.55)}
 #skSet h2.setSec:first-child{margin-top:4px}
+/* 2026-12-20 搶先體驗（藏在設定最下面的小字摺疊區；開了才在其他模式選單出現、才下載） */
+#eaBox{margin:22px 0 4px;font-size:12px;color:var(--ink2)}
+#eaBox>summary{cursor:pointer;color:rgba(190,175,145,.5);letter-spacing:.1em;padding:6px 0;list-style-position:inside}   /* 不用 opacity：UI 閘門（uiNotReady）把不透明度 < 0.9 當成還在淡入、會擋點擊 */
+#eaBox[open]>summary{color:var(--ink2)}
+.mode .eaTag{display:inline-block;margin-left:6px;padding:0 5px;font-size:11px;font-style:normal;font-weight:700;line-height:16px;vertical-align:2px;border-radius:2px;color:#1A140C;background:#C9A65A;letter-spacing:.05em}
+.mode.eaWait{color:rgba(190,175,145,.55)}   /* 同上，不用 opacity */
+.mode.eaFail small{color:#E08A6A}
 #skSet h2.setSec+h3{margin-top:6px}
 #skSet h3{font-size:14px;color:var(--ink2)}
 #skSet select,#skSet .kbFind input{min-height:44px;font-size:15px;box-sizing:border-box;max-width:100%}   /* 頁面檢查：下拉選單原本只有 19～36px 高（手指不好按）→ 一律 ≥ 44px */
@@ -435,7 +442,7 @@ body.monster.ar #ver:not(.new){display:none}
     <button id="sbBtn" class="mode"><b>森林模式（練習版）</b><small>不自動出怪；從怪物選單手動召喚，可設定移動、無敵、生成位置</small></button>
     <button id="storyBtn" class="mode"><b>劇情模式</b><small>五幕故事：為了門後的她，在同一個黃昏裡老去</small></button>
     <button id="yjBtn" class="mode"><b>御劍模式</b><small>召出飛劍，手一揮就斬向敵人</small></button>
-    <button id="zbBtn" class="mode"><b>殭屍模式</b><small>站在皮卡後斗，用法術炸飛追來的殭屍群（原型）</small></button>
+    <button id="zbBtn" class="mode" hidden data-early="1"><b>殭屍模式</b><small>站在皮卡後斗，用法術炸飛追來的殭屍群（原型）</small></button>
     <button id="coopBtn" class="mode"><b>連機模式</b><small>1～8 人合作守住城牆</small></button>
   </div>
   <div class="links"><button id="armBtn" class="sub">選劍・技能表</button><button id="howBtn" class="sub">怎麼玩</button><button id="panelBack" class="sub" hidden>返回</button></div>
@@ -581,6 +588,9 @@ body.monster.ar #ver:not(.new){display:none}
     <div id="gestMsg"></div>
     <div class="qBtns" style="display:flex;gap:8px;flex-wrap:wrap"><button id="gestSave" class="primary">儲存手勢</button><button id="gestReset" class="sub">一鍵還原預設</button></div>
     <div class="kbBtns"><button id="kbAll" class="sub">全部還原預設（招式順序＋手勢）</button></div>
+    <details id="eaBox"><summary>搶先體驗</summary>
+      <label class="setRow"><input type="checkbox" id="setEarly"><span><b>搶先體驗模式</b><br><small>還沒正式上版、可能不穩。開啟後「其他模式」會多出搶先體驗的模式（標「搶先」），開啟後才開始下載；關掉就藏起來。</small><br><small id="eaList"></small></span></label>
+    </details>
   </div>
   <div id="skHelp" hidden>
     <section><h3>拔劍</h3>
@@ -646,7 +656,7 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */
@@ -10614,7 +10624,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
+  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEarly').checked = !!SETTINGS.early; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -11301,6 +11311,42 @@ async function zbStart() {
   prAfter();
 }
 $('zbBtn').onclick = () => zbStart();
+// ---------- 2026-12-20 搶先體驗模式 ----------
+// 使用者：「額外製作藏在設定中的搶先體驗模式，可以搶先體驗還沒正式上版的模式（例如目前的殭屍或其他的），開搶先體驗才開始下載」
+//   開關：設定頁最下面的小字摺疊區「搶先體驗」→ SETTINGS.early（預設關）。
+//   關：清單裡的模式按鈕 hidden，程式／資源一個都不下載（模組只用動態 import；sw.js 的預先快取清單沒有它們）。
+//   開：在設定裡打開那一刻就開始下載；之後開遊戲（開關已經是開的）等到「其他模式」選單出現（#panel 顯示）才下載，不拖慢開場。
+//      下載中按鈕顯示「下載中…」不能按；失敗顯示白話訊息、點按鈕重試；好了才能按。按鈕名稱後面加「搶先」小標籤。
+//   開關切換發 window 事件 'modes-changed'（其他模式滾輪選單聽這個重新收集按鈕）。下載的檔案走 sw.js 原本的 fx3d 規則進快取（離線可玩）。
+//   之後加新的搶先體驗模式：按鈕加 hidden data-early="1"，這裡加一行 { btn, src, load }（load 回傳 Promise；src 只是說明／測試用）。
+const EARLY_MODES = [
+  { btn: 'zbBtn', src: 'fx3d/zombie.js', load: () => zbLoad() },   // 殭屍模式（原型）
+];
+const EA = { st: {}, txt: {} };   // st[btn]：'idle'｜'loading'｜'ok'｜'fail'；txt：按鈕原本的說明文字
+function eaPaint(m) {
+  const b = $(m.btn); if (!b) return; const st = EA.st[m.btn] || 'idle', sm = b.querySelector('small');
+  if (!b.querySelector('.eaTag')) { const n = b.querySelector('b'); if (n) n.insertAdjacentHTML('beforeend', '<i class="eaTag">搶先</i>'); }
+  if (sm && EA.txt[m.btn] == null) EA.txt[m.btn] = sm.textContent;
+  if (sm && !camStarting) sm.textContent = st === 'loading' || st === 'idle' ? '下載中…' : st === 'fail' ? '下載失敗' + (navigator.onLine === false ? '（沒有網路）' : '（網路不穩？）') + '，點這裡重試' : EA.txt[m.btn];
+  b.classList.toggle('eaWait', st !== 'ok' && st !== 'fail'); b.classList.toggle('eaFail', st === 'fail'); b.setAttribute('aria-disabled', st === 'ok' ? 'false' : st === 'fail' ? 'false' : 'true');
+}
+function eaLoad(m) {
+  const st = EA.st[m.btn]; if (st === 'ok' || st === 'loading') return;
+  EA.st[m.btn] = 'loading'; eaPaint(m);
+  Promise.resolve().then(m.load).then(() => { EA.st[m.btn] = 'ok'; }, e => { console.warn('搶先體驗下載', m.src, e); EA.st[m.btn] = 'fail'; }).then(() => { if (SETTINGS.early) eaPaint(m); });
+}
+function eaApply(fetchNow) {
+  const on = !!SETTINGS.early, el = $('eaList');
+  for (const m of EARLY_MODES) { const b = $(m.btn); if (!b) continue; b.hidden = !on; if (on) { eaPaint(m); if (fetchNow) eaLoad(m); } }
+  if (el) el.textContent = '目前搶先體驗：' + EARLY_MODES.map(m => { const b = $(m.btn), n = b && b.querySelector('b'); return n ? n.firstChild.textContent.trim() : m.btn; }).join('、');
+}
+for (const m of EARLY_MODES) { const b = $(m.btn); if (b) b.addEventListener('click', e => {   // 還沒下載好：攔下來（下載中不能按；失敗＝重試）。捕獲階段，比按鈕原本的 onclick 先跑
+  const st = EA.st[m.btn]; if (st === 'ok') return; e.stopImmediatePropagation(); e.preventDefault(); if (SETTINGS.early && st !== 'loading') eaLoad(m); }, true); }
+$('setEarly').onchange = e => { SETTINGS.early = e.target.checked; settingsSave(); eaApply(SETTINGS.early); toast(SETTINGS.early ? '搶先體驗：開（其他模式選單多出搶先體驗的模式，開始下載）' : '搶先體驗：關', 2000); window.dispatchEvent(new Event('modes-changed')); };
+eaApply(false);   // 開場不下載
+new MutationObserver(() => { if (SETTINGS.early && !$('panel').hidden) for (const m of EARLY_MODES) eaLoad(m); }).observe($('panel'), { attributes: true, attributeFilter: ['hidden'] });   // 其他模式選單出現才下載
+(function eaBootChk() { const B = window.__boot; if (B && !B.end) { setTimeout(eaBootChk, 500); return; } if (SETTINGS.early && !$('panel').hidden) for (const m of EARLY_MODES) eaLoad(m); })();   // 沒有開場畫面（?notitle）時選單一開始就在：等加載頁收掉、確定選單真的露出來才下載
+window.__ea = { modes: EARLY_MODES, st: EA.st };   // 測試用（tests/early-access-test.js）
 function zbHud(on) { monHudBuild(); const w = $('hudWave'); if (w && w.parentNode) w.parentNode.innerHTML = on ? '<b id="hudWave"></b> 公尺' : '第 <b id="hudWave"></b> 波'; HUDS.key = ''; }
 function zbBegin() {
   if (!ZB.mod || !VR.scene) return;

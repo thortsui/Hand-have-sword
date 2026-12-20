@@ -97,12 +97,14 @@ srv.listen(0, async () => {
     const perf = {};
     for (const which of ['zbBtn', 'vrBtn']) {
       const ctx = await b.newContext(PHONE), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+      await ctx.addInitScript(() => { if (!localStorage.getItem('runeSettings')) localStorage.setItem('runeSettings', JSON.stringify({ early: true })); });   // 2026-12-20 殭屍模式改成搶先體驗模式：要先在設定打開搶先體驗
       await p.goto(`http://127.0.0.1:${port}/index.html?perf=1&q=${lv}`, { waitUntil: 'load', timeout: 180000 });
       await p.waitForFunction(() => window.__runeOK && !document.getElementById('title').hidden, null, { timeout: 120000 });
       for (let t = 0; t < 40 && await p.evaluate(() => document.getElementById('qPick').hidden); t++) await p.waitForTimeout(250);
       if (!(await p.evaluate(() => document.getElementById('qPick').hidden))) { await p.evaluate(() => document.getElementById('qpSkip').click()); await p.waitForTimeout(300); }
       await p.waitForTimeout(1200);
       await p.evaluate(() => document.getElementById('tCoop').click()); await p.waitForTimeout(1200);
+      if (which === 'zbBtn') await p.waitForFunction(() => window.__ea && window.__ea.st.zbBtn === 'ok', null, { timeout: 30000 }).catch(() => {});   // 搶先體驗：進選單才下載，好了才能按
       const seen = await p.evaluate(id => { const e = document.getElementById(id); return !!e && !e.closest('[hidden]'); }, which);
       await p.locator('#' + which).click({ force: true });
       let entered = true; try { await p.waitForFunction(() => document.getElementById('panel').hidden && !document.getElementById('phoneCtl').hidden, null, { timeout: 180000 }); } catch (e) { entered = false; }
