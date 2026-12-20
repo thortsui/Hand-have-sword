@@ -339,6 +339,7 @@ export async function need(lv) {
   const c = await cacheOpen(), files = [];
   const seen = new Set();
   for (const key of Object.keys(MAN)) {
+    if (MAN[key].lazy) continue;   // 2026-12-20 lazy＝用到才下載（殭屍模式的模型：搶先體驗、進殭屍模式才抓），切畫質時不整批下載
     const f = pick(key, lv); if (seen.has(f.url)) continue; seen.add(f.url);
     if (c) { try { if (await c.match(f.url)) continue; } catch (e) {} }
     files.push(f);

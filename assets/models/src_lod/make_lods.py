@@ -839,6 +839,11 @@ def level_files(all_chars=False):
     hd = os.path.join(MODELS, "hand")
     if os.path.exists(os.path.join(hd, "hand_real.glb")) and os.path.exists(os.path.join(hd, "hand_anime.glb")):
         res.append(("hand/hand", "hand", {lv: os.path.join(hd, "hand_anime.glb" if lv in "lm" else "hand_real.glb") for lv in "lmhu"}))
+    # 2026-12-20 殭屍模式的新殭屍（src_monsters/rune_zombie_build.py 直接做四級，不經過這裡減面）：lazy＝切畫質時不整批下載，進殭屍模式才抓（fx3d/lod.js need() 跳過）
+    zd = os.path.join(MODELS, "zombie")
+    zr = {lv: os.path.join(zd, "rune_zombie" + SUF[lv] + ".glb") for lv in "lmhu"}
+    if all(os.path.exists(p) for p in zr.values()):
+        res.append(("zombie/rune_zombie", "lazy", zr))
     return res
 
 
@@ -856,8 +861,10 @@ def cmd_stats(args):
         for lv, p in row.items():
             b = open(p, "rb").read()
             ent[lv] = [os.path.relpath(p, MODELS).replace("\\", "/"), len(b), hashlib.sha1(b).hexdigest()[:10]]
-            tr[lv] = tri_count(glb_read(p)[0]); sz[lv] = len(b); tot[lv] = tot.get(lv, 0) + len(b)
-        for lv in "lmhu":
+            tr[lv] = tri_count(glb_read(p)[0]); sz[lv] = len(b)
+            if cat != "lazy": tot[lv] = tot.get(lv, 0) + len(b)
+        if cat == "lazy": ent["lazy"] = 1
+        for lv in ("lmhu" if cat != "lazy" else ""):
             for f in order[lv]:
                 if f in sz:
                     eff[lv] += sz[f]; break

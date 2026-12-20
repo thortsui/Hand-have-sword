@@ -1,0 +1,371 @@
+{
+ "id": "rune_zombie",
+ "note": "魔紋石污染的石化殭屍（殭屍模式，使用者 2026-12-20 選 B）：一般城市居民（便服襯衫、牛仔褲、球鞋），身體右半邊石化成灰色岩石（右臂整隻、右胸右肩、右臉、左大腿一塊、右小腿一塊），岩塊配件把右前臂和手撐成粗大的石拳，石塊縫裡細細的紫色符文光（配件 rune_crack_*，發光）。低／中＝動漫 C（平面著色頂點色），高／極高＝同一套更多面＋平滑著色（rune_zombie_build.py 依畫質覆寫）",
+ "height_m": 1.72,
+ "source": "proxy741",
+ "macro": {
+  "gender": 1.0,
+  "age": 0.45,
+  "muscle": 0.35,
+  "weight": 0.45,
+  "proportions": 0.5,
+  "height": 0.5,
+  "race": {
+   "asian": 0.5,
+   "caucasian": 0.3,
+   "african": 0.2
+  }
+ },
+ "targets": {
+  "head/head-fat-decr": 0.7,
+  "cheek/l-cheek-volume-decr": 0.8,
+  "cheek/r-cheek-volume-decr": 0.8
+ },
+ "ops": {
+  "torso": {
+   "s": [
+    1.05,
+    1.08,
+    1.0
+   ]
+  },
+  "upper": {
+   "thick": 1.12
+  },
+  "lower": {
+   "thick": 1.1
+  },
+  "thigh": {
+   "thick": 1.08
+  },
+  "calf": {
+   "thick": 1.08
+  }
+ },
+ "pose": {
+  "spine_03": {
+   "rot": [
+    14,
+    0,
+    3
+   ]
+  },
+  "neck_01": {
+   "rot": [
+    8,
+    0,
+    0
+   ]
+  },
+  "head": {
+   "rot": [
+    -6,
+    0,
+    -9
+   ]
+  },
+  "upperarm_l": {
+   "dir": [
+    0.3,
+    -1,
+    -0.25
+   ]
+  },
+  "lowerarm_l": {
+   "dir": [
+    0.15,
+    -1,
+    -0.05
+   ]
+  },
+  "hand_l": {
+   "dir": [
+    0.05,
+    -0.7,
+    -0.6
+   ]
+  },
+  "upperarm_r": {
+   "dir": [
+    -0.35,
+    -1,
+    -0.15
+   ]
+  },
+  "lowerarm_r": {
+   "dir": [
+    -0.2,
+    -1,
+    0.0
+   ]
+  },
+  "hand_r": {
+   "dir": [
+    -0.05,
+    -0.75,
+    -0.55
+   ]
+  },
+  "thigh_l": {
+   "dir": [
+    0.08,
+    -0.05,
+    -1
+   ]
+  },
+  "thigh_r": {
+   "dir": [
+    -0.08,
+    0.05,
+    -1
+   ]
+  },
+  "calf_l": {
+   "dir": [
+    0.04,
+    0.06,
+    -1
+   ]
+  },
+  "calf_r": {
+   "dir": [
+    -0.04,
+    0.08,
+    -1
+   ]
+  }
+ },
+ "tris": {
+  "head": 160,
+  "torso": 200,
+  "hip": 60,
+  "upper": 50,
+  "lower": 80,
+  "thigh": 80,
+  "calf": 70
+ },
+ "acc": "rune_zombie_acc.py",
+ "acc_tris": 420,
+ "zones": [
+  {
+   "name": "shirt",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.27,
+      0.32,
+      0.4
+     ]
+    ],
+    [
+     0.6,
+     [
+      0.36,
+      0.41,
+      0.5
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.45,
+      0.48,
+      0.55
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "pants",
+   "if": "part in ('hip','thigh_l','thigh_r','calf_l','calf_r') or (part == 'torso' and z < J('spine_01').z + 0.03)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.14,
+      0.17,
+      0.27
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.22,
+      0.26,
+      0.38
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "belt",
+   "if": "part in ('torso','hip') and abs(z - J('spine_01').z - 0.02) < 0.025",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.12,
+      0.08,
+      0.06
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.2,
+      0.14,
+      0.1
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "shoe",
+   "if": "part.startswith('calf') and z < 0.09",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.5,
+      0.48,
+      0.46
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.68,
+      0.66,
+      0.62
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "skin",
+   "if": "part == 'head' or (part == 'torso' and z > J('neck_01').z + 0.02) or (part.startswith('lower') and (J('hand_l') if x > 0 else J('hand_r')).y + 0.02 > y)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.4,
+      0.44,
+      0.37
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.55,
+      0.57,
+      0.48
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "tear",
+   "if": "part == 'torso' and x > 0 and math.sin(x*61.0) * math.sin(z*47.0 + 1.3) > 0.72",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.38,
+      0.41,
+      0.34
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.5,
+      0.52,
+      0.44
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "hair",
+   "if": "part == 'head' and z > J('head_top').z - 0.06 and y > J('face_front').y + 0.05",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.06,
+      0.05,
+      0.05
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.14,
+      0.12,
+      0.11
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "socket",
+   "if": "part == 'head' and (d('l-eye') < 0.022 or d('r-eye') < 0.022)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.05,
+      0.04,
+      0.05
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.1,
+      0.08,
+      0.1
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "rock",
+   "if": "(part in ('upper_r','lower_r')) or (part in ('torso','hip') and x < -0.015 + 0.045*math.sin(z*19.0 + y*11.0)) or (part == 'head' and x < -0.035 + 0.03*math.sin(z*40.0)) or (part == 'thigh_l' and 0.5 < z < 0.74 and y < 0.0 and x > 0.09) or (part == 'calf_r' and 0.22 < z < 0.42)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.3,
+      0.29,
+      0.32
+     ]
+    ],
+    [
+     0.5,
+     [
+      0.42,
+      0.41,
+      0.44
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.56,
+      0.54,
+      0.56
+     ]
+    ]
+   ],
+   "spread": 0.28,
+   "jitter": 0.12
+  }
+ ],
+ "special": {
+  "what": "身體右半邊石化、右前臂＋手被岩塊包成粗大的石拳（刻意不對稱）；雙臂往前伸（肩屈曲約 70°～80°）、駝背前傾 14°、頭歪向右",
+  "why": "使用者選的設計 B（docs/experiments/zombie_model/concept/B_runestone_petrified.png）：魔紋石魔力污染、一手石化變大；殭屍追人的招牌姿勢。身體本身仍左右鏡像（對稱），不對稱的部分全部在上色分區（rock）和配件（岩塊、裂縫）",
+  "rom_fix": "肩屈曲、肘、腕都在 ROM 內；右手被岩塊包住，手指看不到"
+ }
+}
