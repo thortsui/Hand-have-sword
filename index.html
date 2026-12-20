@@ -380,7 +380,7 @@ body.monster.ar #ver:not(.new){display:none}
 #eaBox{margin:22px 0 4px;font-size:12px;color:var(--ink2)}
 #eaBox>summary{cursor:pointer;color:rgba(190,175,145,.5);letter-spacing:.1em;padding:6px 0;list-style-position:inside}   /* 不用 opacity：UI 閘門（uiNotReady）把不透明度 < 0.9 當成還在淡入、會擋點擊 */
 #eaBox[open]>summary{color:var(--ink2)}
-.mode .eaTag{display:inline-block;margin-left:6px;padding:0 5px;font-size:11px;font-style:normal;font-weight:700;line-height:16px;vertical-align:2px;border-radius:2px;color:#1A140C;background:#C9A65A;letter-spacing:.05em}
+.mode .eaTag,.mwItem .eaTag{display:inline-block;margin-left:6px;padding:0 5px;font-size:11px;font-style:normal;font-weight:700;line-height:16px;vertical-align:2px;border-radius:2px;color:#1A140C;background:#C9A65A;letter-spacing:.05em}
 .mode.eaWait{color:rgba(190,175,145,.55)}   /* 同上，不用 opacity */
 .mode.eaFail small{color:#E08A6A}
 #skSet h2.setSec+h3{margin-top:6px}
@@ -11420,7 +11420,7 @@ $('sbBtn').onclick = () => prStart('sandbox');   // V0.3.22 練習版搬到其�
 // 命中：monBlast／monTouch／monSeg／monChain 在殭屍模式改走下面（space 座標 → 世界座標）：離開手那一層（vrDeep）用立體距離，還在手那一層用「畫面上重疊」（跟森林一樣）。
 //   範圍比森林大（半徑 ×1.6、至少 2.5 公尺）；範圍招式（vrArea）落點挑最近的殭屍，0.35 秒後在落點保底再炸一次（有些招式靠粒子傷害，殭屍不吃粒子）。
 // 血量：殭屍抓到車尾＝扣 1（MON.hp 上限 10），車尾那群一起被甩下車；分數＝炸飛數 × 10 ＋ 開了幾公尺；最高分存 localStorage runeZbBest。
-function zbLoad() { return ZB.modP || (ZB.modP = import('./fx3d/zombie.js?v=' + APP_VER).then(m => (ZB.mod = m)).catch(e => { ZB.modP = null; throw e; })); }
+function zbLoad() { return ZB.modP || (ZB.modP = import('./fx3d/zombie.js?v=' + APP_VER + (ZB.retry ? '&r=' + ZB.retry : '')).then(m => (ZB.mod = m)).catch(e => { ZB.modP = null; ZB.retry = (ZB.retry || 0) + 1; throw e; })); }   // 重試換網址：瀏覽器會記住下載失敗的模組，同一個網址再 import 一定又失敗
 async function zbStart() {
   if (camStarting) return;
   PRACTICE.kind = 'zombie'; SANDBOX.on = false; VR.arPass = false; if (GYRO.want) gyroStart();   // 陀螺儀要在點擊裡就開（iPhone）

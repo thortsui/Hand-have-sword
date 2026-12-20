@@ -39,7 +39,7 @@ async function run(kind) {
     await p.evaluate(() => document.getElementById('tCoop').click()); await p.waitForTimeout(1200);
     s = await probe(p); ok('模式選單：FPS 看不到', !s.vis, s);
     const btn = kind === 'phone' ? '#vrBtn' : '#camBtn';
-    await p.locator(btn).click({ force: true });
+    await p.evaluate(sel => document.querySelector(sel).click(), btn);   // V0.3.42 其他模式改滾輪，原本的按鈕藏在後面 → 用程式按
     try { await p.waitForFunction(() => document.getElementById('panel').hidden && !document.getElementById('phoneCtl').hidden, null, { timeout: 120000 }); } catch (e) { ok('進遊戲', false, await p.evaluate(() => document.getElementById('msg').textContent)); }
     try { await p.waitForFunction(() => { const w = document.getElementById('warmBox'); return !w || w.hidden; }, null, { timeout: 240000 }); } catch (e) { res.info.push('準備法術特效遮罩 240 秒內沒收起'); }   // 預熱遮罩收起才取樣、截圖（遮罩底下 FPS 被蓋住）
     await p.waitForTimeout(3000);
