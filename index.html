@@ -11420,11 +11420,14 @@ $('sbBtn').onclick = () => prStart('sandbox');   // V0.3.22 練習版搬到其�
 // 命中：monBlast／monTouch／monSeg／monChain 在殭屍模式改走下面（space 座標 → 世界座標）：離開手那一層（vrDeep）用立體距離，還在手那一層用「畫面上重疊」（跟森林一樣）。
 //   範圍比森林大（半徑 ×1.6、至少 2.5 公尺）；範圍招式（vrArea）落點挑最近的殭屍，0.35 秒後在落點保底再炸一次（有些招式靠粒子傷害，殭屍不吃粒子）。
 // 血量：殭屍抓到車尾＝扣 1（MON.hp 上限 10），車尾那群一起被甩下車；分數＝炸飛數 × 10 ＋ 開了幾公尺；最高分存 localStorage runeZbBest。
+// 2026-12-20 新殭屍「魔紋石污染的石化殭屍」：四級畫質各一個模型（fx3d/zombie.js loadZombieModel；lods.json 'zombie/rune_zombie'，lazy＝切畫質時不整批下載）
+function zbModel() { return ZB.modelP || (ZB.modelP = zbLoad().then(m => m.loadZombieModel(QUAL)).then(md => (ZB.model = md), e => { console.warn('殭屍模型載入失敗，改用方塊殭屍', e); ZB.modelP = null; return null; })); }
 function zbLoad() { return ZB.modP || (ZB.modP = import('./fx3d/zombie.js?v=' + APP_VER + (ZB.retry ? '&r=' + ZB.retry : '')).then(m => (ZB.mod = m)).catch(e => { ZB.modP = null; ZB.retry = (ZB.retry || 0) + 1; throw e; })); }   // 重試換網址：瀏覽器會記住下載失敗的模組，同一個網址再 import 一定又失敗
 async function zbStart() {
   if (camStarting) return;
   PRACTICE.kind = 'zombie'; SANDBOX.on = false; VR.arPass = false; if (GYRO.want) gyroStart();   // 陀螺儀要在點擊裡就開（iPhone）
   try { await zbLoad(); } catch (e) { msg('殭屍模式載入失敗：' + (e.message || e)); PRACTICE.kind = null; return; }
+  if (!ZB.model) { msg('殭屍模型下載中…'); await zbModel(); msg(''); }   // 2026-12-20 新殭屍模型：進殭屍模式才下載（這一級畫質那一個檔，存快取）；失敗就用舊的方塊殭屍
   ZB.want = true; try { await startCamMode(true, true, true); } finally { ZB.want = false; }
   prAfter();
 }
@@ -11469,7 +11472,8 @@ function zbHud(on) { monHudBuild(); const w = $('hudWave'); if (w && w.parentNod
 function zbBegin() {
   if (!ZB.mod || !VR.scene) return;
   const sc = VR.scene;
-  if (!ZB.W) ZB.W = ZB.mod.createZombieWorld(sc, { qlv: QLV, mobile: LOWFX }); else if (ZB.W.root.parent !== sc) sc.add(ZB.W.root);
+  if (ZB.W && ZB.model && !ZB.W.model) { ZB.W.dispose(); ZB.W = null; }   // 先前用方塊殭屍建的（模型那時還沒好）→ 換成新模型重建
+  if (!ZB.W) ZB.W = ZB.mod.createZombieWorld(sc, { qlv: QLV, mobile: LOWFX, model: ZB.model }); else if (ZB.W.root.parent !== sc) sc.add(ZB.W.root);
   const hide = VR.forest ? [VR.forest.root] : sc.children.filter(o => o !== ZB.W.root && o !== VR.cam && o !== VR.lamp && o !== BOOK.g);   // 舊森林（forest2 沒載到）沒有 root：整批藏
   ZB.save = { bg: sc.background, fog: sc.fog, lim: VR.lim, hide: hide.filter(o => o.visible) };
   for (const o of ZB.save.hide) o.visible = false;
@@ -11538,7 +11542,7 @@ function zbChain(from, n) { const Pw = zbW(from, ZB_P); let k = 0; for (const o 
 function zbPick() { if (!ZB.W || !VR.cam) return []; const c = VR.cam.position; return ZB.W.nearest(24, c.x, c.z).map(o => ({ hp: 1, w: { x: o.x, z: o.z }, wr: 0.9, type: 'zb' })); }   // 給 vrArea 挑落點的假怪物（wr 0.9 → 落點圈半徑 5.4 公尺，比森林大）
 function zbAim() { if (!ZB.W) return []; const c = VR.cam.position; return ZB.W.nearest(40, c.x, c.z).map(o => ({ hp: 1, l3: space.worldToLocal(new V3(o.x, 0.9, o.z)) })); }   // 丟出去的球稍微轉向前方的殭屍（跟森林轉向怪物一樣）
 function zbAreaLater(x, z, Rw) { ZB.pend.push({ t: 0.35, x, z, R: Math.max(4, Rw * 1.3) }); }
-window.__zb = { st: () => (ZB.W ? Object.assign(ZB.W.stats(), { on: ZB.on, kills: ZB.kills, hp: MON.hp, score: MON.score, over: MON.over }) : { on: ZB.on }), load: zbLoad, W: () => ZB.W };   // 測試用（tests/zombie-mode-test.js）
+window.__zb = { st: () => (ZB.W ? Object.assign(ZB.W.stats(), { on: ZB.on, kills: ZB.kills, hp: MON.hp, score: MON.score, over: MON.over, model: ZB.W.model }) : { on: ZB.on }), load: zbLoad, model: zbModel, W: () => ZB.W };   // 測試用（tests/zombie-mode-test.js）
 $('prMore').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; $('panel').hidden = false; $('panelBack').hidden = false; };   // 原本的測試場選單（所有模式）
 $('prBack').onclick = () => { PRACTICE.pick = false; $('prPick').hidden = true; titleShow(); };
 $('arTglBtn').onclick = async () => {   // 森林 ⇄ AR：鏡頭要重開（AR 用後鏡頭當背景），所以結束再用另一種方式開；怪物波數會重來

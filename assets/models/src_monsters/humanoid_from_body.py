@@ -101,8 +101,8 @@ exec(compile(_src, 'bmon.py', 'exec'), globals())
 
 HS = importlib.import_module("bl_ext.user_default.mpfb.services.humanservice").HumanService
 TS = importlib.import_module("bl_ext.user_default.mpfb.services.targetservice").TargetService
-MPFB_DATA = [os.path.join(os.environ.get("APPDATA", ""), "Blender Foundation", "Blender", "4.2", "extensions", ".user", "user_default", "mpfb", "data"),
-             os.path.join(os.environ.get("APPDATA", ""), "Blender Foundation", "Blender", "4.2", "extensions", "user_default", "mpfb", "data")]
+MPFB_DATA = [os.path.join(os.environ.get("APPDATA", ""), "Blender Foundation", "Blender", ver, "extensions", sub, "user_default", "mpfb", "data")
+             for ver in ("4.2", "4.3") for sub in (".user", "")]   # 2026-12-20：加 4.3（筆電 Blender 4.3.2＋MCP 直接跑；4.2 沒裝系統素材 targets）
 def mpfb_file(rel):
     """在 MPFB 素材資料夾（使用者版、系統版）找相對路徑 rel 的檔案；找不到回傳 None。"""
     for d in MPFB_DATA:
@@ -130,7 +130,13 @@ def side_free(p):
     return p[:-2] if p[-2:] in ('_l', '_r') else p
 
 # ================= 1. 建身體 =================
-bpy.ops.wm.read_homefile(use_empty=True)
+if globals().get('IN_SESSION'):   # 2026-12-20：在開著的 Blender（MCP）裡跑時不能 read_homefile（MCP 的 context 會壞掉、MPFB 讀不到 context.object）→ 改成清空場景
+    for _o in list(bpy.data.objects): bpy.data.objects.remove(_o, do_unlink=True)
+    for _c in (bpy.data.meshes, bpy.data.materials, bpy.data.armatures, bpy.data.actions, bpy.data.textures, bpy.data.node_groups):
+        for _d in list(_c):
+            if _d.users == 0: _c.remove(_d)
+else:
+    bpy.ops.wm.read_homefile(use_empty=True)
 macro = {"gender": 1.0, "age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions": 0.5, "height": 0.5, "cupsize": 0.5, "firmness": 0.5,
          "race": {"asian": 0.34, "caucasian": 0.33, "african": 0.33}}
 macro.update(CFG.get('macro', {}))
@@ -482,7 +488,7 @@ if ACC:
     hi_t = {}
     for o in ACC:
         e = o.evaluated_get(dg); m = e.to_mesh(); hi_t[o.name] = max(1, sum(len(p.vertices) - 2 for p in m.polygons)); e.to_mesh_clear()
-    tot = sum(hi_t.values()); budget = CFG.get('acc_tris', 600)
+    tot = max(1, sum(v for k, v in hi_t.items() if not bpy.data.objects[k].get('nodec'))); budget = CFG.get('acc_tris', 600)
     emi = {o.name for o in ACC if glows(o)}; rmp = {o.name: ramp_of(o) for o in ACC}
     for o in ACC:
         for md in list(o.modifiers):
@@ -490,7 +496,7 @@ if ACC:
             if md.type == 'DISPLACE': md.strength *= 0.6
         me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); old = o.data; o.data = me; bpy.data.meshes.remove(old)
         n = tri_count(o); want = max(8, budget * hi_t[o.name] / tot)
-        if n > want:
+        if n > want and not o.get('nodec'):   # nodec＝配件腳本指定不減面（例：rune_zombie 的符文裂縫細條，減了就斷掉；面數由配件腳本自己控制）
             d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = max(0.01, want / n)
             me2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); old = o.data; o.data = me2; bpy.data.meshes.remove(old)
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free()
