@@ -370,6 +370,8 @@ export function createBossWorld(scene, opt = {}) {
   }
   // 丟出去的球稍微轉向：亮著的法陣、飛過來的球
   function aimTargets() { const out = []; for (const c of circles) if (c.lit) out.push(c.P.clone()); for (const o of orbs) if (o.alive && !o.held) out.push(o.g.position.clone()); return out; }
+  // V0.3.48 尋敵的候選：亮著的法陣（el＝要的屬性）、飛過來的球（el null＝什麼屬性都能打）；at()：現在的位置，熄了／沒了 → null
+  function lockList() { updAnchors(); const out = []; for (const c of circles) if (c.lit) out.push({ el: c.el, at: () => (c.lit ? c.P : null) }); for (const o of orbs) if (o.alive && !o.held) out.push({ el: null, at: () => (o.alive && !o.held ? o.g.position : null) }); return out; }
   function interceptOrb(o, el) {   // 反應 (2)：玩家打掉來球
     const P = o.g.position.clone();
     if (o.combo) { S.rx.comboBreak++; label('破解', P.clone().add(_v.set(0, 1.2, 0)), '#ffe9a8', 1.8, 1.6); clearCombo(); for (const x of orbs) if (x.combo && x !== o) killOrb(x); }
@@ -506,5 +508,5 @@ export function createBossWorld(scene, opt = {}) {
     root.traverse(o => { if (o.geometry && o.geometry !== orbCore && o.geometry !== ringGeo && o.geometry !== rockGeo) o.geometry.dispose(); });
   }
   updAnchors();
-  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, platR: PLAT_R };
+  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, lockList, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, platR: PLAT_R };
 }

@@ -454,6 +454,9 @@ export function createZombieWorld(scene, opt = {}) {
   // 離 (x, z) 最近的 n 隻（追車中的）：[{ i, x, z, d }]（插入法只留前 n 名，上千隻也不用整群排序）
   function nearest(n, x, z) { const out = []; for (let i = 0; i < S.hi; i++) { if (st[i] !== 1) continue; const d = Math.hypot(X[i] - x, Z[i] - z); if (out.length >= n && d >= out[out.length - 1].d) continue;
     let k = out.length; if (k >= n) { out.pop(); k--; } while (k > 0 && out[k - 1].d > d) k--; out.splice(k, 0, { i, x: X[i], z: Z[i], d }); } return out; }
+  // V0.3.48 尋敵：test(x, y, z) 回傳距離（不合格 -1）→ 最近的一隻（身體中心）；at(i, out)：這一隻現在的位置，不在追車了 → null
+  function closest(test) { let b = null; for (let i = 0; i < S.hi; i++) { if (st[i] !== 1) continue; const y = Y[i] + 1.0 * SC[i], d = test(X[i], y, Z[i]); if (d >= 0 && (!b || d < b.d)) b = { i, x: X[i], y, z: Z[i], d }; } return b; }
+  function at(i, out) { return st[i] === 1 ? out.set(X[i], Y[i] + 1.0 * SC[i], Z[i]) : null; }
   function reset() { for (let i = 0; i < N; i++) if (st[i]) kill(i); S.t = 0; S.dist = 0; S.spawnAcc = 0; S.launched = 0; S.grabs = 0; S.filled = false; hurtCd = 0; for (let i = 0; i < SEG_N; i++) segs[i].position.z = SEG_L - i * SEG_L; draw(); }
   function stats() { let w = 0, f = 0, d = 0, zmin = 0, zmax = -999, xmin = 99, xmax = -99; for (let i = 0; i < S.hi; i++) { if (st[i] === 1) { w++; zmin = Math.min(zmin, Z[i]); zmax = Math.max(zmax, Z[i]); xmin = Math.min(xmin, X[i]); xmax = Math.max(xmax, X[i]); } else if (st[i] === 2) f++; else if (st[i] === 3) d++; }
     let objs = 0; root.traverse(() => objs++);
@@ -466,7 +469,7 @@ export function createZombieWorld(scene, opt = {}) {
   function crowd(n, cx, cz, spread = 2.5) { let k = 0; for (; k < n; k++) if (spawn(Math.max(-4, Math.min(4, cx + (R() * 2 - 1) * spread)), cz + (R() * 2 - 1) * spread, 2.5 + R()) < 0) break; draw(); return k; }
   // 障礙物（世界座標）：測試用（檢查殭屍有沒有穿進去）
   function obstacles() { const out = []; for (let k = 0; k < SEG_N; k++) for (const o of segObs[k]) out.push([o[0], o[1], o[2] + segs[k].position.z, o[3] + segs[k].position.z]); return out; }
-  return { root, tick, hit, any, ray, nearest, reset, stats, dispose, crowd, launch, obstacles, fog, background, bedY: BED_Y, tailZ: TAIL_Z, S, setSpeed: v => { S.V = v; },
+  return { root, tick, hit, any, ray, nearest, closest, at, reset, stats, dispose, crowd, launch, obstacles, fog, background, bedY: BED_Y, tailZ: TAIL_Z, S, setSpeed: v => { S.V = v; },
     model: MD ? { lv: MD.lv, tris: MD.tris, real: MD.real } : null,
     setTarget: n => { S.target = Math.max(0, Math.min(cap, n | 0)); }, setAdaptive: b => { S.adaptive = !!b; }, ground, _a: { st, X, Y, Z, SC, GAIN, AP } };   // _a：測試用（直接看陣列；2026-12-21 加 SC、GAIN、AP 給 tests/zombie-fixed-blast-test.js）
 }
