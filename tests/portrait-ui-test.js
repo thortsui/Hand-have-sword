@@ -71,6 +71,9 @@ const probe = (p, sa) => p.evaluate(sa => {
     if (!isSt && !bothCtl) continue;
     if (hit(R(a), R(b))) ((a === say || b === say || say && (say.contains(a) || say.contains(b))) ? out.dlg : out.over).push(name(a) + '×' + name(b));
   }
+  // 2026-12-21：Boss 血條（#bossBar，上面寫「魔紋石巨人」）跟 HUD 文字（#phoneHud＝「左手／右手：未偵測」那行、#monHud 等）不能重疊——以前只量按鈕／搖桿，量不到這種
+  const bb = document.getElementById('bossBar'); out.boss = vis(bb) ? R(bb) : null; out.hudOver = [];
+  if (out.boss) for (const id of ['phoneHud', 'monHud', 'skMini', 'tut', 'newbie', 'stTimer', 'monBanner']) { const e = document.getElementById(id); if (vis(e) && hit(out.boss, R(e))) out.hudOver.push('bossBar×' + id + JSON.stringify({ boss: out.boss, [id]: R(e) })); }
   for (const x of ctl) { const r = R(x); if (r.l < sa.left - 0.5 || r.t < sa.top - 0.5 || r.r > innerWidth - sa.right + 0.5 || r.b > innerHeight - sa.bottom + 0.5) out.off.push(name(x) + JSON.stringify(r));
     const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, e = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, cx)), Math.min(innerHeight - 1, Math.max(0, cy)));
     if (e && e !== x && !x.contains(e) && !e.contains(x) && getComputedStyle(x).pointerEvents !== 'none') (sayOn && say.contains(e) ? out.dlg : out.blocked).push(name(x) + '←' + name(e)); }
@@ -88,6 +91,7 @@ async function runA(b) {
       res.info.push(`${tag} 搖桿=${JSON.stringify(s.stick)} 元素=${s.items.map(x => `${x.n}[${x.l},${x.t},${x.r},${x.b}]`).join(' ')}`);
       ok(`${tag}：搖桿看得到`, !!s.stick);
       ok(`${tag}：不重疊`, s.over.length === 0, s.over);
+      if (s.boss) ok(`${tag}：Boss 血條不蓋住 HUD 文字（左手／右手那行等）`, s.hudOver.length === 0, s.hudOver);
       ok(`${tag}：都在畫面內（扣 safe-area）`, s.off.length === 0, s.off);
       ok(`${tag}：按得到（中心點打到自己）`, s.blocked.length === 0, s.blocked);
       await o.p.screenshot({ path: path.join(SHOT, `${TAG}-${m}-${w}x${h}.png`) });
