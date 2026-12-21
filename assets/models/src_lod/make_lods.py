@@ -841,9 +841,10 @@ def level_files(all_chars=False):
         res.append(("hand/hand", "hand", {lv: os.path.join(hd, "hand_anime.glb" if lv in "lm" else "hand_real.glb") for lv in "lmhu"}))
     # 2026-12-20 殭屍模式的新殭屍（src_monsters/rune_zombie_build.py 直接做四級，不經過這裡減面）：lazy＝切畫質時不整批下載，進殭屍模式才抓（fx3d/lod.js need() 跳過）
     zd = os.path.join(MODELS, "zombie")
-    zr = {lv: os.path.join(zd, "rune_zombie" + SUF[lv] + ".glb") for lv in "lmhu"}
-    if all(os.path.exists(p) for p in zr.values()):
-        res.append(("zombie/rune_zombie", "lazy", zr))
+    for zk in ("rune_zombie", "zombie_office", "zombie_guard"):   # 2026-12-21 三種混合：腐爛上班族、盔甲亡靈衛兵（同一支 build，KIND＝檔名）
+        zr = {lv: os.path.join(zd, zk + SUF[lv] + ".glb") for lv in "lmhu"}
+        if all(os.path.exists(p) for p in zr.values()):
+            res.append(("zombie/" + zk, "lazy", zr))
     # 2026-12-20 Boss 模式「魔紋石巨人」（src_monsters/export_rune_golem.py 直接產生四級，不經過這裡減面）：lazy＝選畫質時不預先下載（只有進 Boss 模式才抓）
     if all(os.path.exists(os.path.join(MODELS, f)) for f in ("rune_golem_l.glb", "rune_golem_m.glb", "rune_golem.glb", "rune_golem_u.glb")):
         res.append(("rune_golem", "lazy", {"l": os.path.join(MODELS, "rune_golem_l.glb"), "m": os.path.join(MODELS, "rune_golem_m.glb"), "h": os.path.join(MODELS, "rune_golem.glb"), "u": os.path.join(MODELS, "rune_golem_u.glb")}))

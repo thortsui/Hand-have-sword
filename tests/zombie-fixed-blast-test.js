@@ -85,11 +85,11 @@ srv.listen(0, async () => {
   const s4 = await D(`(() => { ZB.W.reset(); ZB.W.setTarget(1e9); vrTick(1 / 30); __sim.monTick(1 / 30); const a = ZB.W._a, gz = ZB.W.tailZ - 0.25, far = []; for (let i = 0; i < a.st.length; i++) if (a.st[i] === 1 && gz - a.Z[i] > 30) far.push([i, a.Z[i], a.AP[i]]);
     for (let k = 0; k < 30; k++) { vrTick(1 / 30); __sim.monTick(1 / 30); } let n = 0, errs = [], apErr = 0, apN = 0; const md = !!ZB.W.model;
     for (const [i, z0] of far) if (a.st[i] === 1) { n++; errs.push(Math.abs((a.Z[i] - z0) - a.GAIN[i]) / a.GAIN[i]); } errs.sort((x, y) => x - y); const err = errs[errs.length >> 1] || 9;
-    // 步頻：遠處（f＝1）每格 AP 增加 (S.V＋GAIN)×WALK_K×dt
-    const ap0 = far.map(([i]) => a.AP[i]); vrTick(1 / 30); __sim.monTick(1 / 30); far.forEach(([i], k) => { if (a.st[i] !== 1 || !md) return; const dAP = a.AP[i] - ap0[k], want = (2.25 + a.GAIN[i]) * 0.33 / 30; apN++; apErr = Math.max(apErr, Math.abs(dAP - want) / want); });
+    // 步頻：遠處（f＝1）每格 AP 增加 (S.V＋GAIN)×WK×dt
+    const ap0 = far.map(([i]) => a.AP[i]); vrTick(1 / 30); __sim.monTick(1 / 30); far.forEach(([i], k) => { if (a.st[i] !== 1 || !md) return; const dAP = a.AP[i] - ap0[k], want = (2.25 + a.GAIN[i]) * a.WK[i] / 30; apN++; apErr = Math.max(apErr, Math.abs(dAP - want) / want); });
     return { n, err: +err.toFixed(3), md, apN, apErr: +apErr.toFixed(3) }; })()`);
   ok('S4 遠處殭屍 1 秒靠近 ≈ 自己的追趕速度（中位數誤差 < 10%；個別會被推擠）', s4.n > 20 && s4.err < 0.1, s4);
-  ok('S5 走路步頻＝地面速度×0.33（不滑步；有新模型才量）', !s4.md || (s4.apN > 20 && s4.apErr < 0.02), s4);
+  ok('S5 走路步頻＝地面速度×這一隻的步幅係數 WK（2026-12-21 起＝0.33×種類×隨機 ±15%；誤差標準不變 2%；有新模型才量）', !s4.md || (s4.apN > 20 && s4.apErr < 0.02), s4);
   const s6 = await D(`(() => { ZB.W.reset(); ZB.W.setTarget(1e9); MON.hp = MON.maxHp; MON.over = false; let t = 0, first = -1; const h0 = MON.hp; for (; t < 120 && !MON.over; t += 1 / 30) { vrTick(1 / 30); __sim.monTick(1 / 30); if (first < 0 && MON.hp < h0) first = t; } return { firstGrab: +first.toFixed(1), overAt: MON.over ? +t.toFixed(1) : null, grabs: ZB.W.S.grabs, dist: +ZB.W.S.dist.toFixed(1) }; })()`);
   ok('S6 站著不動：還是會被追上扣血（記錄第一次被抓、倒下的秒數）', s6.firstGrab > 0, s6);
   // S7 遠處人少就多補（2026-12-21 使用者選）：站著不出手 60 秒，每 10 秒看車尾後 3～53 公尺每 5 公尺一格都有殭屍；「在追的」從不超過目標

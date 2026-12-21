@@ -35,6 +35,7 @@ NAMES = {
     '01-hero': '主角', '02-heroine': '女主角', '03-fiancee': '未婚妻', '04-baker': '麵包師',
     '05-flower-girl': '花店女孩', '06-crafter': '工匠', '13-guard': '守衛',
     'street': '商店街',
+    'rune_zombie': '殭屍模式：石化殭屍', 'zombie_office': '殭屍模式：腐爛上班族', 'zombie_guard': '殭屍模式：盔甲亡靈衛兵',
 }
 # 檔名結尾 → 顯示名稱、排序（同一個模型的各版本照這個順序排）
 SUFFIX = [
@@ -98,8 +99,8 @@ def build():
     files = tracked(['assets/models/*.glb', 'old/*/assets/models/*.glb'])
     models = {}
     for rel in files:
-        # 只要遊戲模型：assets/models/ 第一層、chars/、street/，以及 old/<版本>/ 的同樣位置；bench 等實驗資料夾不列
-        m = re.match(r'^(?:old/(V[\d.]+)/)?assets/models/(?:(chars|street)/)?([^/]+)\.glb$', rel)
+        # 只要遊戲模型：assets/models/ 第一層、chars/、street/、zombie/，以及 old/<版本>/ 的同樣位置；bench 等實驗資料夾不列
+        m = re.match(r'^(?:old/(V[\d.]+)/)?assets/models/(?:(chars|street|zombie)/)?([^/]+)\.glb$', rel)
         if not m:
             continue
         oldver, sub, name = m.groups()

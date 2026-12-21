@@ -188,14 +188,31 @@ function truckGeo() {
 //   低／中＝動漫 C（toon、平面著色）；高／極高＝寫實（MeshStandardMaterial、平滑法線，法線跟著零件旋轉）。
 //   符文裂縫：自發光＝頂點色 ×1.6（細條本身就是光，不加光暈，使用者「不要糊光」）。
 const ZB_KEY = 'zombie/rune_zombie', PARTS = ['pelvis', 'body', 'head', 'arm_l', 'arm_r', 'fore_l', 'fore_r', 'leg_l', 'leg_r', 'shin_l', 'shin_r'];
+// 2026-12-21 使用者：「殭屍一共需要有 3 種不同的參雜」「動畫也要有不同種且速度不同步（利用隨機值）」→ 三種外觀混在一起，能力完全一樣（血量、追趕速度、命中、爆炸都不看種類）
+//   key＝lods.json 的鍵；w＝出現比例（隨機分配；有一種下載失敗就由載好的種類照比例分）；walk／atk／fly＝這一種的動作快慢倍率（只影響動畫，不影響移動）：
+//   上班族拖著右腿、步子碎；石化殭屍＝原本的動作；盔甲衛兵沉重跨步、一下重擊。再乘上每一隻自己的隨機倍率 ASP（0.85～1.15）＋隨機起始相位 → 看不出整齊劃一
+const KINDS = [
+  { id: 'office', key: 'zombie/zombie_office', w: 0.50, walk: 1.10, atk: 1.10, fly: 1.12, rough: 0.9 },
+  { id: 'rune', key: ZB_KEY, w: 0.32, walk: 1, atk: 1, fly: 1, rough: 0.88 },
+  { id: 'guard', key: 'zombie/zombie_guard', w: 0.18, walk: 0.84, atk: 0.82, fly: 0.75, rough: 0.62 }];
+const ASP_R = 0.15;   // 每隻動畫快慢的隨機範圍 ±15%（再大腳會明顯滑步）
+const OPT_PARTS = ['cape_u', 'cape_l', 'tabard'];   // 有些種類多的會動零件（盔甲衛兵的披風上下兩截、戰裙）
 const _models = new Map();
-export function loadZombieModel(lv = 'low') {
-  if (!_models.has(lv)) _models.set(lv, (async () => {
+/** 三種一起載：回傳 { lv, real, rows, tris（最多面的那種）, kinds: [模型…], missing: [沒載到的種類 id] }；全部失敗才丟錯誤（index.html 會改用方塊殭屍） */
+export async function loadZombieModels(lv = 'low') {
+  const res = await Promise.allSettled(KINDS.map(k => loadZombieModel(lv, k.id))), kinds = res.filter(r => r.status === 'fulfilled').map(r => r.value), missing = KINDS.filter((k, i) => res[i].status !== 'fulfilled').map(k => k.id);
+  if (!kinds.length) throw res[0].reason;
+  if (missing.length) console.warn('殭屍模型少了', missing.join('、'), '→ 用載好的種類頂替');
+  return { lv, real: kinds[0].real, rows: Math.min(...kinds.map(k => k.rows)), tris: Math.max(...kinds.map(k => k.tris)), kinds, missing };
+}
+export function loadZombieModel(lv = 'low', id = 'rune') {
+  const K = KINDS.find(k => k.id === id), mk = lv + '/' + id;
+  if (!_models.has(mk)) _models.set(mk, (async () => {
     const [{ GLTFLoader }, L] = await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'), import('./lod.js' + new URL(import.meta.url).search)]);
-    const buf = await L.getGlb(ZB_KEY, lv), g = await new GLTFLoader().parseAsync(buf, new URL('../assets/models/', import.meta.url).href);
-    return buildZombieModel(g, lv);
-  })().catch(e => { _models.delete(lv); throw e; }));
-  return _models.get(lv);
+    const buf = await L.getGlb(K.key, lv), g = await new GLTFLoader().parseAsync(buf, new URL('../assets/models/', import.meta.url).href);
+    return Object.assign(buildZombieModel(g, lv), { K });
+  })().catch(e => { _models.delete(mk); throw e; }));
+  return _models.get(mk);
 }
 function buildZombieModel(g, lv) {
   const sc = g.scene; let root = null; sc.traverse(o => { if (!root && o.userData && o.userData.clips) root = o; });
@@ -203,6 +220,7 @@ function buildZombieModel(g, lv) {
   const clips = JSON.parse(root.userData.clips || '{"walk":[0,24,true],"attack":[25,45,false],"flail":[46,58,true]}'), fps = root.userData.fps || 24;
   const nodes = PARTS.map(n => root.getObjectByName(n));
   if (nodes.some(n => !n)) throw new Error('殭屍模型缺零件節點');
+  for (const n of OPT_PARTS) { const o = root.getObjectByName(n); if (o) nodes.push(o); }
   sc.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert(), rel = o => new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld);
   const restInv = nodes.map(n => rel(n).invert());
@@ -224,18 +242,24 @@ function buildZombieModel(g, lv) {
     }
     tris += pa.count / 3; if (geo !== o.geometry) geo.dispose();
   });
+  // 髖關節填充（2026-12-21）：大腿和骨盆是兩個開口的零件，腿往前後擺時中間會裂開一條縫看到背景 → 左右各塞一顆大腿顏色的低面數橢球（跟著骨盆，平常藏在褲子裡）。每隻多 40 面
+  for (const side of ['leg_l', 'leg_r']) { const pi = PARTS.indexOf(side), J = new THREE.Vector3().setFromMatrixPosition(rel(nodes[pi])), lo = [9, 9], hi = [-9, -9], c = [0, 0, 0]; let n = 0;
+    for (let i = 0; i < Pt.length; i++) if (Pt[i] === pi && !Gl[i] && Math.abs(P[i * 3 + 1] - J.y) < 0.09) { n++; for (let k = 0; k < 2; k++) { const q = P[i * 3 + k * 2]; lo[k] = Math.min(lo[k], q); hi[k] = Math.max(hi[k], q); } for (let k = 0; k < 3; k++) c[k] += Cl[i * 3 + k]; }
+    if (!n) continue; const g0 = new THREE.IcosahedronGeometry(1, 0), a = g0.attributes.position, rx = (hi[0] - lo[0]) * 0.46, rz = (hi[1] - lo[1]) * 0.46;
+    for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); P.push((lo[0] + hi[0]) / 2 + x * rx, J.y - 0.015 + y * 0.12, (lo[1] + hi[1]) / 2 + z * rz); nm.set(x / rx, y / 0.12, z / rz).normalize(); Nm.push(nm.x, nm.y, nm.z); Cl.push(c[0] / n, c[1] / n, c[2] / n); Pt.push(0); Gl.push(0); }
+    tris += a.count / 3; g0.dispose(); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(Nm, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); geo.setAttribute('zpart', new THREE.Float32BufferAttribute(Pt, 1)); geo.setAttribute('zglow', new THREE.Float32BufferAttribute(Gl, 1));
   geo.computeBoundingSphere();
   // 烘焙動畫貼圖：每一格 × 每個零件，存「動畫中的矩陣 × 靜止矩陣的反矩陣」的前三列（3 個 RGBA）
-  const last = Math.max(...Object.values(clips).map(c => c[1])), rows = last + 1, W = PARTS.length * 3, data = new Float32Array(W * rows * 4);
-  const anim = g.animations[0], mixer = anim ? new THREE.AnimationMixer(sc) : null;
-  if (mixer) mixer.clipAction(anim).play();
+  const last = Math.max(...Object.values(clips).map(c => c[1])), rows = last + 1, W = nodes.length * 3, data = new Float32Array(W * rows * 4);
+  const mixer = g.animations.length ? new THREE.AnimationMixer(sc) : null;
+  if (mixer) for (const c of g.animations) mixer.clipAction(c).play();   // 2026-12-21 修：Blender 匯出時每個零件各一段動畫（11～14 段），以前只播第一段 → 線上版的石化殭屍只有一個零件在動（腿不會走）
   const D = new THREE.Matrix4();
   for (let f = 0; f < rows; f++) {
     if (mixer) { mixer.setTime(f / fps); sc.updateMatrixWorld(true); }
-    for (let p = 0; p < PARTS.length; p++) {
+    for (let p = 0; p < nodes.length; p++) {
       D.multiplyMatrices(rel(nodes[p]), restInv[p]); const e = D.elements;   // 欄優先：列 r＝e[r], e[4+r], e[8+r], e[12+r]
       for (let r = 0; r < 3; r++) data.set([e[r], e[4 + r], e[8 + r], e[12 + r]], ((f * W) + p * 3 + r) * 4);
     }
@@ -246,7 +270,7 @@ function buildZombieModel(g, lv) {
   return { geo, tex, clips, fps, rows, tris, real, lv };
 }
 function vatMat(model) {
-  const m = model.real ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }) : toonMat();
+  const m = model.real ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: model.K ? model.K.rough : 0.88, metalness: 0 }) : toonMat();
   m.onBeforeCompile = sh => {
     sh.uniforms.zVat = { value: model.tex };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -287,18 +311,22 @@ export function createZombieWorld(scene, opt = {}) {
   const tg = truckGeo(), truck = new THREE.Mesh(tg.body, mat), wheels = new THREE.Mesh(tg.wheels, mat); truck.name = 'zbTruck'; root.add(truck);
   wheels.position.y = 0.42; root.add(wheels);
   // 殭屍：一個 InstancedMesh（身體＋雙腿，擺腿在著色器）；格數＝上限 ×1.4（追車的最多 cap 隻，另外留給被炸飛／倒地還沒消失的，炸掉一群可以馬上補）＋一個影子 InstancedMesh＝整群只要 2 次繪製
-  //   實例編號＝殭屍編號（不壓縮）：顏色只在出生時寫一次；死掉的那格寫成縮放 0（不畫出來）；count＝最高的使用中編號＋1
+  //   （2026-12-20 版：實例編號＝殭屍編號、死掉的寫縮放 0；2026-12-21 改成每格往前排，見下面）
   //   opt.model（loadZombieModel 載好的新殭屍）有給 → 用它＋烘焙動畫貼圖；沒給（下載失敗、測試）→ 舊的程式方塊殭屍（擺腿在著色器）
-  const MD = opt.model || null, N = Math.ceil(cap * 2), zmat = MD ? vatMat(MD) : zombieMat(), zgeo = MD ? MD.geo.clone() : zombieGeo(), ZSW = new Float32Array(N), zsw = new THREE.InstancedBufferAttribute(ZSW, 1);
-  zsw.setUsage(THREE.DynamicDrawUsage); zgeo.setAttribute(MD ? 'zf' : 'zsw', zsw);
-  const CL = MD ? MD.clips : null, AP = new Float32Array(N), AK = new Uint8Array(N);   // 動畫相位（0～1）、目前動作 0 走 1 攻擊 2 亂揮
+  //   2026-12-21 三種混合：每種一個 InstancedMesh（名字都叫 zbHorde，userData.kind＝種類）＋共用一個影子＝4 次繪製（只載到一種＝2 次）。
+  //     編號 i 仍是全群唯一（st、X、Y、Z… 都照舊）；每一格 draw() 把活著的依種類往前排進各自的 InstancedMesh（第幾個＝slot），
+  //     count 剛好＝這種活著的數量，沒有空格白跑頂點；矩陣只上傳用到的那一段（addUpdateRange）。顏色只在 slot 換人時重寫。
+  const MS_ = !opt.model ? null : opt.model.kinds || [opt.model], MD = !!MS_, N = Math.ceil(cap * 2);
   const mkIM = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; };
-  const imZ = mkIM(zgeo, zmat); imZ.name = 'zbHorde';
+  const KM = (MS_ || [null]).map((md, k) => { const g = md ? md.geo.clone() : zombieGeo(), m = md ? vatMat(md) : zombieMat(), F = new Float32Array(N), fa = new THREE.InstancedBufferAttribute(F, 1);
+    fa.setUsage(THREE.DynamicDrawUsage); g.setAttribute(md ? 'zf' : 'zsw', fa); const im = mkIM(g, m); im.name = 'zbHorde'; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3);
+    const K = (md && md.K) || { id: md ? 'rune' : 'box', w: 1, walk: 1, atk: 1, fly: 1 }; im.userData.kind = K.id;
+    return { md, K, g, m, im, F, fa, M: im.instanceMatrix.array, C: im.instanceColor.array, OWN: new Int32Array(N).fill(-1), n: 0, dirty: false, cl: md ? [md.clips.walk, md.clips.attack, md.clips.flail] : null }; });
+  const wSum = KM.reduce((a, m) => a + m.K.w, 0), pickKind = () => { let r = Math.random() * wSum; for (let k = 0; k < KM.length - 1; k++) if ((r -= KM[k].K.w) < 0) return k; return KM.length - 1; };
+  const KD = new Uint8Array(N), AP = new Float32Array(N), AK = new Uint8Array(N), ASP = new Float32Array(N).fill(1), WK = new Float32Array(N), TI = new Uint8Array(N), GEN = new Uint32Array(N);   // 種類（KM 的第幾個）、動畫相位（0～1）、目前動作 0 走 1 攻擊 2 亂揮、動畫快慢倍率、走路每公尺幾個循環、色調、第幾次出生
   const shMat = new THREE.MeshBasicMaterial({ color: 0x1a1218, transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const imS = mkIM(new THREE.CircleGeometry(0.34, 10).rotateX(-Math.PI / 2), shMat); imS.renderOrder = 1; imS.name = 'zbShadow';
   const tints = [[1, 1, 1], [1, 0.82, 0.78], [0.8, 0.9, 1.05], [0.92, 1.02, 0.86], [0.9, 0.8, 0.95], [1.05, 0.95, 0.8], [0.75, 0.78, 0.8]].map(t => new THREE.Color(t[0], t[1], t[2]));
-  { const c0 = new THREE.Color(1, 1, 1); for (let i = 0; i < N; i++) imZ.setColorAt(i, c0); }
-  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) { imZ.setMatrixAt(i, ZERO); imS.setMatrixAt(i, ZERO); }
   // 每隻殭屍的狀態（陣列，不新建物件）：st 0 空、1 追、2 飛、3 倒地；LX＝自己的「車道」x（遠的時候沿著它走，近了才往車子靠）
   const st = new Uint8Array(N), X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), VX = new Float32Array(N), VY = new Float32Array(N), VZ = new Float32Array(N),
     YAW = new Float32Array(N), RX = new Float32Array(N), RZ = new Float32Array(N), WX = new Float32Array(N), WZ = new Float32Array(N), T = new Float32Array(N), PH = new Float32Array(N), GAIN = new Float32Array(N), SC = new Float32Array(N), LX = new Float32Array(N);
@@ -309,15 +337,14 @@ export function createZombieWorld(scene, opt = {}) {
   function spawn(x, z, gain) {
     const i = S.free.pop(); if (i === undefined) return -1;
     x = Math.max(-X_MAX, Math.min(X_MAX, x));
-    AK[i] = 0; AP[i] = R();
+    const kd = pickKind(), KK = KM[kd].K; KD[i] = kd; ASP[i] = 1 + (R() * 2 - 1) * ASP_R; WK[i] = WALK_K * KK.walk * ASP[i]; AK[i] = 0; AP[i] = R();   // 種類、動畫快慢、起始相位都隨機（移動速度 gain 不看種類）
     st[i] = 1; X[i] = x; LX[i] = x; Y[i] = ground(x); Z[i] = z; VX[i] = VY[i] = VZ[i] = 0; YAW[i] = 0; RX[i] = RZ[i] = 0; T[i] = 0; PH[i] = R() * 6.28; GAIN[i] = gain; SC[i] = 0.9 + R() * 0.18;
-    imZ.setColorAt(i, tints[Math.floor(R() * tints.length)]); imZ.instanceColor.needsUpdate = true;
+    TI[i] = Math.floor(R() * tints.length); GEN[i]++;
     S.alive++; if (i >= S.hi) S.hi = i + 1; return i;
   }
-  // 空格清單由大到小排（pop 拿到最小的編號）：新殭屍一律補最前面的空格 → 使用中的編號集中在前面，InstancedMesh 的 count（＝最高編號＋1）不會被零星的高編號撐大
-  //   （count 以內的空格縮放 0 不顯示，但頂點著色器還是要跑；極高 1100 隻、一隻 1.2 萬面時差很多）
+  // 空格清單由大到小排（pop 拿到最小的編號）：新殭屍一律補最前面的空格 → 使用中的編號集中在前面，每格要掃的範圍（S.hi）不會被零星的高編號撐大
   function freePush(i) { const F = S.free; let lo = 0, hi = F.length; while (lo < hi) { const m = (lo + hi) >> 1; if (F[m] > i) lo = m + 1; else hi = m; } F.splice(lo, 0, i); }
-  function kill(i) { if (!st[i]) return; st[i] = 0; freePush(i); S.alive--; imZ.setMatrixAt(i, ZERO); imS.setMatrixAt(i, ZERO); }
+  function kill(i) { if (!st[i]) return; st[i] = 0; freePush(i); S.alive--; }
   // 炸飛：從 (cx, cz) 往外（沒給中心＝往遠離車子的方向）＋往上；power 0～1.5
   function launch(i, cx, cz, power = 1) {
     if (st[i] !== 1) return false;
@@ -396,12 +423,12 @@ export function createZombieWorld(scene, opt = {}) {
         const dist = grabZ - Z[i], g = GAIN[i], f = dist > NEAR_Z ? 1 : NEAR_MIN + (1 - NEAR_MIN) * dist / NEAR_Z, w = Math.max(0, Math.min(1, 1 - (dist - 1.5) / 8));   /* 車尾後 9.5 公尺內才往車尾中間靠：人行道上也一直有殭屍 */
         const want = LX[i] + (tx - LX[i]) * w * w, dx = want - X[i], vx = Math.max(-1, Math.min(1, dx)) * g * 0.6;
         X[i] += vx * dt; Z[i] += g * f * dt; YAW[i] = Math.atan2(vx * 0.6, g * f); const gv = S.V + g * f; PH[i] += gv * dt * 2.2;
-        if (MD) { const atk = dist < ATK_D && Math.abs(X[i] - tx) < 2.2; if (atk !== (AK[i] === 1)) { AK[i] = atk ? 1 : 0; AP[i] = atk ? 0 : AP[i]; }   // 快抓到車尾：撲上去抓（攻擊動作循環）
-          AP[i] += atk ? dt * ATK_HZ : dt * gv * WALK_K; }
+        if (MD) { const atk = dist < ATK_D && Math.abs(X[i] - tx) < 2.2; if (atk !== (AK[i] === 1)) { AK[i] = atk ? 1 : 0; AP[i] = atk ? R() * 0.15 : R(); }   // 快抓到車尾：撲上去抓（攻擊動作循環）
+          AP[i] += atk ? dt * ATK_HZ * KM[KD[i]].K.atk * ASP[i] : dt * gv * WK[i]; }
         collide(i, dt); Y[i] = ground(X[i]);
         if (Z[i] >= grabZ) { if (Math.abs(X[i] - tx) < 1.6) { grab++; knockOff(i); } else Z[i] = grabZ; }   // 旁邊的（人行道上）被車尾擋住：只能卡在車後，靠過來才抓得到
       } else if (s0 === 2) {   // 飛
-        if (MD) { if (AK[i] !== 2) { AK[i] = 2; AP[i] = R(); } AP[i] += dt * 2.2; }   // 飛：拋物線＋翻滾；車子座標裡地面往 -z 流，空中的不受地面影響（保留原本的地面速度＝跟車子的相對速度不變）
+        if (MD) { if (AK[i] !== 2) { AK[i] = 2; AP[i] = R(); } AP[i] += dt * 2.2 * KM[KD[i]].K.fly * ASP[i]; }   // 飛：拋物線＋翻滾；車子座標裡地面往 -z 流，空中的不受地面影響（保留原本的地面速度＝跟車子的相對速度不變）
         VY[i] -= G * dt; X[i] += VX[i] * dt; Y[i] += VY[i] * dt; Z[i] += VZ[i] * dt; RX[i] += WX[i] * dt; RZ[i] += WZ[i] * dt; PH[i] += dt * 14;
         if (Math.abs(X[i]) > BLD_X - 0.4) { X[i] = Math.sign(X[i]) * (BLD_X - 0.4); VX[i] *= -0.4; }   // 撞到建築彈回來
         const gy = ground(X[i]); if (Y[i] <= gy && VY[i] < 0) { if (MD) { AK[i] = 0; AP[i] = 0; } st[i] = 3; T[i] = 0; Y[i] = gy; RX[i] = -Math.PI / 2; RZ[i] = (R() - 0.5) * 0.6; }   // 落地：仰躺（臉朝上、頭朝遠方、雙手朝天）
@@ -419,30 +446,32 @@ export function createZombieWorld(scene, opt = {}) {
     if (S.prof) { const tC = performance.now(); S.prof.sep += tB - tA; S.prof.draw += tC - tB; S.prof.n++; }
   }
   // 直接寫進實例矩陣陣列（不經過 Euler／四元數／Matrix4 物件；上千隻時這段是每格最花時間的）：旋轉 YXZ（跟 THREE.Euler 'YXZ' 同一個公式）×縮放＋位移
-  const MZ = imZ.instanceMatrix.array, MS = imS.instanceMatrix.array;
+  const MS = imS.instanceMatrix.array, upM = (im, n) => { const a = im.instanceMatrix; im.count = n; a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * 16); a.needsUpdate = true; } };
   function draw() {
-    let hi = 0, nw = 0, nf0 = 0, nf1 = 0;
+    let hi = 0, nw = 0, nf0 = 0, nf1 = 0, ns = 0; for (const m of KM) m.n = 0;
     for (let i = 0; i < S.hi; i++) {
       const s0 = st[i]; if (!s0) continue; hi = i + 1; const walk = s0 === 1;
       if (walk) { nw++; const fd = TAIL_Z - 0.25 - Z[i] - FAR_D0; if (fd >= 0 && fd < 5) nf0++; else if (fd >= 5 && fd < 10) nf1++; if (X[i] > X_MAX) X[i] = X_MAX; else if (X[i] < -X_MAX) X[i] = -X_MAX; Y[i] = ground(X[i]); }   // 推擠可能把牠推進牆、推上／推下人行道：夾回牆前、腳底重新貼地
       const sc = SC[i], ph = PH[i], sp = Math.sin(ph), sh = walk ? Math.sin(ph * 0.5) : 0;
       const ax = walk ? (MD ? 0 : 0.1) : RX[i], ay = walk ? YAW[i] + (MD ? 0 : sh * 0.12) : YAW[i], az = walk ? (MD ? 0 : sh * 0.09) : RZ[i];   // 新模型：前傾、搖晃都在動畫裡
-      const a = Math.cos(ax), b = Math.sin(ax), c = Math.cos(ay), d = Math.sin(ay), e = Math.cos(az), f = Math.sin(az), ce = c * e, cf = c * f, de = d * e, df = d * f, o = i * 16;
+      const a = Math.cos(ax), b = Math.sin(ax), c = Math.cos(ay), d = Math.sin(ay), e = Math.cos(az), f = Math.sin(az), ce = c * e, cf = c * f, de = d * e, df = d * f, KI = KM[KD[i]], sl = KI.n++, o = sl * 16, MZ = KI.M, own = GEN[i] * N + i;
+      if (KI.OWN[sl] !== own) { KI.OWN[sl] = own; const t = tints[TI[i]]; KI.C[sl * 3] = t.r; KI.C[sl * 3 + 1] = t.g; KI.C[sl * 3 + 2] = t.b; KI.dirty = true; }   // 這一格換人了才重寫顏色
       MZ[o] = (ce + df * b) * sc; MZ[o + 1] = a * f * sc; MZ[o + 2] = (cf * b - de) * sc; MZ[o + 3] = 0;
       MZ[o + 4] = (de * b - cf) * sc; MZ[o + 5] = a * e * sc; MZ[o + 6] = (df + ce * b) * sc; MZ[o + 7] = 0;
       MZ[o + 8] = a * d * sc; MZ[o + 9] = -b * sc; MZ[o + 10] = a * c * sc; MZ[o + 11] = 0;
       let px = X[i], py = Y[i] + (walk ? (MD ? 0 : Math.abs(sp) * 0.06) : s0 === 3 ? 0.12 * sc : 0), pz = Z[i];
       if (s0 === 2) { px -= 0.9 * MZ[o + 4]; py += 0.9 * sc - 0.9 * MZ[o + 5]; pz -= 0.9 * MZ[o + 6]; }   // 飛的時候繞身體中心（離地 0.9）轉，不是繞腳底
       MZ[o + 12] = px; MZ[o + 13] = py; MZ[o + 14] = pz; MZ[o + 15] = 1;
-      if (MD) { const c = CL[AK[i] === 1 ? 'attack' : AK[i] === 2 ? 'flail' : 'walk'], ph = AP[i] - Math.floor(AP[i]); ZSW[i] = c[0] + Math.min(ph * (c[1] - c[0]), c[1] - c[0] - 1e-3); }   // 這一格在烘焙貼圖的第幾列（小數＝跟下一列內插）
-      else ZSW[i] = walk ? sp * 0.55 : s0 === 2 ? sp * 0.9 : 0.2;
+      if (MD) { const c = KI.cl[AK[i]], ph = AP[i] - Math.floor(AP[i]); KI.F[sl] = c[0] + Math.min(ph * (c[1] - c[0]), c[1] - c[0] - 1e-3); }   // 這一格在烘焙貼圖的第幾列（小數＝跟下一列內插）
+      else KI.F[sl] = walk ? sp * 0.55 : s0 === 2 ? sp * 0.9 : 0.2;
       const gy = ground(X[i]), hs = s0 === 2 ? Math.max(0.3, 1 - (Y[i] - gy) * 0.12) : s0 === 3 ? Math.max(0, 1 - T[i]) : 1;   // 影子：飛越高越小、倒地慢慢淡掉
-      MS[o] = hs * sc * (s0 === 3 ? 1.6 : 1); MS[o + 1] = MS[o + 2] = MS[o + 3] = MS[o + 4] = MS[o + 6] = MS[o + 7] = MS[o + 8] = MS[o + 9] = MS[o + 11] = 0; MS[o + 5] = 1;
-      MS[o + 10] = hs * sc * (s0 === 3 ? 2.4 : 1); MS[o + 12] = X[i]; MS[o + 13] = gy + 0.02; MS[o + 14] = Z[i]; MS[o + 15] = 1;
+const q = ns++ * 16;
+      MS[q] = hs * sc * (s0 === 3 ? 1.6 : 1); MS[q + 1] = MS[q + 2] = MS[q + 3] = MS[q + 4] = MS[q + 6] = MS[q + 7] = MS[q + 8] = MS[q + 9] = MS[q + 11] = 0; MS[q + 5] = 1;
+      MS[q + 10] = hs * sc * (s0 === 3 ? 2.4 : 1); MS[q + 12] = X[i]; MS[q + 13] = gy + 0.02; MS[q + 14] = Z[i]; MS[q + 15] = 1;
     }
     S.hi = hi; S.walk = nw; S.far = Math.min(nf0, nf1);
-    for (const im of [imZ, imS]) { im.count = hi; im.instanceMatrix.needsUpdate = true; }
-    zsw.needsUpdate = true;
+    for (const m of KM) { upM(m.im, m.n); if (m.n) { m.fa.clearUpdateRanges(); m.fa.addUpdateRange(0, m.n); m.fa.needsUpdate = true; } if (m.dirty) { m.dirty = false; m.im.instanceColor.needsUpdate = true; } }
+    upM(imS, ns);
   }
   // 命中：fn(x, y, z) → 0（沒打到）～1（正中）；y 是身體中心（離地 1 公尺）。回傳炸飛幾隻
   function hit(fn, cx, cz, power = 1) { let n = 0; for (let i = 0; i < S.hi; i++) { if (st[i] !== 1) continue; const k = fn(X[i], Y[i] + 1.0 * SC[i], Z[i]); if (k > 0 && launch(i, cx, cz, power * k)) n++; } return n; }
@@ -460,16 +489,17 @@ export function createZombieWorld(scene, opt = {}) {
   function reset() { for (let i = 0; i < N; i++) if (st[i]) kill(i); S.t = 0; S.dist = 0; S.spawnAcc = 0; S.launched = 0; S.grabs = 0; S.filled = false; hurtCd = 0; for (let i = 0; i < SEG_N; i++) segs[i].position.z = SEG_L - i * SEG_L; draw(); }
   function stats() { let w = 0, f = 0, d = 0, zmin = 0, zmax = -999, xmin = 99, xmax = -99; for (let i = 0; i < S.hi; i++) { if (st[i] === 1) { w++; zmin = Math.min(zmin, Z[i]); zmax = Math.max(zmax, Z[i]); xmin = Math.min(xmin, X[i]); xmax = Math.max(xmax, X[i]); } else if (st[i] === 2) f++; else if (st[i] === 3) d++; }
     let objs = 0; root.traverse(() => objs++);
-    return { alive: S.alive, walk: w, fly: f, down: d, cap, target: S.target, fpsEma: +S.fpsEma.toFixed(1), t: +S.t.toFixed(2), dist: +S.dist.toFixed(1), launched: S.launched, grabs: S.grabs, objs, segZ: segs.map(m => +m.position.z.toFixed(1)),
+    const kinds = KM.map(() => 0); for (let i = 0; i < S.hi; i++) if (st[i]) kinds[KD[i]]++;
+    return { kinds, alive: S.alive, walk: w, fly: f, down: d, cap, target: S.target, fpsEma: +S.fpsEma.toFixed(1), t: +S.t.toFixed(2), dist: +S.dist.toFixed(1), launched: S.launched, grabs: S.grabs, objs, segZ: segs.map(m => +m.position.z.toFixed(1)),
       near: w ? +(grabZOf() - zmax).toFixed(2) : null, far: w ? +(grabZOf() - zmin).toFixed(2) : null, xmin: +xmin.toFixed(2), xmax: +xmax.toFixed(2) }; }
   const grabZOf = () => TAIL_Z - 0.25;
-  function dispose() { scene.remove(root); for (const g of segGeo) g.dispose(); tg.body.dispose(); tg.wheels.dispose(); zgeo.dispose(); for (const im of [imZ, imS]) im.dispose(); mat.dispose(); zmat.dispose(); shMat.dispose(); }
+  function dispose() { scene.remove(root); for (const g of segGeo) g.dispose(); tg.body.dispose(); tg.wheels.dispose(); for (const m of KM) { m.g.dispose(); m.im.dispose(); m.m.dispose(); } imS.dispose(); mat.dispose(); shMat.dispose(); }
   const fog = new THREE.Fog(FOG, FOG_NEAR, FOG_FAR), background = new THREE.Color(FOG);
   // 測試、截圖用：直接放一群在指定位置
   function crowd(n, cx, cz, spread = 2.5) { let k = 0; for (; k < n; k++) if (spawn(Math.max(-4, Math.min(4, cx + (R() * 2 - 1) * spread)), cz + (R() * 2 - 1) * spread, 2.5 + R()) < 0) break; draw(); return k; }
   // 障礙物（世界座標）：測試用（檢查殭屍有沒有穿進去）
   function obstacles() { const out = []; for (let k = 0; k < SEG_N; k++) for (const o of segObs[k]) out.push([o[0], o[1], o[2] + segs[k].position.z, o[3] + segs[k].position.z]); return out; }
   return { root, tick, hit, any, ray, nearest, closest, at, reset, stats, dispose, crowd, launch, obstacles, fog, background, bedY: BED_Y, tailZ: TAIL_Z, S, setSpeed: v => { S.V = v; },
-    model: MD ? { lv: MD.lv, tris: MD.tris, real: MD.real } : null,
-    setTarget: n => { S.target = Math.max(0, Math.min(cap, n | 0)); }, setAdaptive: b => { S.adaptive = !!b; }, ground, _a: { st, X, Y, Z, SC, GAIN, AP } };   // _a：測試用（直接看陣列；2026-12-21 加 SC、GAIN、AP 給 tests/zombie-fixed-blast-test.js）
+    model: MD ? { lv: MS_[0].lv, tris: Math.max(...MS_.map(m => m.tris)), real: MS_[0].real, kinds: KM.map(m => ({ id: m.K.id, w: m.K.w / wSum, tris: m.md.tris })) } : null,
+    setTarget: n => { S.target = Math.max(0, Math.min(cap, n | 0)); }, setAdaptive: b => { S.adaptive = !!b; }, ground, _a: { st, X, Y, Z, SC, GAIN, AP, KD, AK, ASP, WK, TI } };   // _a：測試用（直接看陣列；2026-12-21 加 SC、GAIN、AP 給 tests/zombie-fixed-blast-test.js）
 }
