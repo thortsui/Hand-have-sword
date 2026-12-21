@@ -10279,7 +10279,7 @@ function mwLoad(id, cb) {
   let r = MW.img[id];
   if (!r) { r = MW.img[id] = { ok: false, done: false, cbs: [], el: new Image() }; r.el.decoding = 'async';
     r.el.onload = () => { r.ok = r.done = true; r.cbs.splice(0).forEach(f => f()); }; r.el.onerror = () => { r.done = true; r.cbs.splice(0).forEach(f => f()); };
-    r.el.src = `assets/ui/modes/${id}.webp`; }
+    r.el.src = `assets/ui/modes/${id}.webp?v=${APP_VER}`;   /* V0.3.48：帶版本號，換了動圖不會還拿到瀏覽器存的舊版 */ }
   if (cb && !r.done) r.cbs.push(cb);
 }
 function mwAnim() {

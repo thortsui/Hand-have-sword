@@ -1639,6 +1639,11 @@
   - 上版前 DGX 全部重跑：dual-twohand 123／0、qpick 71／0、model-load 四級全部通過、skel-toggle 15／0、hand-model-v0317 48／0、回歸 reg-v0314/t.js（Chromium＋WebKit）28／28、fx-anchor 1,380 項（通過 1,340、超標 0、略過 40，跟上一版相同）。
   - 設計表在 `docs/experiments/DUAL_TWOHAND_V0318.md`。
   - 連結確認：上版 commit 51597ab，GitHub Pages 部署成功；https://thortsui.github.io/Hand-have-sword/ 顯示 APP_VER＝V0.3.18，`fx3d/dual2.js`、`fx3d/dual2plan.js`、`fx3d/fxq/dual2.js`（?v=V0.3.18）都是 HTTP 200。
+- 2026-12-21 版本 V0.3.48：火球和範圍招式的尋敵改規則（使用者：以視野中心、含低頭，找最近的；補充「按照手的位置去計算，最近的」「直接飛向鎖定的怪物」）。
+  - 只選鏡頭畫面裡看得到的怪物（跟著低頭、抬頭），挑離手的位置立體直線距離最近的一隻；不管往哪個方向甩，球都直接飛過去並跟著牠轉。目標先死 → 往前方再找一隻；畫面裡沒有怪物 → 球照手的方向飛，招式落在視野正中央的地面（3～10 公尺）。
+  - Boss 模式：只挑屬性對得上的法陣和飛過來的球裡最近的（一律挑最近的會一直打到「無效」）。平面的打怪畫面、從手指射出的融合砲光束沒有改。`?lock=0` 換回舊規則。
+  - 改動：index.html（lockFind／lockPos／lockGround、vrArea、vrShot3、飛行球更新）、fx3d/zombie.js（closest、at）、fx3d/boss.js（lockList）；測試 tests/lock-test.js。
+  - 測試（DGX）：lock-test 14/0、殭屍 21/0、Boss 27/0、森林練習 47/0、step-min 19/0、劇情丟球 PASS、連機錯誤 0。連結確認：https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.48。
 - 2026-12-21 版本 V0.3.47：往前丟更好丟、辨識模型可選（新版／原版／輕量版）、Boss 血條不再蓋字、電腦下載版程式併入（細節見下面兩筆與 docs/experiments/）。
   - 合併 v0347-pending、throw-fwd、desktop-app；下載版補帶新辨識模型（`desktop/build.mjs` GZ_MODELS）。
   - 測試（DGX）：辨識模型選擇 16/16、殭屍 21/0、Boss 27/0、森林練習 47/0、存檔暫停 手機＋電腦各 100/0、portrait-ui 139/0、settings-ui 78/0、step-min 19/0、throw-fwd 數字同分支；下載版（本機打包）完整流程 48/48。2026-12-21 推上 main（commit 45d26e9）。連結確認：https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.47，兩個新辨識模型線上 200。下載版 Release 還是草稿，未公開。
