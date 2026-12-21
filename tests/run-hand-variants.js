@@ -7,6 +7,7 @@
 //   環境變數 SHAPE=0~7（選填）：只跑一種手形；OUTJSON=檔名（選填）：結果寫成 JSON、不寫 md（DGX 上 8 個手形同時跑再合併）
 //   需要 Node 和 Playwright（找不到 playwright 時會用全域安裝的位置）。會開一個本機伺服器，載入 tests/hand-rig.html（3D 手模型 → 真的 MediaPipe → 遊戲 ?sim）。
 //   環境變數 NH=10（選填）：MediaPipe 的 numHands（預設 2；遊戲「品質優先」實際用 8～10）；SKIP=2（選填）：每 2 張畫面才辨識一次（模擬降低辨識頻率，遊戲拿到的 dt 也變 2 倍）——handperf 研究用
+//   環境變數 TASK=檔名（選填）：換掉手勢模型檔（見下面 newPage 那裡）
 //   環境變數 PURE=1（選填）：打開遊戲的 pureFinger（手勢只看五指伸／收組合，不混原本的規則）
 // 量的東西（標準答案＝測試用 3D 手模型真正的關節位置，投影到鏡頭畫面上）：
 //   手勢：在遊戲裡認成的手勢對不對（每種手勢 × 每個角度）
@@ -29,6 +30,8 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u === '/') u = '/index.html'; fs.readFile(path.join(root, decodeURIComponent(u)), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(u)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port);
 (async () => {
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage({ viewport: { width: 1000, height: 500 } });
+  // 環境變數 TASK＝.task 檔路徑（選填）：把測試頁下載的手勢模型（gesture_recognizer.task）換成這個檔——比較遊戲「辨識模型」的新版／輕量版用（任務 mini-hand-select），例如 TASK=assets/mp/gesture_recognizer_mini-Ab_r1-op.task（.gz 也可以）
+  if (process.env.TASK) { let body = fs.readFileSync(process.env.TASK); if (body[0] === 0x1f && body[1] === 0x8b) body = require('zlib').gunzipSync(body); await pg.route('**/gesture_recognizer.task', r => r.fulfill({ body, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*' } })); console.log('TASK 換成 ' + process.env.TASK + ' ' + body.length); }
   await pg.goto(`http://localhost:${port}/tests/hand-rig.html?model=${model}${process.env.BG ? '&bg=' + process.env.BG : ''}${NH ? '&nh=' + NH : ''}${DUAL ? '&dual=' + DUAL : ''}${gameQ ? '&game=' + encodeURIComponent(gameQ) : ''}&t=` + Date.now(), { timeout: 120000 });
   await pg.waitForFunction(() => window.ready && document.getElementById('game').contentWindow.__sim, null, { timeout: 180000 });
   const ver = await pg.evaluate(() => document.getElementById('game').contentWindow.document.getElementById('ver').textContent.replace('⟳', '').trim());

@@ -368,3 +368,5 @@
 | 「殭屍模式的殭屍離玩家太遠，距離近一點，數量更大，要塞滿整條街道」 | 2026-12-20 | 殭屍模式原型 V0.3.43 | 完成 V0.3.44（上限 300／500／800／1100、大群擠在車後 3～15 公尺；已上線 265be31） | README V0.3.44、docs/experiments/zombie_model/HORDE_V1.md |
 | 「殭屍模式的殭屍建模換一個（按照不同畫質各自一個）」 | 2026-12-20 | 同上 | 完成 V0.3.45（B 魔紋石化殭屍：Blender 低／中／高／極高 921／1,924／4,560／10,022 面＋動畫貼圖 VAT，進殭屍模式才下載；2026-12-21 上線，commit 77bef32） | README V0.3.45、docs/experiments/zombie_model/ |
 | 「之前的 Boss 模式要幫我上線」（使用者選：用 v6 外觀開始做） | 2026-12-20 | 魔紋石巨人外觀 v1～v6（docs/experiments/boss_golem/METHOD.md） | 完成 V0.3.45（其他模式滾輪「Boss 戰」；四級 0.46／1.91／3.27／8.37 MB，進 Boss 模式才下載；2026-12-21 上線，commit 77bef32） | README V0.3.45、docs/experiments/boss_golem/GAME.md |
+| 新手勢辨識模型（設定「辨識模型」）合併上線（使用者選：改名輕量版） | 2026-12-21 | 分支 mini-hand-select（2026-12-20） | 已合併在分支 v0347-pending，延到 V0.3.47（使用者：「殭屍先上」）；原「省電版」改名「輕量版」（避免跟「省電」辨識頻率撞名），選項值 lite／?hm=lite 不變；尚未上線 | docs/experiments/mini_hand_select/RESULT.md |
+| Boss 模式手機直拿時 Boss 血條「魔紋石巨人」蓋住「左手／右手：未偵測」 | 2026-12-21 | V0.3.45 | 已改在分支 v0347-pending，延到 V0.3.47（血條 84 → 148px；portrait-ui 測試加「血條×HUD 文字」重疊檢查）；尚未上線 | tests/portrait-ui-test.js |

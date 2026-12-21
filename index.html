@@ -65,7 +65,7 @@ body.monster:not(.ar) #bossBar{bottom:auto;top:calc(112px + env(safe-area-inset-
 body.monster.ar #phoneCtl{top:auto;left:0;right:0;justify-content:center;max-width:none;bottom:calc(12px + env(safe-area-inset-bottom))}
 body.ar #video.pip{top:calc(110px + env(safe-area-inset-top))}
 @media (max-width:640px){#monBanner{font-size:21px;letter-spacing:.08em}body.monster:not(.ar) #phoneHud{top:calc(112px + env(safe-area-inset-top))}body.monster:not(.ar) #bossBar{top:calc(170px + env(safe-area-inset-top))}body.monster:not(.ar) #monBanner{top:26%}body.monster:not(.ar) #toast{top:36%}
-  body.monster.ar #bossBar{bottom:auto;top:calc(84px + env(safe-area-inset-top));width:94vw;background:linear-gradient(rgba(10,8,6,.72) 70%,rgba(10,8,6,0))}}
+  body.monster.ar #bossBar{bottom:auto;top:calc(148px + env(safe-area-inset-top));width:94vw;background:linear-gradient(rgba(10,8,6,.72) 70%,rgba(10,8,6,0))}}   /* 2026-12-21：84 → 148px：以前蓋住 #phoneHud（top 88px，「左手／右手：未偵測」那行，兩行時高約 54px）→ 放到它下面 */
 @media (max-height:520px) and (orientation:landscape){#monBanner{top:calc(150px + env(safe-area-inset-top));font-size:21px}body.monster.ar #bossBar{width:min(60vw,600px)}}
 #monOver{z-index:4}
 #monOver h1{font-size:34px;color:#C9B48A;letter-spacing:.3em}
@@ -389,7 +389,7 @@ body.monster.ar #ver:not(.new){display:none}
 #skSet h2.setSec+h3{margin-top:6px}
 #skSet h3{font-size:14px;color:var(--ink2)}
 #skSet select,#skSet .kbFind input{min-height:44px;font-size:15px;box-sizing:border-box;max-width:100%}   /* 頁面檢查：下拉選單原本只有 19～36px 高（手指不好按）→ 一律 ≥ 44px */
-#skSet #setFxStyle,#skSet #setHandPerf,#skSet #setStepMin{margin:4px 0 2px;padding:4px 8px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px;font:inherit;font-size:15px}
+#skSet #setFxStyle,#skSet #setHandPerf,#skSet #setHandModel,#skSet #setStepMin{margin:4px 0 2px;padding:4px 8px;background:rgba(20,16,12,.78);color:#f0e4c8;border:1px solid rgba(200,168,96,.6);border-radius:2px;font:inherit;font-size:15px}
 .setRow{margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:3px;border:1px solid rgba(107,90,58,.45);background:rgba(255,255,255,.03);cursor:pointer;min-height:44px;box-sizing:border-box}
 .setRow input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--gold)}
 .setRow small{color:var(--ink2);line-height:1.5}
@@ -594,7 +594,8 @@ body.monster.ar #ver:not(.new){display:none}
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>特效畫質</b><br><small>招式特效可以跟建模分開調（例如建模低＋特效高）。低＝快速版、球是三片交叉的圖（最省）；中＝快速版（動漫平塗）；高＝精美版（光暈、粒子，最吃效能）。沒下載過的特效會先下載。</small><div id="setFxQual" class="qual" style="margin-top:6px"></div></span></div>
     <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>特效畫質「高」（精美版）才用這個風格。切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
-    <div class="setRow" style="cursor:default"><span style="flex:1"><b>手部辨識</b><br><select id="setHandPerf"><option value="quality">品質優先（預設）</option><option value="balance">平衡</option><option value="eco">省電</option></select><br><small>鏡頭模式辨識手勢的負擔。<b>品質優先</b>：每一張鏡頭畫面都辨識、最多同時追很多隻手、遠方的小手也另外放大辨識。<b>平衡</b>：最多 2 隻手（一個人玩）；裝置跑不動時自動隔一張辨識；畫面上沒有手時放慢。<b>省電</b>：最多 2 隻手、固定每秒約 15 次、沒有手時更慢、遠方很小的手不另外放大（比較省記憶體）。手機發燙、畫面卡再調；馬上生效。</small></span></div>
+    <div class="setRow" style="cursor:default"><span style="flex:1"><b>手部辨識</b><br><select id="setHandPerf"><option value="quality">品質優先（預設）</option><option value="balance">平衡</option><option value="eco">省電</option></select><br><small>鏡頭模式辨識手勢的負擔。<b>品質優先</b>：每一張鏡頭畫面都辨識、最多同時追很多隻手、遠方的小手也另外放大辨識。<b>平衡</b>：最多 2 隻手（一個人玩）；裝置跑不動時自動隔一張辨識；畫面上沒有手時放慢。<b>省電</b>：最多 2 隻手、固定每秒約 15 次、沒有手時更慢、遠方很小的手不另外放大（比較省記憶體）。手機發燙、畫面卡再調；馬上生效。</small>
+      <br><b>辨識模型</b><br><select id="setHandModel"><option value="mini">新版（預設）</option><option value="orig">原版（MediaPipe）</option><option value="lite">輕量版</option></select><br><small>認手勢用哪一個模型。<b>新版</b>：比原版準一點、也快約三分之一（4 MB）。<b>原版</b>：Google MediaPipe 原本的模型（8 MB）。<b>輕量版</b>：準確度跟原版差不多、最快（3 MB）。只會下載選到的那一個；切換要等幾秒重新準備，不用重新整理。</small></span></div>
     <h2 class="setSec" id="setSecCtl">操作設定</h2>
     <h3>施法</h3>
     <label class="setRow"><input type="checkbox" id="setBookSpell"><span><b>施法優先・張開手翻書</b><br><small>開啟後：手在魔法書上也照樣施法、丟球；翻頁一律要手放在書上、五指完全張開、沒在施法。也可以用手指滑螢幕翻頁。</small></span></label>
@@ -696,7 +697,7 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iP
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', handModel: 'mini', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */ if (q.has('step')) d.stepMin = +q.get('step');   /* ?step=0.25：測試用（手勢停留時間） */
@@ -5851,10 +5852,30 @@ async function fetchModel(url) {
 // 載入加速：手勢模型是整個載入裡最大的一包，Google 那邊沒有壓縮（8.4 MB）→ 自己放一份 gzip 壓過的（assets/mp/，6.3 MB，內容完全相同），由瀏覽器解壓，少下載 2 MB。
 // 瀏覽器不支援解壓、抓不到、內容不對 → 照舊抓 Google 那份
 const GMODEL_GZ = './assets/mp/gesture_recognizer.task.gz';
+// ---------- 辨識模型（設定「手部辨識」底下的「辨識模型」，SETTINGS.handModel；任務 mini-hand-select）----------
+//   mini 新版（預設）＝迷你手部關節模型 Ab_r1＋原版「找手掌」模型，4.5 MB（gzip 4.1 MB）。真人照片 1800 張判對 85.2%（原版 82.5%），偵測快約 33%
+//        （docs/experiments/mini_r4_realphoto/RESULT.md，分支 mini-r4）
+//   orig 原版（MediaPipe 官方 gesture_recognizer.task，8.4 MB）
+//   lite 輕量版＝迷你關節 As_r2＋原版找手掌，3.8 MB（gzip 3.4 MB）。判對跟原版持平（82.3%），偵測快約 41%
+//   只有選到的那個才下載（下載過存在 rune-mp-v1，跟原版同一套）；迷你版下載失敗或瀏覽器不能解壓 → 退回原版。網址 ?hm=mini|orig|lite 測試用（不存）
+//   切換：設定改了 hmApply() 下載新模型 → 拆掉現有的辨識器（主執行緒、遠方的手、Worker）→ 用新模型重建，不用重整頁面
+const HM_LV = ['mini', 'orig', 'lite'], HM_NAME = { mini: '新版', orig: '原版（MediaPipe）', lite: '輕量版' };
+const HM_FILE = { mini: './assets/mp/gesture_recognizer_mini-Ab_r1-op.task', lite: './assets/mp/gesture_recognizer_mini-As_r2-op.task' };
+const hmUrl = lv => (HM_FILE[lv] ? new URL(HM_FILE[lv], location.href).href : GMODEL);   // 快取（rune-mp-v1）用的名字；實際下載的是 .gz
+const HM_GZ = Object.fromEntries(Object.keys(HM_FILE).map(k => [hmUrl(k), HM_FILE[k] + '.gz']));
+const HM_Q = new URLSearchParams(location.search).get('hm');
+const hmLv = () => (HM_LV.includes(HM_Q) ? HM_Q : HM_LV.includes(SETTINGS.handModel) ? SETTINGS.handModel : 'mini');
+const HMS = { cur: null, want: null, fell: false, job: 0, busy: false, n: 0 };   // cur：辨識器現在用的模型；fell：選的迷你版下載失敗、退回原版；n：切換重建了幾次（測試用）
+window.__hm = HMS;
+async function hmFetch(lv) {   // 回傳 { b: 模型資料, lv: 實際拿到的是哪一個 }
+  if (lv !== 'orig') { try { return { b: await fetchModel(hmUrl(lv)), lv }; } catch (e) { console.warn('辨識模型「' + HM_NAME[lv] + '」下載失敗，改用原版', e); } }
+  return { b: await fetchModel(GMODEL), lv: 'orig' };
+}
 async function fetchModelGz(url) {
-  if (url !== GMODEL || typeof DecompressionStream !== 'function') return null;
+  const gz = url === GMODEL ? GMODEL_GZ : HM_GZ[url];   // 迷你模型（自家檔）只放 gzip 那份
+  if (!gz || typeof DecompressionStream !== 'function') return null;
   try {
-    let b = await fetchModelNet(GMODEL_GZ); mpProg = 0.99;
+    let b = await fetchModelNet(gz); mpProg = 0.99;
     if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     if (b.length > 1e6) { mpProg = 1; return b; }
   } catch (e) {}
@@ -5872,7 +5893,7 @@ async function fetchModelNet(url) {
 // 辨識程式的 wasm（2 MB）以前等模型下載完才開始抓 → 現在同時抓（瀏覽器 preload，MediaPipe 要用時直接拿到）。測試模式（?sim）不做
 let mpEarly = null;
 if (!new URLSearchParams(location.search).has('sim')) {
-  mpEarly = fetchModel(GMODEL); mpEarly.catch(() => {});
+  mpEarly = hmFetch(hmLv()); mpEarly.catch(() => {});   // 只下載設定選到的那個模型
   let simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) {}   // 跟 MediaPipe 自己的判斷一樣：不支援 SIMD 的瀏覽器用的是另一個檔，不預抓
   if (simd) for (const [as, f] of [['script', 'vision_wasm_internal.js'], ['fetch', 'vision_wasm_internal.wasm']]) { const l = document.createElement('link'); l.rel = 'preload'; l.as = as; l.crossOrigin = 'anonymous'; l.href = MP + '/wasm/' + f; document.head.appendChild(l); }
 }
@@ -5882,10 +5903,10 @@ function prepDetector() {
     detPrep = (async () => {
       const T = window.__loadT = { start: performance.now() }, mark = n => { T[n] = Math.round(performance.now() - T.start); };   // 載入各階段花了多久（毫秒），方便查哪裡慢
       const m0 = mpEarly; mpEarly = null;   // 提早下載的那一份只用一次（失敗後重試會重新抓）
-      const bufP = withTimeout(m0 || fetchModel(GMODEL), 90000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試').then(x => (mark('model'), x)).catch(() => null);   // 模型和辨識程式同時下載（以前辨識程式載完才開始抓模型）
+      const bufP = withTimeout(m0 || hmFetch(hmLv()), 90000, '手部辨識模型下載逾時（storage.googleapis.com），請確認網路後再試').then(x => (mark('model'), x)).catch(() => null);   // 模型和辨識程式同時下載（以前辨識程式載完才開始抓模型）
       const vision = await withTimeout(import(MP), 30000, '辨識程式下載逾時（cdn.jsdelivr.net），請確認網路後再試'); mark('lib');
       const [fs, buf] = await Promise.all([vision.FilesetResolver.forVisionTasks(MP + '/wasm').then(x => (mark('wasm'), x)), bufP]);
-      mpLib = { vision, fs, buf };
+      mpLib = { vision, fs, buf: buf ? buf.b : null, lv: buf ? buf.lv : 'orig' }; HMS.cur = mpLib.lv; HMS.fell = mpLib.lv !== hmLv();
       // 這台裝置上次已經確認過「Worker 辨識的結果跟主執行緒一樣、速度也夠」→ 辨識器直接建在 Worker 裡、在那邊暖機，主執行緒完全不建（選單不再卡 3 秒多）；Worker 起不來才照舊在主執行緒建
       if (wkFirstOK() && await wkBoot()) { mark('create'); mark('warm'); return; }
       await mainDetMake(mark); if (T.warm == null) { mark('create'); mark('warm'); }
@@ -5902,10 +5923,11 @@ function prepDetector() {
 let mainDetP = null;
 function mainDetMake(mark) {
   if (landmarker) return Promise.resolve();
-  if (!mainDetP) { mainDetP = (async () => { const { vision, fs, buf } = mpLib;
+  if (!mainDetP) { mainDetP = (async () => { const { vision, fs, buf } = mpLib, lv0 = mpLib.lv;
       const [a, b] = await withTimeout(createDetector(vision, fs, 'VIDEO', buf), 60000, '手部辨識模型載入逾時（storage.googleapis.com），請確認網路後再試'); if (mark) mark('create');
       // 暖機：第一次辨識要先編譯 GPU 程式（手機上要好幾秒，以前是鏡頭開了之後才卡這一下）→ 背景先拿一張空白圖辨識一次
       try { const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').fillRect(0, 0, 256, 256); if (b) a.recognizeForVideo(cv, performance.now()); else a.detectForVideo(cv, performance.now()); } catch (e) {}
+      if (mpLib.lv !== lv0) { try { a.close(); } catch (e) {} return; }   // 建到一半換了辨識模型（hmApply 會用新模型另外建）：這個是舊模型的，丟掉
       landmarker = a; recognizer = b; if (mark) mark('warm'); })();
     mainDetP.catch(() => { mainDetP = null; }); }
   return mainDetP;
@@ -5927,6 +5949,34 @@ async function ensureLandmarker() {
   if (!roiStarted && mpLib) { roiStarted = true; const { vision, fs, buf } = mpLib;
     setTimeout(roiMake, MOBILE ? 4000 : 500); setTimeout(wkStart, MOBILE ? 2500 : 300); }
   if (!HEAD_OFF) setTimeout(headPrefetch, MOBILE ? 8000 : 2000);   // V0.3.24：臉部偵測模型（約 230 KB）先存進手機（rune-mp-v1），離線也能用；真的建偵測器要等進森林模式
+}
+// 設定「辨識模型」改了：下載新模型 → 拆掉現有的辨識器 → 用新模型重建（不用重整頁面）。重建要幾秒（編 GPU 程式），這段時間暫時沒有辨識結果
+//   辨識器還沒建（還在選單、第一次載入中）：提早下載的那一份換成新選的；正在建的話等它建好再換
+async function hmApply() {
+  const lv = hmLv(), job = ++HMS.job; HMS.want = lv;
+  if (!mpLib) {
+    if (mpEarly) { mpEarly = hmFetch(lv); mpEarly.catch(() => {}); return; }
+    if (!detPrep) return;   // 還沒開始載入：之後 prepDetector 自己會照設定抓
+    try { await detPrep; } catch (e) { return; }
+    if (job !== HMS.job || !mpLib) return;
+  }
+  if (HMS.cur === lv && !HMS.busy) return;
+  HMS.busy = true;
+  try {
+    let got; try { got = await hmFetch(lv); } catch (e) { toast('辨識模型下載失敗，維持' + HM_NAME[HMS.cur || 'orig'], 2500); return; }
+    if (job !== HMS.job) return;   // 下載途中又改了設定：交給最新那一次
+    if (got.lv === HMS.cur) { HMS.fell = got.lv !== lv; if (HMS.fell) toast('辨識模型「' + HM_NAME[lv] + '」下載失敗，維持' + HM_NAME[got.lv], 2500); return; }
+    // 拆：Worker（含它裡面的兩個辨識器）、主執行緒的辨識器、遠方的手那一個
+    wkReset();
+    try { landmarker && landmarker.close(); } catch (e) {} landmarker = null; mainDetP = null;
+    if (roiRec) { try { roiRec.close(); } catch (e) {} roiRec = null; roiTracks = []; }
+    mpLib.buf = got.b; mpLib.lv = HMS.cur = got.lv; HMS.fell = got.lv !== lv; HMS.n++; lastVT = -1;
+    // 建：跟第一次載入一樣——這台裝置確認過 Worker 就直接建在 Worker，不然先在主執行緒建；之後遠方的手、Worker 照原本的流程補
+    if (!(wkFirstOK() && await wkBoot())) await mainDetMake();
+    if (roiStarted) { setTimeout(roiMake, 300); setTimeout(wkStart, 300); }
+    toast('辨識模型：' + HM_NAME[got.lv] + (HMS.fell ? '（' + HM_NAME[lv] + '下載失敗）' : ''), 1800);
+  } catch (e) { console.warn('辨識模型切換失敗', e); toast('辨識模型切換失敗', 2000); }
+  finally { if (job === HMS.job) HMS.busy = false; }
 }
 async function roiMake() { if (!HP_ROI || roiRec || WK.st === 'on' || WK.st === 'roi' || !mpLib) return; const { vision, fs, buf } = mpLib; try { const [a, b] = await createDetector(vision, fs, 'IMAGE', buf); a.setOptions({ numHands: 2 }); if (WK.st === 'on' || !HP_ROI) a.close(); else { roiRec = a; roiIsRec = b; } } catch (e) { roiRec = null; } }
 // ---------- 多執行緒：手部辨識搬到另一條執行緒（Worker）----------
@@ -5969,6 +6019,14 @@ self.onmessage = async e => { const d = e.data;
       postMessage({ t: 'res', ms: performance.now() - t0, msR: t1 - t0, r: { landmarks: r.landmarks || [], worldLandmarks: r.worldLandmarks || [], gestures: r.gestures || [], handedness: r.handedness || r.handednesses || [] } }); }
   } catch (err) { postMessage({ t: 'err', at: d.t, m: String((err && err.message) || err) }); }
 };`;
+}
+// 換辨識模型（hmApply）：把 Worker 整個收掉、回到「還沒建」的狀態（跟 wkFail 不同：不記成壞掉、下次照樣可以用 Worker）
+function wkReset() {
+  clearTimeout(WK.initT); if (WK.cb) { const cb = WK.cb; WK.cb = null; cb(false); }
+  if (WK.st === 'init') try { if (localStorage.getItem('runeWk') === APP_VER + ':try') localStorage.removeItem('runeWk'); } catch (e) {}   // 建到一半是我們自己收掉的，不是當掉
+  try { WK.w && WK.w.terminate(); } catch (e) {}
+  for (const k of Object.keys(WK)) delete WK[k];
+  Object.assign(WK, { w: null, st: 'off', busy: false, sentT: 0, res: null, ok: 0, bad: 0, msW: 0, msM: 0, cmp: null, why: '', ibFail: 0, n: 0 });
 }
 function wkFail(why) {
   if (WK.st === 'dead') return; const was = WK.st; WK.st = 'dead'; WK.why = why; WK.busy = false; WK.res = null; clearTimeout(WK.initT);
@@ -10811,7 +10869,7 @@ function skRender() {
   $('skills').classList.toggle('pick', pick); $('swPane').hidden = !pick; $('skHelp').hidden = !help; $('skSet').hidden = !set;
   $('skDemo').hidden = $('skCap').hidden = box.hidden = pick || help || set;
   if (menu) { $('panel').hidden = true; if (pick) { mode = 'armory'; showArmory(chosen); } else if (mode === 'armory') { mode = 'preview'; selectSword(chosen); fitSword(0.12, 1); } }   // 選劍分頁：後面的劍整把亮出來慢慢轉；離開分頁就換回選用的那把
-  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEarly').checked = !!SETTINGS.early; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); $('setStepMin').value = String(STEP_MIN); gestUI(); kbUI(); return; }
+  if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setFxStyle').value = FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEarly').checked = !!SETTINGS.early; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setHandPerf').value = hpLv(); $('setHandModel').value = hmLv(); $('setStepMin').value = String(STEP_MIN); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
     for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
@@ -11156,6 +11214,7 @@ $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.targ
 for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setShare', 'share', '多人共用：開（下次進模式生效）', '多人共用：關（下次進模式生效）'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關'], ['setMusic', 'music', '音樂：開', '音樂：關']])   // V0.3.17 setCamSkel
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; if (k === 'camSkel' && !camSkelOn()) { dots.forEach(d => (d.visible = false)); skel.forEach(l => (l.visible = false)); } settingsSave();   /* camSkel：關掉馬上藏（開的話下一格 updateDots 就畫回來） */ toast(SETTINGS[k] ? on : off, 1500); };
 $('setStepMin').onchange = e => { STEP_MIN = stepMinOf(e.target.value); SETTINGS.stepMin = STEP_MIN; settingsSave(); toast('手勢停留時間：' + STEP_MIN.toFixed(2) + ' 秒', 1500); };   // 2026-12-20：馬上套用
+$('setHandModel').onchange = e => { SETTINGS.handModel = HM_LV.includes(e.target.value) ? e.target.value : 'mini'; settingsSave(); toast('辨識模型：' + HM_NAME[hmLv()] + '（準備中…）', 1500); hmApply(); };   // 任務 mini-hand-select：馬上換，不用重新載入（hmApply 下載＋重建）
 $('setHandPerf').onchange = e => { SETTINGS.handPerf = HP_LV.includes(e.target.value) ? e.target.value : 'quality'; settingsSave(); hpApply(); toast('手部辨識：' + HP_NAME[hpLv()], 1500); };   // 任務 handperf：馬上套用，不用重新載入
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
 // V0.3.10 畫質（模型面數）選單：開始畫面左下角（#tQual）和設定分頁（#setQual）用同一個元件
