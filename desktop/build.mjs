@@ -12,6 +12,7 @@ import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -33,6 +34,8 @@ const ROOT_DIRS = [
 ];
 // 其他單獨的檔（不在 lods.json 上、遊戲會讀的）
 const EXTRA_FILES = ['assets/models/lods.json'];
+// 設定「辨識模型」的新版／輕量版（V0.3.47）：index.html HM_FILE。遊戲先問快取有沒有 .task → 解壓後放進去，假的 caches 直接回這一份
+const GZ_MODELS = ['assets/mp/gesture_recognizer_mini-Ab_r1-op.task', 'assets/mp/gesture_recognizer_mini-As_r2-op.task'];
 const KEEP = /\.(js|mjs|json|html|css|wasm|glb|png|jpg|jpeg|webp|svg|m4a|mp3|ogg|wav|webmanifest|task|gz|tflite|woff2|ico)$/i;
 const SKIP = /(^|\/)(__pycache__|\.DS_Store|Thumbs\.db|node_modules)(\/|$)/i;
 
@@ -134,6 +137,9 @@ async function main() {
   for (const [d, cat] of ROOT_DIRS) for (const rel of await walk(path.join(ROOT, d))) await copy(rel, cat);
   for (const f of ROOT_FILES) await copy(f, /\.png$/.test(f) ? '圖示' : '遊戲程式（其他）');
   for (const f of EXTRA_FILES) if (!files.has(f)) await copy(f, '遊戲程式（其他）');
+  for (const f of GZ_MODELS) { const d = gunzipSync(await fs.readFile(path.join(ROOT, f + '.gz'))); if (!CHECK) { const dst = path.join(OUT, f); await fs.mkdir(path.dirname(dst), { recursive: true }); await fs.writeFile(dst, d); } add('MediaPipe 辨識程式＋模型', f, d.length); }
+  const hm = [...index.matchAll(/'\.\/(assets\/mp\/[^']+\.task)'/g)].map(m => m[1]).filter(f => !GZ_MODELS.includes(f));
+  if (hm.length) throw new Error('index.html 用到的辨識模型沒有打包（請加進 GZ_MODELS）：' + hm.join('、'));
   // 3. 外部檔
   const map = {};
   for (const v of VENDOR) {
