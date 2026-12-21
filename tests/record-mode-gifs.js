@@ -5,6 +5,9 @@
 //     sbBtn 練習版：打開怪物選單 → 點一隻召喚到前方 → 丟火球
 //     arBtn AR：假鏡頭影片（室內照片慢慢平移，Poly Haven CC0 lebombo）當現實背景，怪物走來、丟火球
 //     yjBtn 御劍：飛劍浮在手前 → 飛去斬怪 → 飛回來 → 再斬另一隻
+//   2026-12-21（使用者：動圖要更好、不能是舊版）：全部重錄；VR 視角加上玩家的雙手（MediaPipe 格式的假手 → 遊戲自己的手部模型），甩手丟球、範圍招式；
+//     新增 bossBtn（巨人丟球、打破法陣）、zbBtn（殭屍群、炸飛）。鏡頭節奏參考使用者 2026-12-10 的 VR／AR 影片（雙手入鏡 → 天雷 → 丟火球）
+//     換版本外觀有改時重跑這支，不要用舊影片
 // 用法：node tests/record-mode-gifs.js [port] [ids=vrBtn,sbBtn,arBtn,yjBtn] [輸出資料夾=rec] [假鏡頭影片 .mjpeg（選填）]
 const http = require('http'), fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(process.env.APPDATA || '', 'npm/node_modules/playwright')); }
@@ -13,11 +16,24 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html');
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Content-Length': d.length }); r.end(d); }); }).listen(PORT);
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', ...(VID ? ['--use-file-for-fake-video-capture=' + VID] : [])];
-const LS = { runeQPick: 'skip', runeEasyAsk: 'off', runeTutOff: '1' };
+const LS = { runeSettings0: '', runeQPick: 'skip', runeEasyAsk: 'off', runeTutOff: '1' };
 const DUR = +(process.env.DUR || 4.2);
 
 // 每個模式的導演（在遊戲模組裡 eval；t＝開錄後的遊戲時間（秒）、dt＝這一格的遊戲時間差）
-const COMMON = `
+const HANDS = `
+  const _OP = [[0,0,0],[0.025,0.02,-0.005],[0.045,0.045,-0.01],[0.06,0.07,-0.015],[0.07,0.09,-0.02],[0.025,0.09,0],[0.03,0.13,-0.005],[0.033,0.155,-0.008],[0.035,0.175,-0.01],[0.003,0.095,0],[0.003,0.14,-0.005],[0.003,0.168,-0.008],[0.003,0.19,-0.01],[-0.017,0.09,0],[-0.02,0.13,-0.005],[-0.022,0.155,-0.008],[-0.024,0.175,-0.01],[-0.035,0.08,0],[-0.042,0.11,-0.005],[-0.046,0.128,-0.008],[-0.05,0.145,-0.01]];
+  const HK = { t: 0, push: [-9, -9], up: 0 };   // push：左／右手上次甩出去的時間；up：雙手一起舉高（放大招）
+  const _uvh = window.__uvh0 || (window.__uvh0 = updateVrHands);
+  const handsNow = () => { const r = { landmarks: [], worldLandmarks: [], handedness: [] }, T = HK.t, A = innerWidth / innerHeight;
+    [[1, 0.2], [0, 0.8]].forEach(([mir, cx], i) => { const u = T - HK.push[i], f = u >= 0 && u < 0.5 ? Math.sin(Math.min(1, u / 0.5) * Math.PI) : 0, S = 0.26 / 0.19 * (1 + 0.25 * f), cy = 0.9 - 0.2 * f - 0.16 * HK.up + Math.sin(T * 1.9 + i * 1.7) * 0.012, x0 = cx + (0.5 - cx) * (0.35 * f + 0.15 * HK.up);
+      const P = _OP.map(([x, y, z]) => [mir ? -x : x, y, z]); r.landmarks.push(P.map(([x, y, z]) => ({ x: x0 + x * S / A, y: cy - (y - 0.07) * S, z: z * S }))); r.worldLandmarks.push(P.map(([x, y, z]) => ({ x, y: -y, z }))); r.handedness.push([{ categoryName: mir ? 'Left' : 'Right', score: 0.98 }]); });
+    return handsFromResult(r, A, true); };
+  updateVrHands = () => { try { _uvh(assignSlots(handsNow(), performance.now() / 1000)); } catch (e) { window.__rec && (window.__rec.herr = String(e && e.stack || e).slice(0, 300)); } };
+  const handW = i => VR.cam.localToWorld(new THREE.Vector3(i ? 0.22 : -0.22, -0.16, -0.75));
+  const flick = (i, el = 0, dir) => { HK.push[i] = HK.t; const S = space.worldToLocal(handW(i)); __sim.shoot3(S.x, S.y, S.z, dir ? dir[0] : 0, dir ? dir[1] : 0.2, -1, el, 5); };
+  const area = (kind, el, name) => { const sp = space.worldToLocal(handW(1)), sk = SKILLS.find(q => q.name === name) || SKILLS.find(q => q.kind === kind && q.el === el) || { kind, el, name: 'x' }; const p0 = palmSpot; palmSpot = () => sp.clone(); try { castSkill(0, C[0], sk, [null, null]); } finally { palmSpot = p0; } };
+`;
+const COMMON = HANDS + `
   const V = THREE.Vector3;
   const spawnAt = (type, x, z, sp) => { const pk = MON.packing; MON.packing = true; let m; try { m = monSpawn(type); } finally { MON.packing = pk; } if (m && m.w) { m.w.x = VR.px + x; m.w.z = VR.pz + z; if (sp != null) m.sp = sp; } return m; };
   const nearest = () => { let b = null, bd = 1e9; for (const m of MON.list) { if (m.hp <= 0) continue; const d = m.w ? Math.hypot(m.w.x - VR.px, m.w.z - VR.pz) : 1; if (d < bd) { bd = d; b = m; } } return b; };
@@ -29,41 +45,50 @@ const DIR = {
   vrBtn: `(() => { ${COMMON}
     for (const m of MON.list.slice()) { m.hp = 0; }
     VR.yaw = 0; VR.pitch = -0.04;
-    const ms = [spawnAt('slime', -1.6, -6.5), spawnAt('lizard', 1.9, -8.5), spawnAt('skeleton', -0.4, -11), spawnAt('knight', 2.8, -14)];
-    for (const m of ms) if (m) m.hp = m.maxHp = m.maxHp * 2;
-    const sh = [0.3, 1.2, 2.1, 3.0]; let k = 0;
-    return (t, dt) => { if (k < sh.length && t >= sh[k]) { throwAt(nearest(), k === 2 ? 2 : 0); k++; } };
+    const ms = [spawnAt('slime', 0.5, -7), spawnAt('golem', -1.4, -9.5), spawnAt('skeleton', 1.7, -10), spawnAt('knight', -0.2, -13)];
+    for (const m of ms) if (m) m.hp = m.maxHp = m.maxHp * 5;
+    let k = 0; const ev = [[0.35, () => flick(1, 1)], [1.1, () => flick(0, 0)], [1.8, () => area('ougi', 2)], [3.1, () => flick(1, 0)]];
+    return (t, dt) => { HK.t = t; HK.up = Math.max(0, 1 - Math.abs(t - 2.0) / 0.5); while (k < ev.length && t >= ev[k][0]) ev[k++][1](); };
   })()`,
   arBtn: `(() => { ${COMMON}
     for (const m of MON.list.slice()) m.hp = 0;
-    const H = ortho.top - ortho.bottom, Y = f => ortho.bottom + H * f;
-    const put = (type, fx, fy) => { const pk = MON.packing; MON.packing = true; try { const m = monSpawn(type, ortho.right * fx, Y(fy)); m.ar0 = Y(0.66); return m; } finally { MON.packing = pk; } };   // ar0：當作從地平線走過來的（變大一點、看得清楚）
-    put('knight', -0.4, 0.3); put('slime', 0.45, 0.25); put('lizard', 0.05, 0.4);
-    const sh = [0.5, 1.6, 2.8]; let k = 0;
-    return (t, dt) => { if (k < sh.length && t >= sh[k]) { throwAt(nearest(), k === 1 ? 2 : 0); k++; } };
+    VR.yaw = 0; VR.pitch = -0.06;
+    const ms = [spawnAt('skeleton', 0.3, -7), spawnAt('slime', -1.4, -8.5), spawnAt('knight', 1.6, -10)]; for (const m of ms) if (m) m.hp = m.maxHp = m.maxHp * 5;
+    let k = 0; const ev = [[0.4, () => flick(1, 0)], [1.2, () => area('ougi', 0)], [2.6, () => flick(0, 2)], [3.3, () => flick(1, 0)]];
+    return (t, dt) => { HK.t = t; HK.up = Math.max(0, 1 - Math.abs(t - 1.4) / 0.5); while (k < ev.length && t >= ev[k][0]) ev[k++][1](); };
+  })()`,
+  bossBtn: `(() => { ${HANDS}
+    const W = BOSS.W; VR.yaw = 0; VR.pitch = 0.2; W.dbg.light([[0, 0], [1, 1], [2, 2]]); W.dbg.aura(-1); let k = 0;
+    const ev = [[0.3, () => flick(1, 0)], [1.2, () => W.dbg.throwOrb(4, 'R')], [1.7, () => flick(0, 1)], [2.8, () => flick(1, 2)]];
+    return (t, dt) => { HK.t = t; while (k < ev.length && t >= ev[k][0]) ev[k++][1](); };
+  })()`,
+  zbBtn: `(() => { ${HANDS}
+    VR.yaw = 0; VR.pitch = -0.2; ZB.W.crowd(60, 0, -14, 5); ZB.W.crowd(40, 0, -24, 6); let k = 0;
+    const ev = [[0.4, () => flick(1, 0)], [1.3, () => flick(0, 1)], [1.9, () => area('ougi', 2)], [3.2, () => flick(1, 0)]];
+    return (t, dt) => { HK.t = t; HK.up = Math.max(0, 1 - Math.abs(t - 2.1) / 0.5); while (k < ev.length && t >= ev[k][0]) ev[k++][1](); };
   })()`,
   sbBtn: `(() => { ${COMMON}
     SETTINGS.sbPos = 'mid'; SETTINGS.sbMove = false; sbUI(); let st = 0;
-    return (t, dt) => {
+    return (t, dt) => { HK.t = t;
       if (st === 0 && t >= 0.15) { st = 1; if (!SANDBOX.open) $('sbMenu').click(); }
       if (st === 1 && t >= 0.9) { st = 2; const bs = [...$('sbList').querySelectorAll('button[data-i]')]; const pick = bs.find(x => /火焰蜥蜴/.test(x.textContent)) || bs[0]; pick && pick.click(); }
       if (st === 2 && t >= 1.4) { st = 2.5; const bs = [...$('sbList').querySelectorAll('button[data-i]')]; const pick = bs.find(x => /^史萊姆$/.test(x.textContent.trim())) || bs[0]; pick && pick.click(); }
       if (st === 2.5 && t >= 1.9) { st = 3; if (SANDBOX.open) $('sbMenu').click(); }
-      if (st === 3 && t >= 2.3) { st = 4; throwAt(nearest(), 0); }
-      if (st === 4 && t >= 3.2) { st = 5; throwAt(nearest(), 2); }
+      if (st === 3 && t >= 2.3) { st = 4; flick(1, 1); }
+      if (st === 4 && t >= 3.2) { st = 5; flick(0, 2); }
     };
   })()`,
   yjBtn: `(() => { ${COMMON}
     for (const m of MON.list.slice()) { m.hp = 0; }
     VR.yaw = 0; VR.pitch = -0.06; MON.yj = false;   // 錄影：飛劍由這裡直接開（沒有真的手），遊戲的 yjTick 先停
-    const ms = [spawnAt('lizard', -0.6, -5.5, 0.1), spawnAt('knight', 2.4, -8, 0.1)];
+    const ms = [spawnAt('lizard', -0.9, -6, 0.1), spawnAt('knight', 1.3, -7.5, 0.1)];
     for (const m of ms) if (m) m.hp = m.maxHp = 1e6;
     const y = { st: 'mine', t: 0, hold: 0, off: 0, hist: [], cd: 0, keep: true, el: -1 }; YJ[0] = y; yjMake(y);
     const anc = () => VR.cam.position.clone().add(new V(0.3, -0.16, -1.25)); y.pos = anc(); y.m.position.copy(y.pos);
     const UP = new V(0, 1, 0), q = new THREE.Quaternion(), u = new V(); let T = 0, k = 0; const go = [0.4, 1.9, 3.3];
-    return (t, dt) => { T += dt;
+    return (t, dt) => { T += dt; HK.t = t;
       if (y.st === 'mine') { const a = anc(); a.y += Math.sin(T * 2.2) * 0.025 + 0.04; y.pos.lerp(a, Math.min(1, dt * 10)); q.setFromEuler(new THREE.Euler(0, Math.sin(T * 1.3) * 0.38, Math.sin(T * 0.9 + 1) * 0.12)); y.m.quaternion.slerp(q, Math.min(1, dt * 8));
-        if (k < go.length && t >= go[k]) { y.tgt = ms[k % 2]; y.st = 'fly'; y.ft = 0; sfx('whoosh'); k++; } }
+        if (k < go.length && t >= go[k]) { y.tgt = ms[k % 2]; y.st = 'fly'; y.ft = 0; HK.push[1] = t; sfx('whoosh'); k++; } }
       else if (y.st === 'fly') { const m = y.tgt, to = new V(m.w.x, m.wy || 1, m.w.z); u.subVectors(to, y.pos); const d = u.length();
         if (d < (m.wr || 0.6) + 0.25) { monHurt(m, YJ_DMG * FX_BOOST, -1, true); sfx('iai'); shake(0.2); y.st = 'pause'; y.pt = 0; y.pv = u.clone().normalize().multiplyScalar(YJ_SPD); }
         else { y.pos.addScaledVector(u.normalize(), Math.min(YJ_SPD * dt, d)); q.setFromUnitVectors(UP, u); y.m.quaternion.slerp(q, Math.min(1, dt * 20)); } }
@@ -88,14 +113,14 @@ const DIR = {
       window.__vt = { hold(on) { hold = on; if (!on) pump(); }, frame() { return new Promise(r => { want++; wait.push(r); pump(); }); } }; });
     const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
     const t0 = Date.now(); const log = s => console.log(`[${id} ${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`);
-    await p.goto(`http://127.0.0.1:${PORT}/index.html?sim&nofps`, { waitUntil: 'load', timeout: 180000 });
+    await p.goto(`http://127.0.0.1:${PORT}/index.html?sim&nofps&q=${process.env.Q || 'high'}`, { waitUntil: 'load', timeout: 180000 });
     await p.waitForFunction(() => window.__runeOK && window.__sim && !document.getElementById('panel').hidden, null, { timeout: 240000, polling: 300 });
     log('選單好了');
-    await p.evaluate(i => document.getElementById(i).click(), id);
-    if (id === 'arBtn') { await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('arFlat').click()); }
+    await p.evaluate(i => { const x = document.getElementById(i); x.hidden = false; x.click(); }, id);
+    if (id === 'arBtn') { await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('arVR').click()); }
     await p.waitForFunction(() => window.__sim.dbg(`mode === 'phone' && MON.on`) && document.getElementById('panel').hidden, null, { timeout: 300000, polling: 500 });
     log('進模式了');
-    await p.addStyleTag({ content: '#toast, #tutBox, #newbieBox { display: none !important; }' });
+    await p.addStyleTag({ content: '#toast, #tutBox, #newbieBox, #skMini, #skMiniBtn, #phoneCtl, #phoneHud, #hurtVig, #bossBar, #pauseBtn { display: none !important; } body:not(.arpass) #video { opacity: 0 !important; }' });
     await p.waitForFunction(() => !window.__sim.dbg('WARM.on'), null, { timeout: 300000, polling: 500 });   // 「準備法術特效」的遮罩收掉
     log('特效預熱完');
     await p.waitForTimeout(+(process.env.WARM || 3000));
@@ -105,7 +130,7 @@ const DIR = {
     await p.evaluate(() => window.__vt.hold(true));
     while (true) { await p.evaluate(() => window.__vt.frame()); const t = await p.evaluate(() => window.__rec.t || 0); if (t > DUR) break; const buf = await p.screenshot({ type: 'jpeg', quality: 88 }); fs.writeFileSync(path.join(dir, String(n).padStart(3, '0') + '.jpg'), buf); times.push(+t.toFixed(3)); n++; if (n > 400) break; }
     await p.evaluate(() => window.__vt.hold(false));
-    const info = await p.evaluate(() => ({ err: window.__rec.err || null, mons: window.__sim.dbg('MON.list.length'), q: window.__sim.dbg('typeof QUAL !== "undefined" ? QUAL : null') }));
+    const info = await p.evaluate(() => ({ err: window.__rec.err || null, herr: window.__rec.herr || null, mons: window.__sim.dbg('MON.list.length'), q: window.__sim.dbg('typeof QUAL !== "undefined" ? QUAL : null') }));
     fs.writeFileSync(path.join(dir, 'times.json'), JSON.stringify(times));
     sum[id] = { frames: n, fps: +(n / DUR).toFixed(1), ...info, errs: errs.slice(0, 3) }; log(JSON.stringify(sum[id]));
     await ctx.close();
