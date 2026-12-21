@@ -1,0 +1,61 @@
+# 手出法隨 電腦下載版 打包設定（electron-builder）
+# Windows：NSIS 安裝檔＋免安裝 zip（x64）。macOS：dmg＋zip，Apple 晶片（arm64）、Intel（x64）各一份。都不簽章（mac 用 ad-hoc 簽章）。
+appId: io.github.thortsui.handhavesword
+productName: HandHaveSword          # 執行檔與安裝資料夾用英文（捷徑、視窗標題、Mac 顯示名稱是「手出法隨」）
+executableName: HandHaveSword
+copyright: © thortsui
+directories:
+  output: dist
+  buildResources: build-res
+files:
+  - main/**
+  - build-res/icon.png
+  - package.json
+# 遊戲檔不放進 asar：直接放在 resources/game/（主程序用檔案串流提供；大檔不用整個讀進記憶體）
+extraResources:
+  - from: game
+    to: game
+asar: true
+compression: normal
+artifactName: HandHaveSword-${version}-${os}-${arch}.${ext}
+electronLanguages: [zh-TW, en-US]   # Chromium 自己的介面語言檔只留這兩種（少約 40 MB）
+publish: null                        # 不自動發佈：安裝檔由人放到 GitHub Releases
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+  icon: build-res/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 手出法隨
+  uninstallDisplayName: 手出法隨
+  installerLanguages: [zh_TW]
+  language: "1028"
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.games
+  icon: build-res/icon.png
+  # 沒有 Apple 開發者帳號：用 ad-hoc 簽章（identity "-"）。完全不簽的話 Apple 晶片的 Mac 會顯示「已損毀」打不開。
+  # ad-hoc＋hardened runtime 會因為程式庫驗證而開不起來 → 關掉 hardened runtime（之後有憑證要公證時再打開並補 entitlements）。
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  extendInfo:
+    CFBundleDisplayName: 手出法隨
+    CFBundleName: 手出法隨
+    NSCameraUsageDescription: 手出法隨用相機辨識你的手勢來施法。影像只在這台電腦上即時辨識，不會錄影或上傳。
+    NSHighResolutionCapable: true
+dmg:
+  title: 手出法隨 ${version}

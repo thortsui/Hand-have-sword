@@ -1,10 +1,12 @@
-# 手出法隨 App 版（iPhone＋電腦版，原名符文劍）
+# 手出法隨 iPhone App 版（原名符文劍）
 
 ## 🎮 立即遊玩
 
 ### 👉 **[https://thortsui.github.io/Hand-have-sword/](https://thortsui.github.io/Hand-have-sword/)** 👈
 
-網頁版用手機或電腦的瀏覽器直接打開就能玩；這個資料夾是「下載安裝」的 App 版（iPhone App、Windows／macOS 電腦版）。
+網頁版用手機或電腦的瀏覽器直接打開就能玩；這個資料夾是 iPhone App 版（Capacitor）。
+
+> **電腦下載版（Windows／macOS）2026-12-21 起搬到 [`desktop/`](../desktop/README.md)。** 這裡原本的 Electron 部分（`app/electron/`、`app-desktop.yml`）已經移除，不再維護兩套。原因與比較見 `docs/experiments/DESKTOP_APP.md` 第 0 節。
 
 ---
 
@@ -15,21 +17,19 @@ repo 根目錄（網頁版，GitHub Pages 直接發佈；App 版不改它）
   index.html、fx3d/、net.js、assets/…
         │  node app/build.mjs（複製＋改寫）
         ▼
-app/www/（App 版共用的網頁檔，不進 git）
+app/www/（App 版的網頁檔，不進 git）
   ├─ 遊戲程式（原樣複製；外部 CDN 網址改成 App 裡的 /vendor/…）
   ├─ 低＋中畫質模型（assets/models/lods.json 的 l／m 兩級，44 個檔、21.6 MB）
   ├─ vendor/：three.js、MediaPipe 辨識程式（wasm）＋手部模型、peerjs／mqtt／qrcode（離線可玩）
   └─ app-shim.js：App 轉接層（插在 index.html 最前面）
         │
-        ├─ npx cap sync ios → app/ios/（Capacitor，Xcode 專案）→ iPhone App
-        └─ electron-builder → app/dist/（Electron）→ Windows .exe／macOS .dmg
+        └─ npx cap sync ios → app/ios/（Capacitor，Xcode 專案）→ iPhone App
 ```
 
 - **網頁版、App 共用同一份遊戲程式**：App 需要的差異都在 `build.mjs` 複製時改寫（網址換成本地檔），或在 `src/app-shim.js` 處理；根目錄的 `index.html` 一個字都不用改。
-- **App 旗標**：遊戲裡 `window.RUNE_APP` 是 `'ios'`／`'desktop'`（網頁版沒有這個變數），`<html data-app="ios">` 可以拿來寫只給 App 的樣式。
+- **App 旗標**：遊戲裡 `window.RUNE_APP` 是 `'ios'`（網頁版沒有這個變數；電腦下載版用的是另一個旗標 `window.DESKTOP_APP`），`<html data-app="ios">` 可以拿來寫只給 App 的樣式。
 - **高／極高畫質**：App 不內建，玩家在 App 裡的「選畫質下載」畫面下載（從 GitHub Pages 抓）。
   - iPhone：存在 App 的檔案區 `Library/Caches/rune-lod-v1/`（Capacitor Filesystem）。WKWebView 的 Cache Storage 在 `capacitor://` 網址下沒有保證，所以不用；系統空間不足時 iOS 可能清掉這個資料夾，遊戲會發現「沒下載過」再讓玩家重新下載（不會壞）。
-  - 電腦版：存在 `userData/store/rune-lod-v1/`（Windows 是 `%APPDATA%\RuneSword\store\`）。Chromium 的 Cache Storage 不收自訂網址 `app://`，所以由 Electron 自己存檔。
   - 內建的低／中模型在選畫質畫面直接顯示「已下載」，不會再複製一份。
 - **Service Worker**：App 裡關掉（檔案本來就在裝置上）。
 
@@ -38,7 +38,7 @@ app/www/（App 版共用的網頁檔，不進 git）
 | 平台 | 選擇 | 理由 |
 |---|---|---|
 | iPhone | **Capacitor 8**（SPM，不用 CocoaPods） | 網頁遊戲直接包成原生 App；WKWebView 支援相機（iOS 14.3+，`allowsInlineMediaPlayback` Capacitor 預設開）、WebGL2、WebAssembly SIMD；Capacitor 會自動允許自己頁面的相機（不會跳兩次詢問）；可上架 App Store。 |
-| 電腦版 | **Electron 45**（不選 Tauri） | 內建 Chromium＝跟網頁版在 Chrome 上測過的引擎完全一樣（WebGL、MediaPipe GPU、Worker 裡的 OffscreenCanvas、wasm SIMD 都確定能用）。Tauri 在 macOS 用系統的 WKWebView、Windows 用 WebView2，兩邊行為不同，相機權限和 GPU 辨識都要再各自測；檔案小很多是優點，但這個遊戲本身就 50 MB 以上，差異沒那麼重要。 |
+| 電腦版 | 見 [`desktop/`](../desktop/README.md)（Electron） | — |
 
 ## 建置
 
@@ -49,19 +49,6 @@ cd app
 npm install                 # 只裝在 app/node_modules，不用全域安裝
 node build.mjs              # 產生 www/，印出內建資源大小（也寫進 www-size.json）
 ```
-
-### 電腦版
-
-```bash
-npm run desktop:start       # 開發用：直接開 Electron
-npm run desktop:dist:win    # Windows 安裝檔 → dist/RuneSword-<版本>-win-x64.exe（這台 Windows 就能打包）
-npm run desktop:dist:mac    # macOS .dmg（要在 Mac 上，或交給 GitHub Actions）
-```
-
-- 測試：`node test/desktop-test.cjs`（開打包好的 `dist/win-unpacked/RuneSword.exe`；`--dev` 改用開發版；`--skip-high` 不測下載高畫質）。
-  會測：開場、App 旗標、斷網開啟（低／中）、MediaPipe 從 App 內建檔建好、鏡頭、切畫質、下載「高」後斷網重開、console 錯誤、404。結果寫在 `test/out/`。
-- 快捷鍵：F11（macOS 也可以 Ctrl+Cmd+F）全螢幕；Ctrl+Shift+F12 開發者工具。
-- 測試用參數：`RuneSword.exe --rune-query="q=mid&qpick=1"`（加在遊戲網址後面）、`--rune-devtools`。
 
 ### iPhone
 
@@ -83,11 +70,9 @@ npx cap open ios            # （Mac）用 Xcode 打開，接 iPhone 實機測�
 | 檔案 | 什麼時候跑 | 做什麼 |
 |---|---|---|
 | `.github/workflows/app-ios.yml` | 推送 `app/**`、打 `app-v*` 標籤、手動 | 模擬器建置（不簽章）→ Artifacts；有 Secrets 時另外簽章上傳 TestFlight（只在打標籤或手動執行時） |
-| `.github/workflows/app-desktop.yml` | 同上 | Windows .exe＋macOS .dmg → Artifacts；打 `app-v*` 標籤時發佈到 GitHub Releases |
+| `.github/workflows/desktop-build.yml` | 手動、打 `desktop-v*` 標籤 | 電腦下載版（見 `desktop/README.md`） |
 
 網頁版的 GitHub Pages 發佈方式（main 分支根目錄）完全不受影響。
-
-發佈電腦版給玩家下載：`git tag app-v0.3.13 && git push origin app-v0.3.13` → Releases 頁面出現安裝檔。
 
 ## 上架 App Store：使用者要準備的清單
 
@@ -118,21 +103,17 @@ npx cap open ios            # （Mac）用 Xcode 打開，接 iPhone 實機測�
 
     設好之後：Actions → App（iPhone）→ Run workflow（或打 `app-v*` 標籤）→ 自動簽章、上傳 → 到 App Store Connect 的 TestFlight 等處理完成（約 10～30 分鐘）→ 送審。
 
-    電腦版簽章（可選，沒有就是未簽章版本，玩家第一次開會看到警告）：
-    - Windows：`WIN_CSC_LINK`（程式碼簽章憑證 .pfx 轉 base64）、`WIN_CSC_KEY_PASSWORD`。
-    - macOS：`MAC_CSC_LINK`（Developer ID Application 憑證 .p12 轉 base64）、`MAC_CSC_KEY_PASSWORD`；要公證再加 `APPLE_API_KEY_P8`（可以跟 `ASC_KEY_P8` 同一個 .p8 內容）＋上面的 `ASC_KEY_ID`、`ASC_ISSUER_ID`。
-
 ## 已知限制／待辦
 
 - iPhone 只做到「模擬器能編譯」，**還沒在 iPhone 實機測過**（需要 Mac 或 TestFlight）。要實測：相機、MediaPipe GPU 辨識速度、高畫質下載存檔、記憶體（高／極高畫質在 iPhone 上本來就有記憶體上限的問題，見 `docs/experiments/QUALITY_SWITCH_CRASH.md`）。
 - 高／極高模型是從 GitHub Pages 抓「目前線上版本」的檔：App 版本比網頁舊很多時，模型可能跟 App 裡的程式對不上 → 上架後網頁版大改模型時，要一起出新版 App。
 - App 圖示是 512 放大到 1024，需要 1024 原圖。
 - 標題字型：App 不連 Google Fonts，用系統內建的襯線字（iPhone／Mac 是宋體、Windows 是新細明體類），跟網頁版的 Noto Serif TC 略有差別。
-- 不帶 `vision_wasm_nosimd_internal.*`（不支援 WebAssembly SIMD 的舊環境才用；iOS 16.4+／Electron 都支援）。
-- Windows 安裝檔未簽章：SmartScreen 會跳警告（其他資訊 → 仍要執行）。
+- 不帶 `vision_wasm_nosimd_internal.*`（不支援 WebAssembly SIMD 的舊環境才用；iOS 16.4+ 支援）。
 
 詳細的選型、大小、坑、驗證結果：`docs/experiments/APP_BUILD.md`。
 
 ## 修改紀錄（由 Claude 協助修改）
 
 - 2026-12-15：新增 App 版（app/）：Capacitor iPhone 專案、Electron 電腦版、`build.mjs` 建置、App 轉接層、GitHub Actions 兩個 workflow、`privacy.html` 隱私權政策。電腦版在這台 Windows 打包並實測（結果見 `docs/experiments/APP_BUILD.md`）；iPhone 只能等推上 GitHub 後看 Actions 模擬器建置結果。已確認能開的連結：<https://thortsui.github.io/Hand-have-sword/>（網頁版）；`privacy.html` 要推上 main 後才會有網址。
+- 2026-12-21：電腦下載版搬到 `desktop/`（遊戲檔原樣複製、四級畫質全部內建、效能旗標、依顯示晶片分級）。這裡移除 Electron 的部分：`app/electron/`、`app/test/desktop-test.cjs`、`app/build-res/entitlements.mac.plist`、`package.json` 的 electron／electron-builder 與打包設定、`.github/workflows/app-desktop.yml`；`package-lock.json` 重新產生。`src/app-shim.js` 沒有動（裡面 `RUNE_ELECTRON` 的分支沒有 Electron 時不會執行）。`node build.mjs` 在這台 Windows 重新跑過確認 index.html 的改寫規則仍然對得上（iPhone 本身這台測不了）。已確認能開的連結：<https://thortsui.github.io/Hand-have-sword/>。

@@ -1,0 +1,154 @@
+# 手出法隨 電腦下載版（desktop/，Electron）自動打包
+#   Windows（x64）：NSIS 安裝檔 .exe＋免安裝 .zip
+#   macOS：Apple 晶片（arm64）、Intel（x64）各一份 .dmg＋.zip，ad-hoc 簽章（沒有 Apple 開發者帳號；設定在 desktop/electron-builder.yml）
+# 什麼時候跑：
+#   - 手動執行（Actions → 電腦下載版 → Run workflow）：打包後放在這次執行的 Artifacts（保留 14 天）；勾「建立 Release 草稿」會另外開一個草稿
+#   - 推送 desktop-v* 標籤（例如 git tag desktop-v0.3.46 && git push origin desktop-v0.3.46）：打包＋建立「Release 草稿」（要人到 GitHub 按「Publish」才會公開）
+# 不會因為一般 push 而執行；不影響 GitHub Pages（網頁版仍是 main 分支根目錄直接發佈）。
+name: 電腦下載版（desktop）
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: 建立 Release 草稿（標籤 desktop-v<遊戲版本>；不勾就只放 Artifacts）
+        type: boolean
+        default: false
+  push:
+    tags: ['desktop-v*']
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            target: --win nsis zip --x64
+          - os: macos-latest
+            name: mac
+            target: --mac dmg zip --arm64 --x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: 安裝相依（desktop/）
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+
+      - name: 外部檔快取（three.js、MediaPipe、字型…）
+        uses: actions/cache@v4
+        with:
+          path: desktop/.cache/vendor
+          key: hhs-desktop-vendor-${{ hashFiles('desktop/build.mjs') }}
+
+      - name: 建置 game/（複製遊戲檔、下載外部檔、同步版本號）
+        working-directory: desktop
+        run: node build.mjs
+
+      - name: 打包
+        working-directory: desktop
+        shell: bash
+        env:
+          # 不簽章：Windows 沒有憑證就跳過；macOS 用 electron-builder.yml 裡的 identity "-"（ad-hoc）
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.name == 'windows' && 'false' || 'true' }}
+        run: |
+          npx electron-builder ${{ matrix.target }} --publish never
+          ls -la dist
+
+      - name: 檢查 macOS 簽章（ad-hoc）與架構
+        if: matrix.name == 'mac'
+        working-directory: desktop
+        shell: bash
+        run: |
+          for APP in dist/mac-arm64/*.app dist/mac/*.app; do
+            [ -d "$APP" ] || continue
+            echo "== App：$APP"
+            codesign --verify --deep --strict --verbose=2 "$APP"
+            codesign -dv "$APP" 2>&1 | grep -E "Signature|flags|Identifier" || true
+            lipo -archs "$APP/Contents/MacOS/HandHaveSword"
+            /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$APP/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist" || true
+            du -sh "$APP"
+          done
+
+      - name: 安裝檔大小
+        working-directory: desktop
+        shell: bash
+        run: |
+          {
+            echo "### 電腦下載版（${{ matrix.name }}）"
+            echo '```'
+            ls -la dist | grep -E '\.(exe|zip|dmg)$' || true
+            cat game-size.json || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HandHaveSword-${{ matrix.name }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.zip
+            desktop/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || inputs.draft_release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: index.html
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: 建立 Release 草稿並上傳安裝檔
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          VER="$(grep -o "const APP_VER = 'V[0-9.]*'" index.html | grep -o "[0-9][0-9.]*")"
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then TAG="${GITHUB_REF_NAME}"; else TAG="desktop-v${VER}"; fi
+          NOTES="手出法隨 電腦下載版 ${TAG#desktop-v}（跟網頁版 V${VER} 同一份遊戲，四級畫質都內建，不用網路也能玩）
+
+          **Windows**
+          - 安裝版：HandHaveSword-*-win-x64.exe；免安裝版：HandHaveSword-*-win-x64.zip（解壓縮後執行 HandHaveSword.exe）
+          - 沒有簽章：第一次執行 Windows 會跳「Windows 已保護您的電腦」→ 按「其他資訊」→「仍要執行」
+
+          **Mac**（macOS 12 以上）
+          - Apple 晶片（M1 以後）：HandHaveSword-*-mac-arm64.dmg；Intel Mac：HandHaveSword-*-mac-x64.dmg（不確定就看「關於這台 Mac」的「晶片」或「處理器」）
+          - 打開 dmg 後把「HandHaveSword」拖進「應用程式」
+          - 沒有 Apple 簽章：第一次打開會被擋。macOS 14 以前：在 App 上按右鍵 →「打開」→ 再按「打開」。macOS 15 以後：先點兩下（會被擋）→「系統設定 → 隱私權與安全性」往下捲 → 按「強制打開」
+          - 還是打不開（顯示「已損毀」）：打開「終端機」貼上 xattr -dr com.apple.quarantine /Applications/HandHaveSword.app
+
+          **共通**
+          - 第一次開會詢問相機權限：相機只用來在這台電腦上辨識手勢，不會錄影或上傳（隱私權政策 https://thortsui.github.io/Hand-have-sword/privacy.html）
+          - F11 全螢幕；鍵盤 WASD 移動、滑鼠拖曳轉視角
+          - 網頁版：https://thortsui.github.io/Hand-have-sword/"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Release $TAG 已經存在，只更新檔案"; else gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "手出法隨 電腦下載版 ${TAG#desktop-v}" --notes "$NOTES"; fi
+          gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber

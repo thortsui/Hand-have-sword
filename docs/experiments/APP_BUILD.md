@@ -1,5 +1,7 @@
 # App 版建置紀錄（2026-12-15，遊戲 V0.3.13）
 
+> **2026-12-21 更新：電腦版（Electron）已搬到 `desktop/`，這裡 `app/` 只剩 iPhone（Capacitor）。** `app/electron/`、`app/test/desktop-test.cjs`、`app-desktop.yml` 已移除；下面關於電腦版的內容是 V0.3.13～V0.3.14 當時的紀錄，留著對照。新的做法、比較與量測見 [`DESKTOP_APP.md`](DESKTOP_APP.md)。
+
 使用者：「很可能是因為建模太大，額外製作 App 版的，也製作下載版的可以直接下載成 App，之後 App 我也要上架 App Store」。
 決定：iPhone App（之後上架）＋電腦版（下載安裝）；Apple 帳號／Mac「再說」→ 先做好專案和自動打包，簽章上傳先不執行。
 模型：App 內建低＋中，高／極高用 App 裡的「選畫質下載」下載後存在裝置。
