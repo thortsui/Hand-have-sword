@@ -16,7 +16,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html');
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Content-Length': d.length }); r.end(d); }); }).listen(PORT);
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', ...(VID ? ['--use-file-for-fake-video-capture=' + VID] : [])];
-const LS = { runeSettings0: '', runeQPick: 'skip', runeEasyAsk: 'off', runeTutOff: '1' };
+const LS = { runeSettings: JSON.stringify({ early: true }) /* 殭屍在搶先體驗裡 */, runeQPick: 'skip', runeEasyAsk: 'off', runeTutOff: '1' };
 const DUR = +(process.env.DUR || 4.2);
 
 // 每個模式的導演（在遊戲模組裡 eval；t＝開錄後的遊戲時間（秒）、dt＝這一格的遊戲時間差）
@@ -116,6 +116,7 @@ const DIR = {
     await p.goto(`http://127.0.0.1:${PORT}/index.html?sim&nofps&q=${process.env.Q || 'high'}`, { waitUntil: 'load', timeout: 180000 });
     await p.waitForFunction(() => window.__runeOK && window.__sim && !document.getElementById('panel').hidden, null, { timeout: 240000, polling: 300 });
     log('選單好了');
+    if (id === 'zbBtn') { await p.evaluate(() => { document.getElementById('zbBtn').click(); }); await p.waitForFunction(() => window.__sim.dbg(`!!ZB.mod && EA.st.zbBtn === 'ok'`), null, { timeout: 60000, polling: 300 }); }   // 搶先體驗：第一下只是開始下載
     await p.evaluate(i => { const x = document.getElementById(i); x.hidden = false; x.click(); }, id);
     if (id === 'arBtn') { await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('arVR').click()); }
     await p.waitForFunction(() => window.__sim.dbg(`mode === 'phone' && MON.on`) && document.getElementById('panel').hidden, null, { timeout: 300000, polling: 500 });

@@ -88,7 +88,7 @@ async function partBasic(b) {
   // ④ 動圖
   const img = async () => p.evaluate(() => ({ src: document.getElementById('mwImg').getAttribute('src') || '', imgHid: document.getElementById('mwImg').hidden, alt: document.getElementById('mwAlt').textContent, altHid: document.getElementById('mwAlt').hidden }));
   const hasFile = id => fs.existsSync(path.join(ROOT, 'assets/ui/modes', id + '.webp'));
-  const imgOk = async id => { await p.waitForFunction(i => { const M = window.__mw; const r = M.img[i]; return r && r.done; }, id, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(80); const s = await img(); return hasFile(id) ? (s.src.endsWith(id + '.webp') && !s.imgHid && s.altHid) : (s.imgHid && !s.altHid && s.alt.length > 4); };
+  const imgOk = async id => { await p.waitForFunction(i => { const M = window.__mw; const r = M.img[i]; return r && r.done; }, id, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(80); const s = await img(); return hasFile(id) ? (s.src.split('?')[0].endsWith(id + '.webp') && !s.imgHid && s.altHid) : (s.imgHid && !s.altHid && s.alt.length > 4); };
   // ③ 鍵盤
   await p.keyboard.press('ArrowDown'); await settled(p); const k1 = await cur(p);
   ok('③ 方向鍵↓ → 下一格（練習版）', k1.id === 'sbBtn' && Number.isInteger(k1.pos), k1);
