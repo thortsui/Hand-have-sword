@@ -648,6 +648,7 @@ body.monster.ar #ver:not(.new){display:none}
       <p>相鄰的數字不能相同。數字接到 3～5 個會升階：破、極、神。</p></section>
     <section><h3>丟出與引爆</h3>
       <p>拿著球大力一揮，球往那個方向飛。</p>
+      <p>手往前推（往鏡頭推、往前上方甩、斜著往前推都算）＝往前丟。</p>
       <p>握拳停半秒＝原地引爆。</p></section>
     <section><h3>劍附魔</h3>
       <p>一手握劍，另一手做出元素球，球會飛進劍身，維持 20 秒。</p>
@@ -3222,15 +3223,68 @@ function jitTick(o, p, hs, now) {
       const j = o.tJr || 0, e = Math.min(r, 3 * Math.max(j, 0.005)); o.tJr = j + (e - j) * (1 - Math.exp(-(now - t1) / JIT_TAU)); } }
   H.push([now, p.x, p.y, p.z]); while (H.length > 2 && now - H[0][0] > 0.6) H.shift();
 }
-function tether(o, p, hs, dt, kk = 1, now = null) {   // now：辨識結果的時間（FIRE_T）；有給就用「跟上一次看到手差幾秒」當 dt（手追丟一陣子又出現＝這段時間慢慢走過去，不是一格瞬移）
+// 2026-12-21（使用者：「往前丟常常丟不出去」，手機、電腦、各模式都有；選「任何方向甩都算往前」；補充「低效能時 0.35 秒內不容易偵測成功，改成用偵測的幀率換算」）
+//   「往鏡頭推」併進丟球的框（tether）一起算。模擬量測見 docs/experiments/throw_fwd/RESULT.md（tests/throw-fwd-test.js）
+//   原因：舊的「往鏡頭推」是另外一段判斷（手在 GROW_T＝0.35 秒內變大 GROW_K＝1.3 倍），要 0.35 秒內 ≥ 7 筆、最新 3 筆都夠大，而且計時用的 c.time 每筆最多只加 0.1 秒
+//   → 每秒 15 次以下（0.35 秒內頂多 5 筆）永遠不成立（模擬：往鏡頭推每秒 30 次 100%、15／8／4 次都是 0%）；
+//   往前上方甩、斜前推：畫面上的位移不夠出框、手變大又不到 1.3 倍 → 兩邊都差一點（每秒 30 次 30～60%（慢）、每秒 15 次以下 15～65%）。
+//   改法：手的大小取 log（w ＝ −ln kz，kz＝鏡頭距離 ÷ 手在畫面上的大小，越大越遠）＝往鏡頭靠近多少，用「真的辨識時間」FIRE_T 算，不數樣本數：
+//   ① fwdWin：現在 vs Tw 秒前（兩筆之間內插）的差；Tw ＝ max(GROW_T, FWD_N × 平均辨識間隔 FIRE_IV)（每秒 8 次以上＝0.35 秒、每秒 4 次＝0.53 秒＝跟著偵測幀率換算），
+//      門檻 ln(FWD_K) × (Tw ÷ GROW_T)^FWD_P（窗變長門檻跟著變大一點，慢慢靠近才不會因為窗長而累積到門檻）；窗裡的資料涵蓋 70% 的 Tw 就算（每秒 4 次也算得出來）
+//   ② fwdExp：跟畫面上的框同一套連續時間公式（框中心用時間常數 FWD_TAU 追，跟辨識頻率無關），半徑 ln(FWD_K2)
+//   深度的比 ＝ min(①, ②)（兩個都要過：① 只看最近這一段的速度、② 看整段累積；只用一個時，慢慢往鏡頭靠 0.2 m/s 的誤丟 10～55%，兩個一起 0～10%）
+//   深度雜訊：先用時間常數 FWD_ZTAU 平滑；差小於 FWD_DB（手大小 3%：手轉角度、手指開合、辨識抖動）不算；只算「往鏡頭」那一邊（手往後收不算）；
+//   每秒 10 次以上要連續兩筆都看得到（前一筆至少 FWD_C 倍，單一筆大小跳動不會丟；最多晚 0.1 秒）；每秒不到 10 次不等（等一筆要 0.13～0.25 秒，揮完早就停了）。
+//   辨識很抖（手大小一筆跳超過 FWD_N0＝11%，fwdNoise 量）時門檻再加高；剛開始的 FWD_WARM＝0.2 秒起點取最大值、先不判斷（第一筆量小了不會被當成往鏡頭推）。
+//   合併：出框比 u ＝ √(畫面上的出框比² ＋ 深度的比²)，u ＞ 1 就丟 → 往前上方甩、斜前推兩邊各差一點也丟得出去；深度的比 < FWD_F 當 0（雜訊不會幫平面慢慢挪手「補一點」變成誤丟）。
+//   兩手靠近（kk）時深度門檻一樣 × kk。
+//   方向：VR 類（森林／殭屍／Boss，MON.vr）＝畫面方向 × 畫面比、正前方 × 深度比（vrShot3 只看左右上下的偏移：推得越正越直直往前）；
+//   鏡頭模式照舊：深度比 ≥ 畫面比 ＝ 朝鏡頭（跟舊的往鏡頭推一樣），不然＝畫面方向。MR 頭盔（不是 phoneLike）不算深度，跟以前一樣。網址 ?fwd=0 換回舊判斷（對照用）
+let FWD_ON = new URLSearchParams(location.search).get('fwd') !== '0', FWD_N = 2, FWD_P = 0.75, FWD_K = 1.38, FWD_TAU = 0.35, FWD_K2 = 1.3, FWD_DB = 0.03, FWD_ZTAU = 0.08, FWD_C = 0.7, FWD_CIV = 0.1, FWD_F = 0.4, FWD_N0 = 0.11, FWD_NK = 2, FWD_NTAU = 0.5, FWD_WARM = 0.2, FWD_DBE = 0.03, FIRE_IV = 1 / 30;   // let：測試（tests/throw-fwd-test.js）用 __sim.dbg 調
+function fwdNoise(o, w, now) {   // 手大小一筆一筆的跳動：相鄰兩筆的差，單筆最多算目前估計的 3 倍（往鏡頭推的那幾筆只會把估計推高一點），時間常數 FWD_NTAU 秒
+  const H = o.fzL;
+  if (H && now - H[0] < 0.4 && now > H[0]) { const e = o.fzN || 0, r = Math.min(Math.abs(w - H[1]), 3 * Math.max(e, 0.03)); o.fzN = e + (r - e) * (1 - Math.exp(-(now - H[0]) / FWD_NTAU)); }
+  o.fzL = [now, w];
+}
+function fwdU(o, w, now, kk) {   // 深度的出框比（0＝沒有往鏡頭推）；w：−ln(kz)，越大越靠近鏡頭
+  // 深度雜訊 o.fzN（fwdNoise，tickFire 每筆、每隻看得到的手都量，不用等拿球）
+  //   雜訊超過 FWD_N0 時，門檻加上 FWD_NK ×（雜訊 − FWD_N0）：辨識很抖（掌心抖 4 公分那一級，手大小一筆跳 15% 以上）時往鏡頭推變難，換來不會因為手大小亂跳而誤丟
+  FWD_DBE = FWD_DB + FWD_NK * Math.max(0, (o.fzN || 0) - FWD_N0);
+  return Math.min(fwdWin(o, w, now, kk), fwdExp(o, w, now, kk)); }
+const fwdConfirm = (uz, u0) => (FIRE_IV < FWD_CIV ? Math.min(uz, u0 / FWD_C) : uz);
+function fwdWin(o, w, now, kk) {
+  const F = o.fw || (o.fw = []), n = F.length;
+  if (n && now - F[n - 1][0] > 0.4) { F.length = 0; o.fzW = 0; }   // 追丟過：重新開始
+  const m = F.length, ws = m ? F[m - 1][1] + (w - F[m - 1][1]) * (1 - Math.exp(-Math.max(0, now - F[m - 1][0]) / FWD_ZTAU)) : w;   // 平滑（時間常數，跟辨識頻率無關）
+  F.push([now, ws]); if (!m) o.fwT0 = now;
+  if (now - o.fwT0 < FWD_WARM) for (const e of F) e[1] = Math.max(e[1], ws);   // 剛開始的 FWD_WARM 秒：起點取看到的最大值（第一筆剛好量小了，不會變成「之後都像往鏡頭推」）
+  const Tw = Math.max(GROW_T, FWD_N * FIRE_IV); while (F.length > 2 && F[1][0] <= now - Tw) F.shift();   // 留一筆比窗還舊的（內插用）
+  const span = Math.min(Tw, now - F[0][0]); if (span < 0.7 * Tw) return 0;
+  const t0 = now - span; let wa = F[0][1]; for (let j = 0; j < F.length - 1; j++) if (F[j + 1][0] >= t0) { const a = F[j], b = F[j + 1]; wa = a[1] + (b[1] - a[1]) * clamp((t0 - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1); break; }
+  const thr = Math.log(FWD_K) * Math.pow(span / GROW_T, FWD_P) * kk, uz = Math.max(0, ws - wa - FWD_DBE) / Math.max(1e-3, thr - FWD_DB), u0 = o.fzW || 0; o.fzW = uz;
+  return fwdConfirm(uz, u0);
+}
+function fwdExp(o, w, now, kk) {
+  const gap = o.fz ? now - o.fz.t : 0;
+  if (!o.fz || gap > 0.4) { o.fz = { t: now, t0: now, ws: w, a: w }; o.fzU = 0; return 0; }   // 第一筆、追丟過：重新開始
+  const F = o.fz, dt = clamp(gap, 1e-3, 0.6), ws = F.ws + (w - F.ws) * (1 - Math.exp(-dt / FWD_ZTAU));
+  // 同 tether ②：兩筆之間當成等速，框中心 a 用時間常數 FWD_TAU 追；判斷用晚 TETHER_LAG＋TETHER_LAGK×（間隔 − 1/30）秒的框中心
+  const v = (ws - F.ws) / dt, A0 = F.a - F.ws + v * FWD_TAU, s = Math.max(0, dt - TETHER_LAG - TETHER_LAGK * Math.max(0, dt - 1 / 30));
+  const dz = ws - (F.ws + v * s - v * FWD_TAU + A0 * Math.exp(-s / FWD_TAU));
+  F.a = ws - v * FWD_TAU + A0 * Math.exp(-dt / FWD_TAU); F.ws = ws; F.t = now;
+  if (now - F.t0 < FWD_WARM) { F.a = Math.max(F.a, ws); o.fzU = 0; return 0; }   // 剛開始：框中心取看到的最大值、先不判斷（同 fwdWin）
+  const R = Math.log(FWD_K2) * kk, uz = Math.max(0, dz - FWD_DBE) / Math.max(1e-3, R - FWD_DB), u0 = o.fzU || 0; o.fzU = uz;
+  return fwdConfirm(uz, u0);
+}
+function tether(o, p, hs, dt, kk = 1, now = null, w = null) {   // now：辨識結果的時間（FIRE_T）；有給就用「跟上一次看到手差幾秒」當 dt（手追丟一陣子又出現＝這段時間慢慢走過去，不是一格瞬移）；w：手機的深度（見 fwdU），null＝不算深度
   if (THROW_FIX >= 2 && now != null) jitTick(o, p, hs, now);
   o.tR = (TETHER_R + Math.min(JIT_MAX, JIT_K * Math.max(0, (o.tJr || 0) - JIT_0))) * hs * kk;   // V0.3.40：抖得厲害時框加大（見 jitTick）
-  if (!o.anc) { o.anc = p.clone(); o.tU = 0; o.tP = p.clone(); o.tT = now; return null; }
+  if (!o.anc) { o.anc = p.clone(); o.tU = 0; o.tP = p.clone(); o.tT = now; o.fz = null; o.fw = null; o.fzU = 0; o.fzW = 0; if (w != null && now != null) fwdU(o, w, now, kk); return null; }
   if (THROW_FIX >= 2 && now != null && o.tT != null) {
     const gap = now - o.tT; dt = clamp(gap, 1e-3, 0.6);
     // ③ 手追丟（中間至少漏了一筆）又出現：追丟前手幾乎沒在動（慢於 R÷TAU）→ 框直接移到新位置、這一筆不判斷（重新抓到手時掌心會偏一點，加上剛出現那一筆沒有平滑、雜訊最大）
     //   追丟前正在快速揮（模糊追丟很常見）→ 照常判斷：消失這段時間當作手等速走過去
-    if (gap > Math.max(0.12, 1.5 * FIRE_RDT) && (o.tS || 0) < TETHER_R / TETHER_TAU * hs) { o.anc.copy(p); (o.tP || (o.tP = new V3())).copy(p); o.tT = now; o.tU = 0; o.tS = 0; return null; }
+    if (gap > Math.max(0.12, 1.5 * FIRE_RDT) && (o.tS || 0) < TETHER_R / TETHER_TAU * hs) { o.anc.copy(p); (o.tP || (o.tP = new V3())).copy(p); o.tT = now; o.tU = 0; o.tS = 0; o.fz = null; o.fw = null; o.fzU = 0; o.fzW = 0; return null; }
   }
   o.tT = now;
   let d;
@@ -3241,8 +3295,13 @@ function tether(o, p, hs, dt, kk = 1, now = null) {   // now：辨識結果的�
     o.anc.copy(p).addScaledVector(v, -TETHER_TAU).addScaledVector(A0, Math.exp(-dt / TETHER_TAU)); (o.tP || (o.tP = new V3())).copy(p);   // 框中心追到這一筆的時間
   } else d = p.clone().sub(o.anc);
   if (phoneLike()) d.z = 0;
-  const L = d.length(); o.tU = L / o.tR;
-  if (L > o.tR) { o.anc = null; o.tU = 0; return { dir: d.normalize(), dist: L, vNow: L * (TETHER_R0 / TETHER_R) / TETHER_TAU0 }; }   // 球速：出框那一刻換算回舊框的比例（跟改之前同一個揮法一樣快）
+  const L = d.length(), ux = L / o.tR, uz0 = w != null && now != null ? fwdU(o, w, now, kk) : 0, uz = uz0 >= FWD_F ? uz0 : 0, u = Math.hypot(ux, uz); o.tU = u;   // 2026-12-21：畫面上的出框比跟深度的比合在一起（見 fwdU）
+  if (u > 1) { o.anc = null; o.tU = 0; o.fz = null; o.fw = null; o.fzU = 0; o.fzW = 0; const vNow = L * (TETHER_R0 / TETHER_R) / TETHER_TAU0;   // 球速：出框那一刻換算回舊框的比例（跟改之前同一個揮法一樣快）
+    if (!uz) return { dir: d.normalize(), dist: L, vNow };
+    fireLog.push('fwd-throw');
+    if (MON.vr) { const dir = L > 1e-6 ? d.multiplyScalar(ux / u / L) : d.set(0, 0, 0); dir.z = uz / u; return { dir: dir.normalize(), dist: L, vNow: Math.max(vNow, 2) }; }   // VR 類：越正越往正前方
+    if (uz >= ux || L < 1e-6) { fireLog.push('grow-throw'); return { dir: new V3(0, 0, -1), dist: L, dur: GROW_T, vNow: Math.max(vNow, 2) }; }   // 鏡頭模式：深度為主＝朝鏡頭（跟舊的往鏡頭推一樣）
+    return { dir: d.normalize(), dist: L, vNow }; }
   if (THROW_FIX < 2) o.anc.lerp(p, 1 - Math.exp(-dt / TETHER_TAU)); return null;
 }
 function pushVec(c, hs, kk = 1) {
@@ -3809,6 +3868,7 @@ function snapTick(dt, hands) {
 }
 function tickFire(dt, hands, rdt = dt) {   // rdt：跟上一筆辨識結果真的差幾秒（dt 最多 0.1 秒；丟球的框要用真的間隔，見 tether）
   FIRE_RDT = THROW_FIX ? clamp(rdt, 1 / 240, 0.5) : dt; FIRE_T += FIRE_RDT;
+  FIRE_IV += (Math.min(FIRE_RDT, 0.35) - FIRE_IV) * 0.15;   // 2026-12-21：平均辨識間隔（往鏡頭推的判斷窗跟著換算，見 fwdU；一次卡頓不會把窗拉長）
   lastHands = hands; snapTick(dt, hands);
   if (dt <= 0) return;
   if (MON.yj || (COOP.on && COOP.cls === 'swordmaster')) yjTick(dt, hands);
@@ -3821,6 +3881,7 @@ function tickFire(dt, hands, rdt = dt) {   // rdt：跟上一筆辨識結果真�
     const hp = on ? handPt(i, h) : null; c.hp = hp;
     if (hp && c.hpPrev) c.spd = (c.spd || 0) * 0.6 + duoDist(hp, c.hpPrev) / dt * 0.4;   // 手機：深度雜訊不算速度（不然手不動也被當成在揮，握拳引爆不會成立） else if (!hp) c.spd = 0;
     c.hpPrev = hp ? hp.clone() : null;
+    if (on && FWD_ON && phoneLike() && h.kz) fwdNoise(c, -Math.log(h.kzr || h.kz), FIRE_T);   // 2026-12-21：深度雜訊（見 fwdU）
     c.fistLab = on && g.ps === 'fist' ? (c.fistLab || 0) + dt : 0;
     c.openLab = on && g.ps === 'open' ? (c.openLab || 0) + dt : 0;   // 連招用：握拳標籤連續維持多久
     c.fistHold = on && g.ps === 'fist' && r.fistE >= FIST_E && (c.spd || 0) < FIST_VMAX * (g.scale || 1) ? (c.fistHold || 0) + dt : 0;
@@ -3849,9 +3910,10 @@ function tickFire(dt, hands, rdt = dt) {   // rdt：跟上一筆辨識結果真�
       if (duoSt(i) === 'merged') { c.anc = null; continue; }
       // 另一隻手也拿著球、或兩手靠得很近（正在準備融合）：門檻再提高
       const near = SHARE.on ? shareMate(i, hs) >= 0 : i < 2 && (C[1 - i].st === 'ball' || (C[0].hp && C[1].hp && C[0].hp.distanceTo(C[1].hp) < MERGE_D * 3 * hs));
-      let pv = spot ? tether(c, spot, hs * (g.vs || 1), FIRE_RDT, near ? 1.4 : 1, FIRE_T) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && (SHARE.on ? shareAxisBlock(i, pv.dir) : i < 2 && duoAxisBlock(i, pv.dir))) pv = null;
+      let pv = spot ? tether(c, spot, hs * (g.vs || 1), FIRE_RDT, near ? 1.4 : 1, FIRE_T, FWD_ON && THROW_FIX >= 2 && phoneLike() && h.kz && h.pc ? -Math.log(h.kzr || h.kz) : null) : null; if (pv) pv.vNow = Math.max(pv.vNow, c.spd || 0); if (pv && (SHARE.on ? shareAxisBlock(i, pv.dir) : i < 2 && duoAxisBlock(i, pv.dir))) pv = null;
       // 遠近判斷：手在 GROW_T 秒內變大 GROW_K 倍（＝往鏡頭推）→ 往前丟。VR 森林：飛進森林深處；其他手機模式：朝鏡頭飛過來
-      if (!pv && phoneLike() && h.kz && h.pc && c.Z) { const zh = c.zh || (c.zh = []); zh.push([c.time, c.Zr || c.Z]); while (zh.length && c.time - zh[0][0] > GROW_T) zh.shift();
+      // 2026-12-21 起併進 tether（見 fwdU）；這一段只在 ?fwd=0（舊判斷，對照用）時跑
+      if (!pv && !(FWD_ON && THROW_FIX >= 2) && phoneLike() && h.kz && h.pc && c.Z) { const zh = c.zh || (c.zh = []); zh.push([c.time, c.Zr || c.Z]); while (zh.length && c.time - zh[0][0] > GROW_T) zh.shift();
         const nz = zh.length, old = nz >= 7 ? (zh[0][1] + zh[1][1] + zh[2][1]) / 3 : 0;   // 深度估計有雜訊：用「最舊三格的平均」跟「最新三格每一格」比，三格都夠近才算
         if (old && c.time - zh[0][0] > GROW_T * 0.7 && old / zh[nz - 1][1] >= GROW_K && old / zh[nz - 2][1] >= GROW_K * 0.94 && old / zh[nz - 3][1] >= GROW_K * 0.88 && zh[nz - 1][1] <= zh[nz - 3][1]) { pv = { dir: new V3(0, 0, MON.vr ? 1 : -1), dist: 0.2, dur: GROW_T, vNow: 2 }; zh.length = 0; c.anc = null; fireLog.push('grow-throw'); } }
       if (pv) {
@@ -10921,7 +10983,7 @@ const TUT_PAGES = [
   { title: '④ 多屬性連招（越多越強）', anim: ['sword', 'mr', 'rock', 'open'], fx: 'nova', el: 2,
     html: '連著比 <b>2～5 個不同屬性</b>的起手式，再接數字手勢（比一／三／四），最後張開。整串最多 <b>17 個手勢</b>。<br>屬性越多越強：每多一種威力 +25%、多放一次（各屬性輪流）。數字越多也越強（威＝變大、連＝多發、廣＝範圍）。<br>只比起手式就張開＝<b>多重融合</b>（示範：火→冰→雷→張開＝三重融合）；起手式→握拳→張開＝加強版融合砲。' },
   { title: '⑤ 丟出去、引爆', anim: ['open', 'open'], fx: 'throw', el: 0, hold: true,
-    html: '拿著球<b>大力一甩</b>（甩出手邊的圈）＝往那個方向丟出去。<br>手<b>往鏡頭推</b>＝往前丟。<br><b>握拳</b>半秒＝原地引爆。<br>兩隻手各拿一顆球靠在一起＝融合成更強的魔法。' },
+    html: '拿著球<b>大力一甩</b>（甩出手邊的圈）＝往那個方向丟出去。<br>手<b>往前推</b>（往鏡頭推、往前上方甩、斜著推都算）＝往前丟。<br><b>握拳</b>半秒＝原地引爆。<br>兩隻手各拿一顆球靠在一起＝融合成更強的魔法。' },
 ];
 function tutDraw(now) {
   if (!TUT.on) return; TUT.raf = requestAnimationFrame(tutDraw);
@@ -10978,7 +11040,7 @@ function bookData() {
     demos: [{ seq: ['sword', 'rock', 'open'], el: 0, name: '火＋雷＝電漿爆' }, { seq: ['sword', START[1], 'three', 'rock', 'open'], el: 2, name: '火冰雷・三柱陣' }] });
   pages.push({ title: '⑨ 奧義', lines: ['奧義（7 個手勢）：', '起手式→握拳→3→握拳→4→1→張開', '', ...OUGI_NAME.map((n, el) => `${EL_NAME[el]}：${n.replace('奧義・', '')}`), '', '強化奧義（加另一種屬性，威力 2 倍）：', '主屬性→握拳→3→另一屬性→握拳→4→張開', '例：火＋土＝炎帝焚天・熔岩爆'], small: true,
     demos: [{ seq: SKILLS.find(sk => sk.kind === 'ougi' && sk.el === 0 && !sk.ougi2).seq, el: 0, name: '奧義・炎帝焚天' }, { seq: SKILLS.find(sk => sk.ougi2 && sk.el === 0 && sk.sub === 4).seq, el: 4, name: '炎帝焚天・熔岩爆' }] });
-  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '手往鏡頭推＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '翻書：手張開在書上往左揮＝下一頁', '往右揮＝上一頁', '森林裡：看著書，手從右滑到左＝翻頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
+  pages.push({ title: '⑩ 丟出去、引爆', lines: ['拿著球大力一甩＝丟出去', '往前推、往前上甩＝往前丟', '握拳半秒＝原地引爆', '兩手各拿一顆球靠在一起＝融合', '', '翻書：手張開在書上往左揮＝下一頁', '往右揮＝上一頁', '森林裡：看著書，手從右滑到左＝翻頁', '', '按「略過教學」把書收起來，', '之後按「教學」可以再打開。'],
     demos: [{ seq: ['open', 'fist'], el: 0, name: '握拳＝引爆' }] });
   return pages;
 }

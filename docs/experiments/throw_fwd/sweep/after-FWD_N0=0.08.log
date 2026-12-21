@@ -1,0 +1,101 @@
+time="2026-12-21T16:55:15+08:00" level=warning msg="No services to build"
+time="2026-12-21T16:55:15+08:00" level=warning msg="No services to build"
+ Container hand-variants-test-test-run-93d6eebb591e Creating 
+ Container hand-variants-test-test-run-93d6eebb591e Created 
+DBG FWD_N0=0.08 → 0.08
+== phone-cam 校正 {"kx":-0.37833007127018514,"ky":-0.5033858209415145,"hs":1.0544125025947597}
+phone-cam HZ 30 n0：誤丟 0/9（）　漏丟 5/15（fwdup0.3,diag0.3,push0.6,push1.2,fwdup1.2）　1s
+phone-cam HZ 30 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 3/30（fwdup0.3,diag0.3,diag0.3）　1s
+phone-cam HZ 30 n2：誤丟 2/18（slow0.2,slow0.2）　漏丟 4/30（fwdup0.3,fwdup0.3,diag0.3,diag0.3）　2s
+phone-cam HZ 15 n0：誤丟 0/9（）　漏丟 2/15（fwdup0.3,diag0.3）　2s
+phone-cam HZ 15 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 3/30（push0.3,fwdup0.3,diag0.3）　2s
+phone-cam HZ 15 n2：誤丟 2/18（slow0.2,slow0.2）　漏丟 3/30（push0.3,fwdup0.3,diag0.3）　2s
+phone-cam HZ 8 n0：誤丟 1/9（slow0.2）　漏丟 2/15（push0.3,fwdup0.3）　3s
+phone-cam HZ 8 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 4/30（push0.3,push0.3,fwdup0.3,diag0.3）　3s
+phone-cam HZ 8 n2：誤丟 3/18（slow0.15,slow0.2,slow0.2）　漏丟 4/30（push0.3,fwdup0.3,diag0.3,fwdup1.2）　3s
+phone-cam HZ 4 n0：誤丟 1/9（slow0.2）　漏丟 4/15（push0.3,fwdup0.3,push1.2,fwdup1.2）　3s
+phone-cam HZ 4 n1：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 7/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,diag0.3,push0.6）　3s
+phone-cam HZ 4 n2：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 13/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,diag0.3,push0.6,push0.6,fwdup0.6,fwdup0.6,diag0.6,push1.2,fwdup1.2）　3s
+DBG FWD_N0=0.08 → 0.08
+== phone-vr 校正 {"kx":-0.7134157572059976,"ky":-1.543971290318017,"hs":1.0573156242946893}
+phone-vr HZ 30 n0：誤丟 0/9（）　漏丟 2/15（push0.6,push1.2）　6s
+phone-vr HZ 30 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 0/30（）　6s
+phone-vr HZ 30 n2：誤丟 2/18（slow0.2,slow0.2）　漏丟 0/30（）　7s
+phone-vr HZ 15 n0：誤丟 0/9（）　漏丟 0/15（）　7s
+phone-vr HZ 15 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 1/30（push0.3）　7s
+phone-vr HZ 15 n2：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 1/30（push0.3）　8s
+phone-vr HZ 8 n0：誤丟 1/9（slow0.2）　漏丟 1/15（push0.3）　8s
+phone-vr HZ 8 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 2/30（push0.3,fwdup0.3）　8s
+phone-vr HZ 8 n2：誤丟 3/18（slow0.15,slow0.2,slow0.2）　漏丟 2/30（fwdup0.3,diag0.3）　8s
+phone-vr HZ 4 n0：誤丟 1/9（slow0.2）　漏丟 3/15（push0.3,fwdup0.3,push1.2）　8s
+phone-vr HZ 4 n1：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 4/30（push0.3,push0.3,fwdup0.3,fwdup0.3）　8s
+phone-vr HZ 4 n2：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 5/30（push0.3,push0.3,fwdup0.3,push0.6,fwdup1.2）　9s
+DBG FWD_N0=0.08 → 0.08
+== pc-cam 校正 {"kx":-0.6720495352784556,"ky":-0.5003657340859092,"hs":1.0544125025947597}
+pc-cam HZ 30 n0：誤丟 0/9（）　漏丟 5/15（fwdup0.3,diag0.3,push0.6,push1.2,fwdup1.2）　15s
+pc-cam HZ 30 n1：誤丟 1/18（slow0.2）　漏丟 2/30（fwdup0.3,diag0.3）　16s
+pc-cam HZ 30 n2：誤丟 2/18（slow0.2,slow0.2）　漏丟 10/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,diag0.3,fwdup0.6,diag0.6,fwdup1.2,fwdup1.2）　16s
+pc-cam HZ 15 n0：誤丟 0/9（）　漏丟 2/15（fwdup0.3,diag0.3）　16s
+pc-cam HZ 15 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 3/30（push0.3,fwdup0.3,diag0.3）　16s
+pc-cam HZ 15 n2：誤丟 3/18（slow0.2,slow0.2,slowz0.2）　漏丟 6/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,fwdup0.6）　16s
+pc-cam HZ 8 n0：誤丟 1/9（slow0.2）　漏丟 2/15（push0.3,fwdup0.3）　17s
+pc-cam HZ 8 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 4/30（push0.3,push0.3,fwdup0.3,diag0.3）　17s
+pc-cam HZ 8 n2：誤丟 2/18（slow0.2,slow0.2）　漏丟 8/30（push0.3,push0.3,fwdup0.3,diag0.3,fwdup0.6,fwdup0.6,fwdup1.2,diag1.2）　17s
+pc-cam HZ 4 n0：誤丟 1/9（slow0.2）　漏丟 4/15（push0.3,fwdup0.3,push1.2,fwdup1.2）　17s
+pc-cam HZ 4 n1：誤丟 3/18（slow0.15,slow0.2,slow0.2）　漏丟 9/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,diag0.3,push0.6,fwdup0.6,diag0.6）　17s
+pc-cam HZ 4 n2：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 17/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,diag0.3,push0.6,push0.6,fwdup0.6,fwdup0.6,diag0.6,diag0.6,push1.2,push1.2,fwdup1.2,fwdup1.2,diag1.2）　17s
+DBG FWD_N0=0.08 → 0.08
+== pc-vr 校正 {"kx":-0.7848357669058332,"ky":-0.4395357202631126,"hs":1.0573156242946897}
+pc-vr HZ 30 n0：誤丟 0/9（）　漏丟 2/15（push0.6,push1.2）　18s
+pc-vr HZ 30 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 0/30（）　19s
+pc-vr HZ 30 n2：誤丟 2/18（slow0.2,slow0.2）　漏丟 2/30（push0.3,push0.3）　19s
+pc-vr HZ 15 n0：誤丟 0/9（）　漏丟 0/15（）　19s
+pc-vr HZ 15 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 1/30（push0.3）　20s
+pc-vr HZ 15 n2：誤丟 4/18（slow0.15,slow0.2,slow0.2,slowz0.2）　漏丟 3/30（push0.3,push0.3,push0.6）　20s
+pc-vr HZ 8 n0：誤丟 1/9（slow0.2）　漏丟 1/15（push0.3）　20s
+pc-vr HZ 8 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 5/30（push0.3,push0.3,fwdup0.3,diag0.3,sw0.3-右）　20s
+pc-vr HZ 8 n2：誤丟 3/18（slow0.15,slow0.2,slow0.2）　漏丟 7/30（push0.3,push0.3,fwdup0.3,diag0.3,push0.6,fwdup0.6,sw0.3-右）　21s
+pc-vr HZ 4 n0：誤丟 1/9（slow0.2）　漏丟 2/15（push0.3,push1.2）　21s
+pc-vr HZ 4 n1：誤丟 2/18（slow0.2,slow0.2）　漏丟 7/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,push0.6,push0.6）　21s
+pc-vr HZ 4 n2：誤丟 4/18（slow0.15,slow0.15,slow0.2,slow0.2）　漏丟 14/30（push0.3,push0.3,fwdup0.3,fwdup0.3,diag0.3,push0.6,push0.6,fwdup0.6,diag0.6,push1.2,push1.2,fwdup1.2,fwdup1.2,sw0.3-上）　21s
+
+== 該丟：成功率％（各辨識頻率；所有設定、雜訊合計）
+  往鏡頭推：30Hz 80.0　15Hz 81.7　8Hz 71.7　4Hz 33.3
+  往前上方甩：30Hz 78.3　15Hz 86.7　8Hz 75.0　4Hz 46.7
+  斜前推：30Hz 83.3　15Hz 90.0　8Hz 86.7　4Hz 73.3
+  平面揮：30Hz 100.0　15Hz 100.0　8Hz 98.3　4Hz 99.2
+== 往鏡頭推＋往前上方甩＋斜前推：成功率％（設定 × 頻率）
+  phone-cam：30Hz 73.3　15Hz 82.2　8Hz 77.8　4Hz 46.7
+  phone-vr：30Hz 95.6　15Hz 95.6　8Hz 88.9　4Hz 73.3
+  pc-cam：30Hz 62.2　15Hz 75.6　8Hz 68.9　4Hz 33.3
+  pc-vr：30Hz 91.1　15Hz 91.1　8Hz 75.6　4Hz 51.1
+== 往前丟（三種）各速度成功率％（各頻率）
+  0.3 m/s：30Hz 65.0　15Hz 61.7　8Hz 45.0　4Hz 20.0
+  0.6 m/s：30Hz 90.0　15Hz 96.7　8Hz 93.3　4Hz 63.3
+  1.2 m/s：30Hz 86.7　15Hz 100.0　8Hz 95.0　4Hz 70.0
+== 往前丟（三種）雜訊 × 頻率 成功率％
+  n0：30Hz 61.1　15Hz 88.9　8Hz 83.3　4Hz 63.9
+  n1：30Hz 93.1　15Hz 88.9　8Hz 80.6　4Hz 62.5
+  n2：30Hz 77.8　15Hz 81.9　8Hz 72.2　4Hz 33.3
+== 鏡頭模式往前丟：方向朝鏡頭的比例％（丟出的裡面）
+  30Hz 55.7（61 次）
+  15Hz 69（71 次）
+  8Hz 72.7（66 次）
+  4Hz 52.8（36 次）
+== 不該丟：誤丟％（情境 × 頻率）
+  靜止：30Hz 0　15Hz 0　8Hz 0　4Hz 0
+  慢慢挪手 0.15：30Hz 0　15Hz 15　8Hz 15　4Hz 65
+  慢慢挪手 0.2：30Hz 75　15Hz 80　8Hz 100　4Hz 100
+  慢慢往鏡頭靠 0.1：30Hz 0　15Hz 0　8Hz 0　4Hz 0
+  慢慢往鏡頭靠 0.2：30Hz 0　15Hz 10　8Hz 0　4Hz 0
+  手轉角度：30Hz 0　15Hz 0　8Hz 0　4Hz 0
+  換手勢：30Hz 0　15Hz 0　8Hz 0　4Hz 0
+  握拳引爆：30Hz 0　15Hz 0　8Hz 0　4Hz 0
+  掉手 0.4s：30Hz 0　15Hz 0　8Hz 0　4Hz 0
+== 握拳引爆：有引爆％　30Hz 100　15Hz 100　8Hz 100　4Hz 0
+== 總計（各頻率）：誤丟％／往前丟成功％／平面揮成功％
+  30Hz：誤丟 8.3　往前丟成功 80.6　平面揮成功 100.0
+  15Hz：誤丟 11.7　往前丟成功 86.1　平面揮成功 100.0
+  8Hz：誤丟 12.8　往前丟成功 77.8　平面揮成功 98.3
+  4Hz：誤丟 18.3　往前丟成功 51.1　平面揮成功 99.2
+errors: 0 []
