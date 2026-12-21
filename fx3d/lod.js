@@ -71,6 +71,7 @@ const mq = q => { try { return !!(globalThis.matchMedia && matchMedia(q).matches
 export const PHONE_WHY = (() => {
   if (QS.get('desk') === '1') return '';
   if (QS.has('mobile')) return '網址 ?mobile';
+  if (globalThis.DESKTOP_APP) return '';   // 電腦下載版（desktop/）：一律當電腦（網頁版沒有這個變數）
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(UA)) return 'UA';
   if (/Macintosh/.test(UA) && NAV.maxTouchPoints > 1) return 'Macintosh＋觸控（iPhone／iPad 電腦版網站）';
   if (NAV.userAgentData && NAV.userAgentData.mobile === true) return 'userAgentData.mobile';

@@ -3,97 +3,17 @@
   "productName": "手出法隨",
   "version": "0.3.14",
   "private": true,
-  "description": "手出法隨（原名符文劍）App 版（iPhone：Capacitor；電腦版：Electron）。遊戲程式和網頁版共用，建置時從 repo 根目錄複製。",
-  "main": "electron/main.cjs",
+  "description": "手出法隨（原名符文劍）iPhone App 版（Capacitor）。遊戲程式和網頁版共用，建置時從 repo 根目錄複製。電腦下載版在 desktop/。",
   "author": "thortsui",
   "license": "UNLICENSED",
   "scripts": {
     "build:web": "node build.mjs",
-    "ios:sync": "node build.mjs && npx cap sync ios",
-    "desktop:start": "node build.mjs && electron .",
-    "desktop:dist:win": "node build.mjs && electron-builder --win nsis --x64 --publish never",
-    "desktop:dist:mac": "node build.mjs && electron-builder --mac dmg --universal --publish never"
+    "ios:sync": "node build.mjs && npx cap sync ios"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1",
     "@capacitor/core": "8.7.1",
     "@capacitor/filesystem": "8.1.6",
-    "@capacitor/ios": "8.7.1",
-    "electron": "45.7.0",
-    "electron-builder": "26.18.0"
-  },
-  "build": {
-    "appId": "io.github.thortsui.runesword",
-    "productName": "RuneSword",
-    "executableName": "RuneSword",
-    "copyright": "© thortsui",
-    "directories": {
-      "output": "dist",
-      "buildResources": "build-res"
-    },
-    "files": [
-      "electron/**",
-      "www/**",
-      "build-res/icon.png",
-      "package.json"
-    ],
-    "asar": true,
-    "compression": "normal",
-    "artifactName": "RuneSword-${version}-${os}-${arch}.${ext}",
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "build-res/icon.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "手出法隨",
-      "uninstallDisplayName": "手出法隨",
-      "installerLanguages": [
-        "zh_TW"
-      ],
-      "language": "1028"
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "universal"
-          ]
-        }
-      ],
-      "category": "public.app-category.games",
-      "icon": "build-res/icon.png",
-      "hardenedRuntime": true,
-      "gatekeeperAssess": false,
-      "entitlements": "build-res/entitlements.mac.plist",
-      "entitlementsInherit": "build-res/entitlements.mac.plist",
-      "extendInfo": {
-        "NSCameraUsageDescription": "手出法隨用相機辨識你的手勢來施法。影像只在這台電腦上即時辨識，不會錄影或上傳。",
-        "CFBundleDisplayName": "手出法隨"
-      }
-    },
-    "dmg": {
-      "title": "手出法隨 ${version}"
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "thortsui",
-        "repo": "Hand-have-sword",
-        "releaseType": "release"
-      }
-    ]
+    "@capacitor/ios": "8.7.1"
   }
 }

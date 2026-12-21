@@ -273,7 +273,7 @@ export async function hostRoom({ name = '房主', maxPlayers = 8, forceRelay = u
     for (const p of [...h.peers.values()]) if (t - p.last > DEAD) hostRemove(p.id, 'timeout');
   }, HB);
   let base = baseUrl;
-  if (!base) { try { base = location.origin + location.pathname; } catch (e) { base = ''; } }
+  if (!base) { try { base = (globalThis.DESKTOP_APP && globalThis.DESKTOP_APP.webUrl) || (location.origin + location.pathname); } catch (e) { base = ''; } }   // 電腦下載版（desktop/）：連結給網頁版的網址
   state.link = base + '?room=' + code;
   emitPeers({ event: 'open' });
   return { code, link: state.link, direct: !!h.peer, relay: relayOk };

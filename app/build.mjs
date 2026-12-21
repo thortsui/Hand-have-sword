@@ -1,4 +1,5 @@
-// 手出法隨 App 版建置：從 repo 根目錄複製遊戲檔 → app/www（iPhone 的 Capacitor 和電腦版的 Electron 共用這一份）
+// 手出法隨 iPhone App 版建置：從 repo 根目錄複製遊戲檔 → app/www（Capacitor 用）
+// （電腦下載版 2026-12-21 起搬到 desktop/，做法不同：遊戲檔原樣複製、四級畫質全部內建，見 desktop/build.mjs）
 // 用法（在 app/ 底下）：node build.mjs            → 建 www/
 // 原則：
 //   - 網頁版本身（根目錄的 index.html、fx3d/…）一個字都不改；App 需要的差異全部在這裡「複製時改寫」
@@ -24,7 +25,7 @@ const VENDOR = [
   { url: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs' },
   { url: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js' },
   { url: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.wasm' },
-  // 不帶 vision_wasm_nosimd_internal.*（9.5 MB）：只有不支援 WebAssembly SIMD 的環境才用；遊戲本來就要求 iOS 16.4+（支援 SIMD），Electron 也支援
+  // 不帶 vision_wasm_nosimd_internal.*（9.5 MB）：只有不支援 WebAssembly SIMD 的環境才用；遊戲本來就要求 iOS 16.4+（支援 SIMD）
   // 手勢辨識模型：遊戲先讀 assets/mp/gesture_recognizer.task.gz（已內建）；只有 GestureRecognizer 建不起來時才用 HandLandmarker（這個檔）
   { url: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' },
   { url: 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/right.glb' },
@@ -67,7 +68,7 @@ async function copy(rel, cat) {
   add(cat, (await fs.stat(dst)).size);
 }
 
-// 所有複製的 .js／.html：外部 CDN 網址 → App 裡的 /vendor/…（根目錄絕對路徑：Electron 的 app://game/、iPhone 的 capacitor://localhost/ 都通）
+// 所有複製的 .js／.html：外部 CDN 網址 → App 裡的 /vendor/…（根目錄絕對路徑：iPhone 的 capacitor://localhost/ 會通）
 function rewriteText(t, rel) {
   return t.replace(/https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|storage\.googleapis\.com)\//g, '/vendor/$1/');
 }
@@ -149,10 +150,7 @@ async function main() {
   // 5. index.html
   const html = patchIndex(rewriteText(index, 'index.html'), '<script src="app-shim.js?v=' + ver + '"></script>');
   await put('index.html', Buffer.from(html), '遊戲程式（其他）');
-  // 6. 給 electron-builder 的圖示
-  await fs.mkdir(path.join(APP, 'build-res'), { recursive: true });
-  await fs.copyFile(path.join(ROOT, 'icon-512.png'), path.join(APP, 'build-res', 'icon.png'));
-  // 7. 版本號同步到 package.json（App 的版本＝遊戲版本 V0.3.13 → 0.3.13）
+  // 6. 版本號同步到 package.json（App 的版本＝遊戲版本 V0.3.13 → 0.3.13）
   const pkgF = path.join(APP, 'package.json'), pkg = JSON.parse(await fs.readFile(pkgF, 'utf8')), sem = ver.replace(/^V/, '');
   if (/^\d+\.\d+\.\d+$/.test(sem) && pkg.version !== sem) { pkg.version = sem; await fs.writeFile(pkgF, JSON.stringify(pkg, null, 2) + '\n'); }
   //    iOS 專案的 MARKETING_VERSION（App Store 顯示的版本）也跟著改；組建號 CURRENT_PROJECT_VERSION 由 GitHub Actions 帶（每次上傳要比上次大）

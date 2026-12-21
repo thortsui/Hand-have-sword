@@ -688,15 +688,18 @@ const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 
 // ---------- 場景 ----------
 const canvas = $('c');
 // 效能：手機關掉反鋸齒、解析度上限 1.5 倍；之後依實際幀率自動調整解析度與特效粒子量
-const MOBILE = new URLSearchParams(location.search).has('mobile') || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
+// 電腦下載版（desktop/，Electron）：window.DESKTOP_APP 只有在 App 裡才有（preload 注入），網頁版沒有這個變數 → 下面用它包住的地方網頁版完全不變。
+//   App 裡一律當電腦（觸控筆電不會被當成手機）；DA_GFX＝App 依顯示晶片／實測 FPS 決定的顯示設定（反鋸齒、解析度上限、陰影預設、特效量、新玩家預設畫質，見 desktop/main/gfx.cjs）
+const DA_GFX = (window.DESKTOP_APP && window.DESKTOP_APP.gfx) || null;
+const MOBILE = new URLSearchParams(location.search).has('mobile') || (!window.DESKTOP_APP && (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900)));
 // V0.1.27 PU：玩家設定（舒適與無障礙）。存在 localStorage 'runeSettings'（JSON），全域 window.SETTINGS 給特效／怪物模組讀：
 //   SETTINGS.reduceFlash（減少閃光：全畫面白閃改暗場淡入、受傷不閃；Quest 3 預設開）、SETTINGS.shake（畫面震動；關掉 shake() 直接不做）、
 //   SETTINGS.colorblind（色盲輔助：元素／狀態加形狀記號）、SETTINGS.hintLite（施法提示精簡）。body 也會掛 class：reduce-flash、cb-assist、hint-lite。
 //   網址參數（測試用）：?flash=0/1、?shake=0/1、?cb=0/1、?hint=lite。改了設定會發出 window 事件 'rune-settings'。
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
-const LOWFX = MOBILE || QUEST;   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: 'low', camSkel: true, handPerf: 'quality', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const LOWFX = MOBILE || QUEST || !!(DA_GFX && DA_GFX.lowfx);   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
+const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: (DA_GFX && DA_GFX.quality) || 'low', camSkel: true, handPerf: 'quality', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */ if (q.has('step')) d.stepMin = +q.get('step');   /* ?step=0.25：測試用（手勢停留時間） */
@@ -736,7 +739,7 @@ function acProp(o, made = new Map(), done) { if (QLV > 1 || !o) return o; const 
 if (QLV <= 1) import('./fx3d/animec.js?v=' + APP_VER).then(m => { ACM = m; for (const go of ACQ.splice(0)) go(); }).catch(e => console.warn('animec.js', e));
 const FT_TITLE = '"Noto Serif TC","Songti TC",serif', FT_BODY = 'system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif';   // 畫布字也只用這兩種字體角色（標題襯線、內文黑體）
 var TITLE = null;   // V0.3.0 開場動畫（初始化在檔案最後面；var：前面的函式先用到也不會出錯）
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, alpha: true, stencil: true, powerPreference: 'high-performance' });   // stencil：模板圖層（手背朝鏡頭時，火球不畫在手的範圍）
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE && !(DA_GFX && DA_GFX.aa === false), alpha: true, stencil: true, powerPreference: 'high-performance' });   // stencil：模板圖層（手背朝鏡頭時，火球不畫在手的範圍）
 // V0.3.14 畫質當機保護（docs/experiments/QUALITY_SWITCH_CRASH.md）：記憶體不夠時 iPhone 會先「WebGL 畫面遺失」（畫面黑掉／停住），再不行就把分頁砍掉重開。
 //   ① 畫面遺失 → 顯示原因＋「改用低畫質並重新載入」「重新整理」，不再停在黑畫面
 //   ② 高／極高畫質連續 2 次還沒撐過 25 秒就被關掉（多半是被系統砍掉）→ 開頁時提醒，一鍵改回低
@@ -762,7 +765,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); console.w
     setTimeout(() => { try { localStorage.removeItem('runeQBoot'); } catch (e) {} }, 25000);   // 撐過 25 秒＝正常，計數歸零
   } else { try { localStorage.removeItem('runeQBoot'); } catch (e) {} }
 }
-const DPR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2);
+const DPR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : (DA_GFX && DA_GFX.dprMax) || 2);
 let dprCur = DPR_MAX, FXQ = LOWFX ? 0.75 : 1, perfEma = 16, perfT = 0;
 renderer.setPixelRatio(dprCur);
 // 自動降級：約每 0.5 秒看一次平均每幀時間（以前 2 秒才看一次）。太慢 → 先減特效量（FXQ：粒子數；3D 特效模組讀 globalThis.__fxq 調每個像素算幾步），FXQ 到底了還慢才降解析度（最低 0.75 倍）。
@@ -8474,7 +8477,7 @@ function vrhBracer() {
   return g;
 }
 // V0.1.25 設定：真實 3D 光影（使用者：電腦預設開、手機預設關；技能表最右邊的「設定」分頁可以改，存在這台裝置）
-const SHADOW = { on: !LOWFX, n: LOWFX ? 2 : 4, nsh: LOWFX ? 1 : 2, pool: [] };   // n：技能點光源幾盞；nsh：其中幾盞投影子
+const SHADOW = { on: !LOWFX && !(DA_GFX && DA_GFX.shadow === false), n: LOWFX ? 2 : 4, nsh: LOWFX ? 1 : 2, pool: [] };   // n：技能點光源幾盞；nsh：其中幾盞投影子
 try { const v = localStorage.getItem('runeShadow'); if (v != null) SHADOW.on = v === '1'; } catch (e) {}
 function shadowApply() {
   renderer.shadowMap.enabled = SHADOW.on; renderer.shadowMap.type = LOWFX ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.needsUpdate = true;
@@ -11834,7 +11837,7 @@ $('coopHost').onclick = async () => {
 // V0.3.36（使用者：「多人模式要有 QR code 方便加入」→ 選「加強連機的 QR」）：以前只有房主在大廳看得到一個 150 px 的 QR。
 //   ① 大廳的 QR 放大到 200 px，點一下全螢幕顯示（QR＋房號＋連結，點任何地方關閉）② 加入的人在大廳也看得到（可以再給下一個人掃）
 //   ③ 進森林之後按右上角「｜｜」（連機不能暫停）→ 直接跳出全螢幕 QR，中途要加人不用回大廳；遊戲不會停
-const coopLink = () => COOP.code ? location.origin + location.pathname + '?room=' + COOP.code : '';   // 跟 net.js 開房時給的連結同一個格式
+const coopLink = () => COOP.code ? ((window.DESKTOP_APP && window.DESKTOP_APP.webUrl) || (location.origin + location.pathname)) + '?room=' + COOP.code : '';   // 電腦下載版：連結給網頁版的網址（手機掃了才進得來）   // 跟 net.js 開房時給的連結同一個格式
 function coopQrLobby(link) { link = link || coopLink(); if (!link) return; const code = COOP.code; coopNet().then(N => N.qrDataURL(link, 400)).then(u => { if (COOP.code !== code) return; $('coopQR').src = u; $('coopQR').hidden = false; }).catch(() => {}); }
 function coopQrBig(title) {
   const link = coopLink(); if (!link) return false; const code = COOP.code, B = $('coopQRBig');
