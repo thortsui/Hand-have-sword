@@ -1,0 +1,291 @@
+{
+ "id": "zombie_guard",
+ "note": "盔甲亡靈衛兵（殭屍模式，使用者 2026-12-21 選概念圖 C：docs/experiments/zombie_model/concept/C_armored_undead_guard.png）：生鏽的鐵盔甲（開臉頭盔、兩層肩甲、胸甲、臂甲、腿甲）、骷髏臉紅眼、破爛暗紅披風和戰裙。四級畫質由 rune_zombie_build.py（KIND='zombie_guard'）覆寫",
+ "height_m": 1.76,
+ "source": "proxy741",
+ "seed": 11,
+ "macro": {
+  "gender": 1.0,
+  "age": 0.5,
+  "muscle": 0.7,
+  "weight": 0.5,
+  "proportions": 0.5,
+  "height": 0.5,
+  "race": {
+   "asian": 0.2,
+   "caucasian": 0.6,
+   "african": 0.2
+  }
+ },
+ "targets": {
+  "head/head-fat-decr": 1.0,
+  "cheek/l-cheek-volume-decr": 1.0,
+  "cheek/r-cheek-volume-decr": 1.0
+ },
+ "ops": {
+  "torso": {
+   "s": [
+    1.08,
+    1.08,
+    1.0
+   ]
+  },
+  "thigh": {
+   "thick": 1.1
+  },
+  "calf": {
+   "thick": 1.1
+  }
+ },
+ "pose": {
+  "spine_03": {
+   "rot": [
+    16,
+    0,
+    0
+   ]
+  },
+  "neck_01": {
+   "rot": [
+    8,
+    0,
+    0
+   ]
+  },
+  "head": {
+   "rot": [
+    -8,
+    0,
+    0
+   ]
+  },
+  "upperarm_l": {
+   "dir": [
+    0.62,
+    -0.9,
+    -0.55
+   ]
+  },
+  "lowerarm_l": {
+   "dir": [
+    -0.08,
+    -1,
+    0.18
+   ]
+  },
+  "hand_l": {
+   "dir": [
+    -0.1,
+    -0.8,
+    -0.5
+   ]
+  },
+  "upperarm_r": {
+   "dir": [
+    -0.62,
+    -0.9,
+    -0.55
+   ]
+  },
+  "lowerarm_r": {
+   "dir": [
+    0.08,
+    -1,
+    0.18
+   ]
+  },
+  "hand_r": {
+   "dir": [
+    0.1,
+    -0.8,
+    -0.5
+   ]
+  },
+  "thigh_l": {
+   "dir": [
+    0.16,
+    -0.1,
+    -1
+   ]
+  },
+  "thigh_r": {
+   "dir": [
+    -0.16,
+    -0.1,
+    -1
+   ]
+  },
+  "calf_l": {
+   "dir": [
+    0.06,
+    0.12,
+    -1
+   ]
+  },
+  "calf_r": {
+   "dir": [
+    -0.06,
+    0.12,
+    -1
+   ]
+  }
+ },
+ "acc": "zombie_guard_acc.py",
+ "acc_tris": 500,
+ "zones": [
+  {
+   "name": "plate",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.2,
+      0.17,
+      0.16
+     ]
+    ],
+    [
+     0.5,
+     [
+      0.34,
+      0.3,
+      0.28
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.44,
+      0.4,
+      0.38
+     ]
+    ]
+   ],
+   "spread": 0.25
+  },
+  {
+   "name": "mail",
+   "if": "part in ('upper_l','upper_r','hip','thigh_l','thigh_r') or (part == 'torso' and z < J('spine_02').z)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.17,
+      0.15,
+      0.14
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.28,
+      0.25,
+      0.23
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "rust",
+   "if": "math.sin(x*31+2.0)*math.sin(z*27.0+y*21) > 0.6",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.36,
+      0.19,
+      0.1
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.5,
+      0.28,
+      0.15
+     ]
+    ]
+   ],
+   "spread": 0.3
+  },
+  {
+   "name": "bone",
+   "if": "part == 'head' or (part == 'torso' and z > J('neck_01').z + 0.02) or (part.startswith('lower') and (J('hand_l') if x > 0 else J('hand_r')).y + 0.0 > y)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.56,
+      0.53,
+      0.4
+     ]
+    ],
+    [
+     0.5,
+     [
+      0.7,
+      0.67,
+      0.51
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.82,
+      0.79,
+      0.62
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "boot",
+   "if": "part.startswith('calf') and z < 0.1",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.15,
+      0.12,
+      0.11
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.28,
+      0.22,
+      0.19
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "socket",
+   "if": "part == 'head' and (d('l-eye') < 0.024 or d('r-eye') < 0.024)",
+   "ramp": [
+    [
+     0.0,
+     [
+      0.07,
+      0.05,
+      0.05
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.13,
+      0.09,
+      0.08
+     ]
+    ]
+   ]
+  }
+ ],
+ "special": {
+  "what": "盔甲、身體左右對稱（同一段程式做兩邊）；只有披風、戰裙的破邊和生鏽斑點是隨機的（刻意不對稱）",
+  "why": "概念圖 C",
+  "rom_fix": "肩屈曲約 60°、外展約 30°、肘約 40°，都在範圍內"
+ }
+}

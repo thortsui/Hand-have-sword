@@ -340,7 +340,7 @@ export async function need(lv) {
   const c = await cacheOpen(), files = [];
   const seen = new Set();
   for (const key of Object.keys(MAN)) {
-    if (MAN[key].lazy) continue;   // 2026-12-20 lazy＝用到才下載，切畫質時不整批下載：殭屍模式的新殭屍（zombie/rune_zombie，進殭屍模式才抓）、Boss 模式的巨人（rune_golem，進 Boss 模式才抓）；getGlb 照常會存進快取
+    if (MAN[key].lazy) continue;   // 2026-12-20 lazy＝用到才下載，切畫質時不整批下載：殭屍模式的三種殭屍（zombie/rune_zombie、zombie_office、zombie_guard，進殭屍模式才抓）、Boss 模式的巨人（rune_golem，進 Boss 模式才抓）；getGlb 照常會存進快取
     const f = pick(key, lv); if (seen.has(f.url)) continue; seen.add(f.url);
     if (c) { try { if (await c.match(f.url)) continue; } catch (e) {} }
     files.push(f);

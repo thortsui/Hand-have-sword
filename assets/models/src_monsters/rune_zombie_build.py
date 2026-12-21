@@ -12,13 +12,17 @@
 #      段落寫在根節點的 extras.clips；遊戲（fx3d/zombie.js）載入後把每個零件每一格的矩陣烘成一張小貼圖（剛體零件的 VAT），
 #      上千隻殭屍一次繪製、各自在頂點著色器查自己那一格 → 不用每隻一個 SkinnedMesh。
 #   3. 關節角度都在 ROM 內（肩屈曲最多約 125°、膝 0～60°、肘 0～40°）。
+# 2026-12-21 三種殭屍共用這支：G 裡多給 KIND（預設 'rune_zombie'）
+#   KIND='zombie_office'（腐爛上班族，概念圖 A）、'zombie_guard'（盔甲亡靈衛兵，概念圖 C）：
+#   讀 humanoid_cfg/<KIND>.json（身體、姿勢、上色）、<KIND>_acc.py（配件）、<KIND>_anim.py（四級面數 CFGS／BASE_TRIS 和自己的走路／攻擊／亂揮動作）
+#   <KIND>_anim.py 有 GROUND＝這些動作每一格自動把骨盆上下移，讓最低的腳底剛好貼地（不浮空、不插進地面）
 import bpy, os, sys, json, math, time
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() and globals().get('__file__') else r"D:\Documents\ThorWorkSpace\MR Sword game\assets\models\src_monsters"
 HERE = globals().get('HERE_OVERRIDE') or HERE
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'assets', 'models', 'zombie')
-LOD = globals().get('LOD', 'm')
+LOD = globals().get('LOD', 'm'); KIND = globals().get('KIND', 'rune_zombie'); KD = {}
 BASE_TRIS = {"head": 160, "torso": 200, "hip": 60, "upper": 50, "lower": 80, "thigh": 80, "calf": 70}
 CFGS = {   # source 身體網格、tk 每部位面數倍率（0＝不減）、acc_tris 岩塊預算、rz 配件旋鈕、smooth 平滑著色
     'l': dict(source='proxy741', tk=0.5, acc_tris=150, rz=dict(n_rock=0.6, pts=8, crack=0.6, cw=0.02, body_crack=3), smooth=False),
@@ -26,17 +30,20 @@ CFGS = {   # source 身體網格、tk 每部位面數倍率（0＝不減）、ac
     'h': dict(source='male1591', tk=0, tris={'head': 500, 'lower': 300}, acc_tris=900, rz=dict(n_rock=1.4, pts=16, crack=1.5, cw=0.012, body_crack=12), smooth=True),
     'u': dict(source='male_generic', tk=0, tris={'head': 1200, 'torso': 1100, 'hip': 200, 'upper': 260, 'lower': 600, 'thigh': 380, 'calf': 400}, acc_tris=1800, rz=dict(n_rock=2.0, pts=22, crack=2.0, cw=0.01, body_crack=22), smooth=True),
 }
+if KIND != 'rune_zombie':
+    exec(compile(open(os.path.join(HERE, 'humanoid_cfg', KIND + '_anim.py'), encoding='utf8').read(), KIND + '_anim.py', 'exec'), KD)
+    CFGS, BASE_TRIS = KD['CFGS'], KD['BASE_TRIS']
 C = dict(CFGS[LOD]); C.update(globals().get('OVERRIDE', {}))
-NAME = {'l': 'rune_zombie_l', 'm': 'rune_zombie_m', 'h': 'rune_zombie', 'u': 'rune_zombie_u'}[LOD]
+NAME = KIND + {'l': '_l', 'm': '_m', 'h': '', 'u': '_u'}[LOD]
 OUT = os.path.join(OUT_DIR, NAME + '.glb'); os.makedirs(OUT_DIR, exist_ok=True)
 t0 = time.time()
 
 # ---------- 1. 設定檔（依畫質覆寫）→ 跑 humanoid_from_body.py ----------
-cfg = json.load(open(os.path.join(HERE, 'humanoid_cfg', 'rune_zombie.json'), encoding='utf8'))
+cfg = json.load(open(os.path.join(HERE, 'humanoid_cfg', KIND + '.json'), encoding='utf8'))
 cfg['source'] = C['source']; cfg['acc_tris'] = C['acc_tris']; cfg['rz'] = C['rz']
 cfg['tris'] = {k: int(v * C['tk']) for k, v in BASE_TRIS.items()} if C['tk'] else {}
 if C.get('tris'): cfg['tris'] = dict(C['tris'])   # 高／極高：只限制臉、手這些面特別多的部位（male1591 臉 944 面、male_generic 全身 3 萬面）
-tmp = os.path.join(HERE, 'humanoid_cfg', '_rune_zombie_%s.json' % LOD)   # 暫存（acc 腳本要在同一個資料夾）
+tmp = os.path.join(HERE, 'humanoid_cfg', '_%s_%s.json' % (KIND, LOD))   # 暫存（acc 腳本要在同一個資料夾）
 json.dump(cfg, open(tmp, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 old_argv = sys.argv
 sys.argv = ['blender', '--', tmp, OUT]
@@ -52,7 +59,7 @@ INFO = TG['INFO']; NODES = TG['NODES']; root = TG['root']; parts_of = TG['parts_
 # ---------- 2. 高／極高：身體平滑著色＋頂點色改成頂點平均（每面一色的低多邊形感拿掉）；岩塊、裂縫維持硬邊 ----------
 if C['smooth']:
     for o in parts_of(root):
-        if not o.name.startswith('skin_'): continue
+        if not o.name.startswith(('skin_', 'sm_')): continue   # sm_＝配件裡要圓滑的（盔甲弧面、衣服），稜角 > 40° 的邊仍是硬邊
         me = o.data; ca = me.color_attributes['Col']; acc = {}
         for p in me.polygons:
             for li in p.loop_indices:
@@ -61,7 +68,10 @@ if C['smooth']:
         for p in me.polygons:
             p.use_smooth = True
             for li in p.loop_indices:
-                a = acc[me.loops[li].vertex_index]; ca.data[li].color_srgb = (a[0] / a[3], a[1] / a[3], a[2] / a[3], 1)
+                a = acc[me.loops[li].vertex_index]; col = [a[k] / a[3] for k in (0, 1, 2)]
+                if 'tint' in KD: col = [max(0.0, min(1.0, x)) for x in KD['tint'](o.matrix_world @ me.vertices[me.loops[li].vertex_index].co, col, o.name)]   # 斑駁（鏽、髒污）
+                ca.data[li].color_srgb = (*col, 1)
+        if o.name.startswith('sm_'): me.set_sharp_from_angle(angle=math.radians(40))
 
 # ---------- 3. 動畫（節點關鍵影格；Blender 座標：+X 角色左、−Y 前、+Z 上；繞 X 正轉＝往後／往下擺）----------
 sc = bpy.context.scene; sc.render.fps = 24
@@ -100,14 +110,19 @@ def pose_flail(f):
             'leg_l': ((0.6 * s, 0, 0.1 * c), None), 'leg_r': ((-0.6 * s, 0, -0.1 * c), None),
             'shin_l': ((0.5 + 0.4 * c, 0, 0), None), 'shin_r': ((0.5 - 0.4 * c, 0, 0), None)}
 for o in NODES.values(): o.animation_data_clear(); o.rotation_mode = 'XYZ'
+V3 = __import__('mathutils').Vector
+FEET = [o for o in parts_of(root) if o.name.startswith('skin_calf')]
 for name, (a, b, loop) in CLIPS.items():
-    fn = {'walk': pose_walk, 'attack': pose_attack, 'flail': pose_flail}[name]
+    fn = {'walk': pose_walk, 'attack': pose_attack, 'flail': pose_flail}[name]; fn = KD.get('pose_' + name, fn)
     for f in range(a, b + 1):
         P = fn(f - a)
         for n, o in NODES.items():
             rot, dl = P.get(n, ((0, 0, 0), None))
             o.rotation_euler = rot; o.keyframe_insert('rotation_euler', frame=f)
             o.location = REST[n] + (__import__('mathutils').Vector(dl) if dl else __import__('mathutils').Vector()); o.keyframe_insert('location', frame=f)
+        if name in KD.get('GROUND', ()):   # 腳底貼地：量兩隻腳的最低點，骨盆補上差距
+            bpy.context.view_layer.update(); zm = min((o.matrix_world @ v.co).z for o in FEET for v in o.data.vertices)
+            pv = NODES['pelvis']; pv.location.z -= zm; pv.keyframe_insert('location', frame=f)
 for o in NODES.values():
     for fc in o.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'

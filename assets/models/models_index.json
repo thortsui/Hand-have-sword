@@ -1,5 +1,5 @@
 {
- "version": "V0.3.43",
+ "version": "V0.3.48",
  "models": [
   {
    "id": "01-hero",
@@ -2129,6 +2129,158 @@
    "default": 4
   },
   {
+   "id": "rune_golem",
+   "name": "rune_golem",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 4932,
+     "meshes": 13,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/rune_golem_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 460980
+    },
+    {
+     "tris": 23166,
+     "meshes": 13,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/rune_golem_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 1910260
+    },
+    {
+     "tris": 47402,
+     "meshes": 13,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/rune_golem.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 3265188
+    },
+    {
+     "tris": 123374,
+     "meshes": 13,
+     "materials": 1,
+     "anims": [],
+     "skinned": false,
+     "file": "assets/models/rune_golem_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 8371812
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "rune_zombie",
+   "name": "殭屍模式：石化殭屍",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 921,
+     "meshes": 31,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/rune_zombie_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 148508
+    },
+    {
+     "tris": 1924,
+     "meshes": 38,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/rune_zombie_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 269276
+    },
+    {
+     "tris": 4560,
+     "meshes": 45,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/rune_zombie.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 386076
+    },
+    {
+     "tris": 10022,
+     "meshes": 54,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/rune_zombie_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 698868
+    }
+   ],
+   "default": 2
+  },
+  {
    "id": "skeleton",
    "name": "骷髏士兵",
    "group": "怪物",
@@ -2310,6 +2462,218 @@
    "default": 3
   },
   {
+   "id": "zombie_guard",
+   "name": "殭屍模式：盔甲亡靈衛兵",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 979,
+     "meshes": 37,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "cape_u",
+      "cape_l",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r",
+      "tabard"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_guard_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 162932
+    },
+    {
+     "tris": 1827,
+     "meshes": 46,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "cape_u",
+      "cape_l",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r",
+      "tabard"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_guard_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 266948
+    },
+    {
+     "tris": 4598,
+     "meshes": 55,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "cape_u",
+      "cape_l",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r",
+      "tabard"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_guard.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 240512
+    },
+    {
+     "tris": 10167,
+     "meshes": 61,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "cape_u",
+      "cape_l",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r",
+      "tabard"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_guard_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 407576
+    }
+   ],
+   "default": 2
+  },
+  {
+   "id": "zombie_office",
+   "name": "殭屍模式：腐爛上班族",
+   "group": "怪物",
+   "variants": [
+    {
+     "tris": 920,
+     "meshes": 26,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_office_l.glb",
+     "label": "低",
+     "order": 0,
+     "bytes": 143632
+    },
+    {
+     "tris": 1718,
+     "meshes": 31,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_office_m.glb",
+     "label": "中",
+     "order": 1,
+     "bytes": 238680
+    },
+    {
+     "tris": 3964,
+     "meshes": 33,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_office.glb",
+     "label": "高（原檔）",
+     "order": 2,
+     "bytes": 212500
+    },
+    {
+     "tris": 9143,
+     "meshes": 35,
+     "materials": 1,
+     "anims": [
+      "pelvis",
+      "body",
+      "arm_l",
+      "fore_l",
+      "arm_r",
+      "fore_r",
+      "head",
+      "leg_l",
+      "shin_l",
+      "leg_r",
+      "shin_r"
+     ],
+     "skinned": false,
+     "file": "assets/models/zombie/zombie_office_u.glb",
+     "label": "極高",
+     "order": 3,
+     "bytes": 414476
+    }
+   ],
+   "default": 2
+  },
+  {
    "id": "street",
    "name": "商店街",
    "group": "場景",
@@ -2406,5 +2770,5 @@
    "default": 4
   }
  ],
- "built": "2026-12-20"
+ "built": "2026-12-21"
 }
