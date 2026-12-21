@@ -74,12 +74,12 @@ srv.listen(0, async () => {
     const a8 = await D(`(() => { $('monAgain').click(); const s = __zb.st(); return { over: MON.over, hp: MON.hp, kills: ZB.kills, alive: s.alive, vis: !$('monOver').hidden, on: ZB.on }; })()`);
     const a8b = await tick(60);
     ok(lv, 'A8 再戰一次：血滿、清空、重新出殭屍', !a8.over && a8.hp === 10 && a8.kills === 0 && a8.alive === 0 && !a8.vis && a8.on && a8b.alive > 0, { a8, alive2: a8b.alive });
-    // A9 街道區段循環：60 秒（開了 270 公尺 > 一圈 168 公尺）物件數、幾何數不變
+    // A9 街道區段循環：90 秒（2026-12-21 車速 4.5 → 2.25：以前 60 秒開 270 公尺，現在 90 秒開約 200 公尺，仍 > 一圈 168 公尺）物件數、幾何數不變
     const m0 = await D(`(() => { MON.hp = 1e6; renderer.render(VR.scene, VR.cam); return { objs: ZB.W.stats().objs, kids: VR.scene.children.length, geo: renderer.info.memory.geometries }; })()`);
-    const lp = await tick(1800);
+    const lp = await tick(2700);
     const m1 = await D(`(() => { renderer.render(VR.scene, VR.cam); const s = ZB.W.stats(); MON.hp = MON.maxHp; return { objs: s.objs, kids: VR.scene.children.length, geo: renderer.info.memory.geometries, segZ: s.segZ, dist: s.dist }; })()`);
     const zs = m1.segZ.slice().sort((a, b) => a - b), gaps = zs.slice(1).map((z, i) => +(z - zs[i]).toFixed(2));
-    ok(lv, 'A9 街道循環 60 秒：場景物件數、幾何數不變；區段間距都是 24 公尺', m0.objs === m1.objs && m0.kids === m1.kids && m1.geo <= m0.geo + 2 && gaps.every(x => Math.abs(x - 24) < 0.01) && m1.dist > 168, { m0, m1: { objs: m1.objs, kids: m1.kids, geo: m1.geo, dist: m1.dist }, gaps });
+    ok(lv, 'A9 街道循環 90 秒：場景物件數、幾何數不變；區段間距都是 24 公尺', m0.objs === m1.objs && m0.kids === m1.kids && m1.geo <= m0.geo + 2 && gaps.every(x => Math.abs(x - 24) < 0.01) && m1.dist > 168, { m0, m1: { objs: m1.objs, kids: m1.kids, geo: m1.geo, dist: m1.dist }, gaps });
     // 效能參考（軟體繪圖，只看相對值）：畫一格的時間、繪製次數、三角形數
     const pf = await D(`(() => { MON.hp = 1e6; const t0 = performance.now(); let calls = 0, tris = 0; for (let i = 0; i < 20; i++) { vrTick(1 / 30); __sim.monTick(1 / 30); renderer.render(VR.scene, VR.cam); calls = renderer.info.render.calls; tris = renderer.info.render.triangles; } const ms = (performance.now() - t0) / 20; const t1 = performance.now(); for (let i = 0; i < 60; i++) ZB.W.tick(1 / 30, { px: 0 }); MON.hp = MON.maxHp; return { msFrame: +ms.toFixed(1), msZbTick: +((performance.now() - t1) / 60).toFixed(2), calls, tris, alive: __zb.st().alive }; })()`);
     ok(lv, '效能參考（殭屍模式一格）', true, pf);

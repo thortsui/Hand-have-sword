@@ -21,10 +21,15 @@ const CAP = [300, 500, 800, 1100], MOBILE_K = 0.8;
 //   距離（車尾往後算的公尺）：舊＝從 48～66 公尺外（霧裡）一小群一小群跑過來，開場要 15 秒才到、街上大半是空的。
 //   新＝開場就把 8～52 公尺整條街（路面＋兩側人行道，寬 15 公尺）鋪滿；少了從 42～58 公尺補（躲在人群和霧後面，看不到憑空出現）；
 //     14 公尺內越近越慢（最慢剩 25%：跑不贏車子）→ 一大群擠在車後 3～15 公尺、伸手可及，偶爾衝上來抓車尾。
+const FAR_D0 = 43, FAR_MIN = 0.02, FAR_RES = 0.08, FAR_HZ = 0.03;   // 2026-12-21 後方補殭屍（見 tick 補殭屍那段）：車尾後 43～48、48～53 公尺兩格
 const FRONT0 = 8, FILL_FAR = 52, SPAWN_NEAR = 42, SPAWN_FAR = 58, NEAR_Z = 14, NEAR_MIN = 0.25;
 const CURB_H = 0.15, X_MAX = 7.7;   // 人行道頂面高度；殭屍中心 x 上限（建築正面最靠路的是 8.0 的門框／玻璃，殭屍半徑 0.27）
 const FOG_NEAR = 20, FOG_FAR = 82;
-const ATK_D = 2.6, ATK_HZ = 1.2, WALK_K = 0.33;   // 新模型：離車尾 2.6 公尺內換成撲抓動作（每秒 1.2 次）；走路每秒幾步＝地面速度 ×0.33（車速 4.5＋追趕 3 → 約 2.5 步／秒）   // 霧：舊 24～100 → 補殭屍的 42～58 公尺已經半進霧裡
+// 2026-12-21 使用者：「殭屍的速度慢一點，目前距離不錯」→ 慢 30%；接著「殭屍和車速在減速後再砍一半」
+//   殭屍追趕速度 GAIN（車子座標裡每秒靠近幾公尺）＝舊 ×0.7×0.5＝×0.35；車速 TRUCK_V 舊 4.5 → 2.25（×0.5）。距離（FRONT0／FILL_FAR／SPAWN_*／NEAR_Z）不變
+const TRUCK_V = 2.25, ZB_SPD = 0.35;
+const ATK_D = 2.6, ATK_HZ = 1.2, WALK_K = 0.33;   // 新模型：離車尾 2.6 公尺內換成撲抓動作（每秒 1.2 次）；走路每秒幾個循環＝殭屍真正的地面速度 ×0.33（一個循環 3 公尺＝兩步，腳跟地面同速、不滑步）
+//   2026-12-21：地面速度改用 S.V＋GAIN×近車減速 f（以前用 S.V＋GAIN，近車慢下來時腳步比地面快 ~30%）。車速 2.25＋追趕約 1 → 約 1.1 循環／秒（拖著腳走）   // 霧：舊 24～100 → 補殭屍的 42～58 公尺已經半進霧裡
 const G = 18;   // 炸飛的重力（比真的大一點，飛得俐落）
 const FOG = 0xd8bfae, SKY_TOP = 0x9f9cc8, SKY_MID = 0xd9b2b4, SKY_HOR = 0xe6c8b0;
 
@@ -284,7 +289,7 @@ export function createZombieWorld(scene, opt = {}) {
   // 殭屍：一個 InstancedMesh（身體＋雙腿，擺腿在著色器）；格數＝上限 ×1.4（追車的最多 cap 隻，另外留給被炸飛／倒地還沒消失的，炸掉一群可以馬上補）＋一個影子 InstancedMesh＝整群只要 2 次繪製
   //   實例編號＝殭屍編號（不壓縮）：顏色只在出生時寫一次；死掉的那格寫成縮放 0（不畫出來）；count＝最高的使用中編號＋1
   //   opt.model（loadZombieModel 載好的新殭屍）有給 → 用它＋烘焙動畫貼圖；沒給（下載失敗、測試）→ 舊的程式方塊殭屍（擺腿在著色器）
-  const MD = opt.model || null, N = Math.ceil(cap * 1.4), zmat = MD ? vatMat(MD) : zombieMat(), zgeo = MD ? MD.geo.clone() : zombieGeo(), ZSW = new Float32Array(N), zsw = new THREE.InstancedBufferAttribute(ZSW, 1);
+  const MD = opt.model || null, N = Math.ceil(cap * 2), zmat = MD ? vatMat(MD) : zombieMat(), zgeo = MD ? MD.geo.clone() : zombieGeo(), ZSW = new Float32Array(N), zsw = new THREE.InstancedBufferAttribute(ZSW, 1);
   zsw.setUsage(THREE.DynamicDrawUsage); zgeo.setAttribute(MD ? 'zf' : 'zsw', zsw);
   const CL = MD ? MD.clips : null, AP = new Float32Array(N), AK = new Uint8Array(N);   // 動畫相位（0～1）、目前動作 0 走 1 攻擊 2 亂揮
   const mkIM = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; };
@@ -297,7 +302,7 @@ export function createZombieWorld(scene, opt = {}) {
   // 每隻殭屍的狀態（陣列，不新建物件）：st 0 空、1 追、2 飛、3 倒地；LX＝自己的「車道」x（遠的時候沿著它走，近了才往車子靠）
   const st = new Uint8Array(N), X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), VX = new Float32Array(N), VY = new Float32Array(N), VZ = new Float32Array(N),
     YAW = new Float32Array(N), RX = new Float32Array(N), RZ = new Float32Array(N), WX = new Float32Array(N), WZ = new Float32Array(N), T = new Float32Array(N), PH = new Float32Array(N), GAIN = new Float32Array(N), SC = new Float32Array(N), LX = new Float32Array(N);
-  const S = { V: 4.5, t: 0, dist: 0, spawnAcc: 0, alive: 0, launched: 0, grabs: 0, free: [], walk: 0, target: cap, filled: false, adaptive: opt.adaptive !== false, fpsEma: 60, lowT: 0, highT: 0, lastNow: 0, hi: 0 };
+  const S = { V: TRUCK_V, t: 0, dist: 0, spawnAcc: 0, alive: 0, launched: 0, grabs: 0, free: [], walk: 0, far: 0, target: cap, filled: false, adaptive: opt.adaptive !== false, fpsEma: 60, lowT: 0, highT: 0, lastNow: 0, hi: 0 };
   for (let i = N - 1; i >= 0; i--) S.free.push(i);
   const R = Math.random;
   const ground = x => (Math.abs(x) > ROAD_W ? CURB_H : 0);   // 人行道比路高 15 公分：走上人行道腳底跟著墊高（不浮空、不陷進去）
@@ -354,7 +359,8 @@ export function createZombieWorld(scene, opt = {}) {
     if (X[i] > X_MAX) X[i] = X_MAX; else if (X[i] < -X_MAX) X[i] = -X_MAX;
   }
   // 補殭屍：開場先把整條街（車尾後 FRONT0～FILL_FAR 公尺）鋪滿；之後少了就從後方（SPAWN_NEAR～SPAWN_FAR，躲在人群和霧後面）一群一群補上
-  const gainOf = () => Math.min(6.5, 2.3 + R() * 1.4 + S.t * 0.025);
+  // 追趕速度：舊 min(6.5, 2.3＋0～1.4＋0.025×秒) 全部 ×ZB_SPD（0.35）→ 起始 0.81～1.30、每秒 +0.00875、上限 2.275（約 2 分鐘後碰頂）
+  const gainOf = () => Math.min(6.5 * ZB_SPD, (2.3 + R() * 1.4 + S.t * 0.025) * ZB_SPD);
   function fillStreet(n) { for (let k = 0; k < n; k++) if (spawn((R() * 2 - 1) * X_MAX, -FRONT0 - Math.pow(R(), 0.85) * (FILL_FAR - FRONT0), gainOf()) < 0) break; }
   let hurtCd = 0;
   // ctx：{ px, pz（玩家在後斗的位置）, onGrab(n), spawnOn }
@@ -368,10 +374,19 @@ export function createZombieWorld(scene, opt = {}) {
     for (const m of segs) { m.position.z -= S.V * dt; if (m.position.z < SEG_L - SEG_N * SEG_L) m.position.z += SEG_N * SEG_L; }
     if (ctx.spawnOn !== false) {
       if (!S.filled) { S.filled = true; fillStreet(Math.round(S.target * 0.9) - S.alive); }
-      const lack = Math.min(S.target - S.walk, S.free.length);   // 只算還在追的（被炸飛、倒地的不算：炸掉一群馬上開始補）
-      if (lack > 0) { S.spawnAcc += Math.min(lack, Math.max(45, S.target * 0.2) + S.t * 0.3) * dt;   // 每秒最多補「目標的 20%」（至少 45 隻；越久越快）→ 炸掉一大群 3～4 秒補回來
-        while (S.spawnAcc >= 1) { const n = Math.min(Math.floor(S.spawnAcc), 4 + Math.floor(R() * 10)); S.spawnAcc -= n; const cx = (R() * 2 - 1) * (X_MAX - 1), cz = -SPAWN_NEAR - R() * (SPAWN_FAR - SPAWN_NEAR - 3);
-          for (let k = 0; k < n; k++) spawn(cx + (R() * 2 - 1) * 1.8, cz - R() * 3, gainOf()); } }
+      // 2026-12-21 使用者選「遠處人少就多補」（殭屍、車子變慢後：開場鋪滿的那群慢慢往前，車尾 48～53 公尺會空掉；炸掉一大群後補不回來）
+      //   ① 預留：一般補殭屍留 FAR_RES（目標的 8%）不補；後方兩格（車尾後 43～48、48～53 公尺）較少的那格在追的少於 FAR_MIN（目標的 2%）時，
+      //     用預留的名額補在車尾後 48～56 公尺（在 SPAWN_NEAR～SPAWN_FAR 裡面、霧裡），每秒最多目標的 3%（FAR_HZ）。開場到開始被抓（churn）之前靠這個撐住後段
+      //     → 開場、站著不出手時後段一直有殭屍；「同時在追」仍然 ≤ 目標（上限 300／500／800／1100，手機 ×0.8，FPS < 40 自動降量都不變）
+      //   ② 補的速度：每秒「目標的 30%」（至少 60 隻；舊 20%／45 隻），而且不再越補越慢（舊：剩 n 隻就每秒補 n 隻 → 最後一段拖很久）
+      //   ③ 陣列格數：上限 ×1.4 → ×2（被炸飛、倒地的還佔 2～3 秒的格子；舊的炸掉一大群時格子不夠，補不進來）。
+      //     多的記憶體：每格約 200 bytes（兩個 InstancedMesh 的矩陣 128＋顏色、動畫欄位、型別陣列）→ 極高 1100 上限多 660 格 ≈ 130 KB
+      if (S.far < S.target * FAR_MIN && S.walk < S.target && S.free.length) { S.farAcc = Math.min(8, (S.farAcc || 0) + S.target * FAR_HZ * dt);
+        while (S.farAcc >= 1 && S.walk < S.target) { S.farAcc--; if (spawn((R() * 2 - 1) * X_MAX, TAIL_Z - 0.25 - FAR_D0 - 5 - R() * 8, gainOf()) < 0) break; S.walk++; } }
+      const res = Math.round(S.target * FAR_RES), lack = Math.min(S.target - S.walk - res, S.free.length);
+      if (lack > 0) { S.spawnAcc = Math.min(30, S.spawnAcc + (Math.max(60, S.target * 0.3) + S.t * 0.3) * dt);
+        while (S.spawnAcc >= 1 && S.walk < S.target) { const n = Math.min(Math.floor(S.spawnAcc), 4 + Math.floor(R() * 10), Math.max(1, Math.min(S.target - S.walk - res, S.free.length))); S.spawnAcc -= n; const cx = (R() * 2 - 1) * (X_MAX - 1), cz = -SPAWN_NEAR - R() * (SPAWN_FAR - SPAWN_NEAR - 3);
+          for (let k = 0; k < n; k++) if (spawn(cx + (R() * 2 - 1) * 1.8, cz - R() * 3, gainOf()) >= 0) S.walk++; } }
       else S.spawnAcc = 0;
     }
     const tx = Math.max(-0.7, Math.min(0.7, ctx.px || 0)), grabZ = TAIL_Z - 0.25; let grab = 0;
@@ -380,9 +395,9 @@ export function createZombieWorld(scene, opt = {}) {
       if (s0 === 1) {   // 追車：遠的全速追（車子座標裡每秒靠近 GAIN），進到 NEAR_Z 公尺內越近越慢（跑不贏車子）→ 一大群擠在車後 3～15 公尺；近了（9.5 公尺內）才往車尾中間靠
         const dist = grabZ - Z[i], g = GAIN[i], f = dist > NEAR_Z ? 1 : NEAR_MIN + (1 - NEAR_MIN) * dist / NEAR_Z, w = Math.max(0, Math.min(1, 1 - (dist - 1.5) / 8));   /* 車尾後 9.5 公尺內才往車尾中間靠：人行道上也一直有殭屍 */
         const want = LX[i] + (tx - LX[i]) * w * w, dx = want - X[i], vx = Math.max(-1, Math.min(1, dx)) * g * 0.6;
-        X[i] += vx * dt; Z[i] += g * f * dt; YAW[i] = Math.atan2(vx * 0.6, g * f); PH[i] += (S.V + g) * dt * 2.2;
+        X[i] += vx * dt; Z[i] += g * f * dt; YAW[i] = Math.atan2(vx * 0.6, g * f); const gv = S.V + g * f; PH[i] += gv * dt * 2.2;
         if (MD) { const atk = dist < ATK_D && Math.abs(X[i] - tx) < 2.2; if (atk !== (AK[i] === 1)) { AK[i] = atk ? 1 : 0; AP[i] = atk ? 0 : AP[i]; }   // 快抓到車尾：撲上去抓（攻擊動作循環）
-          AP[i] += atk ? dt * ATK_HZ : dt * (S.V + g) * WALK_K; }
+          AP[i] += atk ? dt * ATK_HZ : dt * gv * WALK_K; }
         collide(i, dt); Y[i] = ground(X[i]);
         if (Z[i] >= grabZ) { if (Math.abs(X[i] - tx) < 1.6) { grab++; knockOff(i); } else Z[i] = grabZ; }   // 旁邊的（人行道上）被車尾擋住：只能卡在車後，靠過來才抓得到
       } else if (s0 === 2) {   // 飛
@@ -406,10 +421,10 @@ export function createZombieWorld(scene, opt = {}) {
   // 直接寫進實例矩陣陣列（不經過 Euler／四元數／Matrix4 物件；上千隻時這段是每格最花時間的）：旋轉 YXZ（跟 THREE.Euler 'YXZ' 同一個公式）×縮放＋位移
   const MZ = imZ.instanceMatrix.array, MS = imS.instanceMatrix.array;
   function draw() {
-    let hi = 0, nw = 0;
+    let hi = 0, nw = 0, nf0 = 0, nf1 = 0;
     for (let i = 0; i < S.hi; i++) {
       const s0 = st[i]; if (!s0) continue; hi = i + 1; const walk = s0 === 1;
-      if (walk) { nw++; if (X[i] > X_MAX) X[i] = X_MAX; else if (X[i] < -X_MAX) X[i] = -X_MAX; Y[i] = ground(X[i]); }   // 推擠可能把牠推進牆、推上／推下人行道：夾回牆前、腳底重新貼地
+      if (walk) { nw++; const fd = TAIL_Z - 0.25 - Z[i] - FAR_D0; if (fd >= 0 && fd < 5) nf0++; else if (fd >= 5 && fd < 10) nf1++; if (X[i] > X_MAX) X[i] = X_MAX; else if (X[i] < -X_MAX) X[i] = -X_MAX; Y[i] = ground(X[i]); }   // 推擠可能把牠推進牆、推上／推下人行道：夾回牆前、腳底重新貼地
       const sc = SC[i], ph = PH[i], sp = Math.sin(ph), sh = walk ? Math.sin(ph * 0.5) : 0;
       const ax = walk ? (MD ? 0 : 0.1) : RX[i], ay = walk ? YAW[i] + (MD ? 0 : sh * 0.12) : YAW[i], az = walk ? (MD ? 0 : sh * 0.09) : RZ[i];   // 新模型：前傾、搖晃都在動畫裡
       const a = Math.cos(ax), b = Math.sin(ax), c = Math.cos(ay), d = Math.sin(ay), e = Math.cos(az), f = Math.sin(az), ce = c * e, cf = c * f, de = d * e, df = d * f, o = i * 16;
@@ -425,12 +440,16 @@ export function createZombieWorld(scene, opt = {}) {
       MS[o] = hs * sc * (s0 === 3 ? 1.6 : 1); MS[o + 1] = MS[o + 2] = MS[o + 3] = MS[o + 4] = MS[o + 6] = MS[o + 7] = MS[o + 8] = MS[o + 9] = MS[o + 11] = 0; MS[o + 5] = 1;
       MS[o + 10] = hs * sc * (s0 === 3 ? 2.4 : 1); MS[o + 12] = X[i]; MS[o + 13] = gy + 0.02; MS[o + 14] = Z[i]; MS[o + 15] = 1;
     }
-    S.hi = hi; S.walk = nw;
+    S.hi = hi; S.walk = nw; S.far = Math.min(nf0, nf1);
     for (const im of [imZ, imS]) { im.count = hi; im.instanceMatrix.needsUpdate = true; }
     zsw.needsUpdate = true;
   }
   // 命中：fn(x, y, z) → 0（沒打到）～1（正中）；y 是身體中心（離地 1 公尺）。回傳炸飛幾隻
   function hit(fn, cx, cz, power = 1) { let n = 0; for (let i = 0; i < S.hi; i++) { if (st[i] !== 1) continue; const k = fn(X[i], Y[i] + 1.0 * SC[i], Z[i]); if (k > 0 && launch(i, cx, cz, power * k)) n++; } return n; }
+  // 2026-12-21 射線找第一隻殭屍（index.html zbAimPt：球還在手邊就爆 → 沿相機→球的方向找落點）：(o, d 單位向量)，身體＝垂直膠囊（中心離地 1×SC、上下各 0.55、半徑 rad）
+  //   回傳沿線距離 t（最近那一隻的最近點），沒有 → -1。只看還在追車的（st 1），t 在 0.5～maxT 之間
+  function ray(ox, oy, oz, dx, dy, dz, rad, maxT) { let best = -1; for (let i = 0; i < S.hi; i++) { if (st[i] !== 1) continue; const cx = X[i] - ox, cy = Y[i] + 1.0 * SC[i] - oy, cz = Z[i] - oz, t = cx * dx + cy * dy + cz * dz;
+      if (t < 0.5 || t > maxT || (best >= 0 && t >= best)) continue; const ex = cx - dx * t, ez = cz - dz * t, ey = Math.max(0, Math.abs(cy - dy * t) - 0.55); if (ex * ex + ey * ey + ez * ez < rad * rad) best = t; } return best; }
   function any(fn) { for (let i = 0; i < S.hi; i++) if (st[i] === 1 && fn(X[i], Y[i] + 1.0 * SC[i], Z[i]) > 0) return true; return false; }
   // 離 (x, z) 最近的 n 隻（追車中的）：[{ i, x, z, d }]（插入法只留前 n 名，上千隻也不用整群排序）
   function nearest(n, x, z) { const out = []; for (let i = 0; i < S.hi; i++) { if (st[i] !== 1) continue; const d = Math.hypot(X[i] - x, Z[i] - z); if (out.length >= n && d >= out[out.length - 1].d) continue;
@@ -447,7 +466,7 @@ export function createZombieWorld(scene, opt = {}) {
   function crowd(n, cx, cz, spread = 2.5) { let k = 0; for (; k < n; k++) if (spawn(Math.max(-4, Math.min(4, cx + (R() * 2 - 1) * spread)), cz + (R() * 2 - 1) * spread, 2.5 + R()) < 0) break; draw(); return k; }
   // 障礙物（世界座標）：測試用（檢查殭屍有沒有穿進去）
   function obstacles() { const out = []; for (let k = 0; k < SEG_N; k++) for (const o of segObs[k]) out.push([o[0], o[1], o[2] + segs[k].position.z, o[3] + segs[k].position.z]); return out; }
-  return { root, tick, hit, any, nearest, reset, stats, dispose, crowd, launch, obstacles, fog, background, bedY: BED_Y, tailZ: TAIL_Z, S, setSpeed: v => { S.V = v; },
+  return { root, tick, hit, any, ray, nearest, reset, stats, dispose, crowd, launch, obstacles, fog, background, bedY: BED_Y, tailZ: TAIL_Z, S, setSpeed: v => { S.V = v; },
     model: MD ? { lv: MD.lv, tris: MD.tris, real: MD.real } : null,
-    setTarget: n => { S.target = Math.max(0, Math.min(cap, n | 0)); }, setAdaptive: b => { S.adaptive = !!b; }, ground, _a: { st, X, Y, Z } };   // _a：測試用（直接看陣列）
+    setTarget: n => { S.target = Math.max(0, Math.min(cap, n | 0)); }, setAdaptive: b => { S.adaptive = !!b; }, ground, _a: { st, X, Y, Z, SC, GAIN, AP } };   // _a：測試用（直接看陣列；2026-12-21 加 SC、GAIN、AP 給 tests/zombie-fixed-blast-test.js）
 }

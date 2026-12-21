@@ -460,7 +460,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.45 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.46 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -682,7 +682,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.45';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.46';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -7911,7 +7911,7 @@ function monFxUpd(m, dt) {   // 身上屬性的外觀
 function monBlast(p, r, dmg, el) {   // p、r：space 座標（公尺）
   if (!MON.on || MON.over || DMG_HELD) return;
   if (ANC) { p = ancP(p); r = ancR(r); } else if (WLK) { p = p.clone().applyMatrix4(WLK.g.matrix); r *= WLK.G; }   // V0.3.41：世界錨裡的座標 → 現在的 space 座標
-  if (ZB.on && !WARM.on) { zbBlast(p, r); return; }   // 殭屍模式：打到的殭屍整群炸飛
+  if (ZB.on && !WARM.on) { zbBlast(p, r, !!ANC); return; }   // 殭屍模式：打到的殭屍整群炸飛（2026-12-21：固定公尺數的爆炸圈；ANC＝範圍招式的落點 → 用範圍招式的固定半徑）
   if (BOSS.on && !WARM.on) { bossBlast(p, r, el); return; }   // Boss 模式：只算丟出去的球／捏爆（BOSS.rel）
   const kd = monKd(), x = p.x / kd, y = p.y / kd, R = r / kd;
   if (vrDeep(p)) { for (const m of MON.list.slice()) { if (!m.l3) continue; const mr = m.wr * vrConv * 1.15, d = p.distanceTo(m.l3); if (d < r + mr) monHurt(m, dmg * (d < r * 0.5 + mr ? 1 : 0.6), el, true); } return; }
@@ -11585,33 +11585,55 @@ const zbBody = (y, y0) => Math.max(0, Math.abs(y0 - y) - 0.55);   // 身體當�
 function zbHitWorld(x, y, z, R, cx, cz, pw = 1) {
   const n = ZB.W.hit((zx, zy, zz) => { const d = Math.hypot(zx - x, zbBody(zy, y), zz - z); return d < R ? 1 - 0.5 * d / R : 0; }, cx, cz, pw); zbScore(n); return n;
 }
-function zbScreen(Pw, Rw, maxD) {   // 還在手那一層：畫面上重疊就算（tan 空間：x／深度）
+// 2026-12-21 使用者：「殭屍模式的攻擊範圍要固定」→ 法術爆炸範圍固定（使用者選的）
+//   以前：球還在手邊就爆（!vrDeep）→ 看畫面上有沒有重疊（角度固定）：遠處的殭屍畫面上很小，一次清一大片；丟到街上才爆 → max(2.5, r/vrConv×1.6) 公尺球體，
+//     跟招式大小、vrConv 有關（同一招近遠不一樣大）；範圍招式 zbAreaLater 用 max(4, Rw×1.3)。
+//   現在：不管在手邊爆或街上爆、打近打遠，一律用「世界座標（公尺）的固定爆炸圈」：
+//     ZB_BLAST_R 3.5 公尺（一般法術：捏爆、丟出去的球、合體、劍氣爆炸…；參考以前街上爆炸常見大小 2.5～4.5 公尺的中間）
+//     ZB_AREA_R  5 公尺（範圍招式：在落點（ANC）炸的爆裂、奧義、龍捲收尾…；跟落點圈 5.4 公尺同級）
+//   手邊爆的落點（zbAimPt）：從相機往球的方向射一條線，找街上第一隻被瞄到的殭屍（線離身體 ≤ 0.45 公尺，跟以前畫面判定的身體寬度一樣）；
+//     沒瞄到殭屍就用這條線碰到地面的點（最遠 ZB_AIM_MAX 60 公尺＝補殭屍最遠處）；線往天上、60 公尺內不碰地 → 炸在 60 公尺處的空中（通常打不到）。
+//     落點的高度一律拉到殭屍身體中心（離地 1 公尺），所以「手邊瞄著某處爆」跟「球丟到那裡爆」打到的範圍一樣。
+//   光束：寬度也改固定公尺數（ZB_BEAM_R 1.0 公尺，線離身體中心軸的距離，已含身體寬）；劍 ZB_SWORD_R 0.6 公尺、而且照舊只砍 6 公尺內。
+//   DMG_HELD（結印、拿著的球不扣血）在 monBlast／monSeg 入口就擋掉，這裡不用管；分流順序（DMG_HELD → 殭屍 → Boss）不變。
+const ZB_BLAST_R = 3.5, ZB_AREA_R = 5, ZB_BEAM_R = 1.0, ZB_SWORD_R = 0.6, ZB_AIM_MAX = 60, ZB_BODY_R = 0.45;
+const ZB_O = new V3(), ZB_DIR = new V3();
+function zbScreen(Pw, Rw, maxD) {   // 畫面上重疊就算（tan 空間：x／深度）——殭屍模式已經不用（2026-12-21 改固定公尺），Boss 模式捏爆打法陣還在用
   const inv = VR.cam.matrixWorldInverse, pc = ZB_C.copy(Pw).applyMatrix4(inv), dp = Math.max(0.3, -pc.z), tx = pc.x / dp, ty = pc.y / dp, tr = Rw / dp;
   return (x, y, z) => { const v = ZB_D.set(x, y, z).applyMatrix4(inv), dz = -v.z; if (dz < 0.5 || dz > maxD) return 0; const d = Math.hypot(v.x / dz - tx, v.y / dz - ty), lim = tr + 0.45 / dz; return d < lim ? 1 - 0.5 * d / lim : 0; };
 }
-function zbBlast(p, r) {
-  const Pw = zbW(p, ZB_P), Rm = r / vrConv * 1.6;
-  if (vrDeep(p)) { zbHitWorld(Pw.x, Pw.y, Pw.z, Math.max(2.5, Rm), Pw.x, Pw.z, 1); return; }
-  zbScore(ZB.W.hit(zbScreen(Pw, Rm, 200), undefined, undefined, 1));
+function zbAimPt(Pw, out) {   // 手邊爆：相機 → 球 這條線上，第一隻殭屍或地面（世界座標）
+  const o = ZB_O.setFromMatrixPosition(VR.cam.matrixWorld), d = ZB_DIR.copy(Pw).sub(o);
+  if (d.lengthSq() < 1e-6) VR.cam.getWorldDirection(d); d.normalize();
+  let t = ZB.W.ray ? ZB.W.ray(o.x, o.y, o.z, d.x, d.y, d.z, ZB_BODY_R, ZB_AIM_MAX) : -1, how = 'zombie';
+  if (t < 0) { how = 'ground'; t = d.y < -1e-4 ? Math.min(ZB_AIM_MAX, -o.y / d.y) : ZB_AIM_MAX; if (!(d.y < -1e-4) || -o.y / d.y > ZB_AIM_MAX) how = 'far'; }
+  out.copy(o).addScaledVector(d, t); if (how !== 'far') out.y = 1.0; ZB.aimHow = how; return out;
+}
+function zbBlast(p, r, area) {
+  const Pw = zbW(p, ZB_P), deep = vrDeep(p), R = area ? ZB_AREA_R : ZB_BLAST_R;
+  if (!deep) zbAimPt(Pw, Pw);
+  ZB.last = { x: +Pw.x.toFixed(2), y: +Pw.y.toFixed(2), z: +Pw.z.toFixed(2), R, deep, area: !!area, how: deep ? 'street' : ZB.aimHow, oldR: +(r / vrConv * 1.6).toFixed(2) };   // 測試用：最後一次爆炸的落點、半徑（oldR＝以前公式算的大小，只記錄）
+  zbHitWorld(Pw.x, Pw.y, Pw.z, R, Pw.x, Pw.z, 1);
 }
 function zbTouch(p, r) {
   if (!vrDeep(p)) return false;   // 球還在手邊：不算碰到（飛出去才算）
   const Pw = zbW(p, ZB_P), R = r / vrConv + 0.45, x = Pw.x, y = Pw.y, z = Pw.z;
   return ZB.W.any((zx, zy, zz) => (Math.hypot(zx - x, zbBody(zy, y), zz - z) < R ? 1 : 0));
 }
-function zbSeg(a, b, r) {
-  const A = zbW(a, ZB_P).clone(), B = zbW(b, ZB_Q), R = r / vrConv * 1.6 + 0.45, AB = B.clone().sub(A), L2 = AB.lengthSq() || 1e-9;
+function zbSeg(a, b, r) {   // 2026-12-21：寬度固定公尺數（光束 ZB_BEAM_R、劍 ZB_SWORD_R），不再跟招式大小／畫面角度有關
+  const A = zbW(a, ZB_P).clone(), B = zbW(b, ZB_Q), R = DMG_SWORD ? ZB_SWORD_R : ZB_BEAM_R, AB = B.clone().sub(A), L2 = AB.lengthSq() || 1e-9;
+  ZB.lastSeg = { R, sword: !!DMG_SWORD, deep: vrDeep(a) || vrDeep(b), oldR: +(r / vrConv * 1.6 + 0.45).toFixed(2) };   // 測試用
   if (vrDeep(a) || vrDeep(b)) {   // 光束射進街道：立體的線段距離
     zbScore(ZB.W.hit((x, y, z) => { const u = clamp(((x - A.x) * AB.x + (y - A.y) * AB.y + (z - A.z) * AB.z) / L2, 0, 1), d = Math.hypot(A.x + AB.x * u - x, zbBody(y, A.y + AB.y * u), A.z + AB.z * u - z); return d < R ? 1 : 0; }, undefined, undefined, 0.8)); return;
   }
-  // 手那一層的劍、光束：畫面上的線段碰到就算（劍只砍 6 公尺內的，不然整條街一揮就清光）
-  const inv = VR.cam.matrixWorldInverse, a2 = A.applyMatrix4(inv), b2 = B.clone().applyMatrix4(inv), da = Math.max(0.3, -a2.z), db = Math.max(0.3, -b2.z), ax = a2.x / da, ay = a2.y / da, bx = b2.x / db, by = b2.y / db, vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1e-9, tr = (r / vrConv) / Math.min(da, db), maxD = DMG_SWORD ? 6 : 200;
-  zbScore(ZB.W.hit((x, y, z) => { const v = ZB_D.set(x, y, z).applyMatrix4(inv), dz = -v.z; if (dz < 0.5 || dz > maxD) return 0; const tx = v.x / dz, ty = v.y / dz, u = clamp(((tx - ax) * vx + (ty - ay) * vy) / l2, 0, 1); return Math.hypot(ax + vx * u - tx, ay + vy * u - ty) < tr + 0.45 / dz ? 1 : 0; }, undefined, undefined, 0.8));
+  // 手那一層的劍、光束：畫面上沿著線段看過去（tan 空間）；在殭屍那個深度換回公尺：離線段 < R 公尺才算 → 遠近一樣寬（劍只砍 6 公尺內的，不然整條街一揮就清光）
+  const inv = VR.cam.matrixWorldInverse, a2 = A.applyMatrix4(inv), b2 = B.clone().applyMatrix4(inv), da = Math.max(0.3, -a2.z), db = Math.max(0.3, -b2.z), ax = a2.x / da, ay = a2.y / da, bx = b2.x / db, by = b2.y / db, vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1e-9, maxD = DMG_SWORD ? 6 : ZB_AIM_MAX;
+  zbScore(ZB.W.hit((x, y, z) => { const v = ZB_D.set(x, y, z).applyMatrix4(inv), dz = -v.z; if (dz < 0.5 || dz > maxD) return 0; const tx = v.x / dz, ty = v.y / dz, u = clamp(((tx - ax) * vx + (ty - ay) * vy) / l2, 0, 1); return Math.hypot(ax + vx * u - tx, ay + vy * u - ty) * dz < R ? 1 : 0; }, undefined, undefined, 0.8));
 }
 function zbChain(from, n) { const Pw = zbW(from, ZB_P); let k = 0; for (const o of ZB.W.nearest(Math.max(3, n * 2), Pw.x, Pw.z)) if (ZB.W.launch(o.i, Pw.x, Pw.z, 1)) k++; zbScore(k); }   // 雷的連鎖：最近的幾隻（數量 ×2）
 function zbPick() { if (!ZB.W || !VR.cam) return []; const c = VR.cam.position; return ZB.W.nearest(24, c.x, c.z).map(o => ({ hp: 1, w: { x: o.x, z: o.z }, wr: 0.9, type: 'zb' })); }   // 給 vrArea 挑落點的假怪物（wr 0.9 → 落點圈半徑 5.4 公尺，比森林大）
 function zbAim() { if (!ZB.W) return []; const c = VR.cam.position; return ZB.W.nearest(40, c.x, c.z).map(o => ({ hp: 1, l3: space.worldToLocal(new V3(o.x, 0.9, o.z)) })); }   // 丟出去的球稍微轉向前方的殭屍（跟森林轉向怪物一樣）
-function zbAreaLater(x, z, Rw) { ZB.pend.push({ t: 0.35, x, z, R: Math.max(4, Rw * 1.3) }); }
+function zbAreaLater(x, z, Rw) { ZB.pend.push({ t: 0.35, x, z, R: ZB_AREA_R }); }   // 2026-12-21：固定 ZB_AREA_R（以前 max(4, Rw×1.3)）；目前沒有地方呼叫（範圍招式走落點 ANC → monBlast → zbBlast(…, area)），留著備用
 window.__zb = { st: () => (ZB.W ? Object.assign(ZB.W.stats(), { on: ZB.on, kills: ZB.kills, hp: MON.hp, score: MON.score, over: MON.over, model: ZB.W.model }) : { on: ZB.on }), load: zbLoad, model: zbModel, W: () => ZB.W };   // 測試用（tests/zombie-mode-test.js）
 // ---------- 2026-12-20 Boss 模式「魔紋石巨人」（畫面、巨人規則在 fx3d/boss.js；外觀 v6，模型 assets/models/rune_golem*.glb）----------
 // 使用者規格（docs/experiments/boss_golem/GAME.md）：只做 VR 環視；玩家站石平台，巨人高約 12 公尺、在前方 22 公尺。兩臂 6 處法陣隨機亮、五元素，
