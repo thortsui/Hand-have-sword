@@ -58,7 +58,7 @@ const DIR = {
     return (t, dt) => { HK.t = t; HK.up = Math.max(0, 1 - Math.abs(t - 1.4) / 0.5); while (k < ev.length && t >= ev[k][0]) ev[k++][1](); };
   })()`,
   bossBtn: `(() => { ${HANDS}
-    const W = BOSS.W; VR.yaw = 0; VR.pitch = 0.2; W.dbg.light([[0, 0], [1, 1], [2, 2]]); W.dbg.aura(-1); let k = 0;
+    const W = BOSS.W; VR.yaw = 0; VR.pitch = 0.22; W.dbg.light([[0, 0], [1, 1], [2, 2]]); W.dbg.aura(-1); let k = 0;
     const ev = [[0.3, () => flick(1, 0)], [1.2, () => W.dbg.throwOrb(4, 'R')], [1.7, () => flick(0, 1)], [2.8, () => flick(1, 2)]];
     return (t, dt) => { HK.t = t; while (k < ev.length && t >= ev[k][0]) ev[k++][1](); };
   })()`,

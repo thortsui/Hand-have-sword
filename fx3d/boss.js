@@ -23,7 +23,7 @@ import { DOME } from './fxpalette.js';
 
 const VQ = new URL(import.meta.url).search;
 const BASE = new URL('../assets/models/', import.meta.url).href;
-export const DIST = 22, PLAT_Y = 1.0, PLAT_R = 2.4;
+export const DIST = 10, PLAT_Y = 3.6, PLAT_R = 2.4;   // 2026-12-22 使用者：「Boss 要靠著玩家的平台」→ 22 改 10 公尺（胸口貼著平台前緣），球速照距離換算（飛到你面前的時間不變）。2026-12-22（使用者：玩家在 Boss 的腰部處跟他對戰）：平台頂 1.0 → 3.6，眼睛約 5.2 公尺＝巨人的腰帶上緣（全身 12 公尺）
 export const EL_NAME = ['火', '冰', '雷', '風', '地'];
 // 反應名稱：跟 index.html 的 RX 表同一套（怪物身上的元素反應）
 export const RX_NAME = { '0,1': '融化', '0,2': '超載', '0,3': '火旋風', '0,4': '熔岩', '1,2': '碎冰', '1,3': '暴風雪', '1,4': '凍土', '2,3': '雷暴', '2,4': '落雷', '3,4': '沙暴' };
@@ -38,9 +38,10 @@ const LOADS = {};
 export function loadGolem() {
   return (LOADS.p || (LOADS.p = (async () => {
     const L = await import('./lod.js' + VQ); const lv = L.level();
+    const temple = await import('./skytemple.js' + VQ);   // 場地：雲海上的浮空神殿（程式生成）
     const buf = await L.getGlb('rune_golem', lv); const bytes = buf.byteLength;
     const g = await new GLTFLoader().parseAsync(buf, BASE);
-    return { gltf: g, lv, bytes };
+    return { gltf: g, lv, bytes, temple };
   })().catch(e => { LOADS.p = null; throw e; })));
 }
 
@@ -49,7 +50,6 @@ let _runeTex = null, _dotTex = null;
 function runeTex() {
   if (_runeTex) return _runeTex;
   const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), c = N / 2;
-  g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.arc(c, c, 118, 0, Math.PI * 2); g.fill();   // 淡淡的底（遠處也看得出是一片法陣）
   g.strokeStyle = '#fff'; g.lineCap = 'round';
   const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke(); };
   ring(120, 8); ring(106, 3); ring(70, 5); ring(58, 2);
@@ -80,78 +80,93 @@ export function createBossWorld(scene, opt = {}) {
   const LOW = lv === 'low' || !!opt.mobile && lv !== 'ultra';
   const root = new THREE.Group(); root.name = 'bossWorld'; scene.add(root);
   const R = rng(20261220);
-  // ---- 場地：暗色岩地、玩家腳下石平台、遠處岩柱；霧 ----
-  const background = new THREE.Color(0x2a2c36), fog = new THREE.Fog(0x2a2c36, 35, 150);
-  const hemi = new THREE.HemisphereLight(0xb8c4e0, 0x3a3028, 1.0); root.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(-18, 30, 14); root.add(sun); root.add(sun.target); sun.target.position.set(0, 0, -DIST);
-  const rim = new THREE.DirectionalLight(0x9fb8ff, 0.9); rim.position.set(20, 12, -50); root.add(rim); rim.target.position.set(0, 4, -DIST); root.add(rim.target);
-  const stoneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
-  const ground = (() => {   // 大圓地面（低多邊形、頂點色深淺）：半徑 160
-    const g = new THREE.CircleGeometry(160, 48, 0, Math.PI * 2).toNonIndexed(); g.rotateX(-Math.PI / 2);
-    const P = g.attributes.position, C = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i += 3) { const v = 0.16 + R() * 0.05; for (let k = 0; k < 3; k++) { C[(i + k) * 3] = v * 1.02; C[(i + k) * 3 + 1] = v; C[(i + k) * 3 + 2] = v * 0.96; } }
-    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const m = new THREE.Mesh(g, stoneMat); m.position.y = -0.01; return m;
-  })(); root.add(ground);
-  const rockGeo = new THREE.IcosahedronGeometry(1, 0);
-  const pcol = new Float32Array(rockGeo.attributes.position.count * 3).fill(0.3); rockGeo.setAttribute('color', new THREE.BufferAttribute(pcol, 3));
-  const plat = (() => {   // 石平台：八角柱（頂面平）＋插進地面
-    const g = new THREE.CylinderGeometry(PLAT_R, PLAT_R * 1.15, PLAT_Y + 0.6, 8, 1).toNonIndexed(); g.translate(0, (PLAT_Y + 0.6) / 2 - 0.6, 0);
-    const P = g.attributes.position, C = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i += 3) { const v = 0.3 + R() * 0.08; for (let k = 0; k < 3; k++) C.set([v, v * 0.97, v * 0.92], (i + k) * 3); }
-    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return new THREE.Mesh(g, stoneMat);
-  })(); root.add(plat);
-  const NR = LOW ? 26 : 60, rocks = new THREE.InstancedMesh(rockGeo, stoneMat, NR), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
-  for (let i = 0; i < NR; i++) {   // 遠處岩塊、岩柱（一半插進地面，不懸空）
-    const a = R() * Math.PI * 2, d = 30 + R() * 70, h = 1 + R() * (R() < 0.25 ? 9 : 3);
-    _p.set(Math.cos(a) * d, h * 0.35, Math.sin(a) * d); if (Math.abs(_p.x) < 16 && _p.z < -8 && _p.z > -40) _p.x += Math.sign(_p.x || 1) * 18;
-    _s.set(1 + R() * 2, h, 1 + R() * 2); _q.setFromEuler(_e.set(R() * 0.3, R() * 6, R() * 0.3)); rocks.setMatrixAt(i, _m.compose(_p, _q, _s));
-  }
-  root.add(rocks);
+  // ---- 場地：雲海上的浮空神殿（skytemple.js，2026-12-22 使用者給的參考圖，整體偏灰）----
+  const arena = opt.temple.buildSkyTemple({ low: LOW, py: PLAT_Y, dist: DIST }); root.add(arena.root); const background = arena.background, fog = arena.fog, SEA = opt.temple.SEA;
+  const hemi = new THREE.HemisphereLight(0xc9d2de, 0x6f6a62, 1.5); root.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffeccb, 2.6); sun.position.set(-26, 30, 4); root.add(sun); root.add(sun.target); sun.target.position.set(0, 0, -DIST);
+  const rim = new THREE.DirectionalLight(0xffe2b0, 1.3); rim.position.set(-24, 18, -60); root.add(rim); rim.target.position.set(0, 6, -DIST); root.add(rim.target);
+  const rockGeo = new THREE.IcosahedronGeometry(1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
   // ---- 巨人 ----
   const golem = gltf.scene; golem.position.set(0, 0, -DIST); root.add(golem);
   const N = {}; golem.traverse(o => { N[o.name] = o; });
   const parts = ['pelvis', 'torso', 'head', 'upperarm_L', 'forearm_L', 'hand_L', 'upperarm_R', 'forearm_R', 'hand_R', 'thigh_L', 'shin_L', 'thigh_R', 'shin_R'];
   const REST = {}; for (const p of parts) if (N[p]) REST[p] = { pos: N[p].position.clone(), rot: N[p].rotation.clone() };
-  const flowU = { uTime: { value: 0 }, uSpeed: { value: 0.35 }, uInt: { value: 1.4 }, uGold: { value: new THREE.Color(1.0, 0.62, 0.22) }, uHit: { value: 0 }, uHeart: { value: new THREE.Vector3(0, 7.75, 3.25) } };
+  // 2026-12-22 使用者：「手臂和身體的距離拓寬一點，看起來有點亂；手臂大部分用手肘微開、手往中間的姿勢」
+  //   ARM_GAP＝兩臂往外移（公尺）；ARM＝平常的姿勢（弧度）：上臂往外張、前臂往內收再往前彎，兩手停在身體前方偏中間
+  const ARM_GAP = 0.95, ARM = { upZ: 0.42, upX: -0.2, foZ: -1.5, foX: -0.95 };
+  let nar = 0;   // 畫面窄（手機直拿）0～1：巨人連同平台前緣退後 11 公尺、手臂少張一點，手肘的法陣才不會跑出畫面
+  const REST_X = {}; for (const p of ['upperarm_L', 'upperarm_R']) if (REST[p]) REST_X[p] = REST[p].pos.x;
+  function setNarrow(k) { nar = k; golem.position.z = -DIST - 11 * k; arena.shift(-11 * k); for (const p in REST_X) { REST[p].pos.x = REST_X[p] + ARM_GAP * (1 - 0.8 * k) * Math.sign(REST_X[p]); if (N[p]) N[p].position.x = REST[p].pos.x; } }
+  setNarrow(0);
+  const flowU = { uTime: { value: 0 }, uSpeed: { value: 0.35 }, uInt: { value: 1.4 }, uGold: { value: new THREE.Color(1.0, 0.66, 0.2) }, uTeal: { value: new THREE.Color(0.1, 0.92, 0.86) }, uHit: { value: 0 }, uHeart: { value: new THREE.Vector3(0, 7.75, 3.25) } };
   const bodyS = [];
+  // 使用者：「讓每一塊石頭都有一定的色差」→ 模型裡每塊岩石是獨立的一塊網格：用共用的頂點位置把它們分出來，一塊一個明暗＋一點冷暖／青苔色偏（頂點色，不多一次繪製）
+  function tintRocks(geo) {
+    const P = geo.attributes.position, n = P.count, id = new Int32Array(n), par = [], key = new Map(), col = new Float32Array(n * 3), tint = new Map(), I = geo.index;
+    for (let i = 0; i < n; i++) { const k = (Math.round(P.getX(i) * 2000) + 40000) * 1e10 + (Math.round(P.getY(i) * 2000) + 40000) * 1e5 + Math.round(P.getZ(i) * 2000) + 40000; let w = key.get(k); if (w === undefined) { w = par.length; par.push(w); key.set(k, w); } id[i] = w; }
+    const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    for (let i = 0, m = I ? I.count : n; i < m; i += 3) { const a = find(id[I ? I.getX(i) : i]); for (let k = 1; k < 3; k++) par[find(id[I ? I.getX(i + k) : i + k])] = a; }
+    for (let i = 0; i < n; i++) { const r = find(id[i]); let c = tint.get(r); if (!c) { const v = 0.62 + R() * 0.72, h = R(); c = h < 0.3 ? [v * 1.07, v, v * 0.88] : h < 0.55 ? [v * 0.92, v * 0.98, v * 1.09] : h < 0.7 ? [v * 0.93, v * 1.04, v * 0.88] : [v, v * 0.99, v * 0.96]; tint.set(r, c); } col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
   golem.updateMatrixWorld(true); const gInv = golem.matrixWorld.clone().invert();
   golem.traverse(o => {
     if (!o.isMesh) return; o.renderOrder = 2; o.frustumCulled = true;
     o.geometry.computeBoundingSphere(); const bsp = o.geometry.boundingSphere; bodyS.push({ o, c: bsp.center.clone(), r: bsp.radius * 0.72 });
     // 魔紋流動（METHOD.md v3 規格）：emi 貼圖（UV1）＝金紋遮罩；流動相位＝「靜止姿勢裡離胸口心核的距離 / 3 公尺」，
     //   每個零件自己的「零件 → 巨人」靜止矩陣（uRest），所以手臂動起來紋路照樣從心口往手腳跑。每個零件一份材質（本來就是一個零件一次繪製，不多花）
-    const m = o.material.clone(); o.material = m; const uRest = { value: gInv.clone().multiply(o.matrixWorld) };
+    if (!o.geometry.attributes.color) tintRocks(o.geometry);
+    const m = o.material.clone(); o.material = m; m.vertexColors = true; const uRest = { value: gInv.clone().multiply(o.matrixWorld) };
     if (m.emissiveMap) { m.emissiveMap.colorSpace = THREE.NoColorSpace; m.emissiveMap.needsUpdate = true; }
     m.emissive = new THREE.Color(1, 1, 1); m.flatShading = true; m.side = THREE.FrontSide;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, flowU, { uRest });
       sh.vertexShader = 'uniform mat4 uRest; varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRest = ( uRest * vec4( position, 1.0 ) ).xyz;');
-      sh.fragmentShader = 'uniform float uTime, uSpeed, uInt, uHit; uniform vec3 uGold, uHeart; varying vec3 vRest;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
+      sh.fragmentShader = 'uniform float uTime, uSpeed, uInt, uHit; uniform vec3 uGold, uTeal, uHeart; varying vec3 vRest;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { float l = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 g = vec3( 1.0, 0.985, 0.955 ) * ( 0.17 + 0.95 * pow( l, 0.6 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, g, 0.9 ); }   // 使用者：整體顏色更偏灰（原本黑石頭 → 灰石頭，留一點原本岩種的色差）`).replace('#include <emissivemap_fragment>', `
 #ifdef USE_EMISSIVEMAP
   float vein = smoothstep( 0.12, 0.55, texture2D( emissiveMap, vEmissiveMapUv ).r );
   float ph = length( vRest - uHeart ) / 3.0 + 0.12 * sin( vRest.x * 1.3 + vRest.y * 0.7 ) * sin( vRest.z * 1.1 - vRest.y * 0.5 );
   float pp = fract( ph - uTime * uSpeed );
   float band = smoothstep( 0.0, 0.12, pp ) * ( 1.0 - smoothstep( 0.12, 0.38, pp ) );
-  totalEmissiveRadiance = uGold * vein * ( ( 0.18 + 2.2 * band ) * uInt + 3.0 * uHit );   // 被破陣：只有魔紋閃一下（不要整隻變白＝糊光）
+  float au = step( 3.1, abs( vRest.x ) ) * smoothstep( 0.18, 0.3, sin( vRest.y * 1.15 + sign( vRest.x ) * 1.4 ) - 0.45 );
+  totalEmissiveRadiance = mix( uTeal, uGold, au ) * vein * ( ( 0.75 + 2.2 * band ) * uInt + 3.0 * uHit );   // 被破陣：只有魔紋閃一下（不要整隻變白＝糊光）
 #endif`);
     };
-    m.customProgramCacheKey = () => 'runeGolemFlow'; m.needsUpdate = true;
+    m.customProgramCacheKey = () => 'runeGolemFlow2'; m.needsUpdate = true;
   });
   // ---- 法陣（6 片）：平面＋符文環貼圖；法線＝錨點 +Y 往玩家偏一點（肘的平面朝外側，正面看會變成一條線）----
+  const plateGeo = new THREE.CircleGeometry(1.5, 40);
   const circles = CIRCLES.map((name, i) => {
     const a = N[name]; const mat = new THREE.MeshBasicMaterial({ map: runeTex(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mat); mesh.renderOrder = 34; mesh.visible = false; root.add(mesh);
+    // 2026-12-21（使用者：光暈髒髒的）：以前底是半透明白色用加法疊在石頭上 → 石紋透出來變成咖啡色。改成先蓋一片同色系的深色底板，亮線畫在乾淨的底上
+    const plate = new THREE.Mesh(plateGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); plate.renderOrder = 33; plate.position.z = -0.03; mesh.add(plate); mat.plate = plate.material;
     return { i, name, label: CIRCLE_NAME[name], a, mesh, mat, el: -1, lit: false, t: 0, flash: 0, brk: 0, inv: 0, P: new THREE.Vector3(), n: new THREE.Vector3() };
   });
   // ---- 碎岩繞圈（肩、前臂各一圈；掛在零件底下跟著動）----
-  const debrisMat = new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.9, flatShading: true });
+  const debrisMat = new THREE.MeshStandardMaterial({ color: 0x8a8780, roughness: 0.92, flatShading: true });
   const rings = [];
-  for (const [part, n0, rad, y0, dir] of [['upperarm_L', 11, 2.6, -0.8, 1], ['upperarm_R', 11, 2.6, -0.8, -1], ['forearm_L', 9, 1.9, -1.2, -1], ['forearm_R', 9, 1.9, -1.2, 1]]) {
+  for (const [part, n0, rad, y0, dir] of [['upperarm_L', 5, 2.5, -0.8, 1], ['upperarm_R', 5, 2.5, -0.8, -1], ['forearm_L', 4, 1.9, -1.2, -1], ['forearm_R', 4, 1.9, -1.2, 1]]) {
     if (!N[part]) continue; const n = LOW ? Math.ceil(n0 * 0.6) : n0;
     const piv = new THREE.Object3D(); piv.position.y = y0; N[part].add(piv);
-    const im = new THREE.InstancedMesh(rockGeo, debrisMat, n); im.frustumCulled = false; piv.add(im);
+    const im = new THREE.InstancedMesh(rockGeo, debrisMat, n); im.frustumCulled = false; piv.add(im); { const c = new THREE.Color(); for (let k = 0; k < n; k++) { const v = 0.6 + R() * 0.7; im.setColorAt(k, c.setRGB(v * (0.95 + R() * 0.1), v, v * (0.9 + R() * 0.16))); } }
     const it = []; for (let k = 0; k < n; k++) it.push({ a: k / n * Math.PI * 2 + R() * 0.4, r: rad * (0.85 + R() * 0.3), y: (R() - 0.5) * 1.2, s: 0.2 + R() * 0.3, sp: R() * 6, ax: new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize() });
     rings.push({ piv, im, it, dir });
+  }
+  // ---- 胸口的青色晶石（參考圖）：上大下小兩顆菱形，嵌在胸前，跟著上身動 ----
+  const gemM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  if (N.torso) { const p = [], cl = [], o1 = new THREE.OctahedronGeometry(1, 0).toNonIndexed(), P = o1.attributes.position; for (const [y, sx, sy, sz] of [[8.35, 0.62, 1.15, 0.5], [6.75, 0.4, 0.72, 0.4]]) for (let i = 0; i < P.count; i += 3) { const v = [0.95, 0.5, 0.72, 0.36][(i / 3) % 4]; for (let k = 0; k < 3; k++) { p.push(P.getX(i + k) * sx, y + P.getY(i + k) * sy, 4.15 + P.getZ(i + k) * sz); cl.push(0.12 + 0.62 * v * v, 0.42 + 0.58 * v, 0.44 + 0.54 * v); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); const m = new THREE.Mesh(g, gemM); m.name = 'heartGem'; m.renderOrder = 2; root.add(m); m.position.z = -DIST; m.updateMatrixWorld(true); N.torso.attach(m); }
+  // ---- 能量絲（參考圖：手臂、肩上飄的青色能量）：扁帶子繞著零件，亮段沿著帶子跑；一個零件一次繪製 ----
+  const wispU = { t: { value: 0 }, k: { value: 1 } }, wispM = new THREE.ShaderMaterial({ uniforms: wispU, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute float sd; varying vec2 u; varying float s; void main(){ u = uv; s = sd; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float t, k; varying vec2 u; varying float s; void main(){ float p = fract(u.x - t * (0.16 + 0.05 * s) + s * 0.37), w = smoothstep(0.0, 0.3, p) * smoothstep(0.62, 0.34, p) * smoothstep(0.0, 0.12, u.x) * smoothstep(1.0, 0.8, u.x); float y = abs(u.y * 2.0 - 1.0), a = w * smoothstep(1.0, 0.15, y); if (a < 0.01) discard; vec3 c = mix(vec3(0.05, 0.62, 0.64), vec3(0.72, 1.0, 0.97), smoothstep(0.45, 0.0, y) * w); gl_FragColor = vec4(c, a * 0.85 * k);\n#include <colorspace_fragment>\n}` });
+  for (const [part, rad, y0, y1, n0] of [['upperarm_L', 2.5, 2.4, -1.6, 3], ['upperarm_R', 2.5, 2.4, -1.6, 3], ['forearm_L', 1.9, 0.6, -3.2, 3], ['forearm_R', 1.9, 0.6, -3.2, 3]]) {
+    if (!N[part]) continue; const n = LOW ? 2 : n0, SEGS = LOW ? 22 : 40, p = [], u = [], sd = [], idx = [];
+    for (let k = 0; k < n; k++) { const a0 = R() * 6.28, turn = (R() < 0.5 ? -1 : 1) * (3.2 + R() * 2.4), b0 = p.length / 3, wd = 0.1 + R() * 0.12, r0 = rad * (0.95 + R() * 0.25), sk = R() * 1.2 - 0.6;
+      for (let i = 0; i <= SEGS; i++) { const v = i / SEGS, a = a0 + v * turn, r = r0 * (1 + 0.18 * Math.sin(v * 7 + k * 2) + 0.35 * v * v), y = y0 + (y1 - y0) * v + sk * Math.sin(v * 5 + k); for (const e of [-1, 1]) { p.push(Math.cos(a) * r, y + e * wd * (1 + v), Math.sin(a) * r); u.push(v, (e + 1) / 2); sd.push(k); } if (i < SEGS) { const q = b0 + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('sd', new THREE.Float32BufferAttribute(sd, 1)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, wispM); m.renderOrder = 30; m.name = 'wisp'; N[part].add(m);
   }
   // ---- 粒子（粉塵、火花、碎片共用一個 Points，加法混色的另一個給火花）----
   const PN = LOW ? 260 : 600;
@@ -206,23 +221,45 @@ export function createBossWorld(scene, opt = {}) {
   }
   // ---- 來球（巨人丟的球）----
   const orbs = [];
-  const orbCore = new THREE.IcosahedronGeometry(0.5, 1);
+  // 2026-12-21（使用者：光暈髒髒的）：以前芯是一塊平的粉色多邊形、光暈是大範圍半透明加法（黑石頭的紋理透出來變咖啡色）。
+  //   改成：芯＝圓球，中間白熱、邊緣飽和的元素色，表面有流動的亮紋；光暈＝一般混色、範圍小、貼著球，蓋得住後面的石頭
+  const orbCore = new THREE.IcosahedronGeometry(0.5, LOW ? 3 : 4), haloGeo = new THREE.PlaneGeometry(1, 1);
+  const ORB_VS = 'varying vec3 vN, vP; varying vec2 vUv2; void main(){ vN = normalize(normalMatrix * normal); vP = position; vUv2 = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; }';
   function makeOrb(el) {
-    const g = new THREE.Group(), c = col3(el);
-    const core = new THREE.Mesh(orbCore, new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color(1, 1, 1), 0.35) })); g.add(core);
-    const shell = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex(), color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); shell.scale.setScalar(2.2); g.add(shell);
+    const fx = opt.fxOrb && opt.fxOrb(el); if (fx) { root.add(fx.obj); return { g: fx.obj, fx }; }   // 使用者：Boss 的特效跟玩家丟出去的攻擊一樣；特效模組沒載到才用下面自己畫的
+    const g = new THREE.Group(), c = col3(el), deep = c.clone().multiplyScalar(0.95), uT = { value: 0 };
+    const core = new THREE.Mesh(orbCore, new THREE.ShaderMaterial({ uniforms: { uC: { value: c }, uD: { value: deep }, uT }, vertexShader: ORB_VS,
+      fragmentShader: `uniform vec3 uC, uD; uniform float uT; varying vec3 vN, vP; void main(){ float f = clamp(normalize(vN).z, 0.0, 1.0);
+        vec3 q = vP * 7.0; float w = sin(q.x + 1.7 * sin(q.y * 1.1 + uT * 2.0) + uT * 1.6) * sin(q.y - uT * 2.3 + 1.3 * sin(q.z * 1.4));
+        float hot = smoothstep(0.45, 0.98, f + 0.16 * w); vec3 col = mix(uD, uC * 1.25, smoothstep(0.0, 0.55, f)); col = mix(col, vec3(1.0, 0.98, 0.94), hot * 0.92); gl_FragColor = vec4(col, 1.0); #include <colorspace_fragment>
+      }`.replace(' #include <colorspace_fragment>', '\n#include <colorspace_fragment>\n') })); g.add(core);
+    const shell = new THREE.Mesh(haloGeo, new THREE.ShaderMaterial({ uniforms: { uC: { value: c } }, vertexShader: ORB_VS, transparent: true, depthWrite: false,
+      fragmentShader: `uniform vec3 uC; varying vec2 vUv2; void main(){ float r = length(vUv2 - 0.5) * 2.0, a = pow(clamp(1.0 - (r - 0.48) / 0.52, 0.0, 1.0), 2.2); gl_FragColor = vec4(uC * (0.75 + 0.5 * a), a * 0.92);\n#include <colorspace_fragment>\n}` })); shell.scale.setScalar(1.95); g.add(shell);
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.scale.setScalar(0.85); g.add(ring);
-    core.renderOrder = 33; shell.renderOrder = 34; ring.renderOrder = 34; root.add(g); return { g, core, shell, ring };
+    core.renderOrder = 33; shell.renderOrder = 32; ring.renderOrder = 34; root.add(g); return { g, core, shell, ring, uT };
   }
-  function warnRing(col) {   // 地面預兆圈：玩家腳下（平台頂）
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.rotation.x = -Math.PI / 2; m.renderOrder = 32; root.add(m); return m;
+  // ---- 紅色預警（2026-12-22 使用者：「丟下的法球的攻擊點需要有紅色的預警」）----
+  //   地上：圓形攻擊範圍（外框＋斜紋，裡面的紅色由中心往外填，填滿＝打到）＋一條從巨人那邊指向玩家的路線（箭頭往玩家跑）；
+  //   空中：來球外面一圈紅色準星（越近縮得越小），看著巨人不用低頭也知道有球要來。一般混色，淺色地磚上也清楚
+  const zoneGeo = (() => { const g = new THREE.PlaneGeometry(9, 26); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8.5); return g; })(), retGeo = new THREE.PlaneGeometry(1, 1), ZVS = 'varying vec3 q; void main(){ q = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  function redZone(rad) {
+    const U = { p: { value: 0 }, t: { value: 0 }, r: { value: rad }, zf: { value: -6 } };
+    const m = new THREE.Mesh(zoneGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: ZVS, fragmentShader: `uniform float p, t, r, zf; varying vec3 q; void main(){
+      if (q.z < zf) discard; float d = length(q.xz), a = 0.0; vec3 c = vec3(0.9, 0.05, 0.03);
+      if (d < r) { float fill = step(d, r * p); a = 0.24 + 0.34 * fill + 0.12 * step(0.5, fract((q.x + q.z) * 1.6)); if (abs(d - r * p) < 0.06) { a = 0.95; c = vec3(1.0, 0.42, 0.3); } }
+      if (d < r && d > r - 0.13) a = 0.95;
+      if (d >= r && q.z < 0.0 && abs(q.x) < 0.62) { float ch = fract((q.z - abs(q.x) * 0.9) * 0.75 - t * 1.6); a = 0.2 + 0.5 * step(0.62, ch); if (abs(q.x) > 0.55) a = 0.85; }
+      a *= 0.78 + 0.22 * sin(t * (8.0 + 10.0 * p)); if (a < 0.02) discard; gl_FragColor = vec4(c, a); }` })); m.renderOrder = 29; m.frustumCulled = false; m.name = 'redZone';
+    const ret = new THREE.Mesh(retGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, vertexShader: ZVS, fragmentShader: `uniform float p, t; varying vec3 q; void main(){ float d = length(q.xy) * 2.0, g = atan(q.y, q.x) + t * 1.2, a = 0.0;
+      if (d > 0.86 && d < 0.96 && fract(g / 6.28318 * 4.0) < 0.72) a = 0.95; if (abs(d - 0.74) < 0.022) a = 0.7; float n = min(abs(q.x), abs(q.y)); if (d > 0.8 && d < 1.0 && n < 0.018) a = 1.0;
+      if (a < 0.02) discard; gl_FragColor = vec4(0.96, 0.07, 0.04, a * (0.75 + 0.25 * sin(t * 16.0))); }` })); ret.renderOrder = 38; ret.visible = false; ret.name = 'redReticle';
+    root.add(m, ret); return { m, ret, set(pr, t) { U.p.value = pr; U.t.value = t; U.zf.value = arena.front() - m.position.z; m.position.set(playerHead.x, PLAT_Y + 0.035, playerHead.z); }, aim(P, k) { ret.visible = true; ret.position.copy(P); ret.lookAt(playerHead); ret.scale.setScalar(k); }, kill() { root.remove(m, ret); m.material.dispose(); ret.material.dispose(); } };
   }
   const tether = (() => {   // 雙球大招的連線
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); l.renderOrder = 33; l.frustumCulled = false; l.visible = false; root.add(l); return l;
   })();
-  const comboRing = warnRing(0xff3020); comboRing.visible = false;
+  let comboZone = null;   // 雙球合擊：大一圈的紅色範圍
   // ---- 狀態 ----
   const S = { hp: MAX_HP, maxHp: MAX_HP, round: 0, phase: 'intro', pt: 0, t: 0, throwT: 3, comboT: 0, act: null, aura: null, kneels: 0, broken: 0, wrong: 0,
     rx: { aura: 0, intercept: 0, combo: 0, comboBreak: 0 }, thrown: 0, hitsTaken: 0, labels: [], lastLabel: '', won: false, lv, bytes: opt.bytes || 0, outcome: '' };
@@ -237,7 +274,7 @@ export function createBossWorld(scene, opt = {}) {
   }
   // 依血量：丟球間隔（秒）、球速（m/s）
   const throwGap = () => 5.2 - 2.6 * (1 - frac());
-  const orbSpeed = () => 8 + 5 * (1 - frac());
+  const orbSpeed = o => (8 + 5 * (1 - frac())) * (o.g.position.distanceTo(playerHead) - 1.15) / 28.2;   // 照「這顆球實際要飛的距離」換算（扣掉打中半徑；28.2＝原本 22 公尺版量到的飛行距離）：巨人靠多近，飛到你面前的時間都一樣
   const playerHead = new THREE.Vector3();
   // ---- 動作 ----
   function act(kind, side) { S.act = { kind, side, t: 0, done: false, orb: null, orb2: null }; }
@@ -247,12 +284,12 @@ export function createBossWorld(scene, opt = {}) {
   function orbWorld(side, out) { const n = N['orb_' + side]; return n ? n.getWorldPosition(out) : out.set(side === 'L' ? 4 : -4, 3, -DIST + 1.5); }
   function release(o, target, speed) {
     o.held = false; o.t = 0; o.vel.copy(target).sub(o.g.position).normalize().multiplyScalar(speed);
-    if (!o.combo) { o.warn = warnRing(DOME[o.el]); o.warn.position.set(playerHead.x, PLAT_Y + 0.03, playerHead.z); }
+    o.d0 = Math.max(1, o.g.position.distanceTo(playerHead));
     S.thrown++;
   }
   function killOrb(o, fx = true) {
-    if (!o.alive) return; o.alive = false; root.remove(o.g); o.g.traverse(x => { if (x.material) x.material.dispose(); });
-    if (o.warn) { root.remove(o.warn); o.warn.material.dispose(); o.warn = null; }
+    if (!o.alive) return; o.alive = false; root.remove(o.g); if (o.fx) o.fx.dispose(); else o.g.traverse(x => { if (x.material) x.material.dispose(); });
+    if (o.warn) { o.warn.kill(); o.warn = null; }
     if (fx) burst(o.g.position, o.el, LOW ? 10 : 20, 5);
   }
   // 姿勢：目標旋轉（相對靜止姿勢），每格往目標插值
@@ -260,20 +297,20 @@ export function createBossWorld(scene, opt = {}) {
   function setPose(t) {
     for (const p of parts) { const q = TGT[p]; q.x = q.y = q.z = q.dy = 0; }
     const br = Math.sin(t * 0.9) * 0.025;   // 呼吸、晃動
-    TGT.torso.x = 0.04 + br; TGT.head.y = Math.sin(t * 0.37) * 0.12; TGT.upperarm_L.z = 0.05 + br; TGT.upperarm_R.z = -0.05 - br; TGT.upperarm_L.x = -0.1; TGT.upperarm_R.x = -0.1;
+    TGT.torso.x = 0.04 + br; TGT.head.y = Math.sin(t * 0.37) * 0.12; for (const [q, g] of [['L', 1], ['R', -1]]) { const b2 = Math.sin(t * 0.9 + (g > 0 ? 0 : 0.8)) * 0.03; TGT['upperarm_' + q].z = (ARM.upZ - 0.3 * nar + b2) * g; TGT['upperarm_' + q].x = ARM.upX; TGT['forearm_' + q].z = (ARM.foZ + 0.45 * nar - b2) * g; TGT['forearm_' + q].x = ARM.foX + b2; TGT['hand_' + q].z = 0.2 * g; }
     const A = S.act;
     if (S.phase === 'kneel' || S.phase === 'dead') {
       const k = S.phase === 'dead' ? 1 : Math.min(1, S.pt / 0.5);
       TGT.pelvis.dy = -1.55 * k; TGT.thigh_L.x = -1.05 * k; TGT.shin_L.x = 1.5 * k; TGT.thigh_R.x = -0.2 * k; TGT.shin_R.x = 1.6 * k;
-      TGT.torso.x = 0.45 * k; TGT.head.x = 0.25 * k; TGT.upperarm_L.x = -0.35 * k; TGT.upperarm_R.x = -0.55 * k; TGT.forearm_R.x = -0.4 * k; TGT.upperarm_L.z = 0.15; TGT.upperarm_R.z = -0.2;
+      TGT.torso.x = 0.45 * k; TGT.head.x = 0.25 * k; TGT.upperarm_L.x = -0.35 * k; TGT.upperarm_R.x = -0.55 * k; TGT.forearm_R.x = -0.4 * k; TGT.upperarm_L.z = 0.3; TGT.upperarm_R.z = -0.34; TGT.forearm_L.z = -0.45; TGT.forearm_R.z = 0.4;
       if (S.phase === 'dead') { TGT.torso.x = 0.75; TGT.head.x = 0.5; TGT.upperarm_L.x = -0.9; TGT.upperarm_R.x = -0.9; }
     } else if (A && A.kind === 'throw') {
       const s = A.side, u = A.t / 1.4, up = 'upperarm_' + s, fa = 'forearm_' + s, sg = s === 'L' ? 1 : -1;
-      if (u < 0.62) { const k = Math.min(1, u / 0.5); TGT[up].x = 2.5 * k; TGT[up].z = 0.25 * sg * k; TGT[fa].x = -0.6 * k; TGT.torso.y = 0.25 * sg * k; }   // 舉過頭往後、上身扭
-      else { const k = Math.min(1, (u - 0.62) / 0.15); TGT[up].x = 2.5 - 3.4 * k; TGT[fa].x = -0.6 + 0.4 * k; TGT.torso.y = 0.25 * sg * (1 - 1.6 * k); TGT.torso.x = 0.04 + 0.18 * k; }   // 往前揮下
+      if (u < 0.62) { const k = Math.min(1, u / 0.5); TGT[up].x = 2.5 * k; TGT[up].z = (ARM.upZ - 0.12 * k) * sg; TGT[fa].z = ARM.foZ * (1 - 0.8 * k) * sg; TGT[fa].x = -0.6 * k; TGT.torso.y = 0.25 * sg * k; }   // 舉過頭往後、上身扭
+      else { const k = Math.min(1, (u - 0.62) / 0.15); TGT[up].x = 2.5 - 3.4 * k; TGT[up].z = 0.3 * sg; TGT[fa].z = (-0.2 - 0.35 * k) * sg; TGT[fa].x = -0.6 + 0.4 * k; TGT.torso.y = 0.25 * sg * (1 - 1.6 * k); TGT.torso.x = 0.04 + 0.18 * k; }   // 往前揮下
     } else if (A && A.kind === 'combo') {
       const k = Math.min(1, A.t / 0.8);
-      for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; TGT['upperarm_' + s].x = -1.7 * k; TGT['upperarm_' + s].z = -0.35 * sg * k; TGT['forearm_' + s].x = -0.5 * k; }
+      for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; TGT['upperarm_' + s].x = -0.95 * k; TGT['upperarm_' + s].z = (ARM.upZ - 0.5 * k) * sg; TGT['forearm_' + s].z = ARM.foZ * (1 - 0.65 * k) * sg; TGT['forearm_' + s].x = -0.5 * k; }
       TGT.torso.x = -0.08 * k; TGT.head.x = -0.15 * k;
     }
   }
@@ -291,9 +328,10 @@ export function createBossWorld(scene, opt = {}) {
   function updAnchors() {
     golem.updateMatrixWorld(true);
     for (const c of circles) {
-      c.a.getWorldPosition(c.P); c.n.set(0, 1, 0).applyQuaternion(c.a.getWorldQuaternion(_q));
+      c.a.getWorldPosition(c.P); if (c.name[3] === 'e') { c.P.x += (c.name.endsWith('L') ? 1 : -1) * (0.35 - 0.95 * nar); c.P.y += 0.7 + 0.5 * nar; }   /* 手肘彎起來之後離手太近、兩片法陣會疊到 → 手肘那片往外上移（畫面和判定一起移） */
+      c.n.set(0, 1, 0).applyQuaternion(c.a.getWorldQuaternion(_q));
       _v.copy(playerHead).sub(c.P).normalize(); c.n.lerp(_v, 0.55).normalize();   // 往玩家偏（肘的平面朝外側，正面看會變一條線）
-      c.mesh.position.copy(c.P).addScaledVector(c.n, 0.12); c.mesh.quaternion.setFromUnitVectors(_Z, c.n);
+      c.mesh.position.copy(c.P).addScaledVector(c.n, 0.12).addScaledVector(_v, 2.3);   /* 往玩家推 2.3 公尺：不會被肩膀、手臂的石頭切掉半片（只動畫面，命中判定的 c.P 不變） */ c.mesh.quaternion.setFromUnitVectors(_Z, c.n);
     }
   }
   function hitCircle(c, el, P) {
@@ -318,7 +356,7 @@ export function createBossWorld(scene, opt = {}) {
     S.phase = 'kneel'; S.pt = 0; S.kneels++; hurt(KNEEL_DMG); if (S.phase === 'dead') return;
     if (S.act) { for (const o of [S.act.orb, S.act.orb2]) if (o && o.held) killOrb(o); S.act = null; }
     label('硬直', golem.position.clone().add(_v.set(0, 9, 0)), '#ffd27a', 2.2, 1.8);
-    for (let k = 0; k < (LOW ? 30 : 70); k++) emitP(dust, (R() - 0.5) * 9, 0.3, -DIST + (R() - 0.5) * 6, (R() - 0.5) * 4, 1 + R() * 2, (R() - 0.5) * 4, 2 + R() * 1.5, 0.9 + R() * 1.2, 0.42, 0.4, 0.37, 0.6);
+    for (let k = 0; k < (LOW ? 30 : 70); k++) emitP(dust, (R() - 0.5) * 9, SEA + 0.4, -DIST + (R() - 0.5) * 6, (R() - 0.5) * 4, 1 + R() * 2, (R() - 0.5) * 4, 2 + R() * 1.5, 0.9 + R() * 1.2, 0.66, 0.65, 0.63, 0.6);
     opt.onKneel && opt.onKneel(S.kneels);
   }
   function die() {
@@ -327,7 +365,7 @@ export function createBossWorld(scene, opt = {}) {
     for (const o of orbs.slice()) killOrb(o); clearCombo();
     label('魔紋石巨人　倒下', golem.position.clone().add(_v.set(0, 10, 0)), '#ffd27a', 2.6, 3);
   }
-  function clearCombo() { tether.visible = false; comboRing.visible = false; S.comboOn = false; }
+  function clearCombo() { tether.visible = false; if (comboZone) { comboZone.kill(); comboZone = null; } S.comboOn = false; }
   // 世界座標的爆炸（球飛進場地、炸開）：半徑 r（公尺）
   function blastWorld(P, r, el) {
     if (S.phase === 'dead') return { broke: 0, wrong: 0, orbs: 0 };
@@ -350,6 +388,7 @@ export function createBossWorld(scene, opt = {}) {
     if (S.phase === 'dead') return false;
     for (const o of orbs) if (o.alive && !o.held && o.g.position.distanceTo(P) < r + 1.0) return true;
     for (const c of circles) if (c.lit && c.P.distanceTo(P) < r + 1.3) return true;
+    for (const o of orbs) if (o.alive && !o.held && o.g.position.distanceTo(P) < 9) return false;   // 巨人貼近後，剛出手的球還在肩膀旁邊：附近有來球時身體不擋，才打得掉
     for (const b of bodyS) { b.o.localToWorld(_w.copy(b.c)); if (_w.distanceTo(P) < r + b.r) return true; }
     return false;
   }
@@ -382,14 +421,14 @@ export function createBossWorld(scene, opt = {}) {
   // ---- 每格 ----
   // ctx：{ head: Vector3（玩家眼睛世界座標）, onHit(dmg, el, rxName|null, kind) }
   function tick(dt, ctx) {
-    S.t += dt; S.pt += dt; playerHead.copy(ctx.head);
+    S.t += dt; S.pt += dt; playerHead.copy(ctx.head); { const k = ctx.aspect ? Math.max(0, Math.min(1, (1.1 - ctx.aspect) / 0.6)) : 0; if (Math.abs(k - nar) > 0.02) setNarrow(k); } arena.tick(S.t); wispU.t.value = S.t; wispU.k.value = S.phase === 'dead' ? Math.max(0, 1 - S.pt) : S.phase === 'kneel' ? 0.35 : 1;
     const f = frac();
     flowU.uTime.value = S.t; flowU.uSpeed.value = 0.35 + 0.9 * (1 - f); flowU.uInt.value = (S.phase === 'dead' ? Math.max(0, 1.4 - S.pt * 0.6) : 1.4 + 1.0 * (1 - f)); flowU.uHit.value = Math.max(0, flowU.uHit.value - dt * 4);
     if (S.aura && (S.aura.t -= dt) <= 0) S.aura = null;
     // 階段
     if (S.phase === 'intro') { if (S.pt > 1.6) startRound(); }
     else if (S.phase === 'kneel') { if (S.pt > 3.6) startRound(); }
-    else if (S.phase === 'dead') { if (S.pt > 0.8) golem.position.y = -Math.min(3.5, (S.pt - 0.8) * 1.1); if (S.pt > 0.8 && S.pt < 3.5 && R() < 0.6) emitP(dust, (R() - 0.5) * 10, 0.4, -DIST + (R() - 0.5) * 7, (R() - 0.5) * 3, 1.5 + R() * 2, (R() - 0.5) * 3, 2.5, 1.2 + R(), 0.42, 0.4, 0.37, 0.3); if (S.pt > 3.2 && !S.winSent) { S.winSent = true; opt.onWin && opt.onWin(); } }
+    else if (S.phase === 'dead') { if (S.pt > 0.8) golem.position.y = -Math.min(3.5, (S.pt - 0.8) * 1.1); if (S.pt > 0.8 && S.pt < 3.5 && R() < 0.6) emitP(dust, (R() - 0.5) * 10, SEA + 0.4, -DIST + (R() - 0.5) * 7, (R() - 0.5) * 3, 1.5 + R() * 2, (R() - 0.5) * 3, 2.5, 1.2 + R(), 0.42, 0.4, 0.37, 0.3); if (S.pt > 3.2 && !S.winSent) { S.winSent = true; opt.onWin && opt.onWin(); } }
     else if (S.phase === 'fight' && !S.act && !S.comboOn) {
       S.throwT -= dt;
       if (S.throwT <= 0) {
@@ -403,14 +442,14 @@ export function createBossWorld(scene, opt = {}) {
     if (A) {
       A.t += dt;
       if (A.kind === 'throw') {
-        if (A.t >= 1.4 * 0.7 && A.orb && A.orb.held) release(A.orb, playerHead, orbSpeed());
+        if (A.t >= 1.4 * 0.7 && A.orb && A.orb.held) release(A.orb, playerHead, orbSpeed(A.orb));
         if (A.t >= 1.4) { S.act = null; S.throwT = S.hold ? 1e9 : throwGap(); }
       } else if (A.kind === 'combo') {
-        if (A.t >= 1.6 && A.orb && A.orb.held) {   // 兩顆一起丟向交會點（玩家前方 7 公尺、高 3 公尺）
-          const M = S.comboM = new THREE.Vector3(playerHead.x, PLAT_Y + 3, playerHead.z - 7);
+        if (A.t >= 1.6 && A.orb && A.orb.held) {   // 兩顆一起丟向交會點（玩家前方 4.5 公尺、高 2.6 公尺）
+          const M = S.comboM = new THREE.Vector3(playerHead.x, PLAT_Y + 2.6, playerHead.z - 4.5);
           release(A.orb, M, 0); release(A.orb2, M, 0); S.comboOn = true; S.comboT = 0; S.comboDur = 3.2 - 0.8 * (1 - f);
           A.orb.from = A.orb.g.position.clone(); A.orb2.from = A.orb2.g.position.clone();
-          tether.visible = true; comboRing.visible = true; comboRing.material.color.copy(col3(A.orb.el)).lerp(col3(A.orb2.el), 0.5); comboRing.position.set(playerHead.x, PLAT_Y + 0.03, playerHead.z);
+          tether.visible = true; if (!comboZone) comboZone = redZone(3.6);
           label('雙球合擊', M.clone().add(_v.set(0, 2.2, 0)), '#ff9a7a', 0.9, 1.4);
         }
         if (A.t >= 1.8) { S.act = null; S.throwT = S.hold ? 1e9 : throwGap() + 1; }
@@ -420,21 +459,22 @@ export function createBossWorld(scene, opt = {}) {
     // 法陣外觀
     for (const c of circles) {
       c.inv -= dt; c.flash = Math.max(0, c.flash - dt);
-      if (c.lit) { c.t += dt; const pulse = 0.75 + 0.25 * Math.sin(c.t * 5); c.mat.opacity = Math.min(1, c.t * 3) * pulse; c.mesh.scale.setScalar(1 + 0.04 * Math.sin(c.t * 5)); c.mesh.rotateZ(c.t * 0.6);
-        if (c.flash > 0) c.mat.color.setRGB(1, 1, 1); else c.mat.color.copy(col3(c.el)); }
-      else if (c.brk > 0) { c.brk += dt; const u = c.brk / 0.35; c.mesh.scale.setScalar(1 + u * 0.8); c.mat.opacity = Math.max(0, 1 - u); if (u >= 1) { c.brk = 0; c.mesh.visible = false; } }
+      if (c.lit) { c.t += dt; const pulse = 0.75 + 0.25 * Math.sin(c.t * 5); c.mat.opacity = Math.min(1, c.t * 3) * pulse; c.mesh.scale.setScalar((0.72 + 0.28 * nar) * (1 + 0.04 * Math.sin(c.t * 5))); c.mesh.rotateZ(c.t * 0.6);
+        if (c.flash > 0) c.mat.color.setRGB(1, 1, 1); else c.mat.color.copy(col3(c.el)); c.mat.plate.color.copy(col3(c.el)).multiplyScalar(0.1); c.mat.plate.opacity = 0.72 * Math.min(1, c.t * 3); }
+      else if (c.brk > 0) { c.brk += dt; const u = c.brk / 0.35; c.mesh.scale.setScalar((0.72 + 0.28 * nar) * (1 + u * 0.8)); c.mat.opacity = Math.max(0, 1 - u); c.mat.plate.opacity = 0.72 * Math.max(0, 1 - u * 2); if (u >= 1) { c.brk = 0; c.mesh.visible = false; } }
     }
     // 來球
     for (const o of orbs) {
       if (!o.alive) continue; o.t += dt;
-      o.core.rotation.y += dt * 3; o.ring.lookAt(ctx.camPos || playerHead); o.ring.scale.setScalar(0.85 + 0.12 * Math.sin(o.t * 12));
-      if (o.held) { orbWorld(o.side, o.g.position); const k = Math.min(1, o.t / 0.6); o.g.scale.setScalar(0.3 + 0.9 * k); continue; }
+      if (o.fx) o.fx.update(S.t, dt, o.held ? null : o.vel, o.held ? 0.3 + 0.7 * Math.min(1, o.t / 0.6) : o.combo ? 1.25 : 1); else { o.core.rotation.y += dt * 1.2; o.uT.value = o.t; o.shell.lookAt(ctx.camPos || playerHead); o.ring.lookAt(ctx.camPos || playerHead); o.ring.scale.setScalar(0.85 + 0.12 * Math.sin(o.t * 12)); }
+      if (!o.warn && !o.combo) o.warn = redZone(2.3);   // 蓄力時就開始預警
+      if (o.held) { orbWorld(o.side, o.g.position); if (!o.fx) o.g.scale.setScalar(0.3 + 0.9 * Math.min(1, o.t / 0.6)); if (o.warn) { o.warn.set(0.3 * Math.min(1, o.t / 0.98), S.t); o.warn.aim(o.g.position, 3.4); } continue; }
       if (o.combo) {
-        const u = Math.min(1, S.comboT / S.comboDur), e = u * u * (3 - 2 * u); o.g.position.lerpVectors(o.from, S.comboM, e); o.g.position.y += Math.sin(u * Math.PI) * 2.5;
+        const u = Math.min(1, S.comboT / S.comboDur), e = u * u * (3 - 2 * u); o.g.position.lerpVectors(o.from, S.comboM, e); o.g.position.y += Math.sin(u * Math.PI) * 0.8;
       } else {
         _v.copy(playerHead).sub(o.g.position).normalize().multiplyScalar(o.vel.length()); o.vel.lerp(_v, Math.min(1, dt * 0.8));   // 稍微追玩家
         o.g.position.addScaledVector(o.vel, dt);
-        if (o.warn) { o.warn.material.opacity = 0.5 + 0.4 * Math.sin(o.t * 14); const d = o.g.position.distanceTo(playerHead); o.warn.scale.setScalar(0.8 + Math.min(1.6, d * 0.06)); }
+        if (o.warn) { const u = Math.max(0, Math.min(1, 1 - (o.g.position.distanceTo(playerHead) - 1.15) / o.d0)); o.warn.set(0.3 + 0.7 * u, S.t); o.warn.aim(o.g.position, 3.4 - 1.5 * u); }
         if (o.g.position.distanceTo(playerHead) < 1.15) { playerHit(o, ctx); killOrb(o, true); continue; }
         if (o.t > 8 || o.g.position.y < 0) killOrb(o, true);
       }
@@ -446,10 +486,10 @@ export function createBossWorld(scene, opt = {}) {
       if (cs.length === 2) {
         const p = tether.geometry.attributes.position; p.setXYZ(0, ...cs[0].g.position.toArray()); p.setXYZ(1, ...cs[1].g.position.toArray()); p.needsUpdate = true;
         tether.material.opacity = 0.5 + 0.5 * Math.sin(S.comboT * 18); tether.material.color.copy(col3(cs[0].el)).lerp(col3(cs[1].el), 0.5);
-        const u = Math.min(1, S.comboT / S.comboDur); comboRing.scale.setScalar(PLAT_R * (1.6 - 0.5 * u)); comboRing.material.opacity = 0.35 + 0.45 * Math.abs(Math.sin(S.comboT * (4 + 10 * u)));
+        const u = Math.min(1, S.comboT / S.comboDur); if (comboZone) { comboZone.set(u, S.t); comboZone.aim(S.comboM, 6 - 2.6 * u); }
         if (S.comboT >= S.comboDur) {   // 相撞
           const nm = rxName(cs[0].el, cs[1].el); S.rx.combo++;
-          burst(S.comboM, cs[0].el, LOW ? 40 : 90, 14, cs[1].el); shock(S.comboM, null, DOME[cs[0].el], 0.5, 9, 0.6, false); shock(new THREE.Vector3(playerHead.x, PLAT_Y + 0.05, playerHead.z), null, DOME[cs[1].el], 0.5, 7, 0.6, true);
+          burst(S.comboM, cs[0].el, LOW ? 40 : 90, 14, cs[1].el); if (opt.fxBoom) { opt.fxBoom(cs[0].el, S.comboM, 5); opt.fxBoom(cs[1].el, S.comboM, 4); } shock(S.comboM, null, DOME[cs[0].el], 0.5, 9, 0.6, false); shock(new THREE.Vector3(playerHead.x, PLAT_Y + 0.05, playerHead.z), null, DOME[cs[1].el], 0.5, 7, 0.6, true);
           label(nm + '・合擊', S.comboM.clone().add(_v.set(0, 2.2, 0)), '#ff9a7a', 2, 1.8);
           for (const o of cs) killOrb(o, false); clearCombo();
           S.hitsTaken++; ctx.onHit && ctx.onHit(3, cs[0].el, nm, 'combo');
@@ -468,7 +508,7 @@ export function createBossWorld(scene, opt = {}) {
     }
     // 粉塵：肩、背、前臂往下飄
     if (S.phase !== 'dead' && R() < (LOW ? 0.5 : 1)) for (const nm of ['upperarm_L', 'upperarm_R', 'torso', 'forearm_L', 'forearm_R']) if (N[nm] && R() < 0.35) {
-      N[nm].getWorldPosition(_w); emitP(dust, _w.x + (R() - 0.5) * 2.5, _w.y + (R() - 0.3) * 2, _w.z + (R() - 0.5) * 2.5, (R() - 0.5) * 0.3, -0.2 - R() * 0.4, (R() - 0.5) * 0.3, 2.5 + R() * 1.5, 0.35 + R() * 0.5, 0.45, 0.43, 0.4, 0.05);
+      N[nm].getWorldPosition(_w); emitP(dust, _w.x + (R() - 0.5) * 2.5, _w.y + (R() - 0.3) * 2, _w.z + (R() - 0.5) * 2.5, (R() - 0.5) * 0.3, -0.2 - R() * 0.4, (R() - 0.5) * 0.3, 2.5 + R() * 1.5, 0.3 + R() * 0.4, 0.6, 0.59, 0.56, 0.05);
     }
     tickPts(dust, dt); tickPts(spark, dt);
     for (let n = shocks.length - 1; n >= 0; n--) { const s = shocks[n]; s.t += dt; const u = s.t / s.life; if (u >= 1) { root.remove(s.m); s.m.material.dispose(); shocks.splice(n, 1); continue; } s.m.scale.setScalar(s.r0 + (s.r1 - s.r0) * (1 - Math.pow(1 - u, 3))); s.m.material.opacity = 1 - u; }
@@ -505,7 +545,7 @@ export function createBossWorld(scene, opt = {}) {
   };
   function dispose() {
     scene.remove(root);
-    root.traverse(o => { if (o.geometry && o.geometry !== orbCore && o.geometry !== ringGeo && o.geometry !== rockGeo) o.geometry.dispose(); });
+    root.traverse(o => { if (o.geometry && o.geometry !== orbCore && o.geometry !== ringGeo && o.geometry !== rockGeo && o.geometry !== zoneGeo && o.geometry !== retGeo) o.geometry.dispose(); });
   }
   updAnchors();
   return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, lockList, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, platR: PLAT_R };

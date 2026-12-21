@@ -460,7 +460,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.49 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.50 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -595,7 +595,7 @@ body.monster.ar #ver:not(.new){display:none}
     <label class="setRow"><span><b>招式特效風格</b><br><select id="setFxStyle"><option value="classic">原本風格・立體版（預設）</option><option value="fx1">1 號：精緻寫實版</option><option value="fx2">2 號：暗黑符文版</option><option value="lowpoly">低多邊形版（V0.1.27）</option><option value="old">舊版原樣（V0.1.26）</option></select><br><small>特效畫質「高」（精美版）才用這個風格。切換後會重新整理。整個舊版也能直接開：<a href="old/V0.1.26/" target="_blank">舊版 V0.1.26</a></small></span></label>
     <label class="setRow"><input type="checkbox" id="setShadow"><span><b>真實 3D 光影</b><br><small>技能的光會照亮森林與怪物，並投出陰影。較吃效能，手機可能變卡、發燙。</small></span></label>
     <div class="setRow" style="cursor:default"><span style="flex:1"><b>手部辨識</b><br><select id="setHandPerf"><option value="quality">品質優先（預設）</option><option value="balance">平衡</option><option value="eco">省電</option></select><br><small>鏡頭模式辨識手勢的負擔。<b>品質優先</b>：每一張鏡頭畫面都辨識、最多同時追很多隻手、遠方的小手也另外放大辨識。<b>平衡</b>：最多 2 隻手（一個人玩）；裝置跑不動時自動隔一張辨識；畫面上沒有手時放慢。<b>省電</b>：最多 2 隻手、固定每秒約 15 次、沒有手時更慢、遠方很小的手不另外放大（比較省記憶體）。手機發燙、畫面卡再調；馬上生效。</small>
-      <br><b>辨識模型</b><br><select id="setHandModel"><option value="mini">新版（預設）</option><option value="orig">原版（MediaPipe）</option><option value="lite">輕量版</option></select><br><small>認手勢用哪一個模型。<b>新版</b>：比原版準一點、也快約三分之一（4 MB）。<b>原版</b>：Google MediaPipe 原本的模型（8 MB）。<b>輕量版</b>：準確度跟原版差不多、最快（3 MB）。只會下載選到的那一個；切換要等幾秒重新準備，不用重新整理。</small></span></div>
+      <span id="hmRow" hidden><br><b>辨識模型</b><br><select id="setHandModel"><option value="orig">原版（預設）</option><option value="mini">新版（較快）</option><option value="lite">輕量版</option></select><br><small>認手勢用哪一個模型。<b>原版</b>：最穩，Google MediaPipe 原本的模型（8 MB）。<b>新版</b>：快約三分之一，但手在動的時候手勢比較會跳、偶爾多認出一隻手（4 MB）。<b>輕量版</b>：最快，一樣比較會跳（3 MB），裝置很慢時再用。只會下載選到的那一個；切換要等幾秒重新準備，不用重新整理。</small></span></span></div>
     <h2 class="setSec" id="setSecCtl">操作設定</h2>
     <h3>施法</h3>
     <label class="setRow"><input type="checkbox" id="setBookSpell"><span><b>施法優先・張開手翻書</b><br><small>開啟後：手在魔法書上也照樣施法、丟球；翻頁一律要手放在書上、五指完全張開、沒在施法。也可以用手指滑螢幕翻頁。</small></span></label>
@@ -684,7 +684,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.49';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.50';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -701,8 +701,10 @@ const MOBILE = new URLSearchParams(location.search).has('mobile') || (!window.DE
 //   V0.3.10 SETTINGS.quality（畫質＝模型面數）：'low'（預設，所有裝置）／'mid'／'high'／'ultra'；網址 ?q=low|mid|high|ultra 測試用（不存）。見下面「畫質」段落與 fx3d/lod.js
 const QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const LOWFX = MOBILE || QUEST || !!(DA_GFX && DA_GFX.lowfx);   // 特效品質用行動裝置等級：手機、平板，還有 Quest（它的瀏覽器預設自稱電腦，以前被當成桌機等級）。只管特效／模型的量，不管輸入、版面、鏡頭（那些照舊看 MOBILE）
-const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: (DA_GFX && DA_GFX.quality) || 'low', camSkel: true, handPerf: 'quality', handModel: 'mini', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
+const SETTINGS = (() => { const d = { early: false, reduceFlash: QUEST, shake: true, colorblind: false, hintLite: false, bookSpellFirst: true, easyCast: false, share: false, music: true, quality: (DA_GFX && DA_GFX.quality) || 'low', camSkel: true, handPerf: 'quality', handModel: 'orig', stepMin: 0.15, sbMove: true, sbInv: false, sbPos: 'feet' };   // V0.3.20 練習版：怪物移動、怪物無敵、生成位置（feet 腳下／orig 原位／near／mid／far）   // V0.3.0 bookSpellFirst：翻書在施法之後（2026-12-20 起預設開；存過設定的玩家照他存的）   // 2026-12-20 share：多人共用（預設關；開了所有鏡頭類模式都用多人共享的偵測，連機不套用）   // V0.3.17 camSkel：鏡頭模式畫手部骨骼（預設開）
   try { Object.assign(d, JSON.parse(localStorage.getItem('runeSettings') || '{}')); } catch (e) {}
+  // 2026-12-22 手部判斷不穩：V0.3.47～V0.3.49 預設是新版（mini），存過任何設定的人都會連 'mini' 一起存進去 → 換回原版一次；之後自己再選新版會照存（handModelV 2）
+  if (d.handModelV !== 2) { if (d.handModel === 'mini') d.handModel = 'orig'; d.handModelV = 2; }
   const q = new URLSearchParams(location.search), b = k => q.get(k) === '1';
   if (q.has('flash')) d.reduceFlash = b('flash'); if (q.has('shake')) d.shake = b('shake'); if (q.has('cb')) d.colorblind = b('cb'); if (q.has('hint')) d.hintLite = q.get('hint') === 'lite'; if (q.has('bookspell')) d.bookSpellFirst = b('bookspell'); if (q.has('easy')) d.easyCast = b('easy');   /* ?easy=1｜0：測試用（簡易施法） */ if (q.has('step')) d.stepMin = +q.get('step');   /* ?step=0.25：測試用（手勢停留時間） */
   return d; })();
@@ -2933,7 +2935,7 @@ function fx3dKill(e) { const i = fx3dLive.indexOf(e); if (i >= 0) fx3dLive.splic
 // V0.1.23（使用者要求）：森林裡丟出去的元素球落地爆炸 → 地上罩一個半球（元素顏色），清楚標出這一下打到的範圍；停 0.8 秒再消失（傷害只有爆炸那一下）
 const vrDomes = [];
 function domeAt(pos, rUnits, el) {
-  if (!MON.vr || !VR.scene || !FX3X.dome || !FX3X.dome.createDome) return;
+  if (!MON.vr || BOSS.on || !VR.scene || !FX3X.dome || !FX3X.dome.createDome) return;   // Boss 模式：腳下是雲海，沒有地面可以罩半球
   const w = space.localToWorld(pos.clone()), r = rUnits / (vrConv || 1);
   const h = FX3X.dome.createDome({ el: el == null || el < 0 ? 5 : el, radius: clamp(r, 0.8, 8), linger: 0.8, mobile: LOWFX }); if (!h) return;
   h.obj.position.set(w.x, 0, w.z); h.obj.renderOrder = 30; VR.scene.add(h.obj); vrDomes.push({ h, t: 0, el }); fireLog.push('dome:' + el);   // 模組自己設大小（scale＝半徑）、內部圖層順序；這裡只放位置
@@ -5714,9 +5716,11 @@ function bgmSwitch(to) {
     s1.start(t, from ? BGM_AT[to] % s1.buffer.duration : 0); bgmFade(g1, 1, D, t); BGM.src[to] = s1; BGM.g[to] = g1; }
   fireLog.push('bgm:' + (to || 'off'));
 }
+const BGM_BOSS = 1.8;   // 2026-12-22 使用者：Boss 戰的音樂要更大聲（0.5 → 0.9，約 +5 dB；峰值不超過 1，不會破音）
 function bgmTick() {
   if (!actx) return; const want = bgmWant();
   if (want) bgmLoad(want === 'title' ? 'title' : 'mode');
+  const mv = BGM_VOL * (BOSS.on ? BGM_BOSS : 1); if (BGM.master && BGM.mv !== mv) { BGM.mv = mv; BGM.master.gain.setTargetAtTime(mv, actx.currentTime, 0.5); }
   const to = !want || (want === 'title' ? BGM.ts : BGM.st) === 2 ? want : '';   // 要的那首還沒載好：先把正在播的淡出（例如剛進模式、模式配樂第一次下載中 → 開場曲不會一直播）
   if (to === BGM.cur || !BGM.master) return;
   const now = performance.now(); if (now - BGM.lastT < 300) return; BGM.lastT = now;   // 剛換完 0.3 秒內不再換（淡化曲線還沒排好）
@@ -5945,7 +5949,8 @@ async function fetchModel(url) {
 // 瀏覽器不支援解壓、抓不到、內容不對 → 照舊抓 Google 那份
 const GMODEL_GZ = './assets/mp/gesture_recognizer.task.gz';
 // ---------- 辨識模型（設定「手部辨識」底下的「辨識模型」，SETTINGS.handModel；任務 mini-hand-select）----------
-//   mini 新版（預設）＝迷你手部關節模型 Ab_r1＋原版「找手掌」模型，4.5 MB（gzip 4.1 MB）。真人照片 1800 張判對 85.2%（原版 82.5%），偵測快約 33%
+//   2026-12-22 預設改回 orig：連續畫面（81 段真人手）手勢亂跳 mini 是原版的 5.6 倍、多認一隻手 7.41% 對 0.09%、認對 87.5% 對 95.6%（docs/experiments/hand_stability/RESULT.md）
+//   mini 新版＝迷你手部關節模型 Ab_r1＋原版「找手掌」模型，4.5 MB（gzip 4.1 MB）。真人照片 1800 張判對 85.2%（原版 82.5%），偵測快約 33%
 //        （docs/experiments/mini_r4_realphoto/RESULT.md，分支 mini-r4）
 //   orig 原版（MediaPipe 官方 gesture_recognizer.task，8.4 MB）
 //   lite 輕量版＝迷你關節 As_r2＋原版找手掌，3.8 MB（gzip 3.4 MB）。判對跟原版持平（82.3%），偵測快約 41%
@@ -5956,7 +5961,9 @@ const HM_FILE = { mini: './assets/mp/gesture_recognizer_mini-Ab_r1-op.task', lit
 const hmUrl = lv => (HM_FILE[lv] ? new URL(HM_FILE[lv], location.href).href : GMODEL);   // 快取（rune-mp-v1）用的名字；實際下載的是 .gz
 const HM_GZ = Object.fromEntries(Object.keys(HM_FILE).map(k => [hmUrl(k), HM_FILE[k] + '.gz']));
 const HM_Q = new URLSearchParams(location.search).get('hm');
-const hmLv = () => (HM_LV.includes(HM_Q) ? HM_Q : HM_LV.includes(SETTINGS.handModel) ? SETTINGS.handModel : 'mini');
+// 2026-12-22 使用者：「亂跳的機率太高了，這個先不上線，先換回舊版的」→ 玩家一律用原版，設定裡的選單藏起來；?hmsel=1（測試用）才看得到、才照設定
+const HM_SEL = new URLSearchParams(location.search).get('hmsel') === '1'; if (HM_SEL) document.getElementById('hmRow').hidden = false;
+const hmLv = () => (HM_LV.includes(HM_Q) ? HM_Q : HM_SEL && HM_LV.includes(SETTINGS.handModel) ? SETTINGS.handModel : 'orig');
 const HMS = { cur: null, want: null, fell: false, job: 0, busy: false, n: 0 };   // cur：辨識器現在用的模型；fell：選的迷你版下載失敗、退回原版；n：切換重建了幾次（測試用）
 window.__hm = HMS;
 async function hmFetch(lv) {   // 回傳 { b: 模型資料, lv: 實際拿到的是哪一個 }
@@ -11306,7 +11313,7 @@ $('setFxStyle').onchange = e => { try { localStorage.setItem('runeFxVer', e.targ
 for (const [id, k, on, off] of [['setFlash', 'reduceFlash', '減少閃光：開', '減少閃光：關'], ['setShake', 'shake', '畫面震動：開', '畫面震動：關'], ['setCb', 'colorblind', '色盲輔助：開', '色盲輔助：關'], ['setHint', 'hintLite', '提示精簡：開', '提示精簡：關'], ['setBookSpell', 'bookSpellFirst', '施法優先・張開手翻書：開', '施法優先・張開手翻書：關'], ['setShare', 'share', '多人共用：開（下次進模式生效）', '多人共用：關（下次進模式生效）'], ['setCamSkel', 'camSkel', '鏡頭模式手部骨骼：顯示', '鏡頭模式手部骨骼：不顯示'], ['setEasy', 'easyCast', '簡易施法：開（握拳再張開）', '簡易施法：關'], ['setMusic', 'music', '音樂：開', '音樂：關']])   // V0.3.17 setCamSkel
   $(id).onchange = e => { SETTINGS[k] = e.target.checked; if (k === 'shake' && !SETTINGS.shake) shakeA = 0; if (k === 'camSkel' && !camSkelOn()) { dots.forEach(d => (d.visible = false)); skel.forEach(l => (l.visible = false)); } settingsSave();   /* camSkel：關掉馬上藏（開的話下一格 updateDots 就畫回來） */ toast(SETTINGS[k] ? on : off, 1500); };
 $('setStepMin').onchange = e => { STEP_MIN = stepMinOf(e.target.value); SETTINGS.stepMin = STEP_MIN; settingsSave(); toast('手勢停留時間：' + STEP_MIN.toFixed(2) + ' 秒', 1500); };   // 2026-12-20：馬上套用
-$('setHandModel').onchange = e => { SETTINGS.handModel = HM_LV.includes(e.target.value) ? e.target.value : 'mini'; settingsSave(); toast('辨識模型：' + HM_NAME[hmLv()] + '（準備中…）', 1500); hmApply(); };   // 任務 mini-hand-select：馬上換，不用重新載入（hmApply 下載＋重建）
+$('setHandModel').onchange = e => { SETTINGS.handModel = HM_LV.includes(e.target.value) ? e.target.value : 'orig'; settingsSave(); toast('辨識模型：' + HM_NAME[hmLv()] + '（準備中…）', 1500); hmApply(); };   // 任務 mini-hand-select：馬上換，不用重新載入（hmApply 下載＋重建）
 $('setHandPerf').onchange = e => { SETTINGS.handPerf = HP_LV.includes(e.target.value) ? e.target.value : 'quality'; settingsSave(); hpApply(); toast('手部辨識：' + HP_NAME[hpLv()], 1500); };   // 任務 handperf：馬上套用，不用重新載入
 $('setShadow').onchange = e => { SHADOW.on = e.target.checked; try { localStorage.setItem('runeShadow', SHADOW.on ? '1' : '0'); } catch (er) {} shadowApply(); toast(SHADOW.on ? '真實 3D 光影：開' : '真實 3D 光影：關'); };
 // V0.3.10 畫質（模型面數）選單：開始畫面左下角（#tQual）和設定分頁（#setQual）用同一個元件
@@ -11810,21 +11817,33 @@ async function bossStart() {
 }
 $('bossBtn').onclick = () => bossStart();
 function bossHud(on) { monHudBuild(); const w = $('hudWave'); if (w && w.parentNode) w.parentNode.innerHTML = on ? '第 <b id="hudWave"></b> 輪' : '第 <b id="hudWave"></b> 波'; HUDS.key = ''; }
+// 2026-12-22 使用者：「Boss 的特效要和玩家丟出的攻擊一樣」→ 巨人丟的球、雙球合擊的爆炸直接用玩家那一套模組（FX3D[屬性]），放在世界座標；特效模組沒載到回傳 null（boss.js 用自己畫的球）
+const BOSS_ORB = 1.5, bossFx = [];   // 巨人的球直徑（公尺）
+function bossFxOrb(el) {
+  if (!fx3dHas(el, 'createOrb')) return null; const h = FX3D[el].createOrb({ el, mobile: LOWFX, solid: true }); if (!h) return null;
+  fx3dOrder(h.obj, 33); const base = h.obj.scale.x, st = { flying: false, dir: new V3(0, 0, 1), heat: 1.1 };
+  return { obj: h.obj, update(t, dt, vel, k = 1) { st.flying = !!vel && vel.lengthSq() > 1e-4; if (st.flying) st.dir.copy(vel).normalize(); h.obj.scale.setScalar(base * BOSS_ORB * k); try { h.update(t, dt || 1 / 60, st); } catch (er) {} }, dispose() { try { h.dispose && h.dispose(); } catch (er) {} } };
+}
+function bossFxBoom(el, P, k) {
+  if (!fx3dHas(el, 'createExplosion') || !BOSS.W) return; const h = FX3D[el].createExplosion({ el, mobile: LOWFX, seed: Math.floor(rf() * 999), dir: new V3(0, 0, 1), normal: new V3(0, 0, 1) }); if (!h) return;
+  fx3dOrder(h.obj, 30); h.obj.position.copy(P); h.obj.scale.multiplyScalar(k * FX3D_K.boomEl[el]); BOSS.W.root.add(h.obj); bossFx.push({ h, t: 0 });
+}
+function bossFxTick(dt, clear = false) { for (let n = bossFx.length - 1; n >= 0; n--) { const e = bossFx[n]; e.t += dt; let on = !clear && e.t < 3; if (on) try { on = e.h.update(e.t, dt, {}) !== false; } catch (er) { on = false; } if (!on) { e.h.obj.parent && e.h.obj.parent.remove(e.h.obj); try { e.h.dispose && e.h.dispose(); } catch (er) {} bossFx.splice(n, 1); } } }
 function bossBegin() {
   if (!BOSS.mod || !BOSS.data || !VR.scene) return;
   const sc = VR.scene;
-  if (!BOSS.W) BOSS.W = BOSS.mod.createBossWorld(sc, Object.assign({ mobile: LOWFX, onWin: () => bossOver(true) }, BOSS.data)); else if (BOSS.W.root.parent !== sc) sc.add(BOSS.W.root);
+  if (!BOSS.W) BOSS.W = BOSS.mod.createBossWorld(sc, Object.assign({ mobile: LOWFX, onWin: () => bossOver(true), fxOrb: bossFxOrb, fxBoom: bossFxBoom }, BOSS.data)); else if (BOSS.W.root.parent !== sc) sc.add(BOSS.W.root);
   const hide = VR.forest ? [VR.forest.root] : sc.children.filter(o => o !== BOSS.W.root && o !== VR.cam && o !== VR.lamp && o !== BOOK.g);
   BOSS.save = { bg: sc.background, fog: sc.fog, lim: VR.lim, hide: hide.filter(o => o.visible) };
   for (const o of BOSS.save.hide) o.visible = false;
   BOSS.W.root.visible = true; sc.background = BOSS.W.background; sc.fog = BOSS.W.fog;
-  VR.lim = BOSS.W.platR - 0.7; VR.eyeUp = BOSS.W.eyeUp; VR.px = VR.pz = 0; VR.yaw = 0; VR.pitch = 0.2;   /* 一開始往上看一點：巨人 12 公尺高 */
+  VR.lim = BOSS.W.platR - 0.7; VR.eyeUp = BOSS.W.eyeUp; VR.px = VR.pz = 0; VR.yaw = 0; VR.pitch = 0.25;   /* 眼睛在巨人的腰部高度（平台 3.6 公尺），稍微往上看 */
   BOSS.on = true; BOSS.t0 = performance.now(); bossHud(true);
 }
 function bossStop() {
   if (!BOSS.on) return; BOSS.on = false;
   const sc = VR.scene, s = BOSS.save;
-  if (BOSS.W) { BOSS.W.reset(); BOSS.W.root.visible = false; }
+  bossFxTick(0, true); if (BOSS.W) { BOSS.W.reset(); BOSS.W.root.visible = false; }
   if (s) { for (const o of s.hide) o.visible = true; if (sc) { sc.background = s.bg; sc.fog = s.fog; } VR.lim = s.lim; }
   VR.eyeUp = 0; BOSS.save = null; BOSS.rel = 0; bossHud(false);
 }
@@ -11833,7 +11852,7 @@ const BOSS_HEAD = new V3();
 function bossTick(dt) {
   const W = BOSS.W; if (!W || WARM.on) return;
   VR.cam.getWorldPosition(BOSS_HEAD);
-  W.tick(dt, { head: BOSS_HEAD, camPos: BOSS_HEAD, onHit: bossHitMe });
+  bossFxTick(dt); W.tick(dt, { aspect: VR.cam.aspect, head: BOSS_HEAD, camPos: BOSS_HEAD, onHit: bossHitMe });
   const S = W.S; MON.wave = Math.max(1, S.round); BOSS.proxy.hp = S.hp; BOSS.proxy.maxHp = S.maxHp; MON.kills = S.broken; MON.score = S.broken * 100 + S.kneels * 300 + (S.rx.intercept + S.rx.comboBreak) * 50;
 }
 function bossHitMe(dmg, el, rx, kind) {   // 巨人的球打到玩家（反應：多扣）

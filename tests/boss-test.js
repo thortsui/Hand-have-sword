@@ -87,8 +87,8 @@ srv.listen(0, async () => {
     // A9 反應 (3)：雙球合擊——預兆（連線、地面圈）→ 相撞 → 合擊（扣 3）
     await D(`(() => { MON.hp = MON.maxHp; BOSS.W.dbg.combo(1, 2); return 0; })()`);
     s = await tick(52);
-    const pre = await D(`(() => { const W = BOSS.W; let tv = false, rg = false; W.root.traverse(o => { if (o.isLine && o.visible) tv = true; if (o.isMesh && o.rotation.x < -1.5 && o.visible && o.geometry.type === 'RingGeometry') rg = true; }); return { tv, rg, comboOn: W.S.comboOn }; })()`);
-    ok(lv, 'A9 雙球大招預兆：連線＋玩家腳下地面圈', pre.comboOn && pre.tv && pre.rg, pre);
+    const pre = await D(`(() => { const W = BOSS.W; let tv = false, rg = false; W.root.traverse(o => { if (o.isLine && o.visible) tv = true; if (o.isMesh && o.visible && o.name === 'redZone') rg = true; }); return { tv, rg, comboOn: W.S.comboOn }; })()`);
+    ok(lv, 'A9 雙球大招預兆：連線＋玩家腳下紅色範圍', pre.comboOn && pre.tv && pre.rg, pre);
     await D(`$('monBanner').hidden = true; 0`); s = await tick(25); await shot('5_combo');
     s = await tick(120); const hpD = await D(`MON.hp`);
     ok(lv, 'A9b 兩球相撞：反應大招（碎冰・合擊）、扣 3', s.rx.combo === 1 && hpD === 7 && s.labels.some(t => /合擊/.test(t)), { rx: s.rx, hp: hpD, labels: s.labels });
