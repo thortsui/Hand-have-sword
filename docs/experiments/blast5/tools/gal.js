@@ -1,0 +1,5 @@
+const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require(path.join(process.env.APPDATA,'npm/node_modules/playwright'));
+const [root,out,m,c,s]=process.argv.slice(2);const ty={'.html':'text/html','.js':'text/javascript','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=u=='/gal.html'?path.join(__dirname,'gal.html'):path.join(root,u);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':ty[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0,async()=>{
+const n=m.split(',').length,C=+c,S=+s,b=await chromium.launch();const p=await b.newPage({viewport:{width:C*S,height:Math.ceil(n/C)*S}});p.on('pageerror',e=>console.log('ERR',e.message));
+try{await p.goto(`http://localhost:${srv.address().port}/gal.html?m=${m}&c=${c}&s=${s}`);await p.waitForFunction(()=>window.__info,null,{timeout:100000});console.log(JSON.stringify(await p.evaluate(()=>window.__info)));await p.screenshot({path:out})}finally{await b.close();srv.close()}});

@@ -1,0 +1,11 @@
+<body style="margin:0;background:#8a8f98"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search),L=q.get('m').split(','),C=+q.get('c')||5,S=+q.get('s')||300,R=Math.ceil(L.length/C);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(C*S,R*S);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.setScissorTest(true);
+const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
+const gl=new GLTFLoader();gl.setMeshoptDecoder(MeshoptDecoder);gl.setKTX2Loader(new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/').detectSupport(r));
+const info={};let i=0;for(const m of L){const sc=new T.Scene();sc.background=new T.Color(0x8a8f98);sc.environment=env;sc.environmentIntensity=.5;const d=new T.DirectionalLight(0xfff0dd,2.5);d.position.set(3,5,4);sc.add(d);
+try{const g=(await gl.loadAsync('/assets/models/'+m+'.glb')).scene;sc.add(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3());let t=0,n=0;g.traverse(o=>{if(o.isMesh){n++;t+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});info[m]=[Math.round(t),n,z.toArray().map(v=>+v.toFixed(2))];
+const cam=new T.PerspectiveCamera(30,1,.01,1000),D=Math.max(z.x,z.y,z.z)*2.15;cam.position.set(c.x+D*.5,c.y+D*.2,c.z+D*.85);cam.lookAt(c);const x=(i%C)*S,y=(R-1-Math.floor(i/C))*S;r.setViewport(x,y,S,S);r.setScissor(x,y,S,S);r.render(sc,cam);}catch(e){info[m]=String(e)}i++}
+window.__info=info;</script></body>

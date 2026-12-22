@@ -735,6 +735,42 @@ export function createBolt(opts = {}) { CUR_MOB = !!opts.mobile;
 }
 
 // =====================================================================
+// 3b. 命中爆炸第二版（2026-12-22，遊戲端特效畫質「高」用）：同一種半透明冰晶，改成一簇大冰晶瞬間竄出 → 停一下 → 從尖端碎開
+//     拿掉側面看像一條白線的霜環；白煙在冰晶後方和底部，不蓋住冰晶
+// =====================================================================
+export function createExplosion2(opts = {}) { CUR_MOB = !!opts.mobile;
+  const mobile = !!opts.mobile, s = opts.scale ?? 1, ro = opts.renderOrder ?? 30, dur = opts.dur ?? 0.78, TB = 0.3;
+  const obj = new THREE.Group(); obj.scale.setScalar(s); const r = mulberry32(opts.seed ?? 123);
+  const fl = glow(0xd8f2ff, 1, ro + 12); obj.add(fl);
+  // 大冰晶簇：均勻散開、長短粗細差很多，下半部短
+  const nC = mobile ? 9 : 15, B = new GeoB(), C = [], off = r() * 6.28;
+  for (let i = 0; i < nC; i++) { const y = 1 - (i + .5) / nC * 1.75, a = i * 2.39996 + off, q = Math.sqrt(Math.max(0, 1 - y * y)), d = new V3(Math.cos(a) * q + (r() - .5) * .35, y + (r() - .5) * .3, Math.sin(a) * q + (r() - .5) * .35).normalize();
+    const big = i % 3 === 0, L = (big ? .62 + r() * .3 : .3 + r() * .24) * (d.y < -.2 ? .7 : 1), w = (big ? .085 : .05) + r() * .03;
+    crystal(B, { r: w, h: L * .66, tt: L * .34, tb: w * .8, taper: .82, jit: .2, pos: d.clone().multiplyScalar(L * .38 + .03), dir: d, seed: 300 + i * 7 + Math.floor(r() * 5) }); C.push({ d, L }); }
+  const geo = B.build('bloom2'), bloom = makeIce(geo, ro + 3, { mobile, tint: 0x8fc4f4, frost: .6 }); obj.add(bloom);
+  // 碎晶：前半一開始就從中心噴出，後半等冰晶碎開時從各根冰晶上掉出來
+  const nS = mobile ? 20 : 44, sh = makeShards('sh77', () => shardGeo(77), nS, ro + 5, { mobile }); obj.add(sh.obj); sh.mats.forEach(m => m.uniforms.uGlow.value = .55);
+  const S = Array.from({ length: nS }, (_, i) => { const late = i >= nS * .35, c = C[i % nC], d = late ? c.d.clone().add(randDir(r).multiplyScalar(.45)).normalize() : randDir(r); if (!late) d.y = Math.abs(d.y) * .8 + .1;
+    return { d: d.normalize(), p0: late ? c.d.clone().multiplyScalar(c.L * (.25 + .7 * r())) : new V3(), t0: late ? TB + r() * .05 : 0, v: late ? 1 + r() * 1.6 : 2.4 + r() * 2.4, s: (late ? .7 : .45) + r() * r() * 1.5, ax: randDir(r), w: 5 + r() * 11, q0: new THREE.Quaternion().setFromUnitVectors(UP, d) }; });
+  const nF = mobile ? 11 : 24, nSp = mobile ? 26 : 56, pt = pts(nF + nSp, { ro: ro + 2, f1: 0xc4d2dc, f2: 0xffffff }); obj.add(pt.obj);
+  const F = Array.from({ length: nF + nSp }, () => ({ d: randDir(r).clone(), a: r(), b: r() }));
+  const p = new V3(), q = new THREE.Quaternion(), hp = new V3(), cp = new V3(), hs = new V3();
+  sh.obj.children[0].onBeforeRender = (_r, _s, cam) => { obj.getWorldPosition(hp); cam.getWorldPosition(cp); obj.getWorldScale(hs); const k = Math.min(1, .4 * hp.distanceTo(cp) / Math.max(1.4 * hs.x, 1e-6)); sh.obj.scale.setScalar(k); pt.obj.scale.setScalar(k); };   // 碎冰不飛到鏡頭前蓋住畫面（同第一版）
+  return fxApi(obj, t => { autoNear(obj, opts); const k = t / dur;
+    fl.scale.setScalar(.7 + 6 * t); glowOp(fl, Math.pow(1 - clamp(t / .1, 0, 1), 2));
+    const g = clamp(t / .1, 0, 1), bs = easeOut(g) * (1 + .1 * Math.sin(g * Math.PI)); bloom.scale.setScalar(Math.max(bs, 1e-3)); bloom.userData.set(1 - sstep(TB, TB + .13, t), .55 + 1.5 * Math.exp(-t * 16)); bloom.visible = t < TB + .14;
+    for (let i = 0; i < nS; i++) { const o = S[i], u = t - o.t0; if (u < 0) { p.set(0, 0, 0); q.identity(); sh.set(i, p, q, 1e-4, 0); continue; }
+      const kk = 3.6; p.copy(o.p0).addScaledVector(o.d, (o.t0 ? 0 : .1) + o.v / kk * (1 - Math.exp(-kk * u))); p.y -= 2.6 * u * u;
+      _q.setFromAxisAngle(o.ax, o.w * u); q.copy(_q).multiply(o.q0); sh.set(i, p, q, o.s * (1 - sstep(.72, 1, k) * .85), 1 - sstep(.82, 1, k)); }
+    sh.commit();
+    for (let i = 0; i < nF + nSp; i++) { const o = F[i];
+      if (i < nF) { const e = easeOut(k * 1.8); p.set(o.d.x, o.d.y * .45, o.d.z).multiplyScalar((.12 + .7 * e) * (.35 + .8 * o.a)); p.y += -.14 + (.12 + .3 * o.b) * k; pt.set(i, p, (.24 + .42 * e) * (.55 + .8 * o.b), (1 - sstep(.35, 1, k)) * sstep(0, .08, k) * (.3 + .3 * o.a), 2); }   // 白煙（使用者：冰加一點白煙）：畫在冰晶後面，貼著底部往外散、慢慢上飄
+      else { const e = easeOut(k * 1.3); p.copy(o.d).multiplyScalar((.2 + 1.25 * e) * (.5 + .6 * o.a)); p.y -= .5 * k * k; const kind = i % 4 === 0 ? 1 : 0; pt.set(i, p, kind ? .09 + .06 * o.b : .012 + .015 * o.b, (1 - sstep(.5, 1, k)) * (kind ? Math.abs(Math.sin(t * 34 + i)) : 1), kind); } }
+    pt.commit(t);
+    return t < dur; }, [fl, sh, bloom, { free: () => geoFree(geo) }, pt]);
+}
+
+// =====================================================================
 // 3. 命中爆炸（約 0.5 秒）：冰晶碎片四散、白霜霧、霜環
 // =====================================================================
 export function createExplosion(opts = {}) { CUR_MOB = !!opts.mobile;

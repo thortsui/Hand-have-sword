@@ -734,6 +734,48 @@ function makeBurst(mobile, seed, nova, order, near = [0, 0], hb = 1) {
   return v;
 }
 
+// 3b. 命中爆炸第二版（2026-12-22，遊戲端特效畫質「高」用）：體積火團（不規則翻騰、亮絲暗縫有層次）→ 後段撕成往上飄的火舌；火星拋物線落下
+//     紋理座標用「目前半徑」正規化 → 火團變大時花紋跟著脹開，不會像穿過一塊固定的雜訊
+const FIRE2 = /* glsl */`
+uniform float uR,uRm,uAge,uDen; uniform vec3 uUp;
+const mat3 R1=mat3(.54,.77,.34,-.83,.42,.36,.13,-.48,.87);
+void effect(vec3 ro,vec3 rd,float t0,float t1,inout vec4 acc){
+  float RO=uR*1.75+.04; vec3 ctr=uUp*uAge*uAge*.5; vec2 h=sphHit(ro,rd,ctr,RO); float a=max(h.x,t0), b=min(h.y,t1); if(b<=a) return;
+  int n=stepN(STEPS); float dt=(b-a)/float(n), t=a+dt*(.3+.4*ign(gl_FragCoord.xy)); float er=smoothstep(.12,.62,uAge), ds=dt/uR;
+  for(int i=0;i<n;i++){ gNK=nearK(t); vec3 p=(ro+rd*t-ctr)/uR; t+=dt; float r=length(p); if(r>1.72) continue;
+    vec3 dn=p/max(r,1e-3), q=R1*(dn*.62+p*.55)*1.75+uSeed-R1*uUp*uAge*2.2;
+    float w0=vn(q*1.1+4.); vec3 wq=q+vec3(w0,vn(q.yzx*1.3+8.),1.-w0)*1.1;
+    float lo=vn(wq*1.15), mi=1.-abs(vn(R1*wq*2.3+3.)*2.-1.), hi=1.-abs(vn(R1*wq*5.1+7.)*2.-1.);
+    float up=max(dot(dn,uUp),0.);
+    float surf=.5+.95*lo*lo+.26*mi+.1*hi+.38*up*(.25+er);          // 這個方向的火團半徑（1＝uR）
+    float dep=surf-r-er*(1.2-.75*mi-.35*lo);                       // 深度；後段沿暗縫先燒破
+    float d=smoothstep(0.,.2,dep); if(d<=.003) continue;
+    float fil=mi*mi*mi*.62+hi*hi*hi*hi*.42;
+    float ht=.16+fil*(.95-.25*er)+.75*exp(-r*r*2.6)*(1.-smoothstep(.02,.3,uAge))+.22*smoothstep(0.,.45,dep)*(1.-er)-.2*er;
+    ht+=.35*(1.-smoothstep(0.,.14,dep))*er;                        // 燒破的邊緣發亮
+    addS(acc,ramp(ht)*(.5+.75*ht),1.-exp(-d*ds*uDen));
+    if(acc.a>.98) break; }
+  float dm=length(cross(rd,ctr-ro)), g=exp(-dm/(uR*.75))*(1.-smoothstep(.0,.35,uAge))*.35*smoothstep(uH.x,uH.x*.55,dm); acc.rgb+=(1.-acc.a)*vec3(1.,.42,.08)*g; }`;
+export function createExplosion2(opts = {}) {
+  const { mobile = false, seed = 3, scale = 1 } = opts, LIFE = .8, Rm = .6;
+  const obj = new THREE.Group(); obj.scale.setScalar(scale); const inner = new THREE.Group(); obj.add(inner);
+  const b = volMesh(FIRE2, { order: 10, near: nearOpt(opts, [1.2, 2.8]), hb: opts.hb ?? 1, defines: qDefs(mobile, 30, 14), uniforms: { uR: { value: .1 }, uRm: { value: Rm }, uAge: { value: 0 }, uDen: { value: 7 }, uUp: { value: new THREE.Vector3(0, 1, 0) } } });
+  b.u.uSeed.value = (seed * 5.7) % 40; const box = Rm * 1.95; b.setBox(new THREE.Vector3(-box, -box, -box), new THREE.Vector3(box, box * 1.2, box)); inner.add(b.mesh);
+  const sp = makeSparks({ mob: mobile, count: mobile ? 26 : 90, mode: 1, seed, order: 12, size: .014, stretch: .05, spd: 3.4, life: .78, grav: 2.6, rad: .12, delay: .05 });
+  const sk = makeSparks({ mob: mobile, count: mobile ? 14 : 34, mode: 1, seed: seed + 5, order: 12, size: .02, stretch: .14, spd: 4.6, life: .26, grav: 0, rad: .05, maxL: 20 });
+  const db = makeDebris({ mob: mobile, count: mobile ? 7 : 16, seed, size: .028, spd: 2.1, life: .78, grav: 2.6, rad: .08 });
+  inner.add(sp.mesh, sk.mesh, db.mesh); const parts = [sp, sk, db]; setNear(parts, b.u.uNear.value.toArray()); if (mobile) sk.mesh.visible = false;
+  const upL = new THREE.Vector3(), wp = new THREE.Vector3(), ws = new THREE.Vector3(); let age = 0;
+  // 大小上限跟第一版一樣：森林／MR 世界縮放最多 1.2；直式畫面超過 20% 就縮小
+  const fit = () => { inner.scale.setScalar(1); obj.updateWorldMatrix(true, false); obj.getWorldPosition(wp); obj.getWorldScale(ws); const L = LASTCAM, vr = L.ok && (L.xr || (L.persp && L.fov >= 55)); let k = (vr || ws.x > 6) && ws.x > 1.2 ? 1.2 / ws.x : 1;
+    if (L.ok && !L.xr && L.persp && L.aspect < 1) { const R = (Rm * 1.75 + .1) * ws.x * k, d = wp.distanceTo(L.pos), rr = d > R ? R / (d * Math.tan(L.fov * Math.PI / 360)) : 9, f = Math.PI * rr * rr / (4 * L.aspect); if (f > .2) k *= Math.max(.3, Math.sqrt(.2 / f)); }
+    if (k < 1) inner.scale.setScalar(k); };
+  return { obj,
+    update(t, dt) { age += dt || 0; fit(); toLocal(b.mesh, WUP, upL); const u = b.u; u.uT.value = age + seed; u.uAge.value = age; u.uUp.value.copy(upL); u.uR.value = .1 + (Rm - .1) * easeOut(age / .34); u.uFade.value = 1 - sstep(.5, .68, age); b.mesh.visible = age < .68;
+      for (const s of parts) { s.u.uT.value = age; s.u.uUp.value.copy(upL); } return age < LIFE; },
+    dispose() { b.free(); for (const s of parts) s.dispose(); } };
+}
+
 // 3. 命中爆炸（約 0.5 秒）
 export function createExplosion(opts = {}) {
   const { mobile = false, seed = 3, scale = 1 } = opts;
