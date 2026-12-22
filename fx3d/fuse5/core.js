@@ -111,3 +111,5 @@ export function createDual2(o = {}) {
     for (const L of all) { L.g.instanceCount = L.n; L.m.visible = L.n > 0; for (const n in L.at) L.at[n].needsUpdate = true; } for (const e in SO) { const S = SO[e]; S.m.count = S.n; S.m.visible = S.n > 0; S.m.instanceMatrix.needsUpdate = true; } if (!ok) rune.visible = false; return ok; },
     dispose() { if (dead) return; dead = true; obj.removeFromParent(); rune.material.dispose(); for (const L of all) { L.g.dispose(); L.m.material.dispose(); } for (const e in SO) { SO[e].m.material.dispose(); SO[e].m.geometry.dispose(); SO[e].m.dispose(); } } };
 }
+// 給龍捲、雷雲、雙掌砲（fx3d/storm5）共用
+export const KIT3 = { PLACE, CURVE, burstS, burstR, burstF, burstB };
