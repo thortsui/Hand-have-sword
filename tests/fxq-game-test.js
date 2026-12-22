@@ -3,6 +3,7 @@
 //   把 monHurt 包一層記下每一次（第幾格、哪隻怪、傷害、元素、是否直擊）；兩版的紀錄逐筆比對。
 //   亂數：遊戲用的 Math.random 換成固定種子；特效模組（呼叫堆疊裡有 /fx3d/ 的）用另一條亂數 → 特效換了也不會打亂遊戲的亂數
 //   另外記：特效模組有沒有出錯（fx3dErr）、每一招放完場上還留幾個 3D 特效、模組實際載入的路徑
+// VS=neo：改成比「原本風格」跟「新版」（特效畫質都是高），兩邊的命中／傷害必須一樣
 // 用法：node tests/fxq-game-test.js [每招推幾格，預設 240] [最多幾招，預設 60]（FXQ_GAME_OUT＝結果 JSON 路徑；V0.3.14 起快速版那一邊是 q=low＝低畫質卡片球）
 const path = require('path'), http = require('http'), fs = require('fs');
 const pwPath = (() => { try { return require.resolve('playwright'); } catch (e) { return path.join(process.env.APPDATA || '', 'npm/node_modules/playwright'); } })();
@@ -10,17 +11,17 @@ const { chromium } = require(pwPath);
 const root = path.join(__dirname, '..'), STEPS = +(process.argv[2] || 240), MAXN = +(process.argv[3] || 60);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html'); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
-const SEED = `(() => { const mk = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; const g = mk(12345), f = mk(777);
+const SEED = `(() => { const mk = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; let g = mk(12345), f = mk(777); const p0 = performance.now.bind(performance), d0 = Date.now; performance.now = () => window.__VT ?? p0(); Date.now = () => window.__VT != null ? 1.7e12 + __VT : d0();   /* 測試開始後時鐘固定、每一招重設亂數：不受載入快慢影響 */ window.__reseed = () => { g = mk(12345); f = mk(777); };
   Math.random = () => (new Error().stack.includes('/fx3d/') ? f() : g()); })();`;
 async function run(b, port, fxq) {
   const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, serviceWorkers: 'block' });
   await ctx.addInitScript(SEED);
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(`http://127.0.0.1:${port}/index.html?sim&fxq=${fxq}&q=${fxq ? 'low' : 'high'}`, { waitUntil: 'load', timeout: 180000 });
+  await p.goto(`http://127.0.0.1:${port}/index.html?sim&${process.env.VS ? `fxq=0&q=high&fxver=${fxq ? process.env.VS : 'classic'}` : `fxq=${fxq}&q=${fxq ? 'low' : 'high'}`}`, { waitUntil: 'load', timeout: 180000 });
   await p.waitForFunction(() => window.__sim && window.__sim.dbg('FX3D.every(Boolean) && !!FX3X.storm && !!FX3X.fuse && !!FX3X.seal && !!FX3X.stance && !!FX3X.dome'), null, { timeout: 300000, polling: 500 });
   const out = await p.evaluate(({ STEPS, MAXN }) => {
     const D = __sim.dbg, info = { fxq: D('FXQ_ON'), path: D('fxPath("fire") + " " + fxPath("seal")') };
-    __sim.monster(true); __sim.set([]);
+    window.__VT = 1e5; __reseed(); __sim.monster(true); __sim.set([]);
     D(`window.__LOG = []; window.__F = 0; monHurt = (o => function (m, dmg, el, hit, nc) { __LOG.push([__F, MON.list.indexOf(m), +(+dmg).toFixed(5), el, hit ? 1 : 0]); return o.apply(this, arguments); })(monHurt); 0`);
     // 挑招：每一種（kind, el, 多屬性與否）取第一招，最多 MAXN 招
     const seen = new Set(), list = [];
@@ -38,9 +39,9 @@ async function run(b, port, fxq) {
       const [L0, R0, B0, T0] = D('[ortho.left, ortho.right, ortho.bottom, ortho.top]');   // 怪物鋪滿畫面（5×5），不管招式打哪裡都打得到
       for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) __sim.monSpawn('slime', L0 + (R0 - L0) * (0.1 + 0.2 * i), B0 + (T0 - B0) * (0.1 + 0.2 * j));
       D('for (const m of MON.list) { m.hp = 99; } 0');
-      __LOG.length = 0; window.__F = 0;
+      __LOG.length = 0; window.__F = 0; __reseed();
       let r; try { r = typeof name === 'string' ? __sim.castName(name, 0, 0) : (name.f(), 'ok'); } catch (e) { r = 'err:' + e.message; }
-      for (let i = 0; i < STEPS; i++) { window.__F = i; __sim.step(1 / 60); }   // step＝跟遊戲一樣：tickFire（飛行中的球、射擊）＋特效時間軸＋怪物
+      for (let i = 0; i < STEPS; i++) { window.__F = i; window.__VT += 1000 / 60; __sim.step(1 / 60); }   // step＝跟遊戲一樣：tickFire（飛行中的球、射擊）＋特效時間軸＋怪物
       res.push({ name: typeof name === 'string' ? name : name.n, r, log: __LOG.slice(), live: D('fx3dLive.length'), hp: D('MON.list.map(m => +m.hp.toFixed(4))') });
       D('for (const e of fx3dLive.slice()) fx3dKill(e); 0');
     }

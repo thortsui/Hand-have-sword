@@ -116,3 +116,5 @@ export function createOrb(el, opts = {}) {
     U.uT.value = age + 20; U.uF.value = fly * fly * (3 - 2 * fly); U.uH.value = st.heat ?? .5; return true; },
     dispose() { obj.traverse(o => { if (o.material) o.material.dispose(); }); } };
 }
+// 給範圍招式（fx3d/area5）共用的幾何與著色器
+export const KIT = { crystal, stone, strip, quad, instG, HEAD, COL, RIB_V, LINE_F, EMBER, ICE_F, CHILL_F, GUST_F, ROCK_F, GRIT_F, mk };
