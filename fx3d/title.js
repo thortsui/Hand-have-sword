@@ -50,8 +50,9 @@ function animeify(root, made) {
       if (made.has(m)) return made.get(m);
       const c = m.map ? m.color.clone().multiply(new THREE.Color(0xf6ecff)) : vivid(m.color);   // 有貼圖的（地面、牆）：貼圖本身有顏色，只偏一點粉紫；純色的才加飽和
       const t = new THREE.MeshToonMaterial({ color: c, map: m.map || null, gradientMap: gradMap(), emissive: m.emissive ? m.emissive.clone() : 0, emissiveIntensity: m.emissiveIntensity ?? 1,
-        emissiveMap: m.emissiveMap || null, side: m.side, transparent: m.transparent, opacity: m.opacity, vertexColors: m.vertexColors, alphaTest: m.alphaTest || 0, fog: m.fog });
+        emissiveMap: m.emissiveMap || null, side: m.side, transparent: m.transparent, opacity: m.opacity, vertexColors: m.vertexColors, alphaTest: m.alphaTest || 0, depthWrite: m.depthWrite, fog: m.fog });
       t.name = m.name; made.set(m, t);
+      if (m.userData && m.userData.charLay) { t.onBeforeCompile = m.onBeforeCompile; t.customProgramCacheKey = m.customProgramCacheKey; }   // 主角的衣服圖層（chars.js layerFix）跟著換過去，外層才蓋得住內層
       if (m.userData && m.userData.bgGroup) SS.softenMaterial(t, 'title', m.userData.bgGroup);   // 地面／牆／植物：Toon 版也套淡化（換材質時補丁不會跟過來，要重套）
       return t;
     };

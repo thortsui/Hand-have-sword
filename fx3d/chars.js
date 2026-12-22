@@ -101,10 +101,74 @@ function toonMat(m) {
   t.name = 'M_toon'; TOON.set(m, t); return t;
 }
 
+// ---------- 衣服圖層（2026-12-22 使用者：「先修全部人的破洞」）----------
+// 破洞＝內層（襯衫、頭髮、胸甲）在動作和布料擺動時穿出外層（外套、披肩、披風）。模型不改：外層布料畫的時候深度往鏡頭拉近幾公分（畫面位置不變），
+// 幾公分內的穿出一律被外層蓋住。朝鏡頭的面才拉，披風、圍裙、裙子（cape）看的是「離身體中軸往外的方向」，從另一側看到內側時不拉，才不會蓋到手臂。
+// [名稱（物件或材質）, 公尺, 是不是披風類]；由上往下比，先中先贏。只有寫實版（高／極高）有這些名稱，動漫版（M_toon）不受影響
+const LAYERS = {
+  '01-hero': [[/brooch/, .10], [/_cape/, .075, 1], [/_tails/, .045, 1], [/_belt|_book|_scabbard|_sword/, .06], [/_cuffs/, .05], [/_robe/, .035]],
+  // 名稱帶 2 的（M_cloth2_NN、M_p2_…）＝2026-12-22 重建的版本；後面是舊版（手機 _m、_k 檔還在用）
+  '03-fiancee': [[/_necklace/, .03], [/_hair.*M_hair2/, .065], [/_shawl.*M_(cloth2|p2)/, .045, 1], [/_(belt|pouch).*M_(cloth2|p2)/, .035], [/_dress.*M_(cloth2|p2)/, .015], [/_shawl/, .11, 1], [/_belt|_pouch/, .035], [/_bodice/, .015]],
+  '04-baker': [[/_kerchief.*M_cloth2/, .075], [/_apron_tie.*M_cloth2/, .08], [/_vest.*M_(cloth2|p2)/, .06], [/_apron.*M_cloth2/, .05, 1], [/_pants.*M_cloth2/, .015], [/M_kerchief/, .05], [/M_apron/, .10, 1], [/M_button/, .045], [/M_vest/, .035], [/M_pants/, .015]],
+  '05-flower-girl': [[/_necklace/, .03], [/_hair.*M_hair2/, .09], [/_(sash|tie).*(M_cloth2|vcol)/, .085], [/_basket.*M_/, .08], [/_apron.*M_(cloth2|p2)/, .07, 1], [/_dress.*M_cloth2/, .05, 1], [/M_hair/, .09], [/M_sash|M_gold|M_gem/, .085], [/_basket/, .08], [/M_apron/, .07, 1], [/M_dress/, .055, 1]],
+  '06-crafter': [[/_glasses/, 0], [/_(straps|toolbelt).*M_(cloth2|p2)/, .105], [/_apron.*M_cloth2/, .09, 1], [/_vest.*M_cloth2/, .035], [/_pants.*M_cloth2/, .015], [/_glasses/, 0], [/M_strap|M_brass|M_steel|M_wood/, .105], [/M_apron/, .09, 1], [/M_button/, .045], [/M_vest/, .035], [/M_pants/, .015]],
+  '13-guard': [[/_pauldron.*M_(cloth2|p2)/, .115], [/_(baldric|belt|sword).*M_(cloth2|p2)/, .04], [/_spear/, .13], [/_cloak.*M_p2_brass/, .125], [/_cloak/, .10, 1], [/_clasps/, .11]],
+};
+const LAYM = new WeakMap();   // 原材質 → { 'k|cape': 換好的材質 }（同一個人物的多個分身共用）
+function layerMat(m, k, cape) {
+  let c = LAYM.get(m); if (!c) LAYM.set(m, c = {}); const key = k + '|' + cape; if (c[key]) return c[key];
+  const n = m.clone(), u = { value: k }; n.name = m.name;
+  n.onBeforeCompile = sh => { sh.uniforms.uLay = u;
+    sh.vertexShader = 'uniform float uLay;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { vec3 lV = normalize(-mvPosition.xyz); ${cape ? `vec3 lR = normalize(vec3(position.x, .0, position.z) + vec3(0., .02, 0.));
+    #ifdef USE_SKINNING
+      lR = (skinMatrix * vec4(lR, 0.)).xyz;   // three 的 skinnormal_vertex 已經把 bindMatrix 乘進 skinMatrix；再乘一次的話，人物一轉身方向就錯
+    #endif
+    vec3 lN = normalize(normalMatrix * lR);` : 'vec3 lN = normalize(transformedNormal);'} float lk = uLay * smoothstep(-.05, .25, dot(lN, lV));
+    vec4 lp = projectionMatrix * vec4(mvPosition.xyz + lV * lk, 1.); gl_Position.z = lp.z / lp.w * gl_Position.w; }`);
+    // 披風類有少數面的法線方向相反（守衛約 9%）→ 打光變成一塊淺色：背對鏡頭的法線翻正
+    if (cape) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (dot(normal, normalize(vViewPosition)) < 0.) normal = -normal;'); };
+  n.customProgramCacheKey = () => 'charLay' + (cape ? 1 : 0); n.userData.charLay = 1; return c[key] = n;
+}
+// ---------- 兩層皮膚（2026-12-22 使用者：「裡面一層暗紅色的，外面這一層皮膚膚色」）----------
+// 血色分布已畫進貼圖；這裡做打光的部分：紅光在皮膚裡走得比綠、藍光遠 → 明暗交界往暗面多延伸一點紅。只套名稱 M_skin2 開頭的材質，沒有多的貼圖或畫面傳遞
+const SKINM = new WeakMap();
+function skinMat(m) {
+  if (!m || !/^M_skin2/.test(m.name) || !m.isMeshStandardMaterial) return m;
+  if (SKINM.has(m)) return SKINM.get(m);
+  const n = m.clone(), src = THREE.ShaderChunk.lights_physical_pars_fragment, from = 'vec3 irradiance = dotNL * directLight.color;'; n.name = m.name;
+  if (!src.includes(from)) return m;
+  const chunk = src.replace(from, 'vec3 skW = vec3(.34, .10, .05); vec3 irradiance = saturate((dot(geometryNormal, directLight.direction) + skW) / (1. + skW)) * directLight.color;');
+  n.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', chunk); };
+  n.customProgramCacheKey = () => 'charSkin2'; SKINM.set(m, n); return n;
+}
+// ---------- 頭髮柔邊（2026-12-22 使用者：「讓他的髮型更過度的自然一些」）----------
+// 同一份髮片畫兩次：原本那次只畫實心部分（鏤空、寫深度），再補一次半透明的髮尾與細毛（不寫深度），不用排序也不會有硬邊。只套名稱 M_hair2 的材質
+const HAIRM = new WeakMap();
+function hairSoft(root) {
+  const L = []; root.traverse(o => { if (o.isMesh && o.material && o.material.name === 'M_hair2' && !o.userData.hairSoft) L.push(o); });
+  for (const o of L) {
+    let m = HAIRM.get(o.material);
+    if (!m) { m = o.material.clone(); m.name = 'M_hair2_soft'; m.transparent = true; m.alphaTest = .03; m.depthWrite = false; HAIRM.set(o.material, m); }
+    const s = o.clone(false); s.name = o.name + '_soft'; s.material = m; s.castShadow = false; s.frustumCulled = false; s.renderOrder = o.renderOrder + 1; s.userData.hairSoft = 1;
+    if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix);
+    o.parent.add(s);
+  }
+}
+export function layerFix(root, id) {
+  hairSoft(root);
+  root.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(skinMat) : skinMat(o.material); });
+  const L = LAYERS[id]; if (!L) return;
+  root.traverse(o => { if (!o.isMesh) return; const pn = o.parent ? o.parent.name : '';
+    const f = m => { if (!m || m.name === 'M_toon' || m.transparent) return m; const s = o.name + ' ' + pn + ' ' + m.name, h = L.find(x => x[0].test(s)); return h ? layerMat(m, h[1], !!h[2]) : m; };
+    o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); });
+}
+
 export async function loadChar(id, { mobile = false } = {}) {
   const gl = await loadGltf(id, mobile);
   const obj = SkeletonUtils.clone(gl.scene); obj.name = 'char-' + id;
   obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = Array.isArray(o.material) ? o.material.map(toonMat) : toonMat(o.material); } });
+  layerFix(obj, id);
   const mixer = new THREE.AnimationMixer(obj), actions = {};
   for (const c of gl.animations) actions[c.name] = mixer.clipAction(c);
   const spring = makeSpring(obj);

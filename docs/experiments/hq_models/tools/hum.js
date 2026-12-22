@@ -1,0 +1,6 @@
+// 用法：node hum.js <專案根> <輸出.png> "m=01-hero,01-hero_u&s=420&a=0,180&an=idle"
+const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require(path.join(process.env.APPDATA,'npm/node_modules/playwright'));
+const [root,out,qs]=process.argv.slice(2),ty={'.html':'text/html','.js':'text/javascript'},P=new URLSearchParams(qs),S=+P.get('s')||300;
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=u=='/hum.html'?path.join(__dirname,'hum.html'):path.join(root,u);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':ty[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0,async()=>{
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:P.get('m').split(',').length*S,height:(P.get('a')||'0,140,180').split(',').length*S}});let bad;const fail=new Promise((_,n)=>bad=n);fail.catch(()=>{});p.on('pageerror',e=>bad(e));
+try{await p.goto(`http://localhost:${srv.address().port}/hum.html?${qs}`);await Promise.race([fail,p.waitForFunction(()=>window.__info,null,{timeout:55000})]);console.log(JSON.stringify(await p.evaluate(()=>window.__info)));await p.screenshot({path:out})}catch(e){console.log('ERR',e.message);process.exitCode=1}finally{await b.close();srv.close()}});

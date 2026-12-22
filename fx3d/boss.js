@@ -23,7 +23,7 @@ import { DOME } from './fxpalette.js';
 
 const VQ = new URL(import.meta.url).search;
 const BASE = new URL('../assets/models/', import.meta.url).href;
-export const DIST = 10, PLAT_Y = 3.6, PLAT_R = 2.4;   // 2026-12-22 使用者：「Boss 要靠著玩家的平台」→ 22 改 10 公尺（胸口貼著平台前緣），球速照距離換算（飛到你面前的時間不變）。2026-12-22（使用者：玩家在 Boss 的腰部處跟他對戰）：平台頂 1.0 → 3.6，眼睛約 5.2 公尺＝巨人的腰帶上緣（全身 12 公尺）
+export const DIST = 10, PLAT_Y = 3.6;   // 2026-12-22 使用者：「Boss 要靠著玩家的平台」→ 22 改 10 公尺（胸口貼著平台前緣），球速照距離換算（飛到你面前的時間不變）。2026-12-22（使用者：玩家在 Boss 的腰部處跟他對戰）：平台頂 1.0 → 3.6，眼睛約 5.2 公尺＝巨人的腰帶上緣（全身 12 公尺）
 export const EL_NAME = ['火', '冰', '雷', '風', '地'];
 // 反應名稱：跟 index.html 的 RX 表同一套（怪物身上的元素反應）
 export const RX_NAME = { '0,1': '融化', '0,2': '超載', '0,3': '火旋風', '0,4': '熔岩', '1,2': '碎冰', '1,3': '暴風雪', '1,4': '凍土', '2,3': '雷暴', '2,4': '落雷', '3,4': '沙暴' };
@@ -241,11 +241,11 @@ export function createBossWorld(scene, opt = {}) {
   // ---- 紅色預警（2026-12-22 使用者：「丟下的法球的攻擊點需要有紅色的預警」）----
   //   地上：圓形攻擊範圍（外框＋斜紋，裡面的紅色由中心往外填，填滿＝打到）＋一條從巨人那邊指向玩家的路線（箭頭往玩家跑）；
   //   空中：來球外面一圈紅色準星（越近縮得越小），看著巨人不用低頭也知道有球要來。一般混色，淺色地磚上也清楚
-  const zoneGeo = (() => { const g = new THREE.PlaneGeometry(9, 26); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8.5); return g; })(), retGeo = new THREE.PlaneGeometry(1, 1), ZVS = 'varying vec3 q; void main(){ q = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const zoneGeo = (() => { const g = new THREE.PlaneGeometry(9, 26); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8.5); return g; })(), retGeo = new THREE.PlaneGeometry(1, 1), ZVS = 'varying vec3 q, w; void main(){ q = position; w = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   function redZone(rad) {
-    const U = { p: { value: 0 }, t: { value: 0 }, r: { value: rad }, zf: { value: -6 } };
-    const m = new THREE.Mesh(zoneGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: ZVS, fragmentShader: `uniform float p, t, r, zf; varying vec3 q; void main(){
-      if (q.z < zf) discard; float d = length(q.xz), a = 0.0; vec3 c = vec3(0.9, 0.05, 0.03);
+    const U = { p: { value: 0 }, t: { value: 0 }, r: { value: rad }, zf: { value: new THREE.Vector3(-6, 15, 9) } };   // zf：平台前緣、後緣（世界 z）、半寬
+    const m = new THREE.Mesh(zoneGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: ZVS, fragmentShader: `uniform float p, t, r; uniform vec3 zf; varying vec3 q, w; void main(){
+      if (w.z < zf.x || w.z > zf.y || abs(w.x) > zf.z) discard; float d = length(q.xz), a = 0.0; vec3 c = vec3(0.9, 0.05, 0.03);
       if (d < r) { float fill = step(d, r * p); a = 0.24 + 0.34 * fill + 0.12 * step(0.5, fract((q.x + q.z) * 1.6)); if (abs(d - r * p) < 0.06) { a = 0.95; c = vec3(1.0, 0.42, 0.3); } }
       if (d < r && d > r - 0.13) a = 0.95;
       if (d >= r && q.z < 0.0 && abs(q.x) < 0.62) { float ch = fract((q.z - abs(q.x) * 0.9) * 0.75 - t * 1.6); a = 0.2 + 0.5 * step(0.62, ch); if (abs(q.x) > 0.55) a = 0.85; }
@@ -253,7 +253,7 @@ export function createBossWorld(scene, opt = {}) {
     const ret = new THREE.Mesh(retGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, vertexShader: ZVS, fragmentShader: `uniform float p, t; varying vec3 q; void main(){ float d = length(q.xy) * 2.0, g = atan(q.y, q.x) + t * 1.2, a = 0.0;
       if (d > 0.86 && d < 0.96 && fract(g / 6.28318 * 4.0) < 0.72) a = 0.95; if (abs(d - 0.74) < 0.022) a = 0.7; float n = min(abs(q.x), abs(q.y)); if (d > 0.8 && d < 1.0 && n < 0.018) a = 1.0;
       if (a < 0.02) discard; gl_FragColor = vec4(0.96, 0.07, 0.04, a * (0.75 + 0.25 * sin(t * 16.0))); }` })); ret.renderOrder = 38; ret.visible = false; ret.name = 'redReticle';
-    root.add(m, ret); return { m, ret, set(pr, t) { U.p.value = pr; U.t.value = t; U.zf.value = arena.front() - m.position.z; m.position.set(playerHead.x, PLAT_Y + 0.035, playerHead.z); }, aim(P, k) { ret.visible = true; ret.position.copy(P); ret.lookAt(playerHead); ret.scale.setScalar(k); }, kill() { root.remove(m, ret); m.material.dispose(); ret.material.dispose(); } };
+    root.add(m, ret); return { m, ret, set(pr, t) { U.p.value = pr; U.t.value = t; U.zf.value.set(arena.front(), arena.back(), arena.halfX); m.position.set(playerHead.x, PLAT_Y + 0.035, playerHead.z); }, aim(P, k) { m.rotation.y = Math.atan2(playerHead.x - P.x, playerHead.z - P.z);   /* 箭頭帶指向球飛來的方向 */ ret.visible = true; ret.position.copy(P); ret.lookAt(playerHead); ret.scale.setScalar(k); }, kill() { root.remove(m, ret); m.material.dispose(); ret.material.dispose(); } };
   }
   const tether = (() => {   // 雙球大招的連線
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
@@ -282,9 +282,11 @@ export function createBossWorld(scene, opt = {}) {
     const o = makeOrb(el); o.el = el; o.side = side; o.held = true; o.t = 0; o.vel = new THREE.Vector3(); o.alive = true; o.combo = false; orbs.push(o); return o;
   }
   function orbWorld(side, out) { const n = N['orb_' + side]; return n ? n.getWorldPosition(out) : out.set(side === 'L' ? 4 : -4, 3, -DIST + 1.5); }
+  // 雙球合擊的會合點：玩家和巨人之間、離玩家 4.5 公尺（玩家貼近前緣時縮短，不會跑進巨人身體裡）、高 2.6 公尺；飛行中一直跟著玩家
+  function comboAt(out) { const gx = golem.position.x - playerHead.x, gz = golem.position.z - playerHead.z, d = Math.hypot(gx, gz) || 1, k = Math.min(4.5, Math.max(1.8, d - 5)); return out.set(playerHead.x + gx / d * k, PLAT_Y + 2.6, playerHead.z + gz / d * k); }
   function release(o, target, speed) {
     o.held = false; o.t = 0; o.vel.copy(target).sub(o.g.position).normalize().multiplyScalar(speed);
-    o.d0 = Math.max(1, o.g.position.distanceTo(playerHead));
+    o.d0 = Math.max(1, o.g.position.distanceTo(playerHead)); o.sp = speed; o.T = Math.max(1, o.d0 / Math.max(0.5, speed));   // T：預定飛行時間（站著不動時打到的時間）
     S.thrown++;
   }
   function killOrb(o, fx = true) {
@@ -392,6 +394,11 @@ export function createBossWorld(scene, opt = {}) {
     for (const b of bodyS) { b.o.localToWorld(_w.copy(b.c)); if (_w.distanceTo(P) < r + b.r) return true; }
     return false;
   }
+  // 玩家可以走到平台前緣（2026-12-22）：手臂掃過鏡頭時，離鏡頭 1.4～2.6 公尺的石塊用點狀挖空漸漸消失，才不會整個畫面塞滿石頭
+  { const seen = new Set(); golem.traverse(o => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue; seen.add(m); const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  { float nd = length(vViewPosition); if (nd < 2.6 && (nd - 1.4) / 1.2 < fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard; }`); };
+    m.customProgramCacheKey = () => key + 'near'; m.needsUpdate = true; } }); }
   // 丟球輔助瞄準（index.html 的 vrShot3 在 Boss 模式呼叫）：森林的丟球是「瞄前方 22 公尺的地面」，打不到 10 公尺高的肩膀法陣；
   //   這裡從「丟的水平方向」左右 28° 內挑一個目標（亮著的法陣、飛過來的球；手往上丟＝偏好高的），回傳要瞄的世界座標（來球有預判提前量）。
   //   from：出手點、dirH：水平方向（單位向量）、latY：手往上／下丟的量（-1～1）、SP：球速（公尺／秒）
@@ -446,7 +453,7 @@ export function createBossWorld(scene, opt = {}) {
         if (A.t >= 1.4) { S.act = null; S.throwT = S.hold ? 1e9 : throwGap(); }
       } else if (A.kind === 'combo') {
         if (A.t >= 1.6 && A.orb && A.orb.held) {   // 兩顆一起丟向交會點（玩家前方 4.5 公尺、高 2.6 公尺）
-          const M = S.comboM = new THREE.Vector3(playerHead.x, PLAT_Y + 2.6, playerHead.z - 4.5);
+          const M = S.comboM = comboAt(new THREE.Vector3());
           release(A.orb, M, 0); release(A.orb2, M, 0); S.comboOn = true; S.comboT = 0; S.comboDur = 3.2 - 0.8 * (1 - f);
           A.orb.from = A.orb.g.position.clone(); A.orb2.from = A.orb2.g.position.clone();
           tether.visible = true; if (!comboZone) comboZone = redZone(3.6);
@@ -455,6 +462,7 @@ export function createBossWorld(scene, opt = {}) {
         if (A.t >= 1.8) { S.act = null; S.throwT = S.hold ? 1e9 : throwGap() + 1; }
       }
     }
+    if (S.phase === 'fight') { const a = Math.max(-0.35, Math.min(0.35, Math.atan2(playerHead.x - golem.position.x, playerHead.z - golem.position.z))); golem.rotation.y += (a - golem.rotation.y) * (1 - Math.exp(-dt * 1.5)); }   // 巨人慢慢轉身面向玩家（上限 20°，手臂才不會掃進平台）
     setPose(S.t); applyPose(dt); updAnchors();
     // 法陣外觀
     for (const c of circles) {
@@ -472,17 +480,20 @@ export function createBossWorld(scene, opt = {}) {
       if (o.combo) {
         const u = Math.min(1, S.comboT / S.comboDur), e = u * u * (3 - 2 * u); o.g.position.lerpVectors(o.from, S.comboM, e); o.g.position.y += Math.sin(u * Math.PI) * 0.8;
       } else {
-        _v.copy(playerHead).sub(o.g.position).normalize().multiplyScalar(o.vel.length()); o.vel.lerp(_v, Math.min(1, dt * 0.8));   // 稍微追玩家
+        {   // 2026-12-22 使用者：「boss 的攻擊並不會去追蹤玩家」→ 一直朝玩家現在的位置轉；玩家跑遠時加速，預定時間到了還沒打到就越追越快（只能打掉，走開躲不掉）
+          const d = o.g.position.distanceTo(playerHead), sp = Math.min(14, Math.max(o.sp, d / Math.max(0.5, o.T - o.t)));
+          _v.copy(playerHead).sub(o.g.position).normalize(); o.dir = o.dir || o.vel.clone().normalize(); o.dir.lerp(_v, 1 - Math.exp(-dt * 5)).normalize(); o.vsp = (o.vsp || o.sp) + (sp - (o.vsp || o.sp)) * (1 - Math.exp(-dt * 4)); o.vel.copy(o.dir).multiplyScalar(o.vsp);
+        }
         o.g.position.addScaledVector(o.vel, dt);
         if (o.warn) { const u = Math.max(0, Math.min(1, 1 - (o.g.position.distanceTo(playerHead) - 1.15) / o.d0)); o.warn.set(0.3 + 0.7 * u, S.t); o.warn.aim(o.g.position, 3.4 - 1.5 * u); }
         if (o.g.position.distanceTo(playerHead) < 1.15) { playerHit(o, ctx); killOrb(o, true); continue; }
-        if (o.t > 8 || o.g.position.y < 0) killOrb(o, true);
+        if (o.t > 12 || o.g.position.y < 0) killOrb(o, true);
       }
       if (R() < (LOW ? 0.35 : 0.8)) { const c = col3(o.el); emitP(spark, o.g.position.x, o.g.position.y, o.g.position.z, (R() - 0.5), (R() - 0.5), (R() - 0.5), 0.35, 0.25, c.r, c.g, c.b); }
     }
     // 雙球大招：連線＋地面圈；相撞＝反應大招
     if (S.comboOn) {
-      S.comboT += dt; const cs = orbs.filter(o => o.alive && o.combo);
+      S.comboT += dt; S.comboM.lerp(comboAt(_v), 1 - Math.exp(-dt * 3)); const cs = orbs.filter(o => o.alive && o.combo);
       if (cs.length === 2) {
         const p = tether.geometry.attributes.position; p.setXYZ(0, ...cs[0].g.position.toArray()); p.setXYZ(1, ...cs[1].g.position.toArray()); p.needsUpdate = true;
         tether.material.opacity = 0.5 + 0.5 * Math.sin(S.comboT * 18); tether.material.color.copy(col3(cs[0].el)).lerp(col3(cs[1].el), 0.5);
@@ -525,7 +536,7 @@ export function createBossWorld(scene, opt = {}) {
     S.rx = { aura: 0, intercept: 0, combo: 0, comboBreak: 0 }; S.labels.length = 0;
     for (const o of orbs.slice()) killOrb(o, false); orbs.length = 0; clearCombo();
     for (const c of circles) { c.lit = false; c.mesh.visible = false; c.brk = 0; }
-    golem.position.y = 0; for (const p of parts) { const o = N[p]; if (o) { o.rotation.copy(REST[p].rot); o.position.copy(REST[p].pos); } }
+    golem.position.y = 0; golem.rotation.y = 0; for (const p of parts) { const o = N[p]; if (o) { o.rotation.copy(REST[p].rot); o.position.copy(REST[p].pos); } }
   }
   function stats() {
     return { phase: S.phase, t: +S.t.toFixed(2), hp: S.hp, maxHp: S.maxHp, round: S.round, lit: circles.filter(c => c.lit).map(c => ({ name: c.name, el: c.el })), broken: S.broken, wrong: S.wrong, kneels: S.kneels,
@@ -548,5 +559,5 @@ export function createBossWorld(scene, opt = {}) {
     root.traverse(o => { if (o.geometry && o.geometry !== orbCore && o.geometry !== ringGeo && o.geometry !== rockGeo && o.geometry !== zoneGeo && o.geometry !== retGeo) o.geometry.dispose(); });
   }
   updAnchors();
-  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, lockList, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, platR: PLAT_R };
+  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, lockList, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, walk: arena.walk };
 }

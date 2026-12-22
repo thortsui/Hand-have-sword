@@ -161,5 +161,14 @@ export function buildSkyTemple({ low = true, py = 3.6, dist = 22 } = {}) {
       fragmentShader: 'uniform float t; varying vec2 u; varying float s; void main(){ float y = u.y, x = u.x + 0.22 * y * sin(y * 5.0 - t * 7.0 + s); float w = (0.62 - 0.1 * sin(t * 9.0 + s * 2.0)) * pow(1.0 - y, 0.75) * (0.55 + 1.6 * y * (1.0 - y)) + 0.13 * sin(y * 13.0 - t * 12.0 + s * 3.0) * (1.0 - y); float d = w - abs(x); float a = smoothstep(0.0, 0.07, d); if (a < 0.02) discard; vec3 c = mix(vec3(0.93, 0.33, 0.06), vec3(1.0, 0.68, 0.2), smoothstep(0.05, 0.25, d)); c = mix(c, vec3(1.0, 0.95, 0.75), smoothstep(0.26, 0.48, d)); gl_FragColor = vec4(c, a * 0.95); }' })); m.renderOrder = 1; m.name = 'braziers'; near.add(m);
   }
   let fN = 0;
-  return { root, background, fog, shift(z) { near.position.z = z; }, front: () => ZF + near.position.z, tick(t) { time.value = t; if (!low || (fN = (fN + 1) % 2) === 0) floatTick(t); } };
+  // 2026-12-22 使用者：「不要限制玩家走，只要在平台上都可以」→ 整個平台都能走，只擋欄杆、前緣和柱子（v：{ px, pz }，直接改）
+  const BLOCK = []; for (const s of [-1, 1]) { BLOCK.push([s * 7.3, ZF + 1.0, 0.5], [s * 6.4, ZF + 0.3, 0.35]); for (const z of [-3.1, -0.9]) for (const x of [7.4, 8.8]) BLOCK.push([s * x, z, 0.5]); for (let i = 0; i <= 4; i++) BLOCK.push([s * 8.1, 0.4 + i * 1.75, 0.38]); }
+  const WALK = { x: X0 - 0.75, f: ZF + 1.8 /* 巨人的胸口和手肘佔到 z≈-5 */, b: ZB - 0.85, r: 0.35 };
+  function walk(v) {
+    const dz = near.position.z; let x = v.px, z = v.pz - dz;
+    for (const [bx, bz, br] of BLOCK) { const ax = x - bx, az = z - bz, d = Math.hypot(ax, az), m = br + WALK.r; if (d < m) { if (d < 1e-4) { x = bx - Math.sign(bx) * m; continue; } x = bx + ax / d * m; z = bz + az / d * m; } }
+    v.px = Math.max(-WALK.x, Math.min(WALK.x, x)); v.pz = Math.max(WALK.f, Math.min(WALK.b, z)) + dz;
+  }
+
+  return { root, background, fog, walk, halfX: X0, shift(z) { near.position.z = z; }, front: () => ZF + near.position.z, back: () => ZB + near.position.z, tick(t) { time.value = t; if (!low || (fN = (fN + 1) % 2) === 0) floatTick(t); } };
 }

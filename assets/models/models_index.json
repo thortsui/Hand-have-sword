@@ -1,5 +1,5 @@
 {
- "version": "V0.3.48",
+ "version": "V0.3.52",
  "models": [
   {
    "id": "01-hero",
@@ -64,80 +64,80 @@
      "bytes": 4879084
     },
     {
-     "tris": 33756,
+     "tris": 54565,
      "meshes": 18,
-     "materials": 19,
+     "materials": 11,
      "anims": [
       "cast",
       "enter",
       "idle",
       "talk",
-      "walk",
       "walk_happy",
+      "walk",
       "wave"
      ],
      "skinned": true,
      "file": "assets/models/chars/01-hero.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 9744648
+     "bytes": 6210892
     },
     {
-     "tris": 33756,
+     "tris": 54565,
      "meshes": 18,
-     "materials": 19,
+     "materials": 11,
      "anims": [
       "cast",
       "enter",
       "idle",
       "talk",
-      "walk",
       "walk_happy",
+      "walk",
       "wave"
      ],
      "skinned": true,
      "file": "assets/models/chars/01-hero_k.glb",
      "label": "高（手機 KTX2）",
      "order": 2.5,
-     "bytes": 16519100
+     "bytes": 9039436
     },
     {
-     "tris": 101474,
+     "tris": 135306,
      "meshes": 18,
-     "materials": 19,
+     "materials": 11,
      "anims": [
       "cast",
       "enter",
       "idle",
       "talk",
-      "walk",
       "walk_happy",
+      "walk",
       "wave"
      ],
      "skinned": true,
      "file": "assets/models/chars/01-hero_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 12064012
+     "bytes": 9932888
     },
     {
-     "tris": 101474,
+     "tris": 135306,
      "meshes": 18,
-     "materials": 19,
+     "materials": 11,
      "anims": [
       "cast",
       "enter",
       "idle",
       "talk",
-      "walk",
       "walk_happy",
+      "walk",
       "wave"
      ],
      "skinned": true,
      "file": "assets/models/chars/01-hero_uk.glb",
      "label": "極高（手機 KTX2）",
      "order": 3.5,
-     "bytes": 18838268
+     "bytes": 12763344
     }
    ],
    "default": 3
@@ -199,72 +199,72 @@
      "bytes": 3648652
     },
     {
-     "tris": 33707,
+     "tris": 60785,
      "meshes": 12,
-     "materials": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/03-fiancee.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 6359384
+     "bytes": 4613868
     },
     {
-     "tris": 33707,
+     "tris": 60785,
      "meshes": 12,
-     "materials": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/03-fiancee_k.glb",
      "label": "高（手機 KTX2）",
      "order": 2.5,
-     "bytes": 11578196
+     "bytes": 4801316
     },
     {
-     "tris": 116108,
+     "tris": 143617,
      "meshes": 12,
-     "materials": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/03-fiancee_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 9143680
+     "bytes": 9613476
     },
     {
-     "tris": 116108,
+     "tris": 143617,
      "meshes": 12,
-     "materials": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/03-fiancee_uk.glb",
      "label": "極高（手機 KTX2）",
      "order": 3.5,
-     "bytes": 14361148
+     "bytes": 11340816
     }
    ],
    "default": 3
@@ -326,72 +326,72 @@
      "bytes": 3411760
     },
     {
-     "tris": 30366,
-     "meshes": 15,
-     "materials": 17,
+     "tris": 61791,
+     "meshes": 14,
+     "materials": 9,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/04-baker.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 5912716
+     "bytes": 4633288
     },
     {
-     "tris": 30366,
-     "meshes": 15,
-     "materials": 17,
+     "tris": 61791,
+     "meshes": 14,
+     "materials": 9,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/04-baker_k.glb",
      "label": "高（手機 KTX2）",
      "order": 2.5,
-     "bytes": 11722568
+     "bytes": 4895096
     },
     {
-     "tris": 105699,
-     "meshes": 15,
-     "materials": 17,
+     "tris": 127061,
+     "meshes": 14,
+     "materials": 9,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/04-baker_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 8715216
+     "bytes": 9103012
     },
     {
-     "tris": 105699,
-     "meshes": 15,
-     "materials": 17,
+     "tris": 127061,
+     "meshes": 14,
+     "materials": 9,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/04-baker_uk.glb",
      "label": "極高（手機 KTX2）",
      "order": 3.5,
-     "bytes": 14524700
+     "bytes": 10935776
     }
    ],
    "default": 3
@@ -453,72 +453,72 @@
      "bytes": 3371688
     },
     {
-     "tris": 33743,
+     "tris": 69770,
      "meshes": 14,
-     "materials": 23,
+     "materials": 18,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/05-flower-girl.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 6094816
+     "bytes": 5523728
     },
     {
-     "tris": 33743,
+     "tris": 69770,
      "meshes": 14,
-     "materials": 23,
+     "materials": 18,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/05-flower-girl_k.glb",
      "label": "高（手機 KTX2）",
      "order": 2.5,
-     "bytes": 11984844
+     "bytes": 5682944
     },
     {
-     "tris": 128372,
+     "tris": 131747,
      "meshes": 14,
-     "materials": 23,
+     "materials": 18,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/05-flower-girl_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 9562048
+     "bytes": 9380788
     },
     {
-     "tris": 128372,
+     "tris": 131747,
      "meshes": 14,
-     "materials": 23,
+     "materials": 18,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/05-flower-girl_uk.glb",
      "label": "極高（手機 KTX2）",
      "order": 3.5,
-     "bytes": 15450740
+     "bytes": 10889292
     }
    ],
    "default": 3
@@ -580,72 +580,72 @@
      "bytes": 3758828
     },
     {
-     "tris": 30646,
-     "meshes": 14,
-     "materials": 20,
+     "tris": 73636,
+     "meshes": 13,
+     "materials": 12,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/06-crafter.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 6412324
+     "bytes": 5288248
     },
     {
-     "tris": 30646,
-     "meshes": 14,
-     "materials": 20,
+     "tris": 73636,
+     "meshes": 13,
+     "materials": 12,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/06-crafter_k.glb",
      "label": "高（手機 KTX2）",
      "order": 2.5,
-     "bytes": 12380172
+     "bytes": 5382816
     },
     {
-     "tris": 107227,
-     "meshes": 14,
-     "materials": 20,
+     "tris": 146746,
+     "meshes": 13,
+     "materials": 12,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/06-crafter_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 9225400
+     "bytes": 9842148
     },
     {
-     "tris": 107227,
-     "meshes": 14,
-     "materials": 20,
+     "tris": 146746,
+     "meshes": 13,
+     "materials": 12,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/06-crafter_uk.glb",
      "label": "極高（手機 KTX2）",
      "order": 3.5,
-     "bytes": 15193144
+     "bytes": 11240588
     }
    ],
    "default": 3
@@ -707,72 +707,72 @@
      "bytes": 3578736
     },
     {
-     "tris": 34701,
-     "meshes": 23,
-     "materials": 21,
+     "tris": 67556,
+     "meshes": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/13-guard.glb",
      "label": "高（原檔）",
      "order": 2,
-     "bytes": 5950864
+     "bytes": 5499932
     },
     {
-     "tris": 34701,
-     "meshes": 23,
-     "materials": 21,
+     "tris": 67556,
+     "meshes": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/13-guard_k.glb",
      "label": "高（手機 KTX2）",
      "order": 2.5,
-     "bytes": 8761416
+     "bytes": 6553268
     },
     {
-     "tris": 129060,
-     "meshes": 23,
-     "materials": 21,
+     "tris": 152977,
+     "meshes": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/13-guard_u.glb",
      "label": "極高",
      "order": 3,
-     "bytes": 9302288
+     "bytes": 10995504
     },
     {
-     "tris": 129060,
-     "meshes": 23,
-     "materials": 21,
+     "tris": 152977,
+     "meshes": 20,
+     "materials": 11,
      "anims": [
-      "idle",
-      "lean_out",
-      "talk",
+      "wave",
       "walk",
-      "wave"
+      "talk",
+      "lean_out",
+      "idle"
      ],
      "skinned": true,
      "file": "assets/models/chars/13-guard_uk.glb",
      "label": "極高（手機 KTX2）",
      "order": 3.5,
-     "bytes": 12112736
+     "bytes": 13407276
     }
    ],
    "default": 3
@@ -2770,5 +2770,5 @@
    "default": 4
   }
  ],
- "built": "2026-12-21"
+ "built": "2026-12-22"
 }
