@@ -78,7 +78,7 @@ function run(dur, parts, opts, off = 0) {
   const U = { uT: { value: 0 }, uF: { value: 0 }, uH: { value: .5 }, uSeed: { value: ((opts.seed ?? 1) * .6180339) % 1 * 9 }, uD: { value: new V3(0, 1, 0) }, uUp: { value: new V3(0, 1, 0) } };
   for (const p of parts) obj.add(p(U));
   const k = dur / (opts.dur && opts.dur !== dur ? opts.dur : dur);   // 遊戲指定長度時整段加快或放慢
-  return { obj, update(t) { U.uT.value = t * k; return t * k < dur; }, dispose() { obj.traverse(o => { if (o.material) o.material.dispose(); }); } };
+  return { obj, update(t) { U.uT.value = t * k; U.uH.value = Math.min(1, Math.max(0, (dur - t * k) / .5)); return t * k < dur; }   /* uH：最後 0.5 秒淡出（長度不固定的招式用） */, dispose() { obj.traverse(o => { if (o.material) o.material.dispose(); }); } };
 }
 const box = (g, r, y0, y1) => { const b = g.clone ? Object.assign(new THREE.InstancedBufferGeometry(), {}) : g; b.index = g.index; for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.instanceCount = g.instanceCount; b.boundingBox = new THREE.Box3(new V3(-r, y0, -r), new V3(r, y1, r)); return b; };   // 遊戲用包圍盒把漩渦底部貼地
 const G = {}, bx = (key, g, a) => G[key] || (G[key] = box(g, ...a));
@@ -121,3 +121,6 @@ export function createMeteor(el, o = {}) {
   return { obj, update(t, dt) { const u = Math.min(1, t / life); h.obj.position.lerpVectors(from, to, u);   // 等速：跟主程式的傷害球同一個位置
      w.copy(d).applyQuaternion(obj.getWorldQuaternion(q)); h.update(t, dt, st); return t < life; }, dispose: h.dispose };
 }
+// 給融合技（fx3d/fuse5）共用
+BX.f = [1.6, -1.6, 1.6];
+export const KIT2 = { run, R_, S_, GL, FN, FLAME_F, PIL, NOVA };

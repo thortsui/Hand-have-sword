@@ -129,3 +129,4 @@ export function createDual2(opts = {}) {
     dispose() { if (dead) return; dead = true; obj.removeFromParent(); rune.material.dispose(); beams.m.material.dispose(); rings.m.material.dispose(); beams.m.geometry.dispose(); rings.m.geometry.dispose(); for (const e in pcs) { pcs[e].m.material.dispose(); pcs[e].m.dispose(); } },
   };
 }
+export const RUNE_KIT = { RUNE_GEO, RUNE_VS, RUNE_FS, SC, PREMUL };   // 地上大法陣給新版（fx3d/fuse5）共用
