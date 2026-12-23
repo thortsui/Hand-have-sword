@@ -15,7 +15,7 @@ function hand({ cx = PC[0] / ASP, cy = PC[1], s = 1, mir = false, back = false, 
 }
 const res = hs => ({ landmarks: hs.map(h => h.lm), worldLandmarks: hs.map(h => h.wl), gestures: hs.map(() => []), handedness: hs.map(h => [{ categoryName: h.hd, score: .98 }]) });
 async function open({ ver = 'neo', q = 'high', w = 440, h = 956 } = {}) {
-  const srv = http.createServer((rq, r) => { const u = decodeURIComponent(rq.url.split('?')[0]), o = old(u), end = (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': M[path.extname(u)] || 'application/octet-stream' }); r.end(e ? '' : d); }; if (o) end(null, o); else fs.readFile(path.join(root, u), end); }); await new Promise(f => srv.listen(0, f));
+  const srv = http.createServer((rq, r) => { const u = decodeURIComponent(rq.url.split('?')[0]), o = process.env.INDEX && /index.html$/.test(u) ? fs.readFileSync(process.env.INDEX) : old(u), end = (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': M[path.extname(u)] || 'application/octet-stream' }); r.end(e ? '' : d); }; if (o) end(null, o); else fs.readFile(path.join(root, u), end); }); await new Promise(f => srv.listen(0, f));
   const b = await pw.chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }), p = await c.newPage(), er = [];
   p.on('pageerror', e => er.push(e.message.slice(0, 250))); p.on('console', m => { if (/error|warning/.test(m.type()) && !/404|X4000|GPU stall|Failed to load/.test(m.text())) er.push(m.text().slice(0, 250)); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html?sim&q=${q}&fq=${q}&fxver=${ver}`);

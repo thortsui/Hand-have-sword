@@ -20,7 +20,7 @@ const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u ===
       S.dbg(`domeWorld(VR.px, VR.pz - 7.8, 2.2, 0)`);
       for (let i = 0; i < 8; i++) { S.monTick(1 / 30); S.dbg('vrTick(1/30)'); }
       const t0 = performance.now(); for (let i = 0; i < 5; i++) S.dbg('renderer.render(VR.scene, VR.cam)'); const ms = (performance.now() - t0) / 5;
-      return { ms: +ms.toFixed(1), lights: S.dbg('SHADOW.pool.length'), shadowMap: S.dbg('renderer.shadowMap.enabled'), lamp: S.dbg('VR.lamp.visible'), pool: S.dbg('JSON.stringify(SHADOW.pool.map(l=>[+l.intensity.toFixed(1), l.castShadow]))') };
+      return { ms: +ms.toFixed(1), lights: S.dbg('L2D.P.filter(q=>q.m.visible).length'), shadowMap: S.dbg('renderer.shadowMap.enabled'), rig: S.dbg('fxWarmSig()') };
     }, on);
     console.log(on, JSON.stringify(r)); await pg.waitForTimeout(200); await pg.screenshot({ timeout: 180000, path: path.join(SHOT, `shadow-${on ? 'on' : 'off'}${MOB ? '-m' : ''}.png`) }); out[on ? 'on' : 'off'] = r;
   }

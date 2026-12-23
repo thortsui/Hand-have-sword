@@ -393,3 +393,8 @@
 | 全部特效新版第二批「範圍招式」：看圖後選「可以，全部接進遊戲」 | 2026-12-22 | 全部特效新版 | V0.3.54 上線 | docs/experiments/area5/NOTES.md |
 | 元素球樣圖：「這些球的特效都大一點，尤其是風球跟土球，其他我非常滿意；可以去設定裡面挑選要用哪一種特效」 | 2026-12-22 | 上一列（全部特效新版）第一批 | V0.3.53 上線：已放大、接進遊戲、設定可挑 | docs/experiments/orb5/NOTES.md |
 | 「Boss 模式不要限制玩家走，只要在平台上都可以，而且 Boss 的攻擊並不會去追蹤玩家，這個要修改」 | 2026-12-22 | V0.3.45 Boss、V0.3.50 神殿平台 | V0.3.52 上線 | fx3d/boss.js、fx3d/skytemple.js（walk）、tests/boss-walk-track-test.js |
+| 「第三人稱和第一人稱的切換想辦法平滑一點要有明顯的鏡頭往後拉」 | 2026-12-23 | 劇情模式 | V0.3.58 上線 | docs/experiments/story_cam/NOTES.md |
+| 「很多技能開了之後不在視野範圍內 確認是3D的」「常常有技能是浮在螢幕上的不在地圖上 也要修正」 | 2026-12-23 | 全部特效新版 | V0.3.58 上線 | docs/experiments/view_fit/NOTES.md |
+| 「你先找為什麼效能那麼重？」「都檢查每個模式」 | 2026-12-23 | 效能 | 查完；影子已修，劇情預熱、殭屍模型待決定 | docs/experiments/perf_modes/NOTES.md |
+| 「額外製作一個個人測試功能 是可以不使用模型的（純測特效 可以去按一鍵發動」 | 2026-12-23 | 測試工具 | V0.3.58 上線 | fx-test.html、tests/fx-test-page-test.js |
+| 「是否能改成2D光源 例如一塊白色的貼圖（純白）」「可以手動選擇是否要開光影 設定中」 | 2026-12-23 | 效能、設定 | V0.3.58 上線 | docs/experiments/light2d/NOTES.md、tests/light2d-test.js |

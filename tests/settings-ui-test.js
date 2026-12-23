@@ -105,7 +105,7 @@ async function partSet(b) {
       const sec = [...document.querySelectorAll('#skSet h2.setSec')].map(e => e.textContent.trim());
       const s = { perf: ix('setSecPerf'), ctl: ix('setSecCtl'), skill: ix('setSecSkill') };
       const inSec = (id, a, z) => { const i = ix(id); return i > a && (z < 0 || i < z); };
-      const perfIds = ['setQual', 'setFxQual', 'setFxStyle', 'setShadow', 'setHandPerf'], ctlIds = ['setBookSpell', 'setEasy', 'setShare', 'setHint', 'setCamSkel', 'setShake', 'setFlash', 'setCb', 'setMusic'], skIds = ['kbList', 'gestList', 'gestSave', 'kbAll'];
+      const perfIds = ['setQual', 'setFxQual', 'setFxStyle', 'setLight', 'setShadow', 'setHandPerf'], ctlIds = ['setBookSpell', 'setEasy', 'setShare', 'setHint', 'setCamSkel', 'setShake', 'setFlash', 'setCb', 'setMusic'], skIds = ['kbList', 'gestList', 'gestSave', 'kbAll'];
       return { sec, perf: perfIds.filter(i => !inSec(i, s.perf, s.ctl)), ctl: ctlIds.filter(i => !inSec(i, s.ctl, s.skill)), sk: skIds.filter(i => !inSec(i, s.skill, -1)), chk: document.getElementById('setBookSpell').checked, sh: document.getElementById('setShare').checked,
         hs: document.getElementById('skSet').scrollWidth > document.getElementById('skSet').clientWidth + 1 };
     });

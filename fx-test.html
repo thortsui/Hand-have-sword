@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>特效測試（個人用）</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#111;color:#eee;font:14px/1.4 system-ui,"Noto Sans TC",sans-serif;overflow:hidden}
+body{display:grid;grid-template:"v p" 100% / 1fr 340px}
+#view{grid-area:v;position:relative;overflow:hidden}#g{position:absolute;inset:0;width:100%;height:100%;border:0}#pad{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+#stat{position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top));padding:6px 9px;background:#000b;border-radius:6px;font:12px/1.5 ui-monospace,Consolas,monospace;pointer-events:none;white-space:pre}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#111;font-size:16px;text-align:center}
+#panel{grid-area:p;display:flex;flex-direction:column;border-left:1px solid #333;background:#181818;min-height:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 0}.row>label{display:flex;align-items:center;gap:4px}
+button,select,input[type=search]{font:inherit;color:#eee;background:#2a2a2a;border:1px solid #444;border-radius:6px;padding:7px 10px;min-height:36px}
+button{cursor:pointer}button:hover{background:#363636}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #7cc4ff}button.on{background:#e8e8e8;color:#111;border-color:#e8e8e8}
+input[type=search]{flex:1;min-width:0}#list{flex:1;overflow:auto;padding:4px 10px 20px;min-height:0}#list h3{margin:12px 0 6px;font-size:13px;color:#aaa;font-weight:600}#list div{display:flex;flex-wrap:wrap;gap:6px}
+#list button{border-left:4px solid var(--c,#777);text-align:left}
+@media(max-width:760px),(orientation:portrait){body{grid-template:"v" 56% "p" 44% / 1fr}#panel{border-left:0;border-top:1px solid #333}}
+</style></head><body>
+<div id="view"><iframe id="g" title="遊戲畫面"></iframe><div id="pad"></div><div id="stat"></div><div id="load">載入特效中…</div></div>
+<div id="panel">
+<div class="row"><button data-v="cam">鏡頭模式</button><button data-v="forest">森林</button>
+<select id="mon" title="怪物"><option value="0">沒有怪物</option><option value="1">1 隻怪</option><option value="5">5 隻怪</option></select>
+<select id="q" title="特效畫質"><option value="low">低畫質</option><option value="mid">中畫質</option><option value="high">高畫質</option></select>
+<select id="ver" title="特效風格"><option value="neo">新版</option><option value="classic">原本風格</option></select></div>
+<div class="row"><select id="sp" title="播放速度"><option value="1">正常速度</option><option value="0.3">慢動作</option><option value="0">暫停</option></select>
+<select id="bg" title="背景（鏡頭模式）"><option value="#3a3f45">暗背景</option><option value="#cfd3d6">亮背景</option><option value="#b98d6c">木色背景</option></select>
+<button id="again">再放一次</button><button id="loop">重複</button><button id="auto">全部輪播</button><button id="clr">清掉</button></div>
+<div class="row"><input id="s" type="search" placeholder="找招式，例如 冰雹" aria-label="找招式"><label><input id="all" type="checkbox">含強化版</label></div>
+<div class="row" id="els"></div><div id="list"></div></div>
+<script>
+// 個人用特效測試：不載入手部辨識模型、不開鏡頭，按一下就放招。遊戲程式不動，只是嵌入 index.html?sim 再從外面指揮
+const $ = i => document.getElementById(i), P = new URLSearchParams(location.search), COL = ['#ff7a2f', '#6cc4ff', '#a78bff', '#4fe0c0', '#c99a55'], EN = ['火', '冰', '雷', '風', '土'];
+const KN = { orb: '元素球', bolt: '射擊', spread: '散射', barrage: '連射', nova: '原地爆', chain: '連爆', ring: '環陣', cross: '十字斬', meteor: '隕石', rain: '流星雨', pillar: '柱', vortex: '漩渦', orbit: '環繞', ward: '結界', fuse: '融合', fuseN: '多重融合', cannon: '融合砲', combo: '組合技', comboShot: '組合砲', ougi: '奧義', ult: '終焉', x: '雙手與其他' };
+let W, D, last = null, view = P.get('view') || 'forest', el = -1, loop = false, auto = false, list = [], X = .5, Y = .62, t0 = 0, castT = 0, F = [], drag = null, hud = 0;
+$('q').value = P.get('q') || 'high'; $('ver').value = P.get('ver') || 'neo'; $('mon').value = P.get('mon') || '1';
+const reload = () => { location.search = new URLSearchParams({ q: $('q').value, ver: $('ver').value, view, mon: $('mon').value }); }; $('q').onchange = $('ver').onchange = reload;
+// 假手（21 個點；跟 tests/cam-fx-lib.js 同一隻）
+const HP = [[717, 908], [578, 903], [456, 838], [349, 785], [264, 780], [484, 658], [424, 555], [388, 478], [366, 421], [554, 621], [500, 507], [477, 431], [460, 365], [626, 611], [618, 494], [606, 411], [601, 348], [707, 621], [762, 527], [795, 456], [816, 396]].map(([x, y]) => [x / 1226, (y - 322) / 1226]), A = .75;
+const PC = [0, 1].map(j => (HP[0][j] + (HP[5][j] + HP[9][j] + HP[13][j] + HP[17][j]) / 4) / 2);
+function hand(cx, cy, s = .42) { const p = HP.map(([x, y]) => [cx * A + (x - PC[0]) * s, cy + (y - PC[1]) * s]), k = .095 / Math.hypot(p[9][0] - p[0][0], p[9][1] - p[0][1]);
+  return { landmarks: [p.map(([x, y]) => ({ x: 1 - x / A, y, z: 0 }))], worldLandmarks: [p.map(([x, y], j) => ({ x: -(x - cx * A) * k, y: (y - cy) * k, z: j > 4 && (j - 5) % 4 ? -.004 * ((j - 5) % 4) : 0 }))], gestures: [[]], handedness: [[{ categoryName: 'Left', score: .98 }]] }; }
+const old = localStorage.getItem('runeFxVer');   // 網址的 fxver 會寫進正式設定 → 載完還原，不影響平常玩的設定
+$('g').src = `index.html?sim&notitle&q=${$('q').value}&fq=${$('q').value}&fxver=${$('ver').value}`;
+const wait = setInterval(() => { W = $('g').contentWindow; try { if (!W.__sim || !W.__sim.dbg('FX3D.every(Boolean)&&!!FX3X.fuse&&!!FX3X.dual2&&!!FX3X.storm&&!!FX3X.seal&&!!FX3X.dome&&!!FX3X.stance')) return; } catch (e) { return; } clearInterval(wait); start(); }, 200);
+function start() { old == null ? localStorage.removeItem('runeFxVer') : localStorage.setItem('runeFxVer', old); D = s => W.__sim.dbg(s);
+  const st = W.document.createElement('style'); st.textContent = 'body *{visibility:hidden!important}canvas[data-fxt]{visibility:visible!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important}'; W.document.head.append(st);
+  W.__sim.phoneLike(true); W.__sim.occ3(true); W.__sim.mpFrame({ landmarks: [], worldLandmarks: [], gestures: [] }, A, 1 / 30, true);
+  D(`renderer.domElement.dataset.fxt=1;Object.defineProperty(video,'videoWidth',{configurable:true,get:()=>480});Object.defineProperty(video,'videoHeight',{configurable:true,get:()=>640});renderer.setAnimationLoop(null);scene.background=null;renderer.setClearColor(0,0);
+    window.__I=()=>Math.max(0,lastHands.findIndex(x=>vis(x)));
+    window.__clear=()=>{clearFire();clearLfx();for(const e of fx3dLive.slice())fx3dKill(e);for(const e of ents.slice())killEnt(e);ents.length=0;parts.length=0;snowT=blizT=0;duoReset();for(const c of C){c.st='none';c.seq.length=0}};
+    window.__mon=n=>{MON.queue=[];MON.breakT=1e9;monClear();MON.over=false;MON.hp=MON.maxHp=1e6;if(!MON.vr)return;for(let j=0;j<n;j++){monSpawn(['slime','skeleton','golem','lizard','knight'][j]);const m=MON.list[MON.list.length-1];if(m){m.sp=0;m.hp=m.maxHp=1e9;m.__p=[n>1?(j-2)*1.9:0,-8-(j%2)*1.5]}}};
+    window.__frame=(r,dt)=>{const t=performance.now();__sim.mpFrame(r,.75,dt,true);space.scale.setScalar(1/(k||1));if(MON.vr){MON.breakT=1e9;MON.hp=MON.maxHp;MON.over=false;for(const m of MON.list)if(m.__p){m.w.x=m.__p[0];m.w.z=m.__p[1];m.hp=1e9}vrTick(dt)}const u=performance.now();renderer.info.autoReset=false;renderer.info.reset();renderer.setRenderTarget(null);
+      if(MON.vr){renderer.autoClear=false;renderer.clear();renderer.render(VR.scene,VR.cam);renderer.render(scene,VR.cam);renderer.autoClear=true}else{const c=camFit();renderer.autoClear=true;renderer.render(scene,monCam());camFitUndo(c)}return [u-t,performance.now()-u,renderer.info.render.calls,renderer.info.render.triangles,parts.length]};
+    window.__cast=n=>{const i=__I();if(!lastHands[i]||!vis(lastHands[i]))return;castSkill(i,C[i],{...SKILLS.find(q=>q.name===n)},lastHands)};0`);
+  const sk = D(`SKILLS.map(s=>[s.name,s.kind,s.els?s.els:s.el2!=null?[s.el,s.el2]:s.el!=null?[s.el]:[],(s.rep||1)>1||(s.size||1)>1||(s.boost||1)>1&&!s.els])`), seen = new Set();
+  list = sk.filter(s => !seen.has(s[0]) && seen.add(s[0])).map(([n, k, e, big]) => ({ n, k, e: e || [], big: big && k !== 'ougi' || /【|・破/.test(n), go: `__cast(${JSON.stringify(n)})` }));
+  for (const [k, n, e] of D(`Object.entries(FUSE).filter(([k,f])=>k.split(',')[0]!==k.split(',')[1]).map(([k,f])=>[k,f.name,k.split(',').map(Number)])`)) list.push({ n: '雙手・' + n, k: 'x', e, go: `duoReset();duo.key=${JSON.stringify(k)};doFusion(palmSpot(__I()),1)` });
+  EN.forEach((n, j) => list.push({ n: '劍氣・' + n, k: 'x', e: [j], go: `(()=>{const p=palmSpot(__I());swingWave(${j},p,new V3(1,.15,0).normalize(),new V3(0,0,-1),.3*(MON.vr?vrConv:.5),false)})()` }));
+  list.push({ n: '下雪', k: 'x', e: [1], go: 'snowT=8;snowAt=palmSpot(__I())' }, { n: '暴風雪（天氣）', k: 'x', e: [1, 3], go: 'blizT=7;snowAt=palmSpot(__I())' });
+  $('els').innerHTML = ''; [-1, 0, 1, 2, 3, 4].forEach(e => { const b = document.createElement('button'); b.textContent = e < 0 ? '全部' : EN[e]; b.className = e === el ? 'on' : ''; b.onclick = () => { el = e; [...$('els').children].forEach(x => x.classList.toggle('on', x === b)); draw(); }; $('els').append(b); });
+  setView(view); draw(); fit(); addEventListener('resize', fit); requestAnimationFrame(tick); window.__ready = true; $('load').remove(); }
+function fit() { D('renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight,false);fitOrtho();0'); }
+function setView(v) { view = v; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); D(`__clear();__sim.vr(${v === 'forest'});0`); if (v === 'forest') D('__sim.vrView(0,0,0,-.12);0'); $('mon').disabled = v !== 'forest'; D(`__mon(${v === 'forest' ? +$('mon').value : 0});0`); bg(); }
+function bg() { W.document.documentElement.style.background = W.document.body.style.background = $('bg').value; }
+function shown() { const q = $('s').value.trim(); return list.filter(s => (q ? s.n.includes(q) : $('all').checked || !s.big) && (el < 0 || s.e.includes(el))); }
+function draw() { const g = {}; for (const s of shown()) (g[s.k] = g[s.k] || []).push(s); $('list').innerHTML = ''; for (const k of [...Object.keys(KN), ...Object.keys(g).filter(k => !KN[k])]) if (g[k]) { const h = document.createElement('h3'), d = document.createElement('div'); h.textContent = `${KN[k] || k}（${g[k].length}）`; for (const s of g[k]) { const b = document.createElement('button'); b.textContent = s.n; b.style.setProperty('--c', COL[s.e[0]] || '#777'); b.onclick = () => { auto = false; $('auto').classList.remove('on'); cast(s); }; d.append(b); } $('list').append(h, d); } if (!$('list').children.length) $('list').textContent = '沒有符合的招式'; }
+function cast(s) { if (!s) return; last = s; castT = performance.now(); F.pk = 0; D('__clear();0'); try { D(s.go + ';0'); } catch (e) { $('stat').textContent = s.n + ' 出錯：' + e.message; } }
+function tick(t) { requestAnimationFrame(tick); const gap = t - (t0 || t); t0 = t; const sp = +$('sp').value; if (!sp) return; let r; try { r = W.__frame(hand(X, Y), Math.min(.05, gap / 1000) * sp || .001); } catch (e) { $('stat').textContent = '出錯：' + e.message; return; }
+  F.push(gap); if (F.length > 60) F.shift(); if (last) F.pk = Math.max(F.pk || 0, gap);
+  if (last && t - castT > 4500 / Math.max(.3, sp)) { if (auto) { const L = shown(); cast(L[(L.indexOf(last) + 1) % L.length]); } else if (loop) cast(last); }
+  if (t - hud > 250) { hud = t; const m = F.reduce((a, b) => a + b, 0) / F.length; $('stat').textContent = `${last ? last.n : '按右邊的招式'}\n${(1000 / m).toFixed(0)} fps　最久一格 ${(F.pk || 0).toFixed(0)} ms\n邏輯 ${r[0].toFixed(1)}　送繪圖 ${r[1].toFixed(1)} ms\ndraw ${r[2]}　三角形 ${(r[3] / 1000).toFixed(0)}k　粒子 ${r[4]}`; } }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => W && W.__frame && setView(b.dataset.v)); $('mon').onchange = () => D && D(`__mon(${+$('mon').value});0`); $('bg').onchange = bg; $('s').oninput = $('all').onchange = draw;
+$('again').onclick = () => cast(last); $('clr').onclick = () => { last = null; auto = loop = false; $('auto').classList.remove('on'); $('loop').classList.remove('on'); D('__clear();0'); };
+$('loop').onclick = e => { loop = !loop; e.target.classList.toggle('on', loop); }; $('auto').onclick = e => { auto = !auto; e.target.classList.toggle('on', auto); if (auto) cast(shown()[0]); };
+// 左鍵拖＝移動手；森林：右鍵或兩指拖＝轉視角
+const pts = new Map(), pad = $('pad'); pad.oncontextmenu = e => e.preventDefault();
+pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = e.button === 2; mv(e); }; pad.onpointermove = mv; pad.onpointerup = pad.onpointercancel = e => pts.delete(e.pointerId);
+function mv(e) { const p = pts.get(e.pointerId); if (!p || !D) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (view === 'forest' && (drag || pts.size > 1)) { D(`VR.yaw+=${dx * .004 / pts.size};VR.pitch=Math.max(-1.2,Math.min(1.2,VR.pitch+${dy * .004 / pts.size}));0`); return; }
+  const b = pad.getBoundingClientRect(), z = D(`(()=>{const p=palmSpot(__I());if(!p)return null;const q=space.localToWorld(p.clone()).project(MON.vr?VR.cam:ortho);return [(q.x+1)/2,(1-q.y)/2]})()`); if (!z) { X = Y = .5; return; }   // 看手現在在哪，往指標的方向移
+  X = Math.min(1.2, Math.max(-.2, X + ((e.clientX - b.left) / b.width - z[0]) * .5)); Y = Math.min(1.2, Math.max(-.2, Y + ((e.clientY - b.top) / b.height - z[1]) * .5)); }
+</script></body></html>

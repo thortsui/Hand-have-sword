@@ -255,6 +255,8 @@ export function createBossWorld(scene, opt = {}) {
       if (a < 0.02) discard; gl_FragColor = vec4(0.96, 0.07, 0.04, a * (0.75 + 0.25 * sin(t * 16.0))); }` })); ret.renderOrder = 38; ret.visible = false; ret.name = 'redReticle';
     root.add(m, ret); return { m, ret, set(pr, t) { U.p.value = pr; U.t.value = t; U.zf.value.set(arena.front(), arena.back(), arena.halfX); m.position.set(playerHead.x, PLAT_Y + 0.035, playerHead.z); }, aim(P, k) { m.rotation.y = Math.atan2(playerHead.x - P.x, playerHead.z - P.z);   /* 箭頭帶指向球飛來的方向 */ ret.visible = true; ret.position.copy(P); ret.lookAt(playerHead); ret.scale.setScalar(k); }, kill() { root.remove(m, ret); m.material.dispose(); ret.material.dispose(); } };
   }
+  // 進場預熱用（index.html fxWarmList）：先把紅圈、準星拿出來編好著色器，巨人第一次出手才不會頓一下。回傳收掉的函式
+  function warmZone() { const z = redZone(2.3); z.ret.visible = true; return () => { root.remove(z.m, z.ret); z.m.material.dispose(); z.ret.material.dispose(); }; }
   const tether = (() => {   // 雙球大招的連線
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); l.renderOrder = 33; l.frustumCulled = false; l.visible = false; root.add(l); return l;
@@ -559,5 +561,5 @@ export function createBossWorld(scene, opt = {}) {
     root.traverse(o => { if (o.geometry && o.geometry !== orbCore && o.geometry !== ringGeo && o.geometry !== rockGeo && o.geometry !== zoneGeo && o.geometry !== retGeo) o.geometry.dispose(); });
   }
   updAnchors();
-  return { root, background, fog, S, tick, reset, blastWorld, blastScreen, touch, aimTargets, lockList, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, walk: arena.walk };
+  return { root, background, fog, S, warmZone, tick, reset, blastWorld, blastScreen, touch, aimTargets, lockList, pickAim, stats, dbg, dispose, golem, circles, eyeUp: PLAT_Y, walk: arena.walk };
 }

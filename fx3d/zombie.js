@@ -201,16 +201,18 @@ const _models = new Map();
 /** 三種一起載：回傳 { lv, real, rows, tris（最多面的那種）, kinds: [模型…], missing: [沒載到的種類 id] }；全部失敗才丟錯誤（index.html 會改用方塊殭屍） */
 export async function loadZombieModels(lv = 'low') {
   const res = await Promise.allSettled(KINDS.map(k => loadZombieModel(lv, k.id))), kinds = res.filter(r => r.status === 'fulfilled').map(r => r.value), missing = KINDS.filter((k, i) => res[i].status !== 'fulfilled').map(k => k.id);
+  // 2026-12-23 效能：遠的殭屍改用低面數那一版（每隻約 4,000 → 920 面；材質照這個畫質的）。載不到就整群用原本的
+  if (lv !== 'low') await Promise.all(kinds.map(m => loadZombieModel('low', m.K.id, m.real).then(f => { m.far = JSON.stringify(f.clips) === JSON.stringify(m.clips) ? f : null; }, () => { m.far = null; })));
   if (!kinds.length) throw res[0].reason;
   if (missing.length) console.warn('殭屍模型少了', missing.join('、'), '→ 用載好的種類頂替');
   return { lv, real: kinds[0].real, rows: Math.min(...kinds.map(k => k.rows)), tris: Math.max(...kinds.map(k => k.tris)), kinds, missing };
 }
-export function loadZombieModel(lv = 'low', id = 'rune') {
-  const K = KINDS.find(k => k.id === id), mk = lv + '/' + id;
+export function loadZombieModel(lv = 'low', id = 'rune', real = null) {   // real：指定材質（遠的那一版：低面數、但用高畫質的材質）
+  const K = KINDS.find(k => k.id === id), mk = lv + '/' + id + (real === null ? '' : '/' + real);
   if (!_models.has(mk)) _models.set(mk, (async () => {
     const [{ GLTFLoader }, L] = await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'), import('./lod.js' + new URL(import.meta.url).search)]);
     const buf = await L.getGlb(K.key, lv), g = await new GLTFLoader().parseAsync(buf, new URL('../assets/models/', import.meta.url).href);
-    return Object.assign(buildZombieModel(g, lv), { K });
+    return Object.assign(buildZombieModel(g, lv), { K }, real === null ? {} : { real });
   })().catch(e => { _models.delete(mk); throw e; }));
   return _models.get(mk);
 }
@@ -318,10 +320,12 @@ export function createZombieWorld(scene, opt = {}) {
   //     count 剛好＝這種活著的數量，沒有空格白跑頂點；矩陣只上傳用到的那一段（addUpdateRange）。顏色只在 slot 換人時重寫。
   const MS_ = !opt.model ? null : opt.model.kinds || [opt.model], MD = !!MS_, N = Math.ceil(cap * 2);
   const mkIM = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; };
-  const KM = (MS_ || [null]).map((md, k) => { const g = md ? md.geo.clone() : zombieGeo(), m = md ? vatMat(md) : zombieMat(), F = new Float32Array(N), fa = new THREE.InstancedBufferAttribute(F, 1);
+  const mkKind = md => { const g = md ? md.geo.clone() : zombieGeo(), m = md ? vatMat(md) : zombieMat(), F = new Float32Array(N), fa = new THREE.InstancedBufferAttribute(F, 1);
     fa.setUsage(THREE.DynamicDrawUsage); g.setAttribute(md ? 'zf' : 'zsw', fa); const im = mkIM(g, m); im.name = 'zbHorde'; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3);
     const K = (md && md.K) || { id: md ? 'rune' : 'box', w: 1, walk: 1, atk: 1, fly: 1 }; im.userData.kind = K.id;
-    return { md, K, g, m, im, F, fa, M: im.instanceMatrix.array, C: im.instanceColor.array, OWN: new Int32Array(N).fill(-1), n: 0, dirty: false, cl: md ? [md.clips.walk, md.clips.attack, md.clips.flail] : null }; });
+    return { md, K, g, m, im, F, fa, M: im.instanceMatrix.array, C: im.instanceColor.array, OWN: new Int32Array(N).fill(-1), n: 0, dirty: false, cl: md ? [md.clips.walk, md.clips.attack, md.clips.flail] : null }; };
+  //   FM：同一種的低面數版，離玩家超過 LOD_D 公尺的用它畫（只影響畫面；KD、命中、數量都不變）
+  const KM = (MS_ || [null]).map(mkKind), FM = KM.map(m => { const f = m.md && m.md.far && mkKind(m.md.far); if (f) f.im.name = 'zbHordeFar'; return f || null; }), IMS = KM.concat(FM.filter(Boolean)), LOD_D2 = (qlv >= 3 ? 14 : 10) ** 2;
   const wSum = KM.reduce((a, m) => a + m.K.w, 0), pickKind = () => { let r = Math.random() * wSum; for (let k = 0; k < KM.length - 1; k++) if ((r -= KM[k].K.w) < 0) return k; return KM.length - 1; };
   const KD = new Uint8Array(N), AP = new Float32Array(N), AK = new Uint8Array(N), ASP = new Float32Array(N).fill(1), WK = new Float32Array(N), TI = new Uint8Array(N), GEN = new Uint32Array(N);   // 種類（KM 的第幾個）、動畫相位（0～1）、目前動作 0 走 1 攻擊 2 亂揮、動畫快慢倍率、走路每公尺幾個循環、色調、第幾次出生
   const shMat = new THREE.MeshBasicMaterial({ color: 0x1a1218, transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -448,13 +452,13 @@ export function createZombieWorld(scene, opt = {}) {
   // 直接寫進實例矩陣陣列（不經過 Euler／四元數／Matrix4 物件；上千隻時這段是每格最花時間的）：旋轉 YXZ（跟 THREE.Euler 'YXZ' 同一個公式）×縮放＋位移
   const MS = imS.instanceMatrix.array, upM = (im, n) => { const a = im.instanceMatrix; im.count = n; a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * 16); a.needsUpdate = true; } };
   function draw() {
-    let hi = 0, nw = 0, nf0 = 0, nf1 = 0, ns = 0; for (const m of KM) m.n = 0;
+    let hi = 0, nw = 0, nf0 = 0, nf1 = 0, ns = 0; for (const m of IMS) m.n = 0;
     for (let i = 0; i < S.hi; i++) {
       const s0 = st[i]; if (!s0) continue; hi = i + 1; const walk = s0 === 1;
       if (walk) { nw++; const fd = TAIL_Z - 0.25 - Z[i] - FAR_D0; if (fd >= 0 && fd < 5) nf0++; else if (fd >= 5 && fd < 10) nf1++; if (X[i] > X_MAX) X[i] = X_MAX; else if (X[i] < -X_MAX) X[i] = -X_MAX; Y[i] = ground(X[i]); }   // 推擠可能把牠推進牆、推上／推下人行道：夾回牆前、腳底重新貼地
       const sc = SC[i], ph = PH[i], sp = Math.sin(ph), sh = walk ? Math.sin(ph * 0.5) : 0;
       const ax = walk ? (MD ? 0 : 0.1) : RX[i], ay = walk ? YAW[i] + (MD ? 0 : sh * 0.12) : YAW[i], az = walk ? (MD ? 0 : sh * 0.09) : RZ[i];   // 新模型：前傾、搖晃都在動畫裡
-      const a = Math.cos(ax), b = Math.sin(ax), c = Math.cos(ay), d = Math.sin(ay), e = Math.cos(az), f = Math.sin(az), ce = c * e, cf = c * f, de = d * e, df = d * f, KI = KM[KD[i]], sl = KI.n++, o = sl * 16, MZ = KI.M, own = GEN[i] * N + i;
+      const a = Math.cos(ax), b = Math.sin(ax), c = Math.cos(ay), d = Math.sin(ay), e = Math.cos(az), f = Math.sin(az), ce = c * e, cf = c * f, de = d * e, df = d * f, KI = (X[i] * X[i] + Z[i] * Z[i] > LOD_D2 && FM[KD[i]]) || KM[KD[i]], sl = KI.n++, o = sl * 16, MZ = KI.M, own = GEN[i] * N + i;
       if (KI.OWN[sl] !== own) { KI.OWN[sl] = own; const t = tints[TI[i]]; KI.C[sl * 3] = t.r; KI.C[sl * 3 + 1] = t.g; KI.C[sl * 3 + 2] = t.b; KI.dirty = true; }   // 這一格換人了才重寫顏色
       MZ[o] = (ce + df * b) * sc; MZ[o + 1] = a * f * sc; MZ[o + 2] = (cf * b - de) * sc; MZ[o + 3] = 0;
       MZ[o + 4] = (de * b - cf) * sc; MZ[o + 5] = a * e * sc; MZ[o + 6] = (df + ce * b) * sc; MZ[o + 7] = 0;
@@ -470,7 +474,7 @@ const q = ns++ * 16;
       MS[q + 10] = hs * sc * (s0 === 3 ? 2.4 : 1); MS[q + 12] = X[i]; MS[q + 13] = gy + 0.02; MS[q + 14] = Z[i]; MS[q + 15] = 1;
     }
     S.hi = hi; S.walk = nw; S.far = Math.min(nf0, nf1);
-    for (const m of KM) { upM(m.im, m.n); if (m.n) { m.fa.clearUpdateRanges(); m.fa.addUpdateRange(0, m.n); m.fa.needsUpdate = true; } if (m.dirty) { m.dirty = false; m.im.instanceColor.needsUpdate = true; } }
+    for (const m of IMS) { upM(m.im, m.n); if (m.n) { m.fa.clearUpdateRanges(); m.fa.addUpdateRange(0, m.n); m.fa.needsUpdate = true; } if (m.dirty) { m.dirty = false; m.im.instanceColor.needsUpdate = true; } }
     upM(imS, ns);
   }
   // 命中：fn(x, y, z) → 0（沒打到）～1（正中）；y 是身體中心（離地 1 公尺）。回傳炸飛幾隻
@@ -493,7 +497,7 @@ const q = ns++ * 16;
     return { kinds, alive: S.alive, walk: w, fly: f, down: d, cap, target: S.target, fpsEma: +S.fpsEma.toFixed(1), t: +S.t.toFixed(2), dist: +S.dist.toFixed(1), launched: S.launched, grabs: S.grabs, objs, segZ: segs.map(m => +m.position.z.toFixed(1)),
       near: w ? +(grabZOf() - zmax).toFixed(2) : null, far: w ? +(grabZOf() - zmin).toFixed(2) : null, xmin: +xmin.toFixed(2), xmax: +xmax.toFixed(2) }; }
   const grabZOf = () => TAIL_Z - 0.25;
-  function dispose() { scene.remove(root); for (const g of segGeo) g.dispose(); tg.body.dispose(); tg.wheels.dispose(); for (const m of KM) { m.g.dispose(); m.im.dispose(); m.m.dispose(); } imS.dispose(); mat.dispose(); shMat.dispose(); }
+  function dispose() { scene.remove(root); for (const g of segGeo) g.dispose(); tg.body.dispose(); tg.wheels.dispose(); for (const m of IMS) { m.g.dispose(); m.im.dispose(); m.m.dispose(); } imS.dispose(); mat.dispose(); shMat.dispose(); }
   const fog = new THREE.Fog(FOG, FOG_NEAR, FOG_FAR), background = new THREE.Color(FOG);
   // 測試、截圖用：直接放一群在指定位置
   function crowd(n, cx, cz, spread = 2.5) { let k = 0; for (; k < n; k++) if (spawn(Math.max(-4, Math.min(4, cx + (R() * 2 - 1) * spread)), cz + (R() * 2 - 1) * spread, 2.5 + R()) < 0) break; draw(); return k; }
