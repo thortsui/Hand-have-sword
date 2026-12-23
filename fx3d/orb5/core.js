@@ -30,7 +30,7 @@ const HEAD = `precision highp float; uniform float uT,uF,uH,uSeed; uniform vec3 
 const COL = el => `const vec3 MAIN=${glsl3(EL[el].main)}, SUB=${glsl3(EL[el].sub)}, HI=${glsl3(EL[el].hi)}, DK=${glsl3(EL[el].dk)};\n`;
 const RIB_V = curve => `${HEAD} attribute float aId; varying vec2 vU; varying float vA,vR;\n${curve}
 void main(){ float s=position.x,w=0.,a=0.,w2=0.,a2=0.; vec3 p=curve(s,w,a), q=curve(s+.012,w2,a2); vec4 A=modelViewMatrix*vec4(p,1.),B=modelViewMatrix*vec4(q,1.); float sc=length(modelViewMatrix[0].xyz);
-  vec2 t=B.xy*A.z/min(B.z,-.001)-A.xy; t=length(t)<1e-6?vec2(1.,0.):normalize(t); A.xy+=vec2(-t.y,t.x)*position.y*w*sc; vU=vec2(s,position.y); vA=a; vR=h1(aId+5.); gl_Position=a<=.003?vec4(2.,2.,2.,1.):projectionMatrix*A; }`;
+  vec2 t=projectionMatrix[2][3]==0.?B.xy-A.xy:B.xy*A.z/min(B.z,-.001)-A.xy; t=length(t)<1e-6?vec2(1.,0.):normalize(t); A.xy+=vec2(-t.y,t.x)*position.y*w*sc; vU=vec2(s,position.y); vA=a; vR=h1(aId+5.); gl_Position=a<=.003?vec4(2.,2.,2.,1.):projectionMatrix*A; }`;
 const LINE_F = (el, br = 1, dark = .55, white = .85) => `${HEAD}${COL(el)} varying vec2 vU; varying float vA,vR;
 void main(){ float d=abs(vU.y),f=fwidth(d)+.001, core=1.-smoothstep(.16-f,.16+f,d), body=1.-smoothstep(.45-f,.45+f,d), rim=1.-smoothstep(.7,1.,d); vec3 e=MAIN*body*1.15+HI*core*${white.toFixed(2)}+DK*rim*(1.-body)*.9; gl_FragColor=vec4(e*vA*${br.toFixed(2)},clamp(max(body*.9,rim*${dark.toFixed(2)})*vA,0.,1.)); }`;
 
@@ -58,7 +58,7 @@ void main(){ float r=h1(aId+3.), r2=h1(aId+11.), big=step(aId,.5), sml=step(${(n
   else if(sml<.5){ mat3 B=basis(fw); float an=aId*2.39996+uSeed; float el=mix(.15,.95,r); vec3 s=vec3(cos(an),0.,sin(an)); d=normalize(B*(s*cos(el)+vec3(0.,sin(el)*1.0,0.))); d=normalize(mix(d,normalize(d-fw*1.5),uF)); L=mix(.28,.50,r2); W=mix(.055,.10,r2); o=-fw*(.06+.05*r); }
   else { mat3 B=basis(normalize(uUp+vec3(.35,0.,.2))); float an=aId*2.39996+uT*(.7+.5*r)*(1.-.5*uF), R=.55+.22*r2; vec3 h=B*vec3(cos(an)*R,(r-.5)*.22,sin(an)*R); float ph=fract(uT*(1.1+r)+r2); vec3 f=sdir(aId+4.)*(.10+.22*ph)-fw*(.15+1.6*ph); o=mix(h,f,uF); d=normalize(sdir(aId+20.)+sin(uT*1.7+aId)*.3); L=mix(.05,.12,r*r)*(1.-uF*ph); W=L*.38; }
   float sp=(1.-sml)*uT*.45; mat3 B=basis(d); vec3 q=position*vec3(W,L,W), nn=normalize(normal/vec3(W,L,W)); vec3 p=rot(B*q+o,fw,sp), N=rot(B*nn,fw,sp);
-  vN=normalize(normalMatrix*N); vL=position; vR=r; vS=sml; vec4 mv=modelViewMatrix*vec4(p,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`;
+  vN=normalize(normalMatrix*N); vL=position; vR=r; vS=sml; vec4 mv=modelViewMatrix*vec4(p,1.); vV=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=projectionMatrix*mv; }`;
 const ICE_F = `${HEAD}${COL(1)} varying vec3 vN,vV,vL; varying float vR,vS;
 void main(){ vec3 n=normalize(vN), v=normalize(vV); float nv=abs(dot(n,v)), fr=pow(1.-nv,2.2), key=pow(max(0.,dot(reflect(-normalize(vec3(-.4,.8,.5)),n),v)),18.), lam=.5+.5*dot(n,normalize(vec3(-.4,.8,.45)));
   float y=clamp(vL.y*.75+.3,0.,1.); vec3 c=mix(vec3(.05,.22,.46),MAIN,smoothstep(.0,.55,y)*.55+.45*lam); c=mix(c,HI,smoothstep(.55,1.05,y)*.75); float vein=1.-smoothstep(.0,.10,abs(vn(vec3(vL.x*3.+vR*9.,vL.y*2.2,vL.z*3.))-.5)); c+=SUB*vein*.22*(1.-fr);
@@ -91,7 +91,7 @@ void main(){ float r=h1(aId+3.), r2=h1(aId+11.), sm=step(${n}.5,aId+1.); vec3 fw
   if(sm<.5){ vec3 d=fib(aId,${n}.); o=d*(.29+.035*br+.02*sin(uT*2.7+aId*2.))*(aId<.5?.0:1.); S=aId<.5?.40:mix(.17,.30,r); an=r*6.; if(aId>.5){ S*=1.-.35*uF; o=mix(o,o*.85-fw*.16,uF); } }
   else { float id=aId-${n}., q=id*2.39996+uT*(1.2+.8*r), R=.52+.26*r2; vec3 h=basis(ax)*vec3(cos(q)*R,(r-.5)*.5,sin(q)*R); float ph=fract(uT*(1.0+.8*r)+r2); vec3 f=sdir(aId+4.)*(.16+.26*ph)-fw*(.05+1.5*ph); o=mix(h,f,uF); S=mix(.022,.070,r2*r2)*(1.-uF*ph*.8); an=uT*(2.+4.*r); }
   vec3 sq=vec3(1.,.82+.3*r,1.1); vec3 p=rot(position*sq*S,k,an)+o, N=rot(normalize(normal/sq),k,an); if(sm<.5){ float w=uT*mix(.35,3.2,uF); vec3 wa=normalize(mix(ax,cross(fw,vec3(.3,.8,.2)),uF)); p=rot(p,wa,w); N=rot(N,wa,w); vG=(1.-smoothstep(.10,.34,length(p)))*.6; } else vG=0.;
-  vN=normalize(normalMatrix*N); vP=position*1.6+aId*3.; vR=r; vec4 mv=modelViewMatrix*vec4(p,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`;
+  vN=normalize(normalMatrix*N); vP=position*1.6+aId*3.; vR=r; vec4 mv=modelViewMatrix*vec4(p,1.); vV=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=projectionMatrix*mv; }`;
 const ROCK_F = `${HEAD}${COL(4)} varying vec3 vN,vP,vV; varying float vR,vG;
 void main(){ vec3 n=normalize(vN), v=normalize(vV); float key=max(0.,dot(n,normalize(vec3(-.45,.75,.5)))), sky=.5+.5*n.y, fr=pow(1.-abs(dot(n,v)),3.); float g=vn(vP*4.)*.5+vn(vP*11.)*.3+vn(vP*27.)*.2; float st=smoothstep(.45,.6,vn(vec3(vP.x*1.2,vP.y*5.,vP.z*1.2)));
   vec3 b=mix(SUB*vec3(.98,1.08,1.2),MAIN*vec3(1.,.96,.88),smoothstep(.05,.6,vR+.35*(st-.5)))*(.62+g*.75); vec3 c=b*(vec3(1.22,1.10,.92)*key*1.35+vec3(.36,.37,.40)*sky+.08); float w=abs(vn(vP*1.7)-.5)+.3*abs(vn(vP*5.)-.5); c*=mix(.30,1.,smoothstep(.015,.055,w)); c+=vec3(.86,.68,.40)*(fr*.20+vG*(.55+.25*sin(uT*1.9))); gl_FragColor=vec4(c,1.); }`;
@@ -99,16 +99,17 @@ const GRIT = `vec3 curve(float s,out float w,out float a){ float r=h1(aId+3.),r2
 const GRIT_F = `${HEAD} varying vec2 vU; varying float vA,vR; void main(){ float d=abs(vU.y),f=fwidth(d)+.001, b=1.-smoothstep(.8-f,.8+f,d); vec3 c=mix(vec3(.42,.32,.19),vec3(.78,.65,.43),vR); gl_FragColor=vec4(c,1.)*b*vA*.85; }`;
 
 const MATS = {};   // 著色器程式依字串快取，每顆球各自一份 uniform
-function mk(g, vs, fs, U, o = {}) { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: !!o.solid, depthTest: true, side: o.side ?? THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = o.ro || 0; return m; }
+function mk(g, vs, fs, U, o = {}) { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: !!o.solid, depthTest: true, side: o.side ?? THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = o.ro || 0; m.userData.k5 = 1; return m; }   // k5：形狀在顯示卡裡算，幾何的外框不能拿來當大小（index.html cfBox 看這個）
 export function createOrb(el, opts = {}) {
   const M = !!opts.mobile, obj = new THREE.Group(), v = new V3(), qi = new THREE.Quaternion(), wq = new THREE.Quaternion(); obj.scale.setScalar(opts.scale ?? 1);
   const U = { uT: { value: 0 }, uF: { value: opts.bolt ? 1 : 0 }, uH: { value: .5 }, uSeed: { value: ((opts.seed ?? 1) * .6180339) % 1 * 9 }, uD: { value: new V3(0, 1, 0) }, uUp: { value: new V3(0, 1, 0) }, uCam: { value: new V3() } };
   const rib = (k, n, seg, curve, fs, ro) => obj.add(mk(instG('rib' + seg, strip(seg), n), RIB_V(curve), fs, U, { ro }));
-  if (el === 0) { const f = mk(ball(), FIRE_V, FIRE_F(M ? 16 : 22), U, { side: THREE.BackSide, ro: 2 }); f.onBeforeRender = (r, s, cam) => { U.uCam.value.setFromMatrixPosition(cam.matrixWorld); f.worldToLocal(U.uCam.value); f.material.uniformsNeedUpdate = true; }; obj.add(f); rib('e', M ? 12 : 30, 6, EMBER, LINE_F(0, 1.1, .3), 3); }
+  if (el === 0) { const f = mk(ball(), FIRE_V, FIRE_F(M ? 16 : 22), U, { side: THREE.BackSide, ro: 2 }); f.onBeforeRender = (r, s, cam) => { if (cam.isOrthographicCamera) { const e = cam.matrixWorld.elements; U.uCam.value.setFromMatrixPosition(f.matrixWorld).addScaledVector(v.set(e[8], e[9], e[10]).normalize(), 30 * f.matrixWorld.getMaxScaleOnAxis()); } else U.uCam.value.setFromMatrixPosition(cam.matrixWorld);   /* 鏡頭模式是正交鏡頭（視線全部平行）：當成從正前方很遠的地方看 */ f.worldToLocal(U.uCam.value); f.material.uniformsNeedUpdate = true; }; obj.add(f); rib('e', M ? 12 : 30, 6, EMBER, LINE_F(0, 1.1, .3), 3); }
   else if (el === 1) { const n = M ? 16 : 30; obj.add(mk(instG('cry', crystal(), n), ICE_V(n), ICE_F, U, { ro: 2 })); rib('c', M ? 6 : 12, 24, CHILL, CHILL_F, 1); }
   else if (el === 2) { const a = M ? 9 : 14; obj.add(mk(quad(), CORE_V, CORE_F(2), U, { ro: 4 })); rib('b', a + (M ? 14 : 28), 18, BOLT(a), LINE_F(2, 1.15, .75), 3); }
   else if (el === 3) rib('g', M ? 30 : 72, 28, GUST(4), GUST_F, 2);
   else { const n = M ? 8 : 11; obj.add(mk(instG('sto', stone(M ? 1 : 2), n + (M ? 12 : 26)), ROCK_V(n), ROCK_F, U, { solid: true, ro: 2 })); rib('s', M ? 8 : 18, 14, GRIT, GRIT_F, 3); }
+  for (const m of obj.children) m.userData.cfR = .85;   // 真正看得到的半徑（鏡頭模式判斷有沒有超出畫面用）
   let fly = opts.bolt ? 1 : 0, age = 0; const up = new V3(0, 1, 0), D = new V3();
   return { obj, update(t, dt = 1 / 60, st = {}) {
     age += dt; fly += ((st.flying ? 1 : 0) - fly) * Math.min(1, dt * 9); obj.getWorldQuaternion(wq); qi.copy(wq).invert(); U.uUp.value.copy(up).applyQuaternion(qi);

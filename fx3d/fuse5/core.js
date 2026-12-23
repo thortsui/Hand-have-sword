@@ -85,7 +85,7 @@ const FLAME_C = `${FN} vec3 curve(float s,out float w,out float a){ float L=leng
 const GUST_C = `${FN} vec3 curve(float s,out float w,out float a){ float L=length(iB); mat3 bs=basis(normalize(iB+1e-5)); float q=s*5.5-uT*11.+iS; w=max(iW.x*.8,L*.07)*pow(max(0.,sin(3.1416*s)),.7); a=iW.y; return iA+iB*s*1.2+bs*vec3(cos(q),0.,sin(q))*L*.14*sin(3.1416*min(1.,s+.12)); }`;
 const RING_C = `${FN} vec3 curve(float s,out float w,out float a){ float q=s*6.2832*1.02; w=iW.x*.9; a=iW.y; return iA+vec3(cos(q)*iB.x,0.,sin(q)*iB.x); }`;
 const INST_V = `${K.HEAD}${FN} attribute float iS; varying vec3 vN,vV,vL,vP; varying float vR,vS,vG;
-void main(){ mat3 m=mat3(instanceMatrix); vec3 s2=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])); vN=normalize(normalMatrix*(m*(normal/max(s2,vec3(1e-6))))); vL=position; vP=position*1.6+iS*3.; vR=h1(iS+3.); vS=0.; vG=0.; vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`;
+void main(){ mat3 m=mat3(instanceMatrix); vec3 s2=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])); vN=normalize(normalMatrix*(m*(normal/max(s2,vec3(1e-6))))); vL=position; vP=position*1.6+iS*3.; vR=h1(iS+3.); vS=0.; vG=0.; vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.); vV=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=projectionMatrix*mv; }`;
 export function createDual2(o = {}) {
   const M = !!o.mobile, plan = dual2Plan(o), els = plan.els, N = els.length, obj = new THREE.Group(), inner = new THREE.Group(); obj.add(inner); obj.scale.setScalar(o.scale ?? 1);
   const U = { uT: { value: 0 }, uF: { value: 0 }, uH: { value: 1 }, uSeed: { value: ((o.seed ?? 1) * .618) % 9 }, uD: { value: new V3(0, 1, 0) }, uUp: { value: new V3(0, 1, 0) } };
@@ -112,4 +112,4 @@ export function createDual2(o = {}) {
     dispose() { if (dead) return; dead = true; obj.removeFromParent(); rune.material.dispose(); for (const L of all) { L.g.dispose(); L.m.material.dispose(); } for (const e in SO) { SO[e].m.material.dispose(); SO[e].m.geometry.dispose(); SO[e].m.dispose(); } } };
 }
 // 給龍捲、雷雲、雙掌砲（fx3d/storm5）共用
-export const KIT3 = { PLACE, CURVE, burstS, burstR, burstF, burstB };
+export const KIT3 = { INST_V, PLACE, CURVE, burstS, burstR, burstF, burstB };

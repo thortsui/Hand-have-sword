@@ -19,7 +19,7 @@ void main(){ float s=vU.x,y=vU.y; float n=vn(vec3(s*3.4-uT*4.2,y*1.7+vR*17.,vR*3
 // 實體塊（冰晶、岩石）共用頂點：place() 給位置、長軸方向、尺寸、自轉
 const SOLID_V = place => `${K.HEAD}${FN} attribute float aId; varying vec3 vN,vV,vL,vP; varying float vR,vS,vG;\n${place}
 void main(){ vec3 o,d=vec3(0.,1.,0.),S; float an=0.; vS=0.; vG=0.; place(o,d,S,an,vS,vG); mat3 B=basis(normalize(d)); float c=cos(an),s=sin(an); mat3 T=mat3(c,0.,-s,0.,1.,0.,s,0.,c); vec3 q=T*position,n=T*normalize(normal);
-  vN=normalize(normalMatrix*(B*normalize(n/max(S,vec3(1e-4))))); vL=position; vP=position*1.6+aId*3.; vR=h1(aId+3.); vec4 mv=modelViewMatrix*vec4(B*(q*S)+o,1.); vV=-mv.xyz; gl_Position=S.y<.002?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
+  vN=normalize(normalMatrix*(B*normalize(n/max(S,vec3(1e-4))))); vL=position; vP=position*1.6+aId*3.; vR=h1(aId+3.); vec4 mv=modelViewMatrix*vec4(B*(q*S)+o,1.); vV=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=S.y<.002?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
 // 光斑：中心亮、放射狀細紋（雷、收尾爆閃）
 const GLOW_V = (r, k) => `${K.HEAD}${FN} varying vec2 vU; varying float vA; void main(){ vU=position.xy; float R=${r}; vA=${k}; vec4 mv=modelViewMatrix*vec4(0.,OFFY,0.,1.); mv.xy+=vU*length(modelViewMatrix[0].xyz)*R; gl_Position=vA<.01?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
 const GLOW_F = el => `${K.HEAD}${K.COL(el)} varying vec2 vU; varying float vA; void main(){ float d=length(vU),a=atan(vU.y,vU.x); float ray=.4+.8*vn(vec3(cos(a)*4.,sin(a)*4.,floor(uT*18.)*1.7)); float g=pow(max(0.,1.-d),2.6)*ray,c=1.-smoothstep(.10,.17,d); vec3 e=(MAIN*g*.9+HI*c)*vA; gl_FragColor=vec4(e,clamp(c+g*.3,0.,1.)*vA); }`;
@@ -80,7 +80,7 @@ function run(dur, parts, opts, off = 0) {
   const k = dur / (opts.dur && opts.dur !== dur ? opts.dur : dur);   // 遊戲指定長度時整段加快或放慢
   return { obj, update(t) { U.uT.value = t * k; U.uH.value = Math.min(1, Math.max(0, (dur - t * k) / .5)); return t * k < dur; }   /* uH：最後 0.5 秒淡出（長度不固定的招式用） */, dispose() { obj.traverse(o => { if (o.material) o.material.dispose(); }); } };
 }
-const box = (g, r, y0, y1) => { const b = g.clone ? Object.assign(new THREE.InstancedBufferGeometry(), {}) : g; b.index = g.index; for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.instanceCount = g.instanceCount; b.boundingBox = new THREE.Box3(new V3(-r, y0, -r), new V3(r, y1, r)); return b; };   // 遊戲用包圍盒把漩渦底部貼地
+const box = (g, r, y0, y1) => { const b = g.clone ? Object.assign(new THREE.InstancedBufferGeometry(), {}) : g; b.index = g.index; for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.instanceCount = g.instanceCount; b.userData.real = 1; b.boundingBox = new THREE.Box3(new V3(-r, y0, -r), new V3(r, y1, r)); return b; };   // 遊戲用包圍盒把漩渦底部貼地
 const G = {}, bx = (key, g, a) => G[key] || (G[key] = box(g, ...a));
 const BX = { n: [2.2, 0, 1], p: [.8, 0, 3], v: [1.5, -1.5, 1.5] };
 const R_ = (b, n, seg, curve, fs, ro) => U => K.mk(bx(b + 'r' + seg + '*' + n, K.instG('rib' + seg, K.strip(seg), n), BX[b]), K.RIB_V(curve), fs, U, { ro });

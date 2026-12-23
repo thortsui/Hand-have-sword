@@ -50,18 +50,18 @@ void main(){ float r=h1(aId+3.), r2=h1(aId+11.), big=step(aId,${(n * .4).toFixed
   vec3 q=P0*vec3(W,L*g,W); q.xz*=mix(.4,1.,min(1.,uT/.09)); vec3 ax=normalize(cross(d,sdir(aId+9.)));
   vec3 c0=vec3(0.,L*.45,0.); q=(q-c0)*k; vec3 w=rot(B*q,ax,u*(4.+5.*r2)); vec3 p=w+B*c0*g+d*(.03+u*(1.1+r))-uUp*2.6*u*u;
   vN=normalize(normalMatrix*rot(B*normalize(normal/vec3(W,L,W)),ax,u*(4.+5.*r2))); vP=position*vec3(.6,1.6,.6)+aId; vR=r2; vA=k; vL=position.y; vH=exp(-uT*3.2);
-  vec4 mv=modelViewMatrix*vec4(p*uK,1.); vV=-mv.xyz; gl_Position=k<.02?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
+  vec4 mv=modelViewMatrix*vec4(p*uK,1.); vV=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=k<.02?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
 const SHARD_V = `${HEAD} attribute float aId; varying vec3 vN,vP,vV; varying float vR,vA,vH,vL;
 void main(){ float r=h1(aId+3.), r2=h1(aId+21.); vec3 d=normalize(sdir(aId)+uUp*.35), ax=sdir(aId+70.); float sp=1.6+3.4*r, dr=2.6;
   float D=sp/dr*(1.-exp(-dr*uT)); float s=(.022+.075*r2*r2)*(1.-smoothstep(.5,.78,uT-.1*r)); float a=uT*(7.+12.*r);
   vec3 q=rot(position*s,ax,a); vec3 p=d*(.1+D)-uUp*2.4*uT*uT+q; vN=normalize(normalMatrix*rot(normal,ax,a)); vP=position*.5+aId; vR=r; vA=1.; vL=.5; vH=exp(-uT*4.)*step(.45,r);
-  vec4 mv=modelViewMatrix*vec4(p*uK,1.); vV=-mv.xyz; gl_Position=s<.001?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
+  vec4 mv=modelViewMatrix*vec4(p*uK,1.); vV=projectionMatrix[2][3]==0.?vec3(0.,0.,1.):-mv.xyz; gl_Position=s<.001?vec4(2.,2.,2.,1.):projectionMatrix*mv; }`;
 
 // 帶子：curve(s,id) 決定路徑，寬度在畫面空間展開（永遠面向鏡頭，端點收尖）
 const RIB_V = curve => `${HEAD} attribute float aId; varying vec2 vU; varying float vA,vR;\n${curve}
 void main(){ float s=position.x,w=0.,a=0.; vec3 p=curve(s,aId,w,a); float w2=0.,a2=0.; vec3 p2=curve(s+.012,aId,w2,a2);
   vec4 A=modelViewMatrix*vec4(p*uK,1.),B=modelViewMatrix*vec4(p2*uK,1.); float sc=length(modelViewMatrix[0].xyz)*uK;
-  vec2 t=B.xy*A.z/min(B.z,-.001)-A.xy; t=length(t)<1e-6?vec2(1.,0.):normalize(t); A.xy+=vec2(-t.y,t.x)*position.y*w*sc; vU=vec2(s,position.y); vA=a; vR=h1(aId+5.); gl_Position=a<=.003?vec4(2.,2.,2.,1.):projectionMatrix*A; }`;
+  vec2 t=projectionMatrix[2][3]==0.?B.xy-A.xy:B.xy*A.z/min(B.z,-.001)-A.xy; t=length(t)<1e-6?vec2(1.,0.):normalize(t); A.xy+=vec2(-t.y,t.x)*position.y*w*sc; vU=vec2(s,position.y); vA=a; vR=h1(aId+5.); gl_Position=a<=.003?vec4(2.,2.,2.,1.):projectionMatrix*A; }`;
 // 線：小白芯 → 主色 → 暗邊
 const LINE_F = (el, bright = 1, dark = .55) => `${HEAD}${COL(el)} varying vec2 vU; varying float vA,vR;
 void main(){ float d=abs(vU.y),f=fwidth(d)+.001; float core=1.-smoothstep(.15-f,.15+f,d), body=1.-smoothstep(.42-f,.42+f,d), rim=1.-smoothstep(.7,1.,d);

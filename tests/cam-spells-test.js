@@ -1,0 +1,17 @@
+// 鏡頭模式：每一招都真的從手上放一次，看有沒有畫出來、在不在畫面裡、在哪裡、多大（使用者 2026-12-23：「自己測試一次每個魔法，確定都能夠正常發動以及在對的位置上」）
+// 掌心法印不算「有畫出來」（2026-12-23：五系柱子畫在鏡頭畫面外，第一版把法印算進去所以沒抓到）
+// 用法：node tests/cam-spells-test.js run <neo|classic> <第幾份> <共幾份> <輸出.json>；node tests/cam-spells-test.js cmp <neo 的 json,…> <classic 的 json,…>
+const fs = require('fs'), L = require('./cam-fx-lib.js'), [cmd, A, B, N, OUT] = process.argv.slice(2), F = [2, 6, 12, 20, 32, 48, 75, 110];
+if (cmd === 'cmp') { const rd = s => Object.assign({}, ...s.split(',').map(f => JSON.parse(fs.readFileSync(f)).res)), n = rd(A), c = rd(B), names = Object.keys(c), bad = { 沒發動: [], 沒畫出來: [], 不在畫面裡: [], 位置跟原本差很多: [], 蓋住整個畫面: [], 太小: [], 太大: [] };
+  const top = r => r.s.reduce((a, b) => ((b.n || 0) > (a.n || 0) ? b : a), { n: 0 });
+  for (const nm of names) { const x = n[nm], y = c[nm]; if (!x || x.r !== 'ok') { bad.沒發動.push(nm); continue; } const a = top(x), b = top(y); if (a.n < 25) { bad.沒畫出來.push(nm + (b.n < 25 ? '（原本也是）' : '')); continue; }
+    if (a.cx < 0.02 || a.cx > .98 || a.cy < .2 || a.cy > .8   /* 鏡頭畫面＝螢幕高的 0.193～0.807 */) bad.不在畫面裡.push(nm);
+    let d = 0, k = 0; x.s.forEach((p, i) => { const q = y.s[i]; if (p.n > 60 && q && q.n > 60) { d += Math.hypot((p.cx - q.cx) * .46, p.cy - q.cy) * Math.min(p.n, q.n); k += Math.min(p.n, q.n); } }); if (k && d / k > .12) bad.位置跟原本差很多.push(nm + ' ' + (d / k).toFixed(2));
+    if (a.n > .6 && a.f > .6 && b.f < .4) bad.蓋住整個畫面.push(nm + ` ${a.f}／原本 ${b.f}`); if (a.n < b.n * .12) bad.太小.push(nm + ` ${a.n}／${b.n}`); if (a.n > b.n * 5 && a.f > .25) bad.太大.push(nm + ` ${a.f}／${b.f}`); }
+  console.log('共', names.length, '招；發動', names.filter(q => n[q] && n[q].r === 'ok').length, '；有畫出來', names.filter(q => n[q] && top(n[q]).n >= 25).length); for (const k in bad) console.log(k, bad[k].length, bad[k].slice(0, 40).join('、')); process.exit(0); }
+(async () => { const g = await L.open({ ver: A, w: 220, h: 478 }), names = (await g.D(`[...new Set(SKILLS.map(s=>s.name))]`)).filter((_, i) => i % N == B), res = {}, h = L.hand({ s: .5, cx: .5, cy: .5 }), t0 = Date.now();
+  await g.D(`MON.on=false;window.__cast=(nm,r)=>{const f=()=>{__sim.mpFrame(r,.75,1/30,true);space.scale.setScalar(1/(k||1))};clearFire();for(const q of palmSeals)q.hold=null;for(const e of ents.slice())killEnt(e);ents.length=0;for(const x of rings){space.remove(x.m);x.m.material.dispose()}rings.length=0;waves.forEach(w=>{space.remove(w.m);if(w.fx)fx3dKill(w.fx)});waves.length=0;
+    for(let j=0;j<4;j++)f();const i=lastHands.findIndex(x=>vis(x));if(i<0)return {r:'no hand'};const base=__px();const sk=SKILLS.find(q=>q.name===nm),l0=fireLog.length;let r0='ok';try{castSkill(i,C[i],{...sk},lastHands)}catch(e){return {r:'ERR '+e.message.slice(0,120)}}
+    const s=[];let t=0;for(const F of ${JSON.stringify(F)}){while(t<F){f();t++}const hd=palmSeals.map(q=>[q.h.obj,q.h.obj.visible]);hd.forEach(q=>q[0].visible=false);const p=__px(),b=__blob(p,base);hd.forEach(q=>q[0].visible=q[1]);s.push(b.n?{n:b.n,f:+(b.n/(p.W*p.H)).toFixed(3),cx:+b.cx.toFixed(3),cy:+b.cy.toFixed(3)}:{n:0})}return {r:r0,s}};0`);
+  for (const nm of names) { res[nm] = await g.p.evaluate(([nm, r]) => { window.__a = [nm, r]; return __sim.dbg('__cast(__a[0],__a[1])'); }, [nm, L.res([h])]); }
+  fs.writeFileSync(OUT, JSON.stringify({ res, er: g.er })); console.log(A, B, names.length, '招', Math.round((Date.now() - t0) / 1000) + ' 秒', '錯誤', g.er.length, [...new Set(g.er)].slice(0, 3)); await g.close(); })().catch(e => { console.log('ERR', e.message.slice(0, 600)); process.exit(1); });
