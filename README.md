@@ -1644,6 +1644,8 @@
   - 修正：石化殭屍的腿以前沒有在走、撲抓和亂揮也沒播出來（只播了骨盆那一段動畫）。
   - 選單動圖（森林、AR、Boss、練習版、御劍、殭屍）用 V0.3.48／49 實際畫面重錄，加上玩家的雙手和大招；錄製 tests/record-mode-gifs.js。AR 背景是 Poly Haven 的 CC0 照片 lebombo。
   - 測試（DGX）：殭屍模式 21/0、殭屍群 21/0、爆炸範圍 24/0、尋敵 14/0、Boss 27/0、搶先體驗 20/0、滾輪選單 50/0。真的顯示卡和手機的 FPS 沒有量。連結確認：https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.49。
+- 2026-12-28 版本 V0.3.59：設定新增「左上角鏡頭小視窗」開關：關掉只藏角落的小視窗，手勢辨識照常；預設開。測試 tests/cam-window-test.js。
+- 2026-12-23 V0.3.58 連結確認：https://thortsui.github.io/Hand-have-sword/ 已是 V0.3.58，fx-test.html 能開，內容與本機提交相同（commit fb1811c）。
 - 2026-12-23 版本 V0.3.58：效能：修正技能光的影子把整片森林重畫很多次（docs/experiments/perf_modes/NOTES.md）；新增個人用特效測試頁 fx-test.html（不載入手部辨識，按鈕直接放招）。
 - 2026-12-23 版本 V0.3.58：特效：放招後看得到、固定在地圖上（森林雙手融合、融合砲、下雪、漩渦、流星雨等，docs/experiments/view_fit/NOTES.md）；劇情第一／第三人稱切換改成平滑後拉（docs/experiments/story_cam/NOTES.md）。
 - 2026-12-23 版本 V0.3.58 沒測：真的手機、Quest、連機。低畫質雙掌砲朝向、特效下載清單、Boss 極高畫質檔案大小這 3 項測試沒過（V0.3.58 之前就這樣，原因未查）。

@@ -398,3 +398,4 @@
 | 「你先找為什麼效能那麼重？」「都檢查每個模式」 | 2026-12-23 | 效能 | 查完；影子已修，劇情預熱、殭屍模型待決定 | docs/experiments/perf_modes/NOTES.md |
 | 「額外製作一個個人測試功能 是可以不使用模型的（純測特效 可以去按一鍵發動」 | 2026-12-23 | 測試工具 | V0.3.58 上線 | fx-test.html、tests/fx-test-page-test.js |
 | 「是否能改成2D光源 例如一塊白色的貼圖（純白）」「可以手動選擇是否要開光影 設定中」 | 2026-12-23 | 效能、設定 | V0.3.58 上線 | docs/experiments/light2d/NOTES.md、tests/light2d-test.js |
+| 「左上角鏡頭可以選擇是否開啟（設定裡面的）」 | 2026-12-28 | 設定 | V0.3.59 上線 | tests/cam-window-test.js |
