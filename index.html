@@ -78,6 +78,14 @@ body:has(#monOver:not([hidden])) #monHud{display:none}   /* V0.1.27：結算時�
 #coopLobby{z-index:5;max-height:100%;overflow-y:auto;background:rgba(16,13,10,.98);top:0;padding-top:calc(18px + env(safe-area-inset-top));box-sizing:border-box}
 #coopLobby input,#coopCode{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:3px;border:1px solid var(--line);background:#16110c;color:var(--ink);width:100%;box-sizing:border-box}
 #coopLobby:has(#coopRoom:not([hidden])) #coopIntro{display:none}
+#coopMode{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:440px;margin:10px auto}
+#coopMode button{height:auto;min-height:56px;padding:8px 10px;font-size:13px;line-height:1.4;font-weight:400}
+#coopMode button b{display:block;font-size:16px;color:var(--ink)}
+#coopMode button small{color:var(--ink2);font-size:12.5px}
+#coopMode button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:rgba(200,168,96,.14)}
+#coopCls[hidden]{display:none}
+#coopModeT{color:var(--gold);margin:4px 0}
+body.duel #monHud .meta{display:none}   /* 對戰：沒有波數、分數 */
 #coopCls{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:440px;margin:10px auto}
 #coopCls button{height:auto;min-height:76px;display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:2px;align-content:start;text-align:left;padding:10px;font-size:13px;line-height:1.4;font-weight:400}
 #coopCls button svg{grid-row:1/3;margin-top:2px}
@@ -119,6 +127,7 @@ body.vr canvas{touch-action:none}
 #arPick{z-index:5}#arPick .hint{max-width:440px;margin:0 auto 14px;line-height:1.7}
 body.vr.arpass #video:not(.pip){inset:0!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;z-index:0!important}
 /* 2026-12-28（使用者：「左上角鏡頭可以選擇是否開啟（設定裡面的）」）：只藏「小視窗」；鏡頭當全畫面背景時（鏡頭模式、AR 後鏡頭）不藏。用幾乎全透明，不用 display:none：影片要繼續播，手部辨識才拿得到畫面 */
+@media (max-width:640px){body.duel.vr #video{top:calc(234px + env(safe-area-inset-top))!important}body.duel.monster:not(.ar) #monBanner,body.duel.monster #monBanner{top:52%;font-size:30px}}   /* 對戰直式手機：對手血條一直在 → 鏡頭小視窗放到血條下面；倒數的字移到中間 */
 body.noCamWin.vr:not(.arpass) #video,body.noCamWin #video.pip{opacity:.01!important;box-shadow:none!important;pointer-events:none}
 body.vr #flipBtn{display:none}
 #gyroBtn{display:none}body.vr #gyroBtn{display:inline-block}
@@ -444,7 +453,7 @@ body.monster.ar #ver:not(.new){display:none}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" media="print" onload="this.media='all'"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <!-- 特效模組網址帶版本號（跟 APP_VER 一起改）：換版後一定抓到新檔，而且模組之間互相引用也是同一份 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.59","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.59","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.59","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.59","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.59","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.59","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.59","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.59","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.59","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.59","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.59","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.59","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.59","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.59","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.59","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.59","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.59","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.59","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.59","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.59","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.59","./fx3d/orb5/core.js":"./fx3d/orb5/core.js?v=V0.3.59","./fx3d/area5/core.js":"./fx3d/area5/core.js?v=V0.3.59","./fx3d/fuse5/core.js":"./fx3d/fuse5/core.js?v=V0.3.59","./fx3d/aura5/core.js":"./fx3d/aura5/core.js?v=V0.3.59","./fx3d/storm5/core.js":"./fx3d/storm5/core.js?v=V0.3.59","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.59","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.59","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.59","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.59","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.59","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.59","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.59","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.59","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.59","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.59","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.59","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.59","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.59","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.59","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.59","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.59","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.59","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.59","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.59","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.59","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.59","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.59","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.59","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.59","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.59"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./fx3d/fire.js":"./fx3d/fire.js?v=V0.3.60","./fx3d/ice.js":"./fx3d/ice.js?v=V0.3.60","./fx3d/thunder.js":"./fx3d/thunder.js?v=V0.3.60","./fx3d/wind.js":"./fx3d/wind.js?v=V0.3.60","./fx3d/earth.js":"./fx3d/earth.js?v=V0.3.60","./fx3d/fusion.js":"./fx3d/fusion.js?v=V0.3.60","./fx3d/storm.js":"./fx3d/storm.js?v=V0.3.60","./fx3d/stance.js":"./fx3d/stance.js?v=V0.3.60","./fx3d/seal.js":"./fx3d/seal.js?v=V0.3.60","./fx3d/fxq/core.js":"./fx3d/fxq/core.js?v=V0.3.60","./fx3d/fxq/fire.js":"./fx3d/fxq/fire.js?v=V0.3.60","./fx3d/fxq/ice.js":"./fx3d/fxq/ice.js?v=V0.3.60","./fx3d/fxq/thunder.js":"./fx3d/fxq/thunder.js?v=V0.3.60","./fx3d/fxq/wind.js":"./fx3d/fxq/wind.js?v=V0.3.60","./fx3d/fxq/earth.js":"./fx3d/fxq/earth.js?v=V0.3.60","./fx3d/fxq/fusion.js":"./fx3d/fxq/fusion.js?v=V0.3.60","./fx3d/fxq/storm.js":"./fx3d/fxq/storm.js?v=V0.3.60","./fx3d/fxq/stance.js":"./fx3d/fxq/stance.js?v=V0.3.60","./fx3d/fxq/seal.js":"./fx3d/fxq/seal.js?v=V0.3.60","./fx3d/fxq/dome.js":"./fx3d/fxq/dome.js?v=V0.3.60","./fx3d/fxpalette.js":"./fx3d/fxpalette.js?v=V0.3.60","./fx3d/orb5/core.js":"./fx3d/orb5/core.js?v=V0.3.60","./fx3d/area5/core.js":"./fx3d/area5/core.js?v=V0.3.60","./fx3d/fuse5/core.js":"./fx3d/fuse5/core.js?v=V0.3.60","./fx3d/aura5/core.js":"./fx3d/aura5/core.js?v=V0.3.60","./fx3d/storm5/core.js":"./fx3d/storm5/core.js?v=V0.3.60","./fx3d/dual2.js":"./fx3d/dual2.js?v=V0.3.60","./fx3d/dual2plan.js":"./fx3d/dual2plan.js?v=V0.3.60","./fx3d/fxq/dual2.js":"./fx3d/fxq/dual2.js?v=V0.3.60","./fx3d/dome.js":"./fx3d/dome.js?v=V0.3.60","./fx3d/classic/fire.js":"./fx3d/classic/fire.js?v=V0.3.60","./fx3d/classic/ice.js":"./fx3d/classic/ice.js?v=V0.3.60","./fx3d/classic/thunder.js":"./fx3d/classic/thunder.js?v=V0.3.60","./fx3d/classic/wind.js":"./fx3d/classic/wind.js?v=V0.3.60","./fx3d/classic/earth.js":"./fx3d/classic/earth.js?v=V0.3.60","./fx3d/classic/fusion.js":"./fx3d/classic/fusion.js?v=V0.3.60","./fx3d/classic/storm.js":"./fx3d/classic/storm.js?v=V0.3.60","./fx3d/fx1/fire.js":"./fx3d/fx1/fire.js?v=V0.3.60","./fx3d/fx1/ice.js":"./fx3d/fx1/ice.js?v=V0.3.60","./fx3d/fx1/thunder.js":"./fx3d/fx1/thunder.js?v=V0.3.60","./fx3d/fx1/wind.js":"./fx3d/fx1/wind.js?v=V0.3.60","./fx3d/fx1/earth.js":"./fx3d/fx1/earth.js?v=V0.3.60","./fx3d/fx1/fusion.js":"./fx3d/fx1/fusion.js?v=V0.3.60","./fx3d/fx1/storm.js":"./fx3d/fx1/storm.js?v=V0.3.60","./fx3d/fx2/fire.js":"./fx3d/fx2/fire.js?v=V0.3.60","./fx3d/fx2/ice.js":"./fx3d/fx2/ice.js?v=V0.3.60","./fx3d/fx2/thunder.js":"./fx3d/fx2/thunder.js?v=V0.3.60","./fx3d/fx2/wind.js":"./fx3d/fx2/wind.js?v=V0.3.60","./fx3d/fx2/earth.js":"./fx3d/fx2/earth.js?v=V0.3.60","./fx3d/fx2/fusion.js":"./fx3d/fx2/fusion.js?v=V0.3.60","./fx3d/fx2/storm.js":"./fx3d/fx2/storm.js?v=V0.3.60"}}</script>
 <!-- 載入加速：three.js 以前要等整頁（約 360 KB）下載完、讀到主程式才開始抓 → 先宣告，跟網頁本體同時下載（一定要放在上面的 importmap 之後；只放 three.js：連怪物模型的載入器也先抓的話，實測選單反而慢一點） -->
 <!-- 載入加速：改用同一版的壓縮檔 three.module.min.js（1.31 MB → 0.69 MB，傳輸 208 → 171 KB，解析也快）。主程式和 fx3d 模組裡寫的 three.module.js 完整網址由上面的 importmap 對應到這一份 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -462,7 +471,7 @@ body.monster.ar #ver:not(.new){display:none}
 <video id="video" playsinline muted hidden></video>
 <video id="video2" playsinline muted hidden></video>
 <canvas id="c"></canvas>
-<div id="ver" title="點一下重新整理，載入最新版本">V0.3.59 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div id="ver" title="點一下重新整理，載入最新版本">V0.3.60 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
 <div id="panel" class="sheet">
   <h1>手出法隨</h1>
   <p class="lead">以手結印、召劍施法，擋下來襲的魔物。</p>
@@ -477,7 +486,7 @@ body.monster.ar #ver:not(.new){display:none}
     <button id="yjBtn" class="mode"><b>御劍模式</b><small>召出飛劍，手一揮就斬向敵人</small></button>
     <button id="bossBtn" class="mode"><b>Boss 戰</b><small>魔紋石巨人：用對的屬性打破手臂上的法陣</small></button>
     <button id="zbBtn" class="mode" hidden data-early="1"><b>殭屍模式</b><small>站在皮卡後斗，用法術炸飛追來的殭屍群（原型）</small></button>
-    <button id="coopBtn" class="mode"><b>連機模式</b><small>1～8 人合作守住城牆</small></button>
+    <button id="coopBtn" class="mode"><b>連機模式</b><small>合作守城牆，或兩個人對戰</small></button>
   </div>
   <div id="mWheel" aria-label="其他模式（上下滑動選擇）">
     <div class="mwPrev"><img id="mwImg" alt="" width="480" height="360" hidden><p id="mwAlt"></p></div>
@@ -551,9 +560,10 @@ body.monster.ar #ver:not(.new){display:none}
 </div>
 <div id="coopLobby" class="sheet" hidden>
   <h1>連機模式</h1>
-  <p class="hint" id="coopIntro">1～8 人一起守住身後的城牆。先選職業，再開房或加入。</p>
+  <p class="hint" id="coopIntro">1～8 人一起守住身後的城牆。先選職業，再開房或加入。加入別人的房間時，模式由房主決定。</p>
   <div id="coopStep1">
     <div class="btns"><input id="coopName" maxlength="10" placeholder="你的名字" autocomplete="off"></div>
+    <div id="coopMode" role="group" aria-label="開房的模式"><button data-m="coop" class="on" aria-pressed="true"><b>合作守牆</b><small>1～8 人一起打怪</small></button><button data-m="duel" aria-pressed="false"><b>雙人對戰</b><small>兩個人用魔法互轟</small></button></div>
     <div id="coopCls">
       <button data-c="mage"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#C8A860" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21 16 7M14.5 4.5l5 5M17 3l1 2.5L20.5 6.5 18 7.5 17 10l-1-2.5L13.5 6.5 16 5.5z"/></svg><b>法師</b><small>遠程魔法最強，劍弱、身體脆</small></button>
       <button data-c="warrior"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#C8A860" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 19 6v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M12 7v10M9 10h6"/></svg><b>魔法戰士</b><small>持劍站前排擋怪，砍中魔法會附魔</small></button>
@@ -564,7 +574,7 @@ body.monster.ar #ver:not(.new){display:none}
       <div class="joinRow"><input id="coopCode" inputmode="numeric" maxlength="4" placeholder="房號（4 位數）" autocomplete="off"><button id="coopJoin">加入</button></div><button id="coopBack" class="sub">返回</button></div>
   </div>
   <div id="coopRoom" hidden>
-    <p id="coopInfo"></p><img id="coopQR" alt="加入房間的 QR code" hidden>
+    <p id="coopModeT"></p><p id="coopInfo"></p><img id="coopQR" alt="加入房間的 QR code" hidden>
     <ul id="coopList"></ul>
     <div class="btns"><button id="coopGo" class="primary">進入森林</button><button id="coopLeave" class="sub">離開房間</button></div>
   </div>
@@ -688,7 +698,7 @@ for (const f of FINGERS) for (const p of ['metacarpal', 'phalanx-proximal', 'pha
 const UP = new V3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $ = id => document.getElementById(id);
-const APP_VER = 'V0.3.59';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
+const APP_VER = 'V0.3.60';   // 版本號：每次上版都要加（手機靠它判斷有沒有新版、特效模組也靠它避免拿到舊檔）
 const DEBUG = new URLSearchParams(location.search).has('debug');   // 網址加 ?debug 會在手機畫面顯示判定數值
 
 // ---------- 場景 ----------
@@ -3439,7 +3449,7 @@ function easyCastPick(c, now) {
   if (!EASY_ORB) EASY_ORB = [0, 1, 2, 3, 4].map(el => SKILLS.find(s => s.kind === 'orb' && s.el === el && s.seq.length === 2 && !s.multi && !s.mix));
   let el = Math.floor(Math.random() * 5); if (el === EASY_LAST) el = (el + 1 + Math.floor(Math.random() * 4)) % 5;   // 不連續兩次同一種
   if (!EASY_ORB[el]) return null;
-  EASY_LAST = el; fireLog.push('easy:' + el); return EASY_ORB[el];
+  EASY_LAST = el; fireLog.push('easy:' + el); return duelOn() ? { ...EASY_ORB[el], easy: true } : EASY_ORB[el];
 }
 // 這隻手現在「忙」（不算簡易施法的握拳）：手上有球／注入中、不能施法（拔劍流程、翻書）、或握拳旁邊有另一隻手的劍指（準備劍指抹劍）、兩手都握拳靠在一起（居合起手）
 function easyBusy(i, c, hands) {
@@ -3815,8 +3825,8 @@ function castComboOld(i, sk, spot, hs) {
 const tagAlive = tg => shots.some(f => f.tag === tg && !f.dead) || lfx.some(f => f.tag === tg) || fx3dLive.some(e => e.tag === tg) || booms.some(b => b.tag === tg);
 function castSkill(i, c, sk, hands) {
   c.castAt = c.time;   // V0.3.0：剛施法完的手 1 秒內不翻書
-  if (sk.sub || sk._tg) return castSkill0(i, c, sk, hands);
-  const tg = { i }, prev = CAST_TAG; CAST_TAG = tg; c.sealTag = tg;
+  if (sk._tg || (sk.sub && !(duelOn() && !CAST_TAG))) return castSkill0(i, c, sk, hands);
+  const tg = duelTag({ i }, sk), prev = CAST_TAG; CAST_TAG = tg; c.sealTag = tg;
   try { return castSkill0(i, c, { ...sk, _tg: tg }, hands); } finally { CAST_TAG = prev; }
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）：雙／多屬性數字招＝每一發都是同一個融合外觀（B §8.3）
@@ -3966,7 +3976,7 @@ function tickFire(dt, hands, rdt = dt) {   // rdt：跟上一筆辨識結果真�
       // 握拳：原地引爆（要穩定握拳 0.5 秒，避免揮動、換手勢時誤觸）
       if (!SETTINGS.bookSpellFirst && bookIn(i)) { c.anc = null; c.fistHold = 0; continue; }   // V0.1.19：手在框裡＝翻書優先，球不丟、不引爆（設定「施法優先」開啟時不擋）
       if (duoSt(i) === 'arcs') continue;   // 電弧進行中：握拳＝整條電弧放電（在 tickDuo 處理），不會各自引爆、也不會丟出去
-      if (c.fistHold >= FIST_HOLD) { BOSS.rel = 1; try { boom(c.pos, 1, c.el); } finally { BOSS.rel = 0; } c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
+      if (c.fistHold >= FIST_HOLD) { BOSS.rel = 1; try { duelWith(c.sealTag, () => boom(c.pos, 1, c.el)); } finally { BOSS.rel = 0; } c.st = 'none'; c.lastPs = g.ps; c.fistHold = 0; continue; }
       if (c.age < FIRE_HOLD_MIN) { c.anc = null; continue; }   // 剛出現時手還在張開的動作中，先不判斷丟（圈從這之後才開始）
       const hs = g.scale || 1;
       if (duoSt(i) === 'merged') { c.anc = null; continue; }
@@ -4173,11 +4183,11 @@ function animFire(dt, t) {
     if (f.v3) {   // 森林：在立體空間裡往前飛，越遠看起來越小；會稍微轉向前方的怪物；打到怪物、落地、飛太遠就爆
       if (f.wP) { space.worldToLocal(f.pos.copy(f.wP)); f.vel.copy(space.worldToLocal(vrW.copy(f.wP).add(f.wV))).sub(f.pos); }   // V0.3.41：飛行中也在世界座標（上一格記下的世界位置、速度 → 這一格的 space 座標；轉頭時球不跟著畫面走）
       let lp = null; if (f.lk) { lp = lockPos(f.lk); if (!lp) { space.localToWorld(vrW.copy(f.pos)); const wd = space.localToWorld(f.pos.clone().add(f.dir)).sub(vrW).normalize(); f.lk = lockFind(vrW, f.el, wd); lp = f.lk && f.lk.p; } }   // V0.3.48 鎖定的目標（死了 → 前方再找一隻）
-      let best = null, bc = 0.95; if (!lp) for (const m of (ZB.on ? zbAim() : BOSS.on ? bossAim() : MON.list)) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
+      let best = null, bc = 0.95; if (!lp && !f.nst) for (const m of (ZB.on ? zbAim() : BOSS.on ? bossAim() : MON.list)) if (m.hp > 0 && m.l3) { tv.subVectors(m.l3, f.pos); const d = tv.length() || 1, cs = tv.dot(f.dir) / d; if (cs > bc) { bc = cs; best = m; } }
       const sp0 = f.vel.length();
       if (lp) f.vel.normalize().lerp(space.worldToLocal(tv.copy(lp)).sub(f.pos).normalize(), Math.min(1, 12 * dt)).normalize().multiplyScalar(sp0);
       else if (best) { f.vel.normalize().lerp(tv.subVectors(best.l3, f.pos).normalize(), Math.min(1, 5 * dt)).normalize().multiplyScalar(sp0); }   // 稍微轉向前方的怪物
-      else f.vel.addScaledVector(tv.set(0, -1, 0).applyQuaternion(tq.copy(scene.quaternion).invert()), 4.9 * vrConv * dt);   // 重力（一半，魔法飛得比石頭飄）→ 拋物線
+      else if (!f.nog) f.vel.addScaledVector(tv.set(0, -1, 0).applyQuaternion(tq.copy(scene.quaternion).invert()), 4.9 * vrConv * dt);   // 重力（一半，魔法飛得比石頭飄）→ 拋物線
       f.pos.addScaledVector(f.vel, dt); f.dir.copy(f.vel).normalize(); fd.copy(f.dir);
       const dist = f.pos.distanceTo(f.o3) / vrConv; D = f.D * Math.min(2.4, 1 + f.age / 0.25 * 1.4);   // 離手後 0.25 秒內長到 2.4 倍，之後大小固定（真的變遠才變小，不是把圖縮小）
       space.localToWorld(vrW.copy(f.pos)); if (vrW.y < 0.15 || dist > 62) end = true;
@@ -4203,7 +4213,7 @@ function animFire(dt, t) {
         else if (Math.abs(f.pos.x) > hw * ed || f.pos.y > ortho.top * kd * ed || f.pos.y < ortho.bottom * kd * ed) end = true; }
       if (!phoneLike() && !f.meteor && f.age * f.speed > 6) end = true;   // MR：飛 6 公尺就爆，太遠就看不到了
     }
-    if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
+    if (f.rm) { if (!end && duelRmEnd(f)) end = true; } else if (MON.on && !end && f.age > 0.05 && monTouch(f.pos, D * 0.5)) end = true;
     f.m.userData.upd(f.pos, D, t + n * 3.1, fd.lengthSq() > 0.09 ? fd.clone().negate() : f.m.userData.is3d && f.dir && f.dir.lengthSq() > 1e-6 ? f.dir.clone().negate() : WUP, dt, 1.1);   // 3D 物件：朝鏡頭飛時也用真正的飛行方向
     if ((f.tel ?? f.el) !== 4 && (!f.m.userData.is3d || f.rib)) { const ud = f.m.userData; if (!ud.rib) { const rb = ud.rib = makeRibbon(f.tel ?? f.el), k0 = ud.kill; ud.kill = () => { k0(); killRibbon(rb); }; } ribUpd(ud.rib, f.pos, D, t); }   // 火、冰、雷、風：帶狀拖尾
     if (f.v3 && !f.a3) WLK = wlGet();   // V0.3.41：森林飛行中的拖尾粒子也留在世界座標
@@ -4211,7 +4221,8 @@ function animFire(dt, t) {
     if (f.imb != null) trail(f.em2 || (f.em2 = {}), f.pos, D * 0.75, f.imb, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true);   // 附加的元素也拖出自己的尾巴
     if (f.fuse) { const e2 = (FUSE_ELS[f.fuse] || [])[1]; if (e2 != null) trail(f.em3 || (f.em3 = {}), f.pos, D * 0.75, e2, dt, S, f.dir.clone().multiplyScalar(f.cp ? 0 : f.speed), true); }
     WLK = null;
-    if (end) { BOSS.rel = 1; DMG_K = f.dk || 1;   // Boss 模式：丟出去的球炸開才算命中（拿在手上的球、結印不算）
+    if (end && f.rm) { f.m.userData.kill(); shots.splice(n, 1); WLK = wlGet(); visOnly(() => boom(f.pos, Math.max(0.7, D / f.D) * f.big, f.el)); WLK = null; continue; }   // 對戰：對方的球只有畫面，扣血由丟的人那邊判定
+    if (end) { BOSS.rel = 1; DUEL.src = f.did ? { id: f.did } : null; DMG_K = f.dk || 1;   // Boss 模式：丟出去的球炸開才算命中（拿在手上的球、結印不算）
       if (f.edge) { EDGE_FX = true; fireLog.push('edge:' + f.pos.x.toFixed(3) + ',' + f.pos.y.toFixed(3)); }   // V0.3.14：撞邊爆炸的特效標起來（camFit 推進畫面）
       f.m.userData.kill(); shots.splice(n, 1); if (f.v3 && STORY.on) stShot(f);
       if (MON.vr && !f.a3) WLK = wlGet();   // V0.3.41：森林：命中之後的爆炸、融合、反應都留在世界座標（命中點）
@@ -4222,9 +4233,9 @@ function animFire(dt, t) {
       else if (f.hitFx) f.hitFx(f, D);   // V0.1.27：組合技的融合彈：命中畫面由招式決定（傷害照舊在 hitFx 裡算；落點反應照舊先判斷）
       else if (f.meteor) { boom(f.pos, f.mk || 2.6, f.el); if (!f.mk) flash(f.pos, 1.5 * S, 0.4, EL[f.el].glow); }
       else { const bg = Math.max(0.7, D / f.D) * (f.big || 1); boom(f.pos, bg, f.el); if (f.big) flash(f.pos, D * 1.6, 0.12, EL[f.el].glow); if (f.v3) domeAt(f.pos, 0.25 * fxS() * bg * FX_K, f.el); }   // 森林：地上半球＝boom 裡 monBlast 的範圍
-      BOSS.rel = 0; DMG_K = 1;
+      BOSS.rel = 0; DMG_K = 1; DUEL.src = null;
     }
-    } catch (er) { DMG_K = 1; console.warn('飛行球出錯，已移除：', er); fireLog.push('shot-err'); try { f.m.userData.kill(); } catch (e2) {} const q = shots.indexOf(f); if (q >= 0) shots.splice(q, 1); }   // 對應上面的 try：出錯的球直接移除，其他球和後面的畫面照常
+    } catch (er) { DMG_K = 1; DUEL.src = null; console.warn('飛行球出錯，已移除：', er); fireLog.push('shot-err'); try { f.m.userData.kill(); } catch (e2) {} const q = shots.indexOf(f); if (q >= 0) shots.splice(q, 1); }   // 對應上面的 try：出錯的球直接移除，其他球和後面的畫面照常
   }
   ANC = null; WLK = null; CAST_TAG = null; EDGE_FX = false; BOSS.rel = 0; shotCollide();
   // 火焰爆炸：快速膨脹、由內往外燒完
@@ -4342,7 +4353,7 @@ function startMega(hs) {
   duo.m = makeOrb(0, 33); C[0].st = C[1].st = 'duo'; C[0].hint = C[1].hint = []; fireLog.push('duo-mega'); sfx('mega');
 }
 function startSnow() {
-  snowT = SNOW_T; const m2 = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5); snowAt = m2;
+  DUEL.snow = CAST_TAG; snowT = SNOW_T; const m2 = C[0].pos.clone().add(C[1].pos).multiplyScalar(0.5); snowAt = m2;
   for (let k2 = 0; k2 < 40; k2++) emit(m2, rv3(0.6 * fxS()), 0.5 + rf() * 0.5, 0.03 * fxS(), 'shard', 2, 1, { rs: rnd(8) });
   C[0].st = C[1].st = 'none'; C[0].hint = C[1].hint = []; fireLog.push('duo-snow'); sfx('snow'); duoReset();
 }
@@ -4658,7 +4669,7 @@ function throwSeal(seal, el, pos, dir, R, hs, del = el) {
   const v3 = !!MON.vr, ph = phoneLike() && !v3, d = dir.clone();
   if (v3) { const lat = clamp(d.x, -1, 1), hw = space.localToWorld(pos.clone()), lk = LOCK_ON ? lockFind(hw, del) : null, y = VR.yaw - lat * 0.35; d.copy(space.worldToLocal(lk ? lk.p.clone() : hw.clone().add(new V3(-Math.sin(y) * 10, 0, -Math.cos(y) * 10)))).sub(pos); }   // 森林：往前飛進地圖（以前沿著螢幕平面往上飄）
   else if (ph) d.z = 0; d.normalize();
-  const v = d.multiplyScalar(v3 ? 9 * vrConv : ph ? hhK() * 2.6 : 7), p = pos.clone(), hit = new Set(); sfx('throw'); sfx(SND_EL[el]); fireLog.push('seal-throw:' + el);
+  const v = d.multiplyScalar(v3 ? 9 * vrConv : ph ? hhK() * 2.6 : 7), p = pos.clone(), hit = new Set(); if (v3) duelSendFly(el, p, v, R, 1.4); sfx('throw'); sfx(SND_EL[el]); fireLog.push('seal-throw:' + el);
   addLfx({ name: 'sealdisc', dur: 1.4, upd(f, dt, t) {
     if (v3) { if (f.mw) { const q = new THREE.Matrix4().copy(space.matrixWorld).invert().multiply(f.mw), l = v.length(); p.applyMatrix4(q); v.transformDirection(q).multiplyScalar(l); } f.mw = (f.mw || new THREE.Matrix4()).copy(space.matrixWorld); }   // 轉頭時留在原來的世界位置
     p.addScaledVector(v, dt); const Rn = R * (1 + 1.2 * f.t);
@@ -4674,6 +4685,7 @@ function monAim(from, rand = false) {   // 找一隻怪物（rand：隨便一隻
   if (ANC) return ANC.spot.clone().add(rand ? new V3(rnd(ANC.sp), 0, rnd(ANC.sp)) : new V3());   // 落點裡：瞄準圈內（地面上散開）
   if (!MON.on || !MON.list.length) return null; const kd = monKd(), L = MON.list.filter(m => m.hp > 0); if (!L.length) return null;
   let m = L[0]; if (rand) m = L[Math.floor(rf() * L.length)]; else if (from) { let bd = 1e9; for (const q of L) { const d = Math.hypot(q.x * kd - from.x, q.y * kd - from.y); if (d < bd) { bd = d; m = q; } } }
+  if (m.duel) return m.l3.clone();
   return new V3(m.x * kd, m.y * kd, 0);
 }
 function monPull(c, rKill, sp, dt) {   // 把怪物往 c 吸（整個畫面），太靠近中心的持續扣血
@@ -4851,7 +4863,7 @@ const swordX = () => new V3(1, 0, 0).applyQuaternion(sword.quaternion);   // 劍
 let enchIceGeo = null, enchIceMat = null;
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 function startEnch(el) {
-  endEnch(); ench.el = el; ench.t = ENCH_T; ench.cd = 0.3; ench.hist.length = 0; ench.age = 0;
+  endEnch(); ench.code = ''; ench.el = el; ench.t = ENCH_T; ench.cd = 0.3; ench.hist.length = 0; ench.age = 0;
   const S = fxS(), { b0, b1 } = bladePts(), L = b0.distanceTo(b1) || 0.5;
   ench.aura = makeBolts(3, 10, ENCH_COL[el], space, 37, (el === 2 ? 0.02 : el === 4 ? 0.014 : 0.008) * S);   // 劍身的光：雷是亂跳的閃電；其他只剩很細的一條（主角是各元素自己的東西）
   ench.dark = makeDarkBolts(1, 1, el === 4 ? 0x1a0e04 : el === 2 ? 0x0c0620 : 0x080a10, 35, (el === 2 || el === 4 ? 0.03 : 0.018) * S);   // 劍身後面的暗底
@@ -4914,7 +4926,7 @@ function swingWave(el, mid, ax, dir, half, thrust = false) {
       follow(e) { if (e.base == null) e.base = e.h.obj.scale.x; const u = Math.min(1, e.age / 0.1); e.h.obj.scale.setScalar(e.base * (0.35 + 0.65 * u * u * (3 - 2 * u))); } });   // 前 0.1 秒由小撐開（ease-in）
     if (w.fx) { m.visible = false; if (w.bolt) w.bolt.visible = false; w.no2d = true; }
   }
-  waves.push(w); sfx(el === 2 ? 'zap' : el === 1 ? 'frost' : 'throw'); shake(thrust ? 0.15 : 0.25); fireLog.push((thrust ? 'thrust:' : 'wave:') + el);
+  if (duelOn()) w.tg = duelTag({ i: -1 }, 'wave:' + (ench.code || START[el] + ',open')); waves.push(w); if (MON.vr) duelSendFly(el, mid, w.vel, half * 0.7, w.life); sfx(el === 2 ? 'zap' : el === 1 ? 'frost' : 'throw'); shake(thrust ? 0.15 : 0.25); fireLog.push((thrust ? 'thrust:' : 'wave:') + el);
 }
 const edgePt = (w, s2) => w.m.position.clone().addScaledVector(w.X, s2 * w.m.scale.x).addScaledVector(w.Y, 0.35 * (1 - s2 * s2) * w.m.scale.x);
 function animWaves(dt, t) {
@@ -4930,7 +4942,7 @@ function animWaves(dt, t) {
     if (phoneLike() && !MON.vr) { if (Math.abs(w.m.position.x) > hwK() * 0.95 || w.m.position.y > scrT() * 0.95 || w.m.position.y < scrB() * 0.95) end = true; }
     if (end) {
       space.remove(w.m); w.m.material.dispose(); if (w.bolt) { space.remove(w.bolt); w.bolt.geometry.dispose(); w.bolt.material.dispose(); } if (w.fx) fx3dKill(w.fx);
-      boom(edgePt(w, 0), w.thrust ? 0.45 : 0.7, w.el); if (MON.on) monBlast(edgePt(w, 0), w.m.scale.x * 0.7, w.thrust ? 2 : 3, w.el);   // 劍氣額外傷害（加上爆炸本身）
+      duelWith(w.tg, () => { boom(edgePt(w, 0), w.thrust ? 0.45 : 0.7, w.el); if (MON.on) monBlast(edgePt(w, 0), w.m.scale.x * 0.7, w.thrust ? 2 : 3, w.el); });   // 劍氣額外傷害（加上爆炸本身）
       waves.splice(n, 1); continue;
     }
     w.m.material.uniforms.op.value = Math.min(1, (1 - u) * 1.6);
@@ -4949,7 +4961,7 @@ function tickEnch(dt) {
   const { ax, b0, b1 } = bladePts(), o = 1 - F, c = C[o];
   // 另一隻手拿著元素球 → 球飛進劍身
   if (c.st === 'ball' && c.age > 0.35 && duo.st === 'none') { c.st = 'absorb'; c.absT = 0; sfx('arm'); fireLog.push('absorb'); }
-  if (c.st === 'absorb') { c.tgt.copy(b0).lerp(b1, 0.55); c.absT += dt; if (c.absT > 0.3) { startEnch(c.el); c.st = 'none'; c.lastPs = G[o].ps; c.seq.length = 0; } }
+  if (c.st === 'absorb') { c.tgt.copy(b0).lerp(b1, 0.55); c.absT += dt; if (c.absT > 0.3) { startEnch(c.el); ench.code = (c.sealTag && c.sealTag.code) || ''; c.st = 'none'; c.lastPs = G[o].ps; c.seq.length = 0; } }
   if (ench.el < 0) return;
   if ((ench.t -= dt) <= 0) { endEnch(); return; }
   if (COOP.on && COOP.cls === 'swordmaster') return;   // 連機・御劍師：劍可以附魔，但打不出劍氣
@@ -5038,7 +5050,7 @@ function beam(a, b, o, d, follow, M = null, L0 = 0) {   // L0：森林＝射到�
     if (bm3) { bm3.h.obj.position.copy(f.o); if (L0) { const q = clamp(L / L0, 0.4, 2); bm3.h.obj.scale.setScalar(bs * q); if (adj) adj.h.obj.scale.setScalar(bs * q); } bm3.state.dir = f.d.clone(); bm3.state.pos = f.o.clone(); if (MON.vr && bm3.h.aim) { const wq = space.getWorldQuaternion(new THREE.Quaternion()); bm3.h.aim(_zq.setFromUnitVectors(_z, f.d.clone().applyQuaternion(wq)).premultiply(wq.invert())); }   /* 朝向（含繞自己軸的角度）照世界算，轉頭不會多轉 */
       if (adj) { adj.h.obj.position.copy(f.o); adj.h.obj.quaternion.copy(_zq.setFromUnitVectors(_z, f.d)); }
       if ((f.bt = (f.bt || 0) - dt) <= 0 && w > 0.5) { f.bt = 0.45; const de = rf() < 0.5 ? a : b; dmgBoom(e, 0.8, de); visOnly(() => boom(e, 0.3, M ? va : de)); }   // V0.1.27：命中小爆只畫小的（≤ 畫面 10%，B §8.2），傷害照舊
-      if (MON.on && w > 0.3) monSeg(f.o, e, u * 0.15, 10, rf() < 0.5 ? a : b, dt, !!L0); shake(0.45 * w); return; }
+      duelSendBeam(f, a, f.o, e); if (MON.on && w > 0.3) monSeg(f.o, e, u * 0.15, 10, rf() < 0.5 ? a : b, dt, !!L0); shake(0.45 * w); return; }
     core.material.uniforms.W.value = u * 0.14 * w * (0.85 + 0.15 * Math.sin(t * 45)); core.material.uniforms.op.value = w; setPaths(core, [[f.o, e]]);
     const s1 = ph ? new V3(-f.d.y, f.d.x, 0) : new V3().crossVectors(f.d, WUP).normalize(), s2 = new V3().crossVectors(f.d, s1).normalize(), pA = [], pB = [];
     for (let j = 0; j <= 40; j++) { const q = j / 40, ph2 = t * 16 - q * L / u * 5, r = u * 0.13 * w;
@@ -5140,12 +5152,12 @@ function quakeBurst(p, S) {   // 土＋土：大地裂谷。地面裂開一道�
       emit(pt, new V3(0, u * 0.3, 0), 1.5, u * 0.6, 'dust', 1, 4, { col: [0.6, 0.47, 0.32] }); ring(pt, u * 0.8, 0.5, 0xc08040, 0.06); }
   }, kill() { space.remove(bl); bl.geometry.dispose(); bl.material.dispose(); } });
 }
-function blizzardStart(p) { blizT = 7; snowAt = p.clone(); sfx('whoosh'); sfx('snow'); }   // 冰＋風：暴風雪 7 秒
+function blizzardStart(p) { DUEL.snow = CAST_TAG; blizT = 7; snowAt = p.clone(); sfx('whoosh'); sfx('snow'); }   // 冰＋風：暴風雪 7 秒
 // ---- 融合魔法（會留下來的：龍捲、雷雲） ----
 function spawnEnt(F, mid, hs, solo = -1) {
   const e = { kind: F.kind, el: F.el, name: F.name, pos: mid.clone(), tgt: mid.clone(), follow: true, age: 0, life: 14, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs, glow: null, boost: FX_BOOST };
   if (F.kind === 'cloud') { e.glow = new THREE.Mesh(glowGeo, spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
-  ents.push(e); ent3d(e); duo.ent = e; duo.st = 'ent'; duo.t0 = duo.time; duo.hist.length = 0; duo.lostT = 0; duo.solo = solo;
+  if (duelOn()) e.tag = CAST_TAG; ents.push(e); ent3d(e); duo.ent = e; duo.st = 'ent'; duo.t0 = duo.time; duo.hist.length = 0; duo.lostT = 0; duo.solo = solo;
   for (const j of solo >= 0 ? [solo] : [0, 1]) { C[j].st = 'duo'; C[j].hint = []; }
   sfx(F.kind === 'cloud' ? 'zap' : 'whoosh'); return e;
 }
@@ -5257,7 +5269,7 @@ function freeEnt(F, pos) {   // 撞出來的龍捲、雷雲：不跟著手，原
   const e = { kind: F.kind, el: F.el, name: F.name, pos: pos.clone(), tgt: pos.clone(), follow: false, age: 0, life: 6, vel: new V3(), em: {}, strikeT: 0.3, fade: 0, hs: 1, glow: null, boost: FX_BOOST };
   const w0 = WLK; if (MON.vr && !ANC) WLK = e.wl = WLK || wlGet();   // V0.3.41：森林：放出去的龍捲、雷雲留在世界座標（轉頭不跟著畫面走）
   try { if (F.kind === 'cloud') { e.glow = new THREE.Mesh(glowGeo, spriteMat(0x9a7cff, 0)); e.glow.renderOrder = 31; space.add(e.glow); }
-  ents.push(e); ent3d(e); } finally { WLK = w0; } sfx(F.kind === 'cloud' ? 'zap' : 'whoosh');
+  if (duelOn()) e.tag = CAST_TAG; ents.push(e); ent3d(e); } finally { WLK = w0; } sfx(F.kind === 'cloud' ? 'zap' : 'whoosh');
 }
 function react(a, b, pos) {
   const F = FUSE[FKEY(a, b)];
@@ -5300,25 +5312,25 @@ function vrShot3(f) {
   const lat = new V3(f.dir.x, f.dir.y, 0); if (lat.length() > 1) lat.normalize();
   const c = VR.cam, hw = space.localToWorld(f.pos.clone()), bx = hw.x - c.position.x, bz = hw.z - c.position.z, bl = Math.hypot(bx, bz), sn = Math.sin(VR.yaw), cs = Math.cos(VR.yaw);
   const b = bl > 1e-4 ? new V3(bx / bl, 0, bz / bl) : new V3(-sn, 0, -cs); const lk0 = f.spr && c.aspect < 1 ? 0.2 : 0.35; b.x += cs * lat.x * lk0; b.z += -sn * lat.x * lk0; b.normalize();   // 散射：直式畫面窄，左右收一點才看得到
-  let far = 22 * (1 + 0.4 * lat.y), SP = 16; { const ta = Math.tan(VR.pitch + c.fov * Math.PI / 180 * 0.35); if (ta < -0.05 && !BOSS.on) far = Math.min(far, clamp(1.1 / -ta, 3.5, 22)); } let T = far / SP;   /* 低頭看地上時：落在看得到的地面（以前一律飛到 22 公尺外＝畫面上緣外） */   // 瞄準前方 22 公尺的地面；先算好會掉多少，出手時往上抬一點（拋物線落在那裡）
+  let far = 22 * (1 + 0.4 * lat.y), SP = duelOn() ? DUEL_SP : 16; { const ta = Math.tan(VR.pitch + c.fov * Math.PI / 180 * 0.35); if (ta < -0.05 && !BOSS.on) far = Math.min(far, clamp(1.1 / -ta, 3.5, 22)); } let T = far / SP;   /* 低頭看地上時：落在看得到的地面（以前一律飛到 22 公尺外＝畫面上緣外） */   // 瞄準前方 22 公尺的地面；先算好會掉多少，出手時往上抬一點（拋物線落在那裡）
   let aim = new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far);
   const tg = STORY.on && STORY.tgt && !STORY.done ? STORY.tgt : null;   // V0.1.37 劇情教學：大致朝目標丟（左右 40° 內）就飛向目標
   if (tg) { const tx = tg.x - hw.x, tz = tg.z - hw.z, tl = Math.hypot(tx, tz) || 1; if ((tx * b.x + tz * b.z) / tl > Math.cos(0.7)) { SP = 9; T = tl / SP; aim = new V3(tg.x, tg.y + 0.5 * 4.9 * T * T, tg.z); f.stAim = true; } }
-  const lk = LOCK_ON && HOMING && !tg && !WARM.on ? lockFind(hw, f.el) : null; if (lk) { f.lk = lk; aim = lk.p.clone(); if (BOSS.on) f.bossAim = true; }   // V0.3.48：直接飛向離手最近的怪物
+  const lk = LOCK_ON && HOMING && !tg && !WARM.on ? lockFind(hw, f.el) : null; if (lk) { if (!duelOn()) f.lk = lk; aim = lk.p.clone(); if (BOSS.on) f.bossAim = true; }   // V0.3.48：直接飛向離手最近的怪物
   if (!tg && !lk && BOSS.on && BOSS.W && !WARM.on) { const t3 = BOSS.W.pickAim(hw, b, lat.y, SP); if (t3) { T = Math.hypot(t3.x - hw.x, t3.z - hw.z) / SP; aim = new V3(t3.x, t3.y + 0.5 * 4.9 * T * T, t3.z); f.bossAim = true; } }   // Boss 模式：大致朝法陣／來球丟（左右 28° 內）就飛向它（巨人 12 公尺高，瞄地面打不到肩膀）
   f.dir = aim.sub(hw).normalize().applyQuaternion(scene.quaternion.clone().invert()); delete f.cp; f.v3 = true; f.o3 = f.pos.clone(); f.speed = SP * vrConv; f.vel = f.dir.clone().multiplyScalar(f.speed); f.life = f.age + 4; fireLog.push('fly3d');
   f.sh = new THREE.Mesh(VR_SHG, new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.sh.visible = false; VR.scene.add(f.sh);
   const kill0 = f.m.userData.kill; f.m.userData.kill = () => { if (f.sh) { VR.scene.remove(f.sh); f.sh.material.dispose(); f.sh = null; } kill0(); };
-  if (COOP.on) { const wd = lk ? lk.p.clone().sub(hw).normalize().multiplyScalar(SP) : new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far).sub(hw).normalize().multiplyScalar(SP); coopFx({ k: 'orb', p: hw.toArray().map(v => +v.toFixed(2)), v: wd.toArray().map(v => +v.toFixed(2)), el: f.el, big: f.big || 1 }); }   // 連機：別人看到這顆球飛出去
+  if (duelOn()) { duelThrow(f, hw, lk); duelSend(f); } else if (COOP.on) { const wd = lk ? lk.p.clone().sub(hw).normalize().multiplyScalar(SP) : new V3(c.position.x + b.x * far, 0.5 + 0.5 * 4.9 * T * T, c.position.z + b.z * far).sub(hw).normalize().multiplyScalar(SP); coopFx({ k: 'orb', p: hw.toArray().map(v => +v.toFixed(2)), v: wd.toArray().map(v => +v.toFixed(2)), el: f.el, big: f.big || 1 }); }   // 連機：別人看到這顆球飛出去
 }
 function shotCollide() {   // 兩顆飛行中的球撞在一起（同一次丟出的不算）
   // 2026-12-22：每顆球的座標可能屬於不同的落點群組（f.a3）。以前直接拿來比、撞出來的融合也放在手那一層 → 出現在臉前約 1 公尺、還跟著畫面轉。現在同一個落點的留在那個落點，其他的換算後放在實體空間（世界錨）
   const sp = f => f.a3 ? f.pos.clone().applyMatrix4(f.a3.g.matrix) : f.pos, gk = f => f.a3 ? f.a3.G || 1 : 1;
-  for (let a = 0; a < shots.length; a++) { const A = shots[a]; if (A.dead || A.age < 0.06 || A.curD == null) continue;
-    for (let b = a + 1; b < shots.length; b++) { const B = shots[b]; if (B.dead || B.gid === A.gid || (A.meteor && B.meteor) /* 2026-12-23：從天上掉下來的彼此不撞（以前流星雨前後兩顆在空中互撞，半空就爆、落不了地） */ || B.age < 0.06 || B.curD == null) continue;
+  for (let a = 0; a < shots.length; a++) { const A = shots[a]; if (A.dead || A.rm || A.age < 0.06 || A.curD == null) continue;
+    for (let b = a + 1; b < shots.length; b++) { const B = shots[b]; if (B.dead || B.rm || B.gid === A.gid || (A.meteor && B.meteor) /* 2026-12-23：從天上掉下來的彼此不撞（以前流星雨前後兩顆在空中互撞，半空就爆、落不了地） */ || B.age < 0.06 || B.curD == null) continue;
       const same = (A.a3 || null) === (B.a3 || null), pa = same ? A.pos : sp(A), pb = same ? B.pos : sp(B), lim = (same ? A.curD + B.curD : A.curD * gk(A) + B.curD * gk(B)) * 0.8; if (pa.distanceToSquared(pb) > lim * lim) continue;
       A.dead = B.dead = true; ANC = same ? A.a3 || null : null; WLK = MON.vr && !ANC ? wlGet() : null;
-      try { react(A.el, B.el, pa.clone().add(pb).multiplyScalar(0.5)); } finally { ANC = null; WLK = null; } break; } }
+      try { CAST_TAG = A.tag || null; react(A.el, B.el, pa.clone().add(pb).multiplyScalar(0.5)); } finally { ANC = null; WLK = null; CAST_TAG = null; } break; } }
   for (let n = shots.length - 1; n >= 0; n--) if (shots[n].dead) { shots[n].m.userData.kill(); shots.splice(n, 1); }
 }
 function triangleAt(hands, hs) {
@@ -5339,7 +5351,8 @@ function duoDist(a, b) {
   const zm = (a.z + b.z) / 2; return Math.hypot(a.x / a.z - b.x / b.z, a.y / a.z - b.y / b.z) * zm;
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
-function tickDuo(dt, hands) {
+function tickDuo(dt, hands) { if (duelOn() && duo.st !== 'none') duelWith((duo.solo ?? -1) >= 0 ? C[duo.solo].sealTag : duo.tg, () => tickDuo0(dt, hands)); else tickDuo0(dt, hands); }   // 對戰：雙手技的特效、球帶著這一招的代號
+function tickDuo0(dt, hands) {
   duo.time += dt;
   if (COOP.on && (CLS[COOP.cls] || {}).oneHand && duo.st === 'none') return;   // 連機・魔法戰士：只能用單手魔法
   if (!SHARE.on) { if (snowT > 0) snowT -= dt; if (blizT > 0) blizT -= dt; }   // 共享模式：shareTick 算一次就好（這裡每一組都會跑）
@@ -5349,7 +5362,7 @@ function tickDuo(dt, hands) {
     if (bothHeld() && p0 && p1 && (tri || duoDist(p0, p1) < MERGE_D * hs)) {
       duo.tri = !!tri; duo.triLost = 0; duo.d0 = duoDist(p0, p1);
       const els = [C[0].el, C[1].el].sort();
-      duo.st = 'merged'; duo.key = els.join(','); duo.same = els[0] === els[1]; duo.el = duo.same ? els[0] : -1; duo.mT = 0;
+      if (duelOn()) duo.tg = duelDuoTag(); duo.st = 'merged'; duo.key = els.join(','); duo.same = els[0] === els[1]; duo.el = duo.same ? els[0] : -1; duo.mT = 0;
       duo.mergeY = (p0.y + p1.y) / 2; duo.rub = 0; duo.lastRel = null; fireLog.push('duo-merge'); sfx('arm');
       duo.dual = isDualBall(C[0]) && isDualBall(C[1]) ? dual2Of([C[0].el, C[0].el2], [C[1].el, C[1].el2]) : null;   // V0.3.18：兩手都是雙屬性球 → 雙手雙屬性合成
       if (duo.dual) { fireLog.push('dual2-merge:' + duo.dual.name); const m2 = p0.clone().add(p1).multiplyScalar(0.5); duo.dual.els.forEach((e, j) => ring(m2, (0.25 + 0.08 * j) * fxS(), 0.45, EL[e].glow, 0.03)); }
@@ -5519,11 +5532,11 @@ function vrDepth() {
   for (const a of ancs) a.g.traverse(one); for (const a of wlks) a.g.traverse(one); for (const f of shots) if (f.v3 && f.m && f.m.traverse) f.m.traverse(one);
   one(fpts);   // 粒子
 }
-function animEnts(dt, t) { try { animEnts0(dt, t); } finally { FX_BOOST = 1; ANC = null; WLK = null; } }
+function animEnts(dt, t) { try { animEnts0(dt, t); } finally { FX_BOOST = 1; ANC = null; WLK = null; CAST_TAG = null; } }
 function animEnts0(dt, t) {
   let S, es;
   for (let n = ents.length - 1; n >= 0; n--) {
-    const e = ents[n]; e.age += dt; FX_BOOST = e.boost || 1; ANC = e.a3 || null; WLK = e.wl || null; S = fxS(); es = entScale();   // V0.3.41：落點／世界錨裡的龍捲、雷雲：劈下來的雷、粒子也放回同一組（以前放在 space、跟著畫面走）
+    const e = ents[n]; e.age += dt; FX_BOOST = e.boost || 1; ANC = e.a3 || null; WLK = e.wl || null; CAST_TAG = e.tag || null; S = fxS(); es = entScale();   // V0.3.41：落點／世界錨裡的龍捲、雷雲：劈下來的雷、粒子也放回同一組（以前放在 space、跟著畫面走）
     if (e.follow) { const T = hlPairT(e.tgt);   /* V0.3.37：同上 */ if (e.tgtP) e.pos.add(T).sub(e.tgtP); (e.tgtP || (e.tgtP = new V3())).copy(T); e.pos.lerp(T, 1 - Math.exp(-dt / 0.1)); } else { e.tgtP = null; e.pos.addScaledVector(e.vel, dt); }   // V0.3.13：跟著手的風暴先整個跟手搬，再照原本速度靠過去
     if (phoneLike() && !e.anc && !MON.vr) {   /* V0.3.13：只夾手機畫面（正交）；森林是 VR 鏡頭，以前也照手機畫面夾 → 跟著手的龍捲／雷雲跑到畫面外 4 手長 */ const hh = hhK(), hw = hwK(), yT = scrT(), yB = scrB();   // 2026-12-23：鏡頭模式夾在鏡頭畫面裡（以前是整個螢幕）；雲要整團看得到；龍捲是從底部往上長（V0.1.27 PC：森林落點裡不夾，否則龍捲被拉到地底下）
       if (e.kind === 'cloud') { e.pos.x = clamp(e.pos.x, -hw + 0.4 * es, hw - 0.4 * es); e.pos.y = clamp(e.pos.y, yT - hh * 1.2, yT - 0.6 * es); }   // V0.1.27：雲整團留在畫面裡（以前在畫面最上緣，亮背景只看到一條閃電）
@@ -6868,7 +6881,7 @@ const PAUSE = { on: false, gt: 0, n: 0, why: '', set: false };   // set：從暫
 function pauseSet(on, why = '') {
   on = !!on; if (on === PAUSE.on) return PAUSE.on;
   if (on && mode !== 'phone') return false;
-  if (on && COOP.on) { if (why === 'btn' && COOP.code && coopQrBig('連線中無法暫停——要加人的話，掃這個 QR code')) return false; toast('連線中無法暫停（大家共用同一場戰鬥）', 2200); return false; }   // V0.3.36：按「｜｜」改成跳出加入房間的 QR（遊戲照常進行）
+  if (on && COOP.on) { if (COOP.duel) { toast('對戰中無法暫停', 2200); return false; } if (why === 'btn' && COOP.code && coopQrBig('連線中無法暫停——要加人的話，掃這個 QR code')) return false; toast('連線中無法暫停（大家共用同一場戰鬥）', 2200); return false; }   // V0.3.36：按「｜｜」改成跳出加入房間的 QR（遊戲照常進行）
   PAUSE.on = on; PAUSE.n++; PAUSE.why = on ? why : ''; if (!on) PAUSE.set = false;
   $('pauseBox').hidden = !on; const b = $('pauseBtn'); b.setAttribute('aria-label', on ? '繼續' : '暫停'); b.title = on ? '繼續' : '暫停'; document.body.classList.toggle('paused', on);
   try { if (actx) { if (on) actx.suspend(); else actx.resume(); } } catch (e) {}
@@ -7000,7 +7013,7 @@ function magTick(i, c, g, eps, h, dt) {
   // 開槍＝手槍 → 比一（拇指收下去＝扣扳機）：先比手槍（上膛），再連續 3 幀比一就開一槍；拇指翹回手槍＝再上膛
   const ps2 = vis(h) ? g.ps : 'none'; c.aimT = (c.aimT || 0) + dt;
   if (ps2 === 'gun') { c.cock = true; c.foldN = 0; const d = idxDir(h); if (d && d.ok) { c.aimD = c.aimD ? c.aimD.lerp(d.v, 0.5).normalize() : d.v.clone(); c.aimT = 0; } }
-  else if (ps2 === 'point' && c.cock) { if (++c.foldN >= 3) { c.cock = false; c.foldN = 0; if (c.mag.length && c.gcd <= 0) { fireBullet(i, c.mag.shift(), h); c.gcd = 0.1; } else if (!c.mag.length) { sfx('click'); fireLog.push('dry'); } } }
+  else if (ps2 === 'point' && c.cock) { if (++c.foldN >= 3) { c.cock = false; c.foldN = 0; if (c.mag.length && c.gcd <= 0) { const el = c.mag.shift(); duelWith(el < 0 ? null : duelTag({ i }, START[el] + ',gun'), () => fireBullet(i, el, h)); c.gcd = 0.1; } else if (!c.mag.length) { sfx('click'); fireLog.push('dry'); } } }
   else if (ps2 !== 'point') { c.cock = false; c.foldN = 0; }
 }
 // 射擊方向（V0.1.20）：食指根→指尖。3D 測試手實測「比一」時 MediaPipe 常把伸直的食指看成彎進去（指尖朝鏡頭、畫面上很短），方向會整個反掉（59/96）；
@@ -8098,7 +8111,7 @@ function monGatherTick(dt) {
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
 // 2026-12-22：怪物受傷、元素反應的特效用的是一般特效座標；森林落點招式（ANC）打中時，以前被加進已經縮放過的落點群組 → 放大兩次、位置跑掉（碎冰約 18 公尺、蓋滿畫面）。先離開落點群組、改掛世界錨（轉頭時留在原地）再處理（只影響畫面，傷害不變）
 let DMG_K = 1;   // 2026-12-23：天降類現在每顆都真的落地（以前大半在空中互撞消失）→ 每顆的傷害照比例調低，總傷害跟以前一樣
-function monHurt(...a) { if (DMG_K !== 1) a[1] *= DMG_K; if (!ANC) return monHurt0(...a); const q = ANC, w = WLK; ANC = null; WLK = wlGet(); try { return monHurt0(...a); } finally { ANC = q; WLK = w; } }
+function monHurt(...a) { if (DMG_K !== 1) a[1] *= DMG_K; if (a[0].duel) { duelHurt(...a); return; } if (!ANC) return monHurt0(...a); const q = ANC, w = WLK; ANC = null; WLK = wlGet(); try { return monHurt0(...a); } finally { ANC = q; WLK = w; } }
 function monHurt0(m, dmg, el, hit, noChain) {
   if (DMG_HELD) return;   // 結印中／拿在手上：不扣血（見 heldFx）
   if (m.hp <= 0 || dmg <= 0) return;
@@ -8182,7 +8195,7 @@ function monChain(from, n, dmg) {   // 從 from（space 座標）劈向最近的
   if (ZB.on && !WARM.on) { zbChain(ANC ? ancP(from) : from, n); return; }
   if (BOSS.on && !WARM.on) return;
   const kd = monKd(), x = from.x / kd, y = from.y / kd;
-  const ts = MON.list.filter(m => m.hp > 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
+  const ts = MON.list.filter(m => m.hp > 0 && (!m.duel || duelNear(m, from))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
   for (const m of ts) { const p = monLocal(m); boltBurst(() => [[from, p], [from, p]], 0.3, 0xb89cff, 2, 12, 0.12, 0.02); monHurt(m, dmg, 2, true, true); }
 }
 // ---------- V0.1.27 怪物特效（審查後重做）：受擊細環、死亡衝擊波＋碎塊、反應柔光、元素狀態（雷絲／泥殼碎石／晶簇／螺旋風）、補血光束、寶箱碎片、刺蝟冰刺 ----------
@@ -8498,7 +8511,7 @@ function monWaveStart() {
 }
 function monBanner(t) { if (WARM.on) return; const b = $('monBanner'); b.textContent = t; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 // V0.1.27 PU：開場一句話依模式換（≤12 字、不用驚嘆號）
-function monStartLine() { return BOSS.on ? '魔紋石巨人甦醒了' : ZB.on ? '殭屍追上來了' : SANDBOX.on ? '從怪物選單召喚怪物' : COOP.on ? '守住身後的城牆' : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
+function monStartLine() { return BOSS.on ? '魔紋石巨人甦醒了' : ZB.on ? '殭屍追上來了' : SANDBOX.on ? '從怪物選單召喚怪物' : COOP.on ? (COOP.duel ? '雙人對戰' : '守住身後的城牆') : MON.vr ? (VR.arPass ? '怪物在你四周出現' : '怪物從林道來了') : MON.ar ? '怪物從前方來了' : '怪物來了　守住你的畫面'; }
 // V0.1.27 PU 改（舊版做法見 old/V0.1.26/index.html）：戰鬥 HUD 不用 emoji、改成血條——左上：暗紅血條＋白色殘影條（魂系）＋數字、波數／分數、本波強化圖示；
 //   Boss（史萊姆王、元素魔像）：畫面固定位置的大血條＋名字＋弱點元素圖示；連機：城牆血條＋自己的擋怪條。森林／AR 沒有鏡頭框 → 受傷時畫面四周暗紅暈影。
 const HUD_SVG = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#C8A860" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -8512,7 +8525,7 @@ function monHudBuild() { const h = $('monHud'); if (h.dataset.v === '2') return;
     + `<div class="hr" id="bkRow" hidden>${HUD_IC.block}<div class="bar ward"><i class="lag" id="bkLag"></i><i class="cur" id="bkCur"></i></div><span class="num" id="bkNum"></span></div>`
     + `<div class="meta"><span>第 <b id="hudWave"></b> 波</span><span><b id="hudScore"></b> 分</span></div><div class="bf" id="hudBuff" hidden></div>`; }
 function monHudTick() {
-  monHudBuild(); const co = COOP.on && COOP.inForest, hp = Math.max(0, MON.hp), mx = MON.maxHp || 1;
+  monHudBuild(); const inCo = COOP.on && COOP.inForest, co = inCo && !COOP.duel, hp = Math.max(0, MON.hp), mx = MON.maxHp || 1;
   hudBarSet($('hpCur'), $('hpLag'), hp / mx);
   const key = [co, Math.ceil(hp - 1e-6), mx, MON.wave, MON.score, co ? Math.ceil(COOP.block - 1e-6) + '/' + COOP.blockMax : '', BUFF.el, BUFF.el >= 0 ? MON.list.length + MON.queue.length : ''].join('|');
   if (key !== HUDS.key) { HUDS.key = key;
@@ -8521,14 +8534,14 @@ function monHudTick() {
     $('hudWave').textContent = Math.max(1, MON.wave); $('hudScore').textContent = MON.score;
     const bf = $('hudBuff'); bf.hidden = !(BUFF.el >= 0); if (BUFF.el >= 0) bf.innerHTML = buffIcon(BUFF.el).replace('margin:0 3px 0 10px', 'margin:0') + `<span>${EL_NAME[BUFF.el]}之力・本波剩 ${MON.list.length + MON.queue.length} 隻</span>`; }
   // Boss 大血條：同時只顯示一隻（血量最多的）
-  let bs = null; for (const m of MON.list) if ((m.type === 'boss' || m.inn != null) && m.hp > 0 && (!bs || m.hp > bs.hp)) bs = m;
+  let bs = null; for (const m of MON.list) if ((m.type === 'boss' || m.inn != null || m.duel) && m.hp > 0 && (!bs || m.hp > bs.hp)) bs = m;
   if (BOSS.on && BOSS.W && BOSS.proxy.hp > 0) bs = BOSS.proxy;   // Boss 模式：魔紋石巨人不在 MON.list
   const bb = $('bossBar'); if (bb.hidden !== !bs) bb.hidden = !bs;   // 效能：值沒變就不要寫——每格重設 hidden（就算值一樣）都算改了一次屬性，瀏覽器每格都要重算一次樣式
   if (bs) { const bk = (bs.name || bs.T.name) + '|' + (bs.inn ?? ''); if (bk !== HUDS.bossKey) { HUDS.bossKey = bk; $('bossNm').textContent = bs.name || bs.T.name;
       $('bossWk').innerHTML = bs.inn != null ? '弱點' + buffIcon(EB_WEAK[bs.inn]).replace('margin:0 3px 0 10px', 'margin:0').replace(/width="20" height="20"/, 'width="18" height="18"') + EL_NAME[EB_WEAK[bs.inn]] : ''; $('bossCur').dataset.u = ''; }
     hudBarSet($('bossCur'), $('bossLag'), bs.hp / (bs.maxHp || 1)); } else HUDS.bossKey = '';
   // 受傷暈影（鏡頭模式有鏡頭框變紅，不用）
-  if (HUDS.hp >= 0 && hp < HUDS.hp - 1e-6 && (MON.ar || co)) { HUDS.vigT = 0.35; $('hurtVig').classList.add('on'); }
+  if (HUDS.hp >= 0 && hp < HUDS.hp - 1e-6 && (MON.ar || inCo)) { HUDS.vigT = 0.35; $('hurtVig').classList.add('on'); }
   HUDS.hp = hp; if (HUDS.vigT > 0 && (HUDS.vigT -= 1 / 60) <= 0) $('hurtVig').classList.remove('on');
 }
 // V0.1.27 改（舊版做法見 old/V0.1.26/index.html）
@@ -9979,7 +9992,7 @@ function monSetup(on) {
   if (!on || !(MON.vr && ZB.want)) zbStop();
   if (!on || !(MON.vr && BOSS.want)) bossStop();
   MON.on = on; if (!on) MON.ar = MON.vr = false; vrSetup(on && MON.vr); if (on && MON.vr && ZB.want) zbBegin(); if (on && MON.vr && BOSS.want) bossBegin(); document.body.classList.toggle('monster', on); document.body.classList.toggle('ar', on && MON.ar); video.classList.toggle('mini', on && !MON.ar); $('monHud').hidden = !on; $('monFrame').hidden = !on || MON.ar;
-  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim') && !SANDBOX.on && !ZB.on && !BOSS.on) newbieStart(); }   /* V0.3.20 練習版不跑新手教學 */ else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
+  if (on) { monReset(); if (!new URLSearchParams(location.search).has('sim') && !SANDBOX.on && !ZB.on && !BOSS.on && !(COOP.on && COOP.duel)) newbieStart(); }   /* V0.3.20 練習版不跑新手教學 */ else { NEWBIE.on = false; newbieBox.hidden = true; monClear(); MON.over = false; $('monOver').hidden = true; $('monBanner').hidden = true; $('monFrame').classList.remove('hurt'); $('bossBar').hidden = true; $('hurtVig').classList.remove('on'); }
 }
 function monOver() {
   if (STORY.on) { storyDie(); return; }   // 劇情模式：倒下＝時間回溯
@@ -10303,7 +10316,7 @@ function tickMon(dt) {
   if (BOSS.on) bossTick(dt); else   // Boss 模式：沒有波次，巨人自己的回合
   if (ZB.on) zbTick(dt); else   // 殭屍模式：不出森林的怪物波次，改跑殭屍群
   if (SANDBOX.on) sbTick(dt); else   // V0.3.20 練習版：不自動出怪（不倒數、不出波次），只出手動召喚的
-  if (coopIsClient() || tutNoMon()) {} else
+  if (coopIsClient() || duelOn() || tutNoMon()) {} else
   if (MON.breakT > 0) { if ((MON.breakT -= dt) <= 0) monWaveStart(); }
   else if (MON.queue.length) { if (GLB_WAIT || glbHold(MON.queue[0])) MON.spawnT = Math.max(MON.spawnT, 0.3); if ((MON.spawnT -= dt) <= 0) { monSpawn(MON.queue.shift()); MON.spawnT = Math.max(0.6, 2.3 - 0.15 * MON.wave) * (0.6 + Math.random() * 0.8) * (MON.wave <= 5 ? 1.4 : 1); } }
   else if (!MON.list.length) { MON.breakT = 3; MON.score += 20 * MON.wave; monBanner(`第 ${MON.wave} 波肅清　+${20 * MON.wave}`); sfx('done'); }
@@ -10323,6 +10336,7 @@ function tickMon(dt) {
   }
   if (swordReady()) { const { b0, b1 } = bladePts(); DMG_SWORD = true; try { monSeg(b0, b1, 0.025, 30, ench.el, dt); } finally { DMG_SWORD = false; } if (COOP.on && COOP.cls === 'warrior' && ench.el < 0) coopWarriorEnch(b0, b1); }   // 劍砍到也會扣血（每秒 12 → 30，劍身判定 1.5 → 2.5 公分）
   for (const m of MON.list.slice()) {
+    if (m.duel) { m.flashT -= dt; duelFoeTick(m); continue; }   // 對戰的對手：位置照網路，不套怪物的移動、狀態、粒子傷害
     monSane(m);   // V0.1.28 PM：保險——位置／大小／血量出現非有限數就還原成上一格的值
     if (m.pd > 0) monHurt(m, Math.min(m.pd * 0.25, 6) * dt, m.pel, false);
     if (m.hp <= 0) continue;
@@ -10380,7 +10394,7 @@ function tickMon(dt) {
   const eb = MON.list.find(m => m.inn != null);
   monHudTick();   // V0.1.27 PU：血條式 HUD（舊版是一行文字＋emoji）
 }
-$('monAgain').onclick = () => { monReset(); };
+$('monAgain').onclick = () => { if (duelOn()) { if (DUEL.ph === 'over') DUEL.ag = true; return; } monReset(); };
 $('monQuit').onclick = () => { $('endBtn').click(); };
 
 // ---------- 萬劍閣 ----------
@@ -11005,6 +11019,7 @@ const KIND_DESC = { orb: '手上出現元素球。大力揮出＝丟出，握拳
   rain: '3 秒內流星接連落下，多半瞄準怪物', ward: '掌前展開符陣與弧盾 6 秒。大力一甩，結界變飛盤丟出', pillar: '前方地面噴出元素柱，持續 2.6 秒',
   orbit: '五顆小球繞手轉 6 秒，時間到往外飛散', vortex: '前方元素捲成漩渦把怪物吸過來，2.8 秒後塌縮爆開', spread: '從食指扇形射出 3 發，左右各 60 度' };
 function oneItem(sk) {
+  oneItem.code = duelCodeOf(sk);
   const col = EL[sk.el].glow, mix = sk.mix, col2 = sk.el2 !== undefined ? EL[sk.el2].glow : col;
   const steps = sk.seq.map(p => ({ label: PN(p), R: { p, x: 40, y: 20 } }));
   const fx = st => {
@@ -11051,6 +11066,7 @@ function ultItem() {
   return { name: ULT_NAME, steps, fx, fxT: 5, fxLabel: '發動', desc: '五元素繞成一圈塌縮成黑洞，再炸開落下隕石，約 9 秒' };
 }
 function duoItem(a, b, cannon = false) {
+  oneItem.code = `duo:${START[a]},open|${START[b]},open`;
   const same = a === b, key = [a, b].sort().join(','), F = FUSE[key];
   const name = cannon ? CANNON[key] : same ? ({ 0: '超大火球', 1: '下雪', 2: '電弧' }[a] || F.name) : F.name;
   const steps = [
@@ -11093,6 +11109,7 @@ function duoItem(a, b, cannon = false) {
 }
 function dual2Item(sk) {   // V0.3.18 技能說明：雙手雙屬性合成（示範：兩顆二合一球比三角形，放開後地上一圈圈各屬性色的法陣環＋中央光柱）
   const it = duoItem(sk.els[0], sk.els[sk.els.length - 1]), cs = sk.els.map(e => EL[e].glow);
+  { const E = sk.els, q = (a, b) => `${START[a]},${START[b]},three,open`; oneItem.code = `duo:${q(E[0], E[1])}|${E.length > 2 ? q(E[E.length - 2], E[E.length - 1]) : q(E[0], E[1])}`; }
   it.name = sk.name; it.desc = `${sk.desc}。${sk.T} 秒，威力 ${sk.boost} 倍`; it.fxT = 2.4;
   it.fx = st => { const { x2, S, fxU } = st, L = st.hands.L, R = st.hands.R; if (!L || !R) return; const mx = (L.tip[0] + R.tip[0]) / 2, my = (L.tip[1] + R.thumbTip[1]) / 2;
     cs.forEach((c, j) => ringFx(x2, mx, my + 40 * S, (60 + 70 * j) * S * Math.min(1, fxU * 2), c, 1 - fxU * 0.6));
@@ -11127,7 +11144,7 @@ function skRender() {
   if (set) { $('setMusic').checked = SETTINGS.music !== false; $('setShadow').checked = SHADOW.on; $('setLight').checked = L2D.on; $('setFxStyle').value = FX_NEO ? 'neo' : FX_STYLE; $('setFlash').checked = !!SETTINGS.reduceFlash; $('setShake').checked = !!SETTINGS.shake; $('setCb').checked = !!SETTINGS.colorblind; $('setHint').checked = !!SETTINGS.hintLite; $('setBookSpell').checked = !!SETTINGS.bookSpellFirst; $('setShare').checked = !!SETTINGS.share; $('setEarly').checked = !!SETTINGS.early; $('setEasy').checked = !!SETTINGS.easyCast; $('setCamSkel').checked = SETTINGS.camSkel !== false; $('setCamWin').checked = SETTINGS.camWin !== false; $('setHandPerf').value = hpLv(); $('setHandModel').value = hmLv(); $('setStepMin').value = String(STEP_MIN); gestUI(); kbUI(); return; }
   if (pick || help) return;
   const add = (title, items) => { const h = document.createElement('h3'); const [t1, t2] = title.split('｜'); h.textContent = t1; if (t2) { const sm = document.createElement('small'); sm.textContent = t2; h.appendChild(sm); } box.appendChild(h);   // V0.1.27 PU：標題＋一行小字（舊版一整串括號）
-    for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); demo.item = mk(); demo.t = 0; }; box.appendChild(b); } };
+    for (const [label, mk] of items) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { for (const x of box.querySelectorAll('button')) x.classList.remove('on'); b.classList.add('on'); oneItem.code = ''; demo.item = mk(); { const I = duelOn() && duelInfo(oneItem.code); if (I) demo.item.name += `（對戰傷害 ${I.dmg}）`; } demo.t = 0; }; box.appendChild(b); } };
   if (skTab === 'one') {
     add('終極大招｜6 個手勢', [[ULT_NAME, ultItem]]);
     add('手槍連發｜任何手勢接手槍＝上膛（最多 6 顆），比一＝開槍', [0, 1, 2, 3, 4].map(el => [`${PN(START[el])}→手槍＝${SK_NAMES[el][2]}`, () => { const it = oneItem({ name: SK_NAMES[el][2], seq: [START[el], 'gun'], kind: 'bolt', el }); it.desc = `裝一顆${SK_NAMES[el][2]}，最多 6 顆。比一＝開槍，拇指翹起再收＝下一槍`; return it; }]));
@@ -12125,7 +12142,9 @@ const CLS = {   // 使用者給的職業；擋怪值＝原本的「血量」（�
   warrior: { name: '魔法戰士', block: 16, magic: 0.5, sword: 2, oneHand: true },
   swordmaster: { name: '御劍師', block: 10, magic: 1, sword: 1 },
   villager: { name: '村民', block: 10, magic: 1, sword: 1 },
+  duel: { name: '', block: 100, magic: 1, sword: 1 },   // 雙人對戰：不分職業（block＝血量，人形頭上的血條用）
 };
+const coopClsOk = c => (COOP.duel ? 'duel' : CLS[c] && c !== 'duel' ? c : 'villager');
 const COOP_COL = [0xC8A860,0x7cc8ff, 0xff7a6a, 0x6ce08a, 0xc89aff, 0xffa040, 0x5ae0e0, 0xf080c0];
 let DMG_SWORD = false;   // 現在算的傷害是劍（劍身、劍氣）還是魔法
 const coopIsClient = () => COOP.on && COOP.role === 'client';
@@ -12134,7 +12153,7 @@ function coopMsg(t) { $('coopMsg').textContent = t || ''; }
 async function coopNet() { if (!COOP.net) COOP.net = await import('./net.js?v=' + APP_VER); return COOP.net; }
 // 大廳
 $('coopBtn').onclick = () => { window.__boot.done(); $('panel').hidden = true; if (TITLE && TITLE.use && !TITLE.test) { TITLE.on = false; $('title').hidden = true; renderer.setClearColor(0x000000, 0); }   /* V0.3.24 從開場「連線模式」進來：開場收起來（大廳是不透明的，背景不用再畫街景） */
-  $('coopLobby').hidden = false; $('coopStep1').hidden = false; $('coopRoom').hidden = true; coopMsg('');
+  $('coopLobby').hidden = false; $('coopStep1').hidden = false; $('coopRoom').hidden = true; coopMsg(''); duelModeUI();
   try { $('coopName').value = localStorage.getItem('hhsName') || $('coopName').value; } catch (e) {} };
 $('coopBack').onclick = () => { COOP.op = (COOP.op || 0) + 1; COOP.busy = false; if (!COOP.role) coopQuit(false);   /* 連機修正：「開房中…／連線中…」時按返回 → 取消那次開房／加入（以前房間會在背景偷偷開著） */ $('coopLobby').hidden = true; if (TITLE && TITLE.use && !TITLE.test) titleShow(); else $('panel').hidden = false; };
 $('coopCls').onclick = e => { const b = e.target.closest('button'); if (!b) return; COOP.cls = b.dataset.c; for (const x of $('coopCls').children) x.classList.toggle('on', x === b); };
@@ -12148,16 +12167,16 @@ function coopAddPlayer(id, name, cls, host = false) {
   let p = COOP.players.get(id); if (!p) { const used = new Set([...COOP.players.values()].map(q => q.slot)); let slot = 0; while (used.has(slot)) slot++; p = { id, slot, color: COOP_COL[slot % 8], x: 0, z: WALL_Z - 2.5, yaw: 0, pitch: 0, hands: [null, null], busy: 0 }; COOP.players.set(id, p); }
   Object.assign(p, { name, cls, host }); const c = CLS[cls] || CLS.villager; if (p.blockMax !== c.block) { p.blockMax = c.block; p.block = c.block; } return p;
 }
-const coopLobbyMsg = () => ({ t: 'lobby', started: COOP.started, players: [...COOP.players.values()].map(p => ({ id: p.id, name: p.name, cls: p.cls, slot: p.slot, color: p.color, host: p.host, ready: !!p.ready })) });
+const coopLobbyMsg = () => ({ t: 'lobby', duel: COOP.duel ? 1 : 0, started: COOP.started, players: [...COOP.players.values()].map(p => ({ id: p.id, name: p.name, cls: p.cls, slot: p.slot, color: p.color, host: p.host, ready: !!p.ready })) });
 $('coopHost').onclick = async () => {
   if (COOP.busy) return; COOP.busy = true; const op = COOP.op = (COOP.op || 0) + 1;   // 連機修正 #16：開房／加入還在進行中就不接受第二次按（以前「開房中…」再按加入會把開到一半的房間弄壞）；按「返回」會取消（op 換號）
   coopMsg('開房中…');
-  try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(); const r = await N.hostRoom({ name, maxPlayers: 8 }); if (op !== COOP.op) return; COOP.role = 'host'; COOP.code = r.code;
+  try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(), du = COOP.pick === 'duel'; const r = await N.hostRoom({ name, maxPlayers: du ? 2 : 8 }); if (op !== COOP.op) return; COOP.role = 'host'; duelRoom(du); COOP.code = r.code;
     COOP.me = { id: N.state.id || 'host', name }; COOP.players.clear(); coopAddPlayer(COOP.me.id, name, COOP.cls, true);
     coopWire(N); $('coopStep1').hidden = true; $('coopRoom').hidden = false;
     $('coopInfo').innerHTML = `房號 <b style="font-size:26px;letter-spacing:.2em">${r.code}</b><br><span style="font-size:12px;word-break:break-all">${r.link}</span>`;
     coopQrLobby(r.link);
-    coopList(); coopMsg('把房號、連結或 QR code 給朋友（點 QR code 可以放大）；大家都進入森林後，房主進入森林就開始第一波。');
+    coopList(); coopMsg(COOP.duel ? '把房號、連結或 QR code 給對手；兩個人都進場後，倒數 3 秒開打。' : '把房號、連結或 QR code 給朋友（點 QR code 可以放大）；大家都進入森林後，房主進入森林就開始第一波。');
   } catch (e) { if (op === COOP.op) coopMsg('開房失敗：' + (e.message || e)); }   // 已經被取消的那次不顯示「開房失敗：已取消」
   finally { if (op === COOP.op) COOP.busy = false; }
 };
@@ -12177,10 +12196,10 @@ $('coopJoin').onclick = async () => {
   const code = ($('coopCode').value || '').replace(/\D/g, ''); if (code.length !== 4) { coopMsg('請輸入 4 位數房號'); return; }
   if (COOP.busy) return; COOP.busy = true; const op = COOP.op = (COOP.op || 0) + 1;   // 連機修正 #16：同上（進行中不接受第二次按；按「返回」取消）
   coopMsg('連線中…');
-  try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(); const r = await N.joinRoom(code, { name }); if (op !== COOP.op) return; COOP.role = 'client'; COOP.code = code; COOP.me = { id: r.id, name };
+  try { const N = await coopNet(); if (op !== COOP.op) return; const name = coopName(); const r = await N.joinRoom(code, { name }); if (op !== COOP.op) return; COOP.role = 'client'; COOP.code = code; COOP.me = { id: r.id, name }; duelRoom(false);
     coopWire(N); N.send({ t: 'hello', name, cls: COOP.cls });
     $('coopStep1').hidden = true; $('coopRoom').hidden = false; $('coopQR').hidden = true; $('coopInfo').innerHTML = `房號 <b>${code}</b>（${r.via === 'direct' ? '直連' : '經伺服器轉傳'}）`; coopQrLobby(); coopMsg('等房主開始；可以先進入森林準備。這個 QR code 也可以給下一個朋友掃（點一下放大）。');
-  } catch (e) { if (op === COOP.op) coopMsg('加入失敗：' + (e.message || e)); }
+  } catch (e) { if (op === COOP.op) coopMsg('加入失敗：' + (e.message || e) + (/已滿/.test(e.message || '') ? '（雙人對戰只能兩個人，合作守牆最多 8 人）' : '')); }
   finally { if (op === COOP.op) COOP.busy = false; }
 };
 $('coopGo').onclick = () => { $('coopLobby').hidden = true; COOP.on = true; COOP.inForest = false; startCamMode(true, true, true).then(() => { if (mode === 'phone' && MON.vr) coopEnterForest(); else { COOP.on = false; $('coopLobby').hidden = false; } }); };
@@ -12197,7 +12216,7 @@ function coopQuit(toLobby, msg = '') {
   // 連機修正 #17：先清掉角色、房號、重連次數再離開——自己離開時 net.js 會回報 closed('left')，以前被當成「房主離開了」；房號沒清，排好的自動重連離開後還會偷偷連回去
   $('coopQRBig').hidden = true; COOP.role = null; COOP.code = ''; COOP.rejoinN = 0; COOP.sess = (COOP.sess || 0) + 1; clearTimeout(COOP.rejoinT);
   try { COOP.net && COOP.net.leave(); } catch (e) {}
-  COOP.on = false; COOP.role = null; COOP.started = false; COOP.inForest = false; COOP.players.clear(); COOP.byNid.clear(); coopClearWorld();
+  COOP.on = false; COOP.role = null; COOP.started = false; COOP.inForest = false; COOP.players.clear(); COOP.byNid.clear(); coopClearWorld(); duelStop();
   $('coopWait').hidden = true; if (toLobby) { $('coopRoom').hidden = true; $('coopStep1').hidden = false; }
 }
 // 網路訊息
@@ -12232,23 +12251,27 @@ function coopRejoin(N, sess) {
 function coopOnMsg(from, m) {
   if (!m || !m.t) return; COOP.rx = COOP.rx || {}; COOP.rx[m.t] = (COOP.rx[m.t] || 0) + 1;   // 收到幾則（測試用）
   if (COOP.role === 'host') {
-    if (m.t === 'hello') { coopAddPlayer(from, String(m.name || '玩家').slice(0, 10), CLS[m.cls] ? m.cls : 'villager'); coopList(); COOP.net.send(coopLobbyMsg()); return; }
+    if (m.t === 'hello') { coopAddPlayer(from, String(m.name || '玩家').slice(0, 10), coopClsOk(m.cls)); coopList(); COOP.net.send(coopLobbyMsg()); return; }
     let p = COOP.players.get(from);
-    if (!p && m.t === 'st' && m.name) { p = coopAddPlayer(from, String(m.name).slice(0, 10), CLS[m.cls] ? m.cls : 'villager'); coopList(); COOP.net.send(coopLobbyMsg()); }   // 心跳逾時被移掉、但其實還在：自動加回來
+    if (!p && m.t === 'st' && m.name) { p = coopAddPlayer(from, String(m.name).slice(0, 10), coopClsOk(m.cls)); coopList(); COOP.net.send(coopLobbyMsg()); }   // 心跳逾時被移掉、但其實還在：自動加回來
     if (!p) return;
-    if (m.t === 'st') { coopApplySt(p, m); if (m.ready && !p.ready) { p.ready = true; coopList(); COOP.net.send(coopLobbyMsg()); } return; }
+    if (COOP.duel && duelMsg(from, m)) return;
+    if (m.t === 'st') { coopApplySt(p, m); if (COOP.duel) duelFoeState(p, m.du); if (m.ready && !p.ready) { p.ready = true; coopList(); COOP.net.send(coopLobbyMsg()); } return; }
     if (m.t === 'hit') { for (const [nid, dmg, el, hit] of m.h || []) { const mm = COOP.byNid.get(nid); if (mm && mm.hp > 0) { COOP.applying = true; try { monHurt(mm, dmg, el, !!hit); } finally { COOP.applying = false; } } } return; }
     if (m.t === 'fx') { coopShowFx(m, from); COOP.net.send({ ...m, who: from }, 'all'); return; }
     return;
   }
   // 玩家
-  if (m.t === 'lobby') { COOP.started = m.started; COOP.players.clear(); for (const q of m.players) { const p = coopAddPlayer(q.id, q.name, q.cls, q.host); p.slot = q.slot; p.color = q.color; p.ready = q.ready; } coopList(); if (COOP.inForest) coopPlace(); return; }
+  if (COOP.duel && duelMsg(from, m)) return;
+  if (m.t === 'lobby') { const old = new Map(COOP.players); duelRoom(!!m.duel); COOP.started = m.started; COOP.players.clear(); for (const q of m.players) { const p = coopAddPlayer(q.id, q.name, q.cls, q.host); p.slot = q.slot; p.color = q.color; p.ready = q.ready; const o = COOP.duel && old.get(q.id); if (o) for (const k of ['x', 'z', 'yaw', 'pitch', 'hands', 'busy', 'block', 'du']) p[k] = o[k]; }   /* 對戰：名單更新時，對手的位置、狀態留著 */
+    coopList(); if (COOP.duel) { if (!COOP.inForest) coopMsg('這是雙人對戰房：按「進入對戰」，兩個人都進場就倒數開打。'); else if (!document.body.classList.contains('duel')) { coopClearWorld(); duelEnter(); } } else if (COOP.inForest) coopPlace(); return; }
   if (m.t === 'snap') { coopApplySnap(m); return; }
   if (m.t === 'fx') { if (m.who !== COOP.me.id) coopShowFx(m, m.who); return; }
   if (m.t === 'down') { monBanner('城牆陷落　3 秒後重來'); sfx('boom'); shake(1); return; }
 }
 // 進入森林：站到自己的位置（牆前排一排，間隔 2.5 公尺），建牆
 function coopEnterForest() {
+  if (COOP.duel) { COOP.inForest = true; duelEnter(); return; }
   COOP.inForest = true; coopPlace(); coopBuildWall(); coopLoadAvatars();
   MON.list.length = 0; MON.queue = []; MON.hp = MON.maxHp = COOP.wallMax;
   const c = CLS[COOP.cls] || CLS.villager; COOP.block = COOP.blockMax = c.block;
@@ -12285,7 +12308,7 @@ function coopApplySt(p, m) { p.away = 0; for (const k of ['x', 'z', 'yaw', 'pitc
 // 每一格（V0.3.36 起由主迴圈每格呼叫；以前在 tickFire 裡，只有手部辨識有新結果時才跑）
 function coopTick(dt) {
   if (!COOP.on || !COOP.inForest || !COOP.net) return;
-  VR.pz = Math.min(VR.pz, WALL_Z - 0.8); VR.px = clamp(VR.px, -WALL_W / 2 + 1, WALL_W / 2 - 1);   // 不能走到牆後面
+  if (COOP.duel) { duelTick(dt); if (!COOP.on) return; } else { VR.pz = Math.min(VR.pz, WALL_Z - 0.8); VR.px = clamp(VR.px, -WALL_W / 2 + 1, WALL_W / 2 - 1); }   // 不能走到牆後面
   const me = COOP.players.get(COOP.me.id);
   const busy = C.slice(0, 2).some(c => c.st === 'ball' || (c.seq && c.seq.length)) ? 1 : 0;
   if (me) Object.assign(me, { x: VR.px, z: VR.pz, yaw: VR.yaw, pitch: VR.pitch, busy });
@@ -12295,19 +12318,20 @@ function coopTick(dt) {
   if ((COOP.stT -= rdt) <= 0) { COOP.stT = Math.max(COOP.stT + 1 / (relay ? 6 : COOP_ST_HZ), 0);
     const hands = coopHands();
     if (me) me.hands = hands;
-    if (COOP.role === 'client') { COOP.net.send({ t: 'st', name: COOP.me.name, cls: COOP.cls, x: +VR.px.toFixed(2), z: +VR.pz.toFixed(2), yaw: +VR.yaw.toFixed(3), pitch: +VR.pitch.toFixed(3), hands, busy, ready: true });
+    if (COOP.role === 'client') { COOP.net.send({ t: 'st', name: COOP.me.name, cls: COOP.cls, x: +VR.px.toFixed(2), z: +VR.pz.toFixed(2), yaw: +VR.yaw.toFixed(3), pitch: +VR.pitch.toFixed(3), hands, busy, ready: true, ...(COOP.duel ? { du: duelState() } : {}) });
       if (COOP.pend.size && COOP.net.send({ t: 'hit', h: [...COOP.pend.entries()].map(([nid, v]) => [nid, +v.d.toFixed(3), v.el, v.hit ? 1 : 0]) }) !== false) COOP.pend.clear(); } }   // 送不出去（切換連線中）就留著下一次再送
   if (COOP.role === 'host' && (COOP.snapT -= rdt) <= 0) { COOP.snapT = Math.max(COOP.snapT + 1 / (relay || [...COOP.players.values()].some(p => p.via === 'relay') ? 6 : COOP_SNAP_HZ), 0); COOP.net.send(coopSnap()); }
   coopPrune();
   coopFlies(dt); coopAvatars(dt);
 }
 function coopSnap() {
-  return { t: 'snap', wave: MON.wave, wall: +MON.hp.toFixed(2), wallMax: MON.maxHp, score: MON.score, banner: COOP.banner || '',
+  return { t: 'snap', ...(COOP.duel ? { du: duelState() } : {}), wave: MON.wave, wall: +MON.hp.toFixed(2), wallMax: MON.maxHp, score: MON.score, banner: COOP.banner || '',
     mons: MON.list.filter(m => m.nid && m.w).map(m => [m.nid, COOP_TYPES.indexOf(m.type), +m.w.x.toFixed(2), +m.w.z.toFixed(2), +m.hp.toFixed(2), +m.maxHp.toFixed(2), m.st ? m.st.el : -1, m.inn ?? -1, m.pk ? 1 : 0, m.rage ? 1 : 0]),   /* V0.1.28 PM：最後一欄＝殭屍的符掉了沒（暴走） */
     pl: [...COOP.players.values()].map(p => [p.id, +(+p.x || 0).toFixed(2), +(+p.z || 0).toFixed(2), +(+p.yaw || 0).toFixed(3), +(+p.pitch || 0).toFixed(3) /* 連機修正 #15：不是數字就當 0，廣播不會因為一個玩家的資料壞掉而中斷 */, +(p.block || 0).toFixed(2), p.blockMax || 1, p.busy || 0, p.hands || [null, null]]) };
 }
 function coopApplySnap(s) {
   if (!COOP.inForest) return;
+  if (COOP.duel) { for (const [id, x, z, yaw, pitch, , , busy, hands] of s.pl || []) { const p = COOP.players.get(id); if (p && id !== COOP.me.id && [x, z, yaw, pitch].every(Number.isFinite)) Object.assign(p, { x, z, yaw, pitch, busy, hands }); } duelApply(s.du); return; }
   if (!COOP.started && s.wave > 0) { COOP.started = true; }
   $('coopWait').hidden = COOP.started;
   MON.wave = s.wave; MON.hp = s.wall; MON.maxHp = s.wallMax; MON.score = s.score;
@@ -12354,7 +12378,7 @@ function coopAvatarDrop(id) { const a = COOP.avatars.get(id); if (a) { try { a.d
 function coopAvatars(dt) {
   if (!COOP.avMod || !VR.scene) return;
   for (const p of COOP.players.values()) { if (p.id === COOP.me.id) continue; let a = COOP.avatars.get(p.id);
-    if (!a) { try { a = COOP.avMod.createAvatar({ name: p.name, cls: p.cls, color: p.color, mobile: LOWFX }); } catch (e) { a = null; } if (!a) continue; VR.scene.add(a.obj); COOP.avatars.set(p.id, a); }
+    if (!a) { try { a = COOP.avMod.createAvatar({ name: p.name, cls: COOP.duel ? 'mage' : p.cls, label: COOP.duel ? '對手' : undefined, color: p.color, mobile: LOWFX }); } catch (e) { a = null; } if (!a) continue; VR.scene.add(a.obj); COOP.avatars.set(p.id, a); }
     const H = (p.hands || []).map(h => (h && h.length === 63 ? Array.from({ length: 21 }, (_, j) => [h[j * 3] / 100, h[j * 3 + 1] / 100, h[j * 3 + 2] / 100]) : null));
     try { a.setPose({ pos: [p.x, 0, p.z], yaw: p.yaw, pitch: p.pitch, hands: H, busy: p.busy || 0, blockHp: p.blockMax ? (p.block ?? p.blockMax) / p.blockMax : 1 }); a.update(dt); } catch (e) {} }   // 位置、面向、手都由模組平滑（網路一秒 10～12 次）
   for (const id of [...COOP.avatars.keys()]) if (!COOP.players.has(id)) coopAvatarDrop(id);
@@ -12377,8 +12401,227 @@ function coopSwordTouch(y) {
   for (const d of vrDomes) { const o = d.h.obj, r = o.scale.x || 1; if (Math.hypot(o.position.x - y.pos.x, o.position.z - y.pos.z) < r + 0.3 && y.pos.y < r + 0.5) { const el = d.el; if (el != null && el >= 0 && el < 5 && el !== y.el) { y.el = el; coopSwordTint(y); sfx('arm'); yjLog.push('sword-ench:' + el); } return; } }
   for (const f of COOP.flies) if (f.m.position.distanceTo(y.pos) < 0.8 && f.el >= 0 && f.el !== y.el) { y.el = f.el; coopSwordTint(y); sfx('arm'); return; }
 }
+// ---------- 連線對戰（2026-12-28，使用者：「在連線模式中增加對戰模式 兩個人對戰拿魔法互轟」）----------
+// 規則（使用者選的）：一局定勝負、整個場地自由走、護罩可擋＋雙方的球空中相撞互相抵消、魔法和劍都能用；不分職業，兩人條件一樣。
+// 做法：對手＝MON.list 裡的一個目標（m.duel），位置＝看得到的那個人形 → 瞄準、招式、劍都走原本的命中判定，到 monHurt 改成 duelHurt（送傷害給對方）。
+//   自己的血自己算（擋住、上限也在被打的一方算），跟著狀態一起廣播；回合（等人→倒數→開打→結算）、球對撞、勝負由房主決定。
+const DUEL = { rn: 0, ph: 'wait', t: 0, el: 0, hp: 100, foeHp: 100, ag: false, foeAg: false, res: '', endT: 0, foe: null, src: null, sid: 0, cid: 0, seq: 0, misc: null, snow: null, cast: new Map(), last: {}, q: [], sendT: 0, seen: new Set(), dead: new Set(), log: [], swT: 0, tip: null, tipV: 0, blk: 0, foeBlk: 0, cnt: -1, rx: 0, beam: null, ring: null, wm: null, hitFxT: 0, saveMax: 10, stat: { taken: 0, blocked: 0, clash: 0 } };
+const DUEL_HP = 100, DUEL_WIN = [60, 2], DUEL_SP = 12, DUEL_CLASH = 0.9;   // DUEL_WIN：任何 2 秒內合計最多扣 60（好幾招同時命中也不會一下倒地；單一招的上限見下面）
+// 場地：森林營地前的空地，圓形；裡面的樹、路燈用圓形擋住（位置用 forest2 低、高畫質的模型掃過，兩邊固定同一份）
+const DUEL_A = { x: -1.5, z: -14.5, R: 9.5, half: 6 }, DUEL_OB = [[-9.5, -9.5, 1.1], [-6.5, -14.5, 1.1], [3.9, -12, 0.6], [5.7, -20.5, 1.3], [-5.5, -23.4, 1.1], [2.5, -23.4, 1.1]];
+// 傷害（使用者：「按照手勢的數量以及複雜程度增加傷害」）：從招式「預設」的手勢順序算（seq0；玩家自訂過的順序不影響），不是每一招手寫。
+//   分數＝每個手勢（1＋難度）加總＋每種不同的手勢 0.5＋雙手 1；傷害＝8＋37×(1－e^(－(分數－3)÷12)) → 握拳→張開＝8，越長、越難、種類越多越高，永遠小於 45
+//   一招＝一個總額：同一次施法的多段命中、持續傷害、範圍重複命中都從這個總額扣，扣完就沒了。DUEL_FULL＝站著不動被打滿時大約會中幾下／多少持續傷害（實際施放量出來的），用來分配每一下
+const DUEL_W = { open: 0, fist: 0, point: 0.4, sword: 0.5, thumb: 0.5, four: 0.6, three: 0.8, gun: 0.8, call: 0.8, slash: 0.8, rock: 1.2, mr: 1.5 }, DUEL_SWORD = 6;
+const DUEL_FULL = { orb: [1, 9], bolt: [1, 9], gun: [1, 9], meteor: [1, 9], vortex: [1, 9], nova: [2, 9], fuse: [2, 9], ward: [2, 9], pillar: [3, 11], spread: [3, 9], rain: [3, 9], chain: [4, 9], cross: [5, 9], barrage: [5, 9], ring: [7, 9], combo: [5, 40], comboShot: [3, 9], ougi: [7, 40], ult: [15, 9], cannon: [5, 40], def: [3, 9] };
+const duelScore = (q, hands = 1) => q.reduce((a, p) => a + 1 + (DUEL_W[p] ?? 1), 0) + new Set(q).size * 0.5 + (hands > 1 ? 1 : 0);
+const duelDmg = (q, hands) => Math.round((8 + 37 * (1 - Math.exp(-(duelScore(q, hands) - 3) / 12))) * 10) / 10;
+const DUEL_CODES = new Map(); let DUEL_SK = null;
+function duelSkOf(code) {   // 招式代號（預設手勢順序）→ 招式；不存在的順序＝null
+  if (!DUEL_SK) DUEL_SK = new Map(SKILLS.map(sk => [sk.seq0.join(','), sk])); const sk = DUEL_SK.get(code); if (sk) return sk;
+  const q = code.split(','); if (q.length === 2 && q[1] === 'gun' && START_EL[q[0]] != null) return { kind: 'gun' };
+  if (code === 'fist,open') return { kind: 'orb' };   // 簡易施法、沒有代號的雜項
+  if (q.length > MAX_SEQ || q[q.length - 1] !== 'open') return null; const g = parseLong(q.map(p => ({ p, d: 1 }))), gs = g && genSkill(g.els, g.digits, g.fist); return gs && gs.seq.join(',') === code ? gs : null;
+}
+function duelInfo(code) {   // 代號 → { dmg 這一招的總額, hits, raw 打滿大約幾下、多少持續傷害 }；不認得＝null。受擊方自己查，不相信對方說的傷害
+  if (typeof code !== 'string' || code.length > 260) return null; const c0 = DUEL_CODES.get(code); if (c0 !== undefined) return c0; let r = null;
+  if (code === 'sword') r = { dmg: DUEL_SWORD, hits: 1, raw: 9 };
+  else if (code.startsWith('wave:')) { const c = code.slice(5); if (duelSkOf(c)) r = { dmg: duelDmg([...c.split(','), 'slash'], 1), hits: 2, raw: 9 }; }
+  else if (code.startsWith('duo:')) { const [a, b, x] = code.slice(4).split('|'); if (a && b && x === undefined && duelSkOf(a) && duelSkOf(b)) { r = { dmg: duelDmg([...a.split(','), ...b.split(',')], 2), hits: a.split(',')[0] === b.split(',')[0] ? 1 : 2, raw: 9 }; } }
+  else { const sk = duelSkOf(code); if (sk) { const F = DUEL_FULL[sk.kind] || DUEL_FULL.def, n = sk.kind === 'orb' ? sk.multi || 1 : (sk.numSk && sk.rep) || 1; r = { dmg: duelDmg(code.split(','), 1), hits: F[0] * n, raw: F[1] * n }; } }
+  if (DUEL_CODES.size > 4000) DUEL_CODES.clear(); DUEL_CODES.set(code, r); return r;
+}
+const DUEL_HOLD = { orb: 1, ward: 1, orbit: 1 };   // 拿在手上的：倒數時先做好可以，倒數時丟出去的不算
+const duelCodeOf = sk => (sk.easy ? 'fist,open' : (sk.seq0 || sk.seq || ['fist', 'open']).join(','));
+function duelTag(tg, sk) {   // 施法標記（CAST_TAG）加上這一招的編號與代號；特效、丟出去的球、之後的爆炸都帶著同一個標記
+  if (!duelOn()) return tg; const p = CAST_TAG; if (p && p.cid) { tg.cid = p.cid; tg.code = p.code; tg.early = p.early; return tg; }
+  tg.cid = ++DUEL.cid; tg.code = typeof sk === 'string' ? sk : duelCodeOf(sk); tg.early = DUEL.ph !== 'fight' && !DUEL_HOLD[sk.kind] && typeof sk !== 'string'; return tg;
+}
+function duelDuoTag() { const f = i => { const c = C[i].sealTag && C[i].sealTag.code; return c && duelSkOf(c) ? c : 'fist,open'; }; return duelTag({ i: -1 }, 'duo:' + f(0) + '|' + f(1)); }
+function duelWith(tg, fn) { if (!duelOn() || !tg) return fn(); const p = CAST_TAG; CAST_TAG = tg; try { return fn(); } finally { CAST_TAG = p; } }
+const duelOn = () => COOP.on && COOP.duel && COOP.inForest;
+const duelFoeP = () => { let r = null; for (const p of COOP.players.values()) if (COOP.me && p.id !== COOP.me.id && (!r || (r.away && !p.away))) r = p; return r; };
+const duelNum = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
+function duelModeUI() {   // 大廳：依選的模式換說明、藏職業
+  const d = COOP.duel || (!COOP.role && COOP.pick === 'duel');
+  for (const b of $('coopMode').children) { b.classList.toggle('on', (b.dataset.m === 'duel') === d); b.setAttribute('aria-pressed', String((b.dataset.m === 'duel') === d)); }
+  $('coopCls').hidden = d; $('coopIntro').textContent = d ? '兩個人各用自己的手機或電腦，用魔法和劍對打。每人 100 血，一局定勝負；走位、護罩都能擋，兩人的球撞在一起會抵消。加入別人的房間時，模式由房主決定。' : '1～8 人一起守住身後的城牆。先選職業，再開房或加入。加入別人的房間時，模式由房主決定。';
+  $('coopModeT').textContent = COOP.duel ? '雙人對戰　每人 100 血，一局定勝負' : '合作守牆';
+  $('coopGo').textContent = COOP.duel ? '進入對戰' : '進入森林';
+}
+$('coopMode').onclick = e => { const b = e.target.closest('button'); if (!b || COOP.busy) return; COOP.pick = b.dataset.m; duelModeUI(); };
+function duelRoom(on) {   // 這個房間是不是對戰房
+  if (!!COOP.duel === !!on) { duelModeUI(); return; } COOP.duel = !!on;
+  if (on) { COOP.clsPick = COOP.cls; COOP.cls = 'duel'; } else if (COOP.clsPick) { COOP.cls = COOP.clsPick; COOP.clsPick = ''; } duelModeUI();
+}
+function duelWalk() {   // 不能走出場地、不能走進樹和路燈
+  for (const [x, z, r] of DUEL_OB) { const dx = VR.px - x, dz = VR.pz - z, d = Math.hypot(dx, dz), R = r + 0.3; if (d < R) { const k = d > 1e-3 ? R / d : 0; VR.px = k ? x + dx * k : x + R; VR.pz = k ? z + dz * k : z; } }
+  const dx = VR.px - DUEL_A.x, dz = VR.pz - DUEL_A.z, d = Math.hypot(dx, dz); if (d > DUEL_A.R) { VR.px = DUEL_A.x + dx / d * DUEL_A.R; VR.pz = DUEL_A.z + dz / d * DUEL_A.R; }
+}
+function duelPlace() { DUEL.tip = null; const h = COOP.role === 'host'; VR.px = DUEL_A.x; VR.pz = DUEL_A.z + (h ? 1 : -1) * DUEL_A.half; VR.yaw = h ? 0 : Math.PI; VR.pitch = -0.05; }
+function duelMesh(R, col, op, rot) { const g = new THREE.RingGeometry(R * 0.985, R, 96); if (rot) g.rotateX(-Math.PI / 2); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false })); }
+function duelEnter() {
+  Object.assign(DUEL, { rn: 0, ph: 'wait', rx: performance.now() }); DUEL.saveMax = MON.maxHp; duelReset(); duelPlace(); coopLoadAvatars(); document.body.classList.add('duel');
+  MON.queue = []; MON.breakT = 1e9; MON.wave = 1; BUFF.el = -1; NEWBIE.on = false; newbieBox.hidden = true;
+  if (!DUEL.ring) { DUEL.ring = duelMesh(DUEL_A.R + 0.3, 0xc8a860, 0.7, true); DUEL.ring.position.set(DUEL_A.x, 0.07, DUEL_A.z); }
+  VR.scene.add(DUEL.ring);
+  const me = COOP.players.get(COOP.me.id); if (me) me.ready = true;
+  if (COOP.role === 'host') { COOP.started = true; COOP.net.send(coopLobbyMsg()); coopList(); }
+  duelWaitUI(); toast('用魔法和劍打倒對手；走位可以閃，護罩可以擋', 4500);
+}
+function duelReset() {   // 每一回合開始：血、球、記錄歸零
+  Object.assign(DUEL, { hp: DUEL_HP, foeHp: DUEL_HP, ag: false, foeAg: false, res: '', endT: 0, src: null, q: [], log: [], swT: 0, el: 0, cnt: -1, foeBlk: 0, blk: 0 }); DUEL.seen.clear(); DUEL.dead.clear(); DUEL.cast.clear(); DUEL.last = {}; DUEL.misc = DUEL.snow = null; DUEL.stat = { taken: 0, blocked: 0, clash: 0 };
+  for (const f of shots.splice(0)) { try { f.m.userData.kill(); } catch (e) {} }
+  MON.maxHp = DUEL_HP; MON.hp = DUEL_HP; MON.over = false; MON.shieldT = 0; MON.freezeT = 0; HUDS.hp = -1; $('monOver').hidden = true; $('hurtVig').classList.remove('on');
+}
+function duelStop() {   // 離開對戰：還原成什麼都沒發生過
+  if (DUEL.foe) { const i = MON.list.indexOf(DUEL.foe); if (i >= 0) { MON.list.splice(i, 1); monFree(DUEL.foe); } DUEL.foe = null; }
+  for (const k of ['ring', 'wm', 'beam']) { const m = DUEL[k]; if (m) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); DUEL[k] = null; } }
+  if (document.body.classList.contains('duel')) { document.body.classList.remove('duel'); duelReset(); MON.maxHp = MON.hp = DUEL.saveMax; }
+  DUEL.ph = 'wait'; DUEL.rn = 0; $('monAgain').hidden = false; $('monAgain').disabled = false; $('monAgain').textContent = '再戰一次'; $('monQuit').textContent = '回到選單'; COOP.pick = ''; duelRoom(false);
+}
+function duelWaitUI() { const w = $('coopWait'), on = DUEL.ph === 'wait'; if (w.hidden === on) w.hidden = !on; if (on) { const p = duelFoeP(), t = !p ? '等對手加入…' : !p.ready ? '等對手進場…' : !p.du && COOP.role === 'host' ? '對手的版本太舊，請對方重新整理' : '準備中…'; if (w.textContent !== t) w.textContent = t; } }
+// 對手（一個看不見的命中目標，跟著人形）
+function duelFoe() {
+  const p = duelFoeP(); if (!p || !VR.scene) return null; let m = DUEL.foe;
+  if (!m) { const g = new THREE.Group(); m = DUEL.foe = { duel: true, type: 'duel', T: { name: '對手', r: 0.55 / VR_MON, dmg: 0, pts: 0, hp: DUEL_HP }, g, P: {}, mats: [], FX: [], body: new THREE.Object3D(), hb: null, hf: null, bd: { yb: -1.6, yt: 1.5, rr: 0.8 }, w: { x: p.x, z: p.z }, wr: 0.55, wy: 0.95, l3: new V3(), x: 9e3, y: 9e3, r: 0.1, rBase: 0.1, kx: 0, ky: 0, age: 0, ph: 0, flashT: 0, st: null, rcd: 0, kcd: 0, wcd: 0, zcd: 0, zapT: 0, stun: 0, lastEl: 0, pd: 0, sp: 0 }; g.scale.setScalar(0.55); }
+  if (m.g.parent !== VR.scene) VR.scene.add(m.g); m.name = p.name; m.maxHp = DUEL_HP; duelFoeTick(m); if (!MON.list.includes(m)) MON.list.push(m); return m;
+}
+function duelFoeTick(m) {   // 每一格：位置照人形（看到哪裡就打哪裡）；擊退、吸引、凍結都不會移動對手
+  const p = duelFoeP(), a = p && COOP.avatars.get(p.id); if (!p) return; const q = a && a.obj ? a.obj.position : p; m.w.x = q.x; m.w.z = q.z; m.kx = m.ky = 0; m.pd = 0; m.st = null; m.hp = Math.max(DUEL.foeHp, DUEL.ph === 'fight' ? 0 : 1e-3);
+  m.g.position.set(m.w.x, m.wy, m.w.z); space.worldToLocal(m.l3.set(m.w.x, m.wy, m.w.z)); m.x = m.y = 9e3; m.r = 1e-3;
+  const c = VR.cam; vrV.set(m.w.x, m.wy, m.w.z).applyMatrix4(c.matrixWorldInverse); const zc = -vrV.z; if (zc < 0.3 || zc > 3.2) return;   // 遠的：手邊的東西（劍身、捏爆）碰不到；3.2 公尺內才算
+  const th = Math.tan(c.fov * Math.PI / 360), hh = (ortho.top - ortho.bottom) / 2; m.x = vrV.x / (zc * th * c.aspect) * ortho.right * VR_HAND_K; m.y = (ortho.top + ortho.bottom) / 2 + vrV.y / (zc * th) * hh * VR_HAND_K; m.r = m.wr / (zc * th) * hh * VR_HAND_K;
+}
+const duelNear = (m, from) => m.l3.distanceTo(ANC ? ancP(from) : from) < 5 * vrConv;   // 連鎖閃電：5 公尺內才劈得到
+// 我打到對手（從 monHurt 進來）：只記下來，coopTick 送出去；真正扣多少由對方算
+function duelHurt(m, dmg, el, hit) {
+  if (DMG_HELD || WARM.on || COOP.visual || !(dmg > 0) || DUEL.ph !== 'fight' || m.hp <= 0) return;
+  const s = DUEL.src; if (s && s.id < 0) return; // 倒數時丟的不算
+  if (el < 0 && hit && Math.hypot(m.w.x - VR.px, m.w.z - VR.pz) > 5) return;
+  let id = s ? s.id : 0, tg = CAST_TAG;
+  if (DMG_SWORD) { if (fxT < DUEL.swT || DUEL.tipV < 1.2) return;   /* 要真的揮（劍尖每秒 1.2 公尺以上），把劍舉在對手身上不算 */ DUEL.swT = fxT + 0.6; hit = true; sfx('iai'); tg = { cid: ++DUEL.cid, code: 'sword' }; }   // 劍砍：每 0.6 秒算一刀
+  if (!tg || !tg.cid) tg = DUEL.misc && DUEL.el - DUEL.misc.t < 1 ? DUEL.misc : (DUEL.misc = { cid: ++DUEL.cid, code: 'fist,open', t: DUEL.el });   // 沒有代號的雜項（金色子彈、自己兩顆球撞出來的反應）：最低傷害，每秒一份
+  if (tg.early) return;
+  const kind = ANC ? 'a' : 'd'; let q = DUEL.q.find(q => q.cid === tg.cid && q.id === id && q.hit === !!hit && q.kind === kind); if (!q) DUEL.q.push(q = { cid: tg.cid, code: tg.code, id, d: 0, el, hit: !!hit, kind }); q.d += hit ? 1 : dmg; if (el >= 0) q.el = el;   // 命中送「幾下」，持續傷害送原始量；扣多少由對方查表
+  if (hit) { m.flashT = 0.12; const A = ANC, W = WLK; ANC = null; WLK = null; try { monHitFx(m, el); } catch (e) {} finally { ANC = A; WLK = W; } }
+}
+// 對手打到我
+function duelTake(m) {
+  if (DUEL.ph !== 'fight' || m.rn !== DUEL.rn || !Array.isArray(m.h) || !duelNum(m.x, -200, 200) || !duelNum(m.z, -200, 200)) return; const now = performance.now() / 1000;
+  for (const h of m.h.slice(0, 24)) { if (!Array.isArray(h)) continue; const [seq, cid, id, d0, el, hit, kind, code] = h; if (!Number.isInteger(seq) || DUEL.seen.has(seq) || !Number.isInteger(cid) || cid <= 0 || !Number.isInteger(id) || !duelNum(d0, 0, 1e4) || !duelNum(el, -1, 4)) continue; DUEL.seen.add(seq); if (id > 0 && DUEL.dead.has(id)) continue;
+    const I = duelInfo(code); if (!I) continue; let K = DUEL.cast.get(cid); if (!K) { if (code === 'sword' || code.startsWith('wave:')) { const w = code === 'sword' ? 'sw' : 'wv'; if (now - (DUEL.last[w] || -9) < (w === 'sw' ? 0.45 : 0.7)) continue; DUEL.last[w] = now; } DUEL.cast.set(cid, K = { code, used: 0 }); if (DUEL.cast.size > 300) DUEL.cast.delete(DUEL.cast.keys().next().value); } if (K.code !== code) continue;
+    let d = Math.min(I.dmg - K.used, hit ? I.dmg / I.hits * Math.min(d0, 20) : I.dmg * Math.min(0.5, d0 / I.raw)); if (!(d > 1e-6)) continue; K.used += d;   // 同一招的總額用完就不再扣（被擋掉的也算用掉）
+    const k = duelBlock(m.x, m.z, kind === 'a'); if (k < 1) { DUEL.stat.blocked += d * (1 - k); if (hit) { DUEL.blk++; toast(k ? '擋掉一半' : '擋住了', 700); sfx('arm'); } } d *= k;
+    DUEL.log = DUEL.log.filter(q => now - q[0] < DUEL_WIN[1]);
+    d = Math.min(d, Math.max(0, DUEL_WIN[0] - DUEL.log.reduce((s, q) => s + q[1], 0)), DUEL.hp); if (!(d > 0)) continue;
+    DUEL.log.push([now, d, !!hit]); DUEL.hp = Math.max(0, DUEL.hp - d); if (DUEL.hp < 0.05) DUEL.hp = 0; DUEL.stat.taken += d; MON.hp = DUEL.hp; MON.hurtT = 0.45;
+    const dx = m.x - VR.px, dz = m.z - VR.pz, L = Math.hypot(dx, dz) || 1; monHurtDir([0, 0, false, (Math.cos(VR.yaw) * dx - Math.sin(VR.yaw) * dz) / L]);
+    if (hit) { shake(0.5); sfx('boom'); if (kind === 'a' && el >= 0 && now > DUEL.hitFxT) { DUEL.hitFxT = now + 0.5; visOnly(() => boom(space.worldToLocal(new V3(VR.px + dx / L * 1.6, 0.9, VR.pz + dz / L * 1.6)), 0.8, el)); } } }
+}
+// 現在擋不擋得住：1＝沒擋、0＝全擋、0.5＝擋一半（範圍招從腳下、頭上來，前面的盾只擋得掉一半）
+function duelBlock(sx, sz, area) {
+  const dx = sx - VR.px, dz = sz - VR.pz, L = Math.hypot(dx, dz) || 1; let on = MON.shieldT > 0 && (-Math.sin(VR.yaw) * dx - Math.cos(VR.yaw) * dz) / L > 0.26;   // 光之盾：面向的前方 ±75°
+  for (const w of WARDS) if (w.alive && w.W) { const wx = w.W.x - VR.px, wz = w.W.z - VR.pz, wl = Math.hypot(wx, wz) || 1; if ((wx * dx + wz * dz) / (wl * L) > 0.77) on = true; }   // 結界：結界那個方向 ±40°
+  return on ? (area ? 0.5 : 0) : 1;
+}
+// 球：自己丟的送給對方看；對方丟的在這邊用一樣的球畫（只畫，不算傷害）
+function duelThrow(f, hw, aim) {   // vrShot3 呼叫：瞄準丟出去那一刻的對手，直線飛、不追蹤
+  f.did = DUEL.ph === 'fight' ? ++DUEL.sid : -1; if (f.did < 0 && f.tag) f.tag.early = true; f.nst = true; f.nog = !!aim;
+}
+const duelV = v => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
+function duelSend(f) { const p = space.localToWorld(f.pos.clone()), v = space.localToWorld(f.pos.clone().add(f.vel)).sub(p); coopFx({ k: 'orb', id: Math.max(0, f.did), p: duelV(p), v: duelV(v), el: f.el, big: f.big || (f.fuse ? 1.6 : 1), d: +(f.D / vrConv).toFixed(3), s: f.nog ? 1 : 0, l: 4 }); }
+function duelSendFly(el, pos, vel, D, life) { if (!duelOn() || DUEL.ph !== 'fight') return; const p = space.localToWorld(pos.clone()), v = space.localToWorld(pos.clone().add(vel)).sub(p); coopFx({ k: 'orb', id: 0, p: duelV(p), v: duelV(v), el, big: 1, d: +(D / vrConv).toFixed(3), s: 1, l: +life.toFixed(2) }); }   // 劍氣、丟出去的結界
+function duelSendBeam(f, el, o, e) { if (!duelOn() || DUEL.ph !== 'fight' || !MON.vr) return; const t = performance.now(); if (t < (f.dbT || 0)) return; f.dbT = t + 250; coopFx({ k: 'beam', el, p: duelV(space.localToWorld(o.clone())), q: duelV(space.localToWorld(e.clone())) }); }
+const duelVec = a => Array.isArray(a) && a.length === 3 && a.every(v => duelNum(v, -150, 150));
+function duelShowFx(m) {
+  if (!MON.vr || !VR.scene || WARM.on) return;
+  if (!duelNum(m.el, 0, 4) || !Number.isInteger(m.el)) return;
+  if (m.k === 'area') { if (duelNum(m.x, -150, 150) && duelNum(m.z, -150, 150) && duelNum(m.R, 0.1, 12)) { vrRing(m.x, m.z, m.R, m.el); domeWorld(m.x, m.z, m.R * 0.6, m.el); } return; }
+  if (m.k === 'beam') { if (!duelVec(m.p) || !duelVec(m.q)) return; const A = new V3().fromArray(m.p), B = new V3().fromArray(m.q), L = A.distanceTo(B); if (L < 0.2) return; let b = DUEL.beam;
+    if (!b) { b = DUEL.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 10, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, depthWrite: false, fog: false })); } if (b.parent !== VR.scene) VR.scene.add(b);
+    b.material.color.setHex(EL[m.el].glow); b.position.copy(A).add(B).multiplyScalar(0.5); b.quaternion.setFromUnitVectors(UP, B.sub(A).normalize()); b.scale.set(1, L, 1); b.visible = true; b.userData.t = performance.now() + 450; return; }
+  if (m.k !== 'orb' || !duelVec(m.p) || !duelVec(m.v) || !duelNum(m.d, 0.01, 2) || shots.length > 60) return;
+  const wP = new V3().fromArray(m.p), wV = new V3().fromArray(m.v); if (wV.length() > 40) return; const pos = space.worldToLocal(wP.clone()), vel = space.worldToLocal(wP.clone().add(wV)).sub(pos);
+  shots.push({ m: makeOrb(m.el, 33), el: m.el, rm: true, rid: Number.isInteger(m.id) ? m.id : 0, gid: 'r' + (++DUEL.seq), v3: true, nst: true, nog: !!m.s, pos, o3: pos.clone(), vel, dir: vel.clone().normalize(), speed: vel.length(), wP, wV, D: m.d * vrConv, big: duelNum(m.big, 0.2, 3) ? m.big : 1, age: 0, life: duelNum(m.l, 0.1, 6) ? m.l : 4, em: {} });
+}
+function duelRmEnd(f) {   // 對方的球：飛到我身上或我的結界上就炸（只有畫面）
+  const P = f.wP; if (Math.hypot(P.x - VR.px, P.z - VR.pz) < 0.85 && P.y < 2.1) return true;
+  for (const w of WARDS) if (w.alive && w.W && P.y < 2.3 && Math.hypot(P.x - w.W.x, P.z - w.W.z) < 0.65) return true; return false;
+}
+function duelKill(fn) { for (let n = shots.length - 1; n >= 0; n--) if (fn(shots[n])) { const f = shots[n]; shots.splice(n, 1); try { f.m.userData.kill(); } catch (e) {} } }
+// 球對撞（房主判定）：用這一格走過的線段算最近距離，飛得快也不會穿過去
+const dvA = new V3(), dvB = new V3();
+function duelClash() {
+  const A = shots.filter(f => !f.rm && f.did > 0 && f.wP), B = shots.filter(f => f.rm && f.rid > 0 && f.wP);
+  if (COOP.role === 'host' && DUEL.ph === 'fight') for (const a of A) for (const b of B) { if (a.dead || b.dead) continue;
+    dvA.copy(a.wQ || a.wP).sub(b.wQ || b.wP); dvB.copy(a.wP).sub(b.wP).sub(dvA); const u = clamp(-dvA.dot(dvB) / (dvB.lengthSq() || 1e-9), 0, 1); if (dvA.addScaledVector(dvB, u).length() > DUEL_CLASH) continue;
+    a.dead = b.dead = true; const P = a.wP.clone().add(b.wP).multiplyScalar(0.5), m = { t: 'clash', rn: DUEL.rn, h: a.did, c: b.rid, p: duelV(P), e: [a.el, b.el] }; COOP.net.send(m); duelClashShow(m, a.did, b.rid); }
+  for (const f of A) (f.wQ || (f.wQ = new V3())).copy(f.wP); for (const f of B) (f.wQ || (f.wQ = new V3())).copy(f.wP);
+}
+function duelClashShow(m, mine, his) {
+  DUEL.dead.add(his); DUEL.stat.clash++; duelKill(f => (f.rm ? f.rid === his : f.did === mine)); DUEL.q = DUEL.q.filter(q => q.id !== mine);
+  const p = space.worldToLocal(new V3().fromArray(m.p)); visOnly(() => { for (const el of m.e[0] === m.e[1] ? [m.e[0]] : m.e) boom(p, 1.3, el); });
+}
+// 每一格（coopTick 呼叫）
+function duelState() { const w = WARDS.find(w => w.alive && w.W); return { rn: DUEL.rn, hp: +DUEL.hp.toFixed(1), ag: DUEL.ag ? 1 : 0, b: DUEL.blk, r: WARM.on ? 0 : 1, sh: MON.shieldT > 0 ? 1 : 0, w: w ? [w.el, +w.W.x.toFixed(2), +w.W.y.toFixed(2), +w.W.z.toFixed(2)] : 0, ...(COOP.role === 'host' ? { ph: DUEL.ph, t: +DUEL.t.toFixed(2), res: DUEL.res } : {}) }; }
+function duelFoeState(p, d) {   // 對手送來的狀態
+  if (!d || typeof d !== 'object') return; p.du = d; if (d.rn !== DUEL.rn) return;
+  if (duelNum(d.hp, 0, DUEL_HP)) DUEL.foeHp = Math.min(DUEL.foeHp, d.hp); DUEL.foeAg = !!d.ag; p.block = DUEL.foeHp; p.blockMax = DUEL_HP;
+  if (Number.isInteger(d.b) && d.b > DUEL.foeBlk) { DUEL.foeBlk = d.b; if (DUEL.foe) monLabel(DUEL.foe, '擋住', 0xd6dcec); }
+}
+function duelBegin(rn) { DUEL.rn = rn; duelReset(); DUEL.ph = 'count'; DUEL.t = 3; duelPlace(); $('monAgain').hidden = false; duelWaitUI(); const p = duelFoeP(); if (p) { p.block = p.blockMax = DUEL_HP; } }
+function duelHostTick(dt) {
+  const p = duelFoeP(), now = performance.now(), ok = p && p.ready && p.du && !(p.away && now - p.away > 4000) && now - (p.seen || 0) < 8000;
+  if ((DUEL.ph === 'wait' || DUEL.ph === 'left') && ok && p.du.r && !WARM.on) duelBegin(DUEL.rn + 1);
+  else if (DUEL.ph !== 'wait' && DUEL.ph !== 'left' && !ok) { DUEL.ph = 'left'; duelOver(); }
+  else if (DUEL.ph === 'count') { if ((DUEL.t -= dt) <= 0) duelFight(); }
+  else if (DUEL.ph === 'fight') { const mine = DUEL.hp <= 0, his = DUEL.foeHp <= 0; if (mine || his) { if (!DUEL.endT) DUEL.endT = p.via === 'relay' ? 1.2 : 0.5;   // 等一下下：對方最後丟出來的那一招也算（可能同時倒地）
+      if ((DUEL.endT -= dt) <= 0) { DUEL.res = mine && his ? 'draw' : mine ? 'client' : 'host'; DUEL.ph = 'over'; duelOver(); } } }
+  else if (DUEL.ph === 'over' && DUEL.ag && DUEL.foeAg) duelBegin(DUEL.rn + 1);
+}
+function duelFight() { for (const f of lfx) if (f.name === 'cannon') f.t = f.dur;   /* 倒數時放的光束到此為止 */ DUEL.ph = 'fight'; DUEL.el = 0; monBanner('開始'); sfx('mega'); }
+function duelApply(d) {   // 玩家：照房主的回合走
+  if (!d || typeof d !== 'object' || !Number.isInteger(d.rn)) return; DUEL.rx = performance.now(); const p = duelFoeP(); if (!p) return;
+  if (d.rn !== DUEL.rn && d.ph !== 'wait' && d.ph !== 'left') duelBegin(d.rn);
+  duelFoeState(p, d); if (duelNum(d.t, 0, 9) && d.ph === 'count') DUEL.t = d.t;
+  if (d.ph === 'fight' && DUEL.ph === 'count') duelFight(); else if (d.ph === 'over' && DUEL.ph !== 'over') { DUEL.ph = 'over'; DUEL.res = d.res; duelOver(); }
+}
+function duelOver() {
+  MON.over = true; MON.shieldT = 0; const me = COOP.role === 'host' ? 'host' : 'client', left = DUEL.ph === 'left', win = left || DUEL.res === me, draw = !left && DUEL.res === 'draw', s = Math.round(DUEL.el);
+  $('monOverT').textContent = left ? '對手離線了' : draw ? '同時倒地' : win ? '你贏了' : '你輸了'; $('monOver').classList.toggle('lost', !win && !draw);
+  $('monRes').innerHTML = `<span><b>${Math.ceil(DUEL.hp)}</b>你的血</span><span><b>${Math.ceil(DUEL.foeHp)}</b>對手的血</span><span><b>${DUEL.stat.clash}</b>球對撞</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b>用時</span>`;
+  $('monAgain').hidden = left; $('monAgain').disabled = false; $('monAgain').textContent = '再來一場'; $('monQuit').textContent = '離開對戰'; $('monOver').hidden = false; $('bossBar').hidden = true; $('monBanner').classList.remove('go'); $('hurtVig').classList.remove('on'); sfx(win ? 'done' : 'fade');
+}
+function duelTick(dt) {
+  duelWalk(); if (COOP.role === 'host') duelHostTick(dt); else if (performance.now() - DUEL.rx > 12000) { DUEL.rx = performance.now(); setTimeout(() => { if (duelOn()) coopKick('跟對手的連線斷了，對戰結束。'); }, 0); return; }
+  if (!duelOn()) return; duelWaitUI();
+  if (DUEL.ph === 'count') { const n = Math.ceil(DUEL.t); if (n > 0 && n !== DUEL.cnt && !WARM.on) { DUEL.cnt = n; monBanner(String(n)); sfx('tick'); } } else if (DUEL.ph === 'fight') DUEL.el += dt;
+  if (DUEL.ph === 'over') { const b = $('monAgain'), t = DUEL.ag ? '等對手按…' : DUEL.foeAg ? '再來一場（對手在等你）' : '再來一場'; if (b.textContent !== t) b.textContent = t; b.disabled = DUEL.ag; }
+  if (!WARM.on) { MON.hp = DUEL.hp; MON.maxHp = DUEL_HP; duelFoe(); } if (!duelFoeP() && DUEL.foe) DUEL.foe.hp = 0;
+  duelClash();
+  if (swordReady()) { const { b1 } = bladePts(); if (DUEL.tip && dt > 0) DUEL.tipV += (b1.distanceTo(DUEL.tip) / dt / vrConv - DUEL.tipV) * Math.min(1, dt * 12); DUEL.tip = b1.clone(); } else { DUEL.tip = null; DUEL.tipV = 0; }
+  if (DUEL.foe && DUEL.ph === 'fight') {   // 龍捲、雷雲、下雪原本靠粒子扣血（對戰不算粒子）→ 站在範圍裡就持續扣這一招的總額
+    const w = DUEL.foe.w, dot = tg => { if (tg) duelWith(tg, () => monHurt(DUEL.foe, 3 * dt, -1, false)); };
+    for (const e of ents) if (e.tag && !e.follow && !e.dead) { const P = e.pos.clone(), g = e.a3 || e.wl; if (g) P.applyMatrix4(g.g.matrix); space.localToWorld(P); if (Math.hypot(P.x - w.x, P.z - w.z) < 2) dot(e.tag); }
+    if (snowT > 0 || blizT > 0) { const dx = w.x - VR.px, dz = w.z - VR.pz, L = Math.hypot(dx, dz) || 1; if (L < 14 && (-Math.sin(VR.yaw) * dx - Math.cos(VR.yaw) * dz) / L > 0.64) dot(DUEL.snow); }
+  }
+  if (DUEL.q.length && (DUEL.sendT -= dt) <= 0) { const rl = COOP.net.state && (COOP.net.state.via === 'relay' || (duelFoeP() || {}).via === 'relay'); DUEL.sendT = rl ? 0.17 : 0.08; const h = DUEL.q.map(q => [++DUEL.seq, q.cid, q.id, +q.d.toFixed(3), q.el, q.hit ? 1 : 0, q.kind, q.code]); if (COOP.net.send({ t: 'dh', rn: DUEL.rn, x: +VR.px.toFixed(2), z: +VR.pz.toFixed(2), h }) !== false) { DUEL.q = []; } }
+  const b = DUEL.beam; if (b && b.visible && performance.now() > b.userData.t) b.visible = false;
+  // 對手的護罩：身前一圈（光之盾＝金色、結界＝元素色）
+  const p = duelFoeP(), d = p && p.du, on = d && DUEL.ph === 'fight' && (d.sh || (Array.isArray(d.w) && d.w.length === 4 && d.w.every(v => duelNum(v, -150, 150)))); let w = DUEL.wm; if (!on) { if (w) w.visible = false; return; }
+  if (!w) { w = DUEL.wm = duelMesh(1, 0xffffff, 0.9, false); w.geometry.dispose(); w.geometry = new THREE.RingGeometry(0.9, 1, 48); } if (w.parent !== VR.scene) VR.scene.add(w); w.visible = true;
+  if (Array.isArray(d.w)) { w.position.set(d.w[1], clamp(d.w[2], 0.7, 1.6), d.w[3]); w.material.color.setHex((EL[d.w[0]] || EL[0]).glow); w.scale.setScalar(0.6); } else { w.position.set(p.x - Math.sin(p.yaw) * 0.8, 1.2, p.z - Math.cos(p.yaw) * 0.8); w.material.color.setHex(0xffd86a); w.scale.setScalar(0.8); }
+  w.lookAt(p.x, w.position.y, p.z);
+}
+function duelMsg(from, m) {   // 對戰專用的訊息
+  if (m.t === 'dh') { duelTake(m); return true; }
+  if (m.t === 'clash') { if (COOP.role === 'client' && m.rn === DUEL.rn && Number.isInteger(m.h) && Number.isInteger(m.c) && duelVec(m.p) && Array.isArray(m.e) && m.e.length === 2 && m.e.every(v => Number.isInteger(v) && v >= 0 && v < 5)) duelClashShow(m, m.c, m.h); return true; }
+  if (m.t === 'fx') { duelShowFx(m); return true; }
+  return m.t === 'hit' || m.t === 'down';
+}
 // 網址帶 ?room=1234：直接打開連機大廳、填好房號
-{ const rc = new URLSearchParams(location.search).get('room'); if (rc && /^\d{4}$/.test(rc)) setTimeout(() => { if (TITLE && TITLE.use) TITLE.test = false; $('coopBtn').click(); $('coopCode').value = rc; coopMsg('已填好房號，選好職業按「加入」'); }, 300); }
+{ const rc = new URLSearchParams(location.search).get('room'); if (rc && /^\d{4}$/.test(rc)) setTimeout(() => { if (TITLE && TITLE.use) TITLE.test = false; $('coopBtn').click(); $('coopCode').value = rc; coopMsg('已填好房號，選好職業按「加入」（對戰房不用選職業）'); }, 300); }
 
 
 // ================= V0.3.0 開場動畫＋新主選單 =================

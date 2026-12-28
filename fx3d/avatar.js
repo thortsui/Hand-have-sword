@@ -1,7 +1,7 @@
 // 連機模式的隊友 3D 人形（寫實黑暗奇幻風格：概念圖 assets/concept/shadow-knight-ABC.jpg 的 B 款）three.js r170
 // 匯出：
 //   createAvatar(opts) → { obj, setPose(p), update(dt), setName(name), dispose() }
-//     opts = { name, cls: 'mage'|'warrior'|'swordmaster'|'villager', color: 0xRRGGBB, mobile }
+//     opts = { name, cls: 'mage'|'warrior'|'swordmaster'|'villager', color: 0xRRGGBB, mobile, label（名牌第二行，預設＝職業名） }
 //     obj：THREE.Group，原點＝腳底、y 朝上、-z 是他面向的前方，身高約 1.75 公尺
 //     setPose(p) 只記下目標，update(dt) 每格平滑過去（網路每秒只來 10～15 次也看起來順）
 //     p = { yaw, pitch, hands: [左手, 右手]（null 或 21 個 [x,y,z]，身體座標：原點＝雙眼中間、x 右、y 上、-z 前，單位公尺）,
@@ -440,7 +440,7 @@ export function createAvatar(opts = {}) {
     tag.scale.set(TAG_W * k, TAG_H * k, 1); tag.updateMatrixWorld();
   };
   let tagHp = -1;
-  const redrawTag = hp => { const q = Math.round(clamp(hp, 0, 1) * 40); if (q === tagHp) return; tagHp = q; drawTag(cv, name, C.label, col, q / 40); tex.needsUpdate = true; };
+  const redrawTag = hp => { const q = Math.round(clamp(hp, 0, 1) * 40); if (q === tagHp) return; tagHp = q; drawTag(cv, name, opts.label ?? C.label, col, q / 40); tex.needsUpdate = true; };
 
   // ---- 目標與目前狀態 ----
   const tgt = new Float32Array(126), cur = new Float32Array(126);
