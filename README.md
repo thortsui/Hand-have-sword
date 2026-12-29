@@ -1646,6 +1646,8 @@
   - 測試（DGX）：殭屍模式 21/0、殭屍群 21/0、爆炸範圍 24/0、尋敵 14/0、Boss 27/0、搶先體驗 20/0、滾輪選單 50/0。真的顯示卡和手機的 FPS 沒有量。連結確認：https://thortsui.github.io/Hand-have-sword/ 顯示 V0.3.49。
 - 2026-12-29 版本 V0.3.61：修正森林等模式左下角移動鍵偶爾放開後還一直走：漏掉放開訊號時，會用還在螢幕上的手指核對並歸零；第二根手指不會搶走移動鍵或視角；暫停、倒下、打開技能表、離開模式、切到背景時一起歸零。測試 tests/stick-stuck-test.js（舊版 14 項不過、新版全過）。
   - 連結確認：上版 commit 8b40af7；https://thortsui.github.io/Hand-have-sword/ 和 https://solothunder.com/Hand-have-sword/ 都是 HTTP 200、APP_VER＝V0.3.61，index.html 與倉庫內容相同。真手機還沒測。
+- 2026-12-28 新增對戰壓力測試 tests/coop-duel-soak.js：低、高畫質連續放招與合作模式連跑 6 次都沒當掉（遊戲程式沒改）。
+- 2026-12-28 V0.3.60 連結確認：https://thortsui.github.io/Hand-have-sword/ 已是 V0.3.60，內容與本機提交相同（commit 1f6c155）。
 - 2026-12-28 版本 V0.3.60：連線模式新增「雙人對戰」：開房時選「合作守牆／雙人對戰」，兩人各 100 血、一局定勝負，魔法和劍都能用、不分職業；走位、護罩可以躲擋，兩人的球空中相撞會抵消；有倒數、血條、結算、再來一場、對手離線說明。對戰傷害照招式預設手勢的數量、種類、難度算（8～45，同一招多段命中共用總額）。合作守牆不變。測試 tests/coop-duel-test.js。
 - 2026-12-28 V0.3.59 連結確認：https://thortsui.github.io/Hand-have-sword/ 已是 V0.3.59，內容與本機提交相同（commit 142ad12）。
 - 2026-12-28 版本 V0.3.59：設定新增「左上角鏡頭小視窗」開關：關掉只藏角落的小視窗，手勢辨識照常；預設開。測試 tests/cam-window-test.js。
