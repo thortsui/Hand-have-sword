@@ -400,3 +400,4 @@
 | 「是否能改成2D光源 例如一塊白色的貼圖（純白）」「可以手動選擇是否要開光影 設定中」 | 2026-12-23 | 效能、設定 | V0.3.58 上線 | docs/experiments/light2d/NOTES.md、tests/light2d-test.js |
 | 「左上角鏡頭可以選擇是否開啟（設定裡面的）」 | 2026-12-28 | 設定 | V0.3.59 上線 | tests/cam-window-test.js |
 | 「在連線模式中增加對戰模式 兩個人對戰拿魔法互轟」「按照手勢的數量以及複雜程度增加傷害」；選「一局定勝負」「整個場地自由走」「護罩＋魔法對撞」「能用劍」 | 2026-12-28 | 連線模式 | V0.3.60 上線 | index.html（DUEL）、tests/coop-duel-test.js |
+| 「常常出現我的移動鍵，拉到一個位置之後他就卡住了的問題 很多專案都有一次檢查」 | 2026-12-29 | 操作 | V0.3.61 | index.html（holdTouch、VR.free）、tests/stick-stuck-test.js |
