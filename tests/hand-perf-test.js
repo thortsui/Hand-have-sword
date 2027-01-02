@@ -24,7 +24,7 @@ async function partA(b) {
   const D = s => p.evaluate(x => __sim.dbg(x), s);
   await load();
   const opts = await p.evaluate(() => [...document.getElementById('setHandPerf').options].map(o => o.value + ':' + o.textContent));
-  ok('選單三個選項：品質優先（預設）／平衡／省電', opts.join() === 'quality:品質優先（預設）,balance:平衡,eco:省電', opts);
+  ok('選單四個選項：極限（V0.3.62）／品質優先（預設）／平衡／省電', opts.join() === 'max:極限（高階顯示卡）,quality:品質優先（預設）,balance:平衡,eco:省電', opts);
   ok('預設＝品質優先（沒存過設定）', (await D('hpLv()')) === 'quality' && (await D('SETTINGS.handPerf')) === 'quality');
   ok('品質優先：不降頻；V0.3.37 單人只找 2 隻手、不建第二個辨識器（多人共享才是 MAXH＋第二個辨識器，見 tests/numhands-test.js）', await D('HP_NH === 2 && HP_ROI === false && HP_CFG.quality.nh === MAXH && hpGap(HP_CFG.quality, 40, true) === 0 && TRACK.numHands === MAXH'));
   const g = JSON.parse(await D(`JSON.stringify({ b10: hpGap(HP_CFG.balance, 10, false), b40: hpGap(HP_CFG.balance, 40, false), b200: hpGap(HP_CFG.balance, 200, false), bIdle: hpGap(HP_CFG.balance, 10, true), e5: hpGap(HP_CFG.eco, 5, false), e200: hpGap(HP_CFG.eco, 200, false), eIdle: hpGap(HP_CFG.eco, 5, true) })`));
